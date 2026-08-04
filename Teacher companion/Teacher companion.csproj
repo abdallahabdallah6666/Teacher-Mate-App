@@ -26,10 +26,6 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
-	
-	<ItemGroup>
-	  <AvaloniaResource Remove="Assets\Models\qwen.gguf" />
-	</ItemGroup>
 
 	<ItemGroup>
 		<None Update="Assets\Models\qwen.gguf">
@@ -122,6 +118,7 @@
 		</None>
 	</ItemGroup>
 	<ItemGroup>
+	  <Folder Include="Assets\Models\" />
 	  <Folder Include="Views\Modules\Extras\" />
 	</ItemGroup>
 
