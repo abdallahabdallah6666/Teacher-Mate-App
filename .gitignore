@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Ignore the large Qwen AI model binary completely
+qwen.gguf
+**/Assets/Models/qwen.gguf
