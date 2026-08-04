@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             x:Class="Teacher_companion.ScheduleWizardView">
+    
+    <Grid Background="Transparent" IsHitTestVisible="True" Focusable="True">
+        <Border Background="#0F172A" 
+                BorderBrush="#1E293B" 
+                BorderThickness="1" 
+                CornerRadius="16" 
+                Margin="60,30"
+                Padding="36"
+                VerticalAlignment="Stretch" 
+                HorizontalAlignment="Stretch"
+                BoxShadow="0 25 50 -12 #020617"
+                IsVisible="{Binding IsSetupWizardVisible}"
+                IsHitTestVisible="{Binding IsSetupWizardVisible}">
+            
+            <Grid RowDefinitions="Auto, Auto, *, Auto">
+                
+                <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock Text="Weekly Schedule Configurator" FontSize="26" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock Text="Map out weekly classes. Maximum of 2 teaching sessions per classroom row." FontSize="14" Foreground="#94A3B8" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <Separator Grid.Row="1" Background="#1E293B" Margin="0,0,0,24"/>
+
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14">
+                                                
+                        <Grid ColumnDefinitions="220, *, *, *, *, *" Margin="0,0,0,12">
+                            <TextBlock Grid.Column="0" Text="Classrooms" FontSize="14" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                            <TextBlock Grid.Column="1" Text="Sunday" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Grid.Column="2" Text="Monday" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Grid.Column="3" Text="Tuesday" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Grid.Column="4" Text="Wednesday" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Grid.Column="5" Text="Thursday" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#64748B"/>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding ClassRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1E293B" BoxShadow="0 4 14 0 #090D16" CornerRadius="12" Margin="0,6" Padding="20,18">
+                                        <Grid ColumnDefinitions="220, *, *, *, *, *">
+                                    
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="6">
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" FontSize="16" Foreground="#F1F5F9"/>
+                                                <Border Background="#334155" HorizontalAlignment="Left" Padding="8,3" CornerRadius="6">
+                                                    <TextBlock Text="{Binding SessionDuration.TotalMinutes, StringFormat='{}{0} mins'}" FontSize="11" FontWeight="Medium" Foreground="#94A3B8"/>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <Panel Grid.Column="1" Height="54" Margin="12,0">
+                                                <Button Content="+" Click="OnAddSessionClick" Tag="Sunday" IsVisible="{Binding IsSundayVisible}"
+                                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="16"
+                                                        Background="#0F172A" BorderBrush="#334155" BorderThickness="1" Foreground="#94A3B8"/>
+                                                
+                                                <Border Background="#1E3A8A" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8" IsVisible="{Binding SundaySlot, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                    <Button Background="Transparent" Click="OnAddSessionClick" Tag="Sunday" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                                        <TextBlock Text="{Binding SundaySlot.StartTime, StringFormat='{}{0:hh\\:mm}'}" FontWeight="Bold" Foreground="#F8FAFC" FontSize="13"/>
+                                                    </Button>
+                                                </Border>
+                                            </Panel>
+
+                                            <Panel Grid.Column="2" Height="54" Margin="12,0">
+                                                <Button Content="+" Click="OnAddSessionClick" Tag="Monday" IsVisible="{Binding IsMondayVisible}"
+                                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="16"
+                                                        Background="#0F172A" BorderBrush="#334155" BorderThickness="1" Foreground="#94A3B8"/>
+                                                
+                                                <Border Background="#1E3A8A" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8" IsVisible="{Binding MondaySlot, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                    <Button Background="Transparent" Click="OnAddSessionClick" Tag="Monday" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                                        <TextBlock Text="{Binding MondaySlot.StartTime, StringFormat='{}{0:hh\\:mm}'}" FontWeight="Bold" Foreground="#F8FAFC" FontSize="13"/>
+                                                    </Button>
+                                                </Border>
+                                            </Panel>
+
+                                            <Panel Grid.Column="3" Height="54" Margin="12,0">
+                                                <Button Content="+" Click="OnAddSessionClick" Tag="Tuesday" IsVisible="{Binding IsTuesdayVisible}"
+                                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="16"
+                                                        Background="#0F172A" BorderBrush="#334155" BorderThickness="1" Foreground="#94A3B8"/>
+                                                
+                                                <Border Background="#1E3A8A" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8" IsVisible="{Binding TuesdaySlot, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                    <Button Background="Transparent" Click="OnAddSessionClick" Tag="Tuesday" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                                        <TextBlock Text="{Binding TuesdaySlot.StartTime, StringFormat='{}{0:hh\\:mm}'}" FontWeight="Bold" Foreground="#F8FAFC" FontSize="13"/>
+                                                    </Button>
+                                                </Border>
+                                            </Panel>
+
+                                            <Panel Grid.Column="4" Height="54" Margin="12,0">
+                                                <Button Content="+" Click="OnAddSessionClick" Tag="Wednesday" IsVisible="{Binding IsWednesdayVisible}"
+                                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="16"
+                                                        Background="#0F172A" BorderBrush="#334155" BorderThickness="1" Foreground="#94A3B8"/>
+                                                
+                                                <Border Background="#1E3A8A" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8" IsVisible="{Binding WednesdaySlot, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                    <Button Background="Transparent" Click="OnAddSessionClick" Tag="Wednesday" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                                        <TextBlock Text="{Binding WednesdaySlot.StartTime, StringFormat='{}{0:hh\\:mm}'}" FontWeight="Bold" Foreground="#F8FAFC" FontSize="13"/>
+                                                    </Button>
+                                                </Border>
+                                            </Panel>
+
+                                            <Panel Grid.Column="5" Height="54" Margin="12,0">
+                                                <Button Content="+" Click="OnAddSessionClick" Tag="Thursday" IsVisible="{Binding IsThursdayVisible}"
+                                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="16"
+                                                        Background="#0F172A" BorderBrush="#334155" BorderThickness="1" Foreground="#94A3B8"/>
+                                                
+                                                <Border Background="#1E3A8A" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8" IsVisible="{Binding ThursdaySlot, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                    <Button Background="Transparent" Click="OnAddSessionClick" Tag="Thursday" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                                        <TextBlock Text="{Binding ThursdaySlot.StartTime, StringFormat='{}{0:hh\\:mm}'}" FontWeight="Bold" Foreground="#F8FAFC" FontSize="13"/>
+                                                    </Button>
+                                                </Border>
+                                            </Panel>
+
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="3" ColumnDefinitions="Auto, *" Margin="0,28,0,0">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    </StackPanel>
+                    
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="16">
+                        <Button Content="Discard &amp; Quit" 
+                                Command="{Binding CloseWizardCommand}"
+                                Background="#334155" Foreground="#F8FAFC" 
+                                FontWeight="Medium" Padding="26,12" CornerRadius="8"/>
+                        <Button Content="Save Final Plan" 
+                                Command="{Binding SaveScheduleCommand}"
+                                Background="#2563EB" Foreground="White" 
+                                FontWeight="Bold" Padding="28,12" CornerRadius="8"/>
+                    </StackPanel>
+                </Grid>
+
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

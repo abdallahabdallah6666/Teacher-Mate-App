@@ -1,0 +1,115 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.AssessmentWindow"
+        x:DataType="vm:AssessmentViewModel"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Title="Assessment Tracking"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200" Height="750">
+
+    <Window.Styles>
+        <Style Selector="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="MinHeight" Value="60"/>
+            <Setter Property="Rows" Value="1"/>
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="Foreground" Value="#EFF6FF"/> 
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="Background" Value="#2563EB"/> 
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto, *, 80">
+        <TabControl Grid.Row="0" SelectedIndex="{Binding SelectedSemesterIndex}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
+            <TabItem Header="Trim 1"/>
+            <TabItem Header="Trim 2"/>
+            <TabItem Header="Trim 3"/>
+        </TabControl>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*, 350" Margin="20">
+            
+            <Border Grid.Column="0" Margin="0,0,20,0" Background="#111827" CornerRadius="8" Padding="10">
+    <DataGrid x:Name="AssessmentMatrix" 
+              ItemsSource="{Binding CriteriaScorecard}" 
+              AutoGenerateColumns="False" 
+              CanUserResizeColumns="True" 
+              GridLinesVisibility="All">
+        <DataGrid.Columns>
+            <DataGridTextColumn Header="Criteria" 
+                                Binding="{Binding CriterionName}" 
+                                IsReadOnly="True" 
+                                Width="250"/>
+        </DataGrid.Columns>
+    </DataGrid>
+</Border>
+
+            <Border Grid.Column="1" Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="8" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="CLASS ROSTER" Foreground="#9CA3AF" FontSize="12" Margin="0,0,0,10"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Height="550">
+                        <ListBox ItemsSource="{Binding PupilRoster}" 
+                                 SelectedItem="{Binding SelectedPupil, Mode=TwoWay}"
+                                 Background="Transparent"
+                                 BorderThickness="0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="10,8" Margin="0,2" CornerRadius="4" Background="Transparent">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Ellipse Width="6" Height="6" Fill="#60A5FA" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding LastName}" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding FirstName}" Foreground="#E2E8F0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Panel Grid.Row="2" Background="#0b0e14">
+            <Button Command="{Binding GoBackCommand}" 
+                    Margin="30,0,0,0" 
+                    VerticalAlignment="Center" 
+                    HorizontalAlignment="Left" 
+                    Classes="BackBtn" 
+                    Width="50" 
+                    Height="50" 
+                    CornerRadius="12">
+                <Viewbox Width="24" Height="24">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                </Viewbox>
+            </Button>
+        </Panel>
+    </Grid>
+</Window>

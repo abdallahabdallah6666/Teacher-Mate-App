@@ -1,0 +1,214 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:models="using:Teacher_companion.Models"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        x:Class="Teacher_companion.ClassSelectionWindow"
+        x:DataType="vm:ClassSelectionViewModel"
+        Title="Class selection"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Width="1200" Height="750">
+
+    <Window.Styles>
+        <Style Selector="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="MinHeight" Value="60"/>
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="#EFF6FF"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style Selector="Button.DashboardCard">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="12"/>
+        </Style>
+        <Style Selector="Button.DashboardCard:pointerover">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="*, 80">
+
+        <TabControl Grid.Row="0" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
+
+            <TabItem Header="3AP">
+                <Grid Margin="20">
+                    <ItemsControl ItemsSource="{Binding Classes3AP}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="2" Columns="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:Classroom">
+                                <Panel>
+                                    <Button Classes="DashboardCard"
+                                            IsVisible="{Binding !IsPlaceholder}"
+                                            Command="{Binding DataContext.OpenClassDataCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15">
+                                            <PathIcon Data="M20 7V19H4V7L12 1L20 7M12 3.1L6 7.4V17H10V12H14V17H18V7.4L12 3.1Z" Width="40" Height="40" Foreground="#34D399"/>
+                                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
+                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                                                <Panel>
+                                                    <TextBlock Text="{Binding PupilCount, StringFormat='\{0\} Pupils'}"
+                                                               IsVisible="{Binding PupilCount}"
+                                                               FontSize="13" Foreground="#4B9EFA"/>
+                                                    <TextBlock Text="Empty"
+                                                               IsVisible="{Binding !PupilCount}"
+                                                               FontSize="13" Foreground="#F85149"/>
+                                                </Panel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Classes="DashboardCard"
+                                            IsVisible="{Binding IsPlaceholder}"
+                                            Command="{Binding DataContext.AddClassCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="4AP">
+                <Grid Margin="20">
+                    <ItemsControl ItemsSource="{Binding Classes4AP}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="2" Columns="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:Classroom">
+                                <Panel>
+                                    <Button Classes="DashboardCard"
+                                            IsVisible="{Binding !IsPlaceholder}"
+                                            Command="{Binding DataContext.OpenClassDataCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15">
+                                            <PathIcon Data="M20 7V19H4V7L12 1L20 7M12 3.1L6 7.4V17H10V12H14V17H18V7.4L12 3.1Z" Width="40" Height="40" Foreground="#F472B6"/>
+                                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
+                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                                                <Panel>
+                                                    <TextBlock Text="{Binding PupilCount, StringFormat='\{0\} Pupils'}"
+                                                               IsVisible="{Binding PupilCount}"
+                                                               FontSize="13" Foreground="#4B9EFA"/>
+                                                    <TextBlock Text="Empty"
+                                                               IsVisible="{Binding !PupilCount}"
+                                                               FontSize="13" Foreground="#F85149"/>
+                                                </Panel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Classes="DashboardCard"
+                                            IsVisible="{Binding IsPlaceholder}"
+                                            Command="{Binding DataContext.AddClassCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="5AP">
+                <Grid Margin="20">
+                    <ItemsControl ItemsSource="{Binding Classes5AP}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="2" Columns="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:Classroom">
+                                <Panel>
+                                    <Button Classes="DashboardCard"
+                                            IsVisible="{Binding !IsPlaceholder}"
+                                            Command="{Binding DataContext.OpenClassDataCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15">
+                                            <PathIcon Data="M20 7V19H4V7L12 1L20 7M12 3.1L6 7.4V17H10V12H14V17H18V7.4L12 3.1Z" Width="40" Height="40" Foreground="#38BDF8"/>
+                                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
+                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                                                <Panel>
+                                                    <TextBlock Text="{Binding PupilCount, StringFormat='\{0\} Pupils'}"
+                                                               IsVisible="{Binding PupilCount}"
+                                                               FontSize="13" Foreground="#4B9EFA"/>
+                                                    <TextBlock Text="Empty"
+                                                               IsVisible="{Binding !PupilCount}"
+                                                               FontSize="13" Foreground="#F85149"/>
+                                                </Panel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Classes="DashboardCard"
+                                            IsVisible="{Binding IsPlaceholder}"
+                                            Command="{Binding DataContext.AddClassCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Panel Grid.Row="1" Background="#0b0e14">
+            <Button Command="{Binding GoBackCommand}" Margin="30,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" Classes="BackBtn" Width="50" Height="50" CornerRadius="12">
+                <Viewbox Width="24" Height="24">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                </Viewbox>
+            </Button>
+        </Panel>
+    </Grid>
+</Window>

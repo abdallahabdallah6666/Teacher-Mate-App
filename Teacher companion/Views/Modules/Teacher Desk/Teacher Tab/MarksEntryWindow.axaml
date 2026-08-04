@@ -1,0 +1,284 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.MarksEntryWindow"
+        x:DataType="vm:MarksEntryViewModel"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Title="Marks Entry"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200" Height="750">
+
+    <Window.Styles>
+        <Style Selector="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        
+        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        
+        <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="MinHeight" Value="60"/>
+            <Setter Property="Rows" Value="1"/>
+        </Style>
+
+        <Style Selector="TabItem">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="Foreground" Value="#EFF6FF"/> 
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.2"/>
+                    <BrushTransition Property="Background" Duration="0:0:0.2"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        
+        <Style Selector="TabItem:selected">
+            <Setter Property="Background" Value="#2563EB"/> 
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="TabItem:pointerover">
+            <Setter Property="Background" Value="#60A5FA"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="Border.Frame">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,15"/>
+            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="TextBlock.Header">
+            <Setter Property="Foreground" Value="#60A5FA"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Margin" Value="0,5"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto, *">
+        <TabControl Grid.Row="0" SelectedIndex="{Binding SelectedSemesterIndex}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
+            <TabItem Header="Trim 1"/>
+            <TabItem Header="Trim 2"/>
+            <TabItem Header="Trim 3"/>
+        </TabControl>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*, 350" Margin="20">
+            
+            <ScrollViewer Grid.Column="0" Margin="0,0,20,0">
+                <StackPanel>
+                    
+                    <Border Classes="Frame">
+                        <StackPanel>
+                            <TextBlock Classes="Header" Text="Continuous Evaluation" Margin="0,0,0,15"/>
+                            <Grid ColumnDefinitions="*, 150" RowDefinitions="Auto, Auto, Auto, Auto">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Area" Foreground="#60A5FA" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="Mark ( /20 )" Foreground="#60A5FA" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Reading and Songs" VerticalAlignment="Center"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ReadingAndSongsMark}"/>
+                                
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Written Expression" VerticalAlignment="Center"/>
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding WrittenExpressionMark}"/>
+                                
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Oral Interaction" VerticalAlignment="Center"/>
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding OralInteractionMark}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    
+                    <Border Classes="Frame">
+                        <StackPanel>
+                            <TextBlock Classes="Header" Text="Exams &amp; Tests" Margin="0,0,0,15"/>
+                            <Grid ColumnDefinitions="*, 150" RowDefinitions="Auto, Auto">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Assessment" Foreground="#60A5FA" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="Mark ( /20 )" Foreground="#60A5FA" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Exam" VerticalAlignment="Center"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ExamMark}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Frame">
+                        <StackPanel>
+                            <TextBlock Classes="Header" Text="Criteria Checklist" Margin="0,0,0,15"/>
+                            <Grid ColumnDefinitions="*, *, *" RowDefinitions="Auto, Auto">
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,15">
+                                    <TextBlock Text="Participation" Margin="0,0,0,5" FontSize="12" Foreground="#9CA3AF"/>
+                                    <ComboBox ItemsSource="{Binding CriteriaGrades}" SelectedItem="{Binding SelectedParticipationGrade}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="10,0,10,15">
+                                    <TextBlock Text="Attendance" Margin="0,0,0,5" FontSize="12" Foreground="#9CA3AF"/>
+                                    <ComboBox ItemsSource="{Binding CriteriaGrades}" SelectedItem="{Binding SelectedAttendanceGrade}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="10,0,0,15">
+                                    <TextBlock Text="Effort" Margin="0,0,0,5" FontSize="12" Foreground="#9CA3AF"/>
+                                    <ComboBox ItemsSource="{Binding CriteriaGrades}" SelectedItem="{Binding SelectedEffortGrade}"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,0">
+                                    <TextBlock Text="Homework" Margin="0,0,0,5" FontSize="12" Foreground="#9CA3AF"/>
+                                    <ComboBox ItemsSource="{Binding CriteriaGrades}" SelectedItem="{Binding SelectedHomeworkGrade}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,10,0">
+                                    <TextBlock Text="Behavior" Margin="0,0,0,5" FontSize="12" Foreground="#9CA3AF"/>
+                                    <ComboBox ItemsSource="{Binding CriteriaGrades}" SelectedItem="{Binding SelectedBehaviorGrade}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="10,0,0,0">
+                                    <TextBlock Text="Respect" Margin="0,0,0,5" FontSize="12" Foreground="#9CA3AF"/>
+                                    <ComboBox ItemsSource="{Binding CriteriaGrades}" SelectedItem="{Binding SelectedRespectGrade}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="CLASS ROSTER" Foreground="#9CA3AF" FontSize="12" Margin="0,0,0,10"/>
+                
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Height="580">
+                    <ListBox ItemsSource="{Binding PupilRoster}" 
+                             SelectedItem="{Binding SelectedPupil, Mode=TwoWay}"
+                             Background="#111827"
+                             BorderBrush="#1F2937"
+                             BorderThickness="1"
+                             CornerRadius="8"
+                             Padding="5">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10,8" Margin="0,2" CornerRadius="4" Background="Transparent">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Ellipse Width="6" Height="6" Fill="#60A5FA" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding LastName}" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding FirstName}" Foreground="#E2E8F0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+            </StackPanel>
+        </Grid>
+
+        <Panel Grid.Row="1" Background="Transparent" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="True">
+            <Button Command="{Binding GoBackCommand}"
+                    Margin="30,0,0,15" 
+                    VerticalAlignment="Bottom" 
+                    HorizontalAlignment="Left" 
+                    Classes="BackBtn" 
+                    Width="50" 
+                    Height="50" 
+                    CornerRadius="12">
+                <Viewbox Width="24" Height="24">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                </Viewbox>
+            </Button>
+        </Panel>
+
+        <Grid Grid.Row="0" Grid.RowSpan="2" 
+              Background="#E5070A14" 
+              IsVisible="{Binding IsExitPromptVisible}" 
+              ZIndex="100"
+              HorizontalAlignment="Stretch" 
+              VerticalAlignment="Stretch">
+            
+            <Border Width="520" 
+                    Height="240"
+                    Background="#111827" 
+                    BorderBrush="#1F2937"
+                    BorderThickness="1"
+                    CornerRadius="16" 
+                    Padding="30"
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center"
+                    BoxShadow="0 20 40 -10 #000000">
+                
+                <Grid RowDefinitions="Auto, *, Auto">
+                    <StackPanel Grid.Row="0" Spacing="6">
+                        <TextBlock Text="Unsaved Changes Detected" 
+                                   Foreground="White" 
+                                   FontSize="18" 
+                                   FontWeight="Bold"/>
+                        <TextBlock Text="Would you like to save your committed mark entries before closing this panel ledger?" 
+                                   Foreground="#9CA3AF" 
+                                   FontSize="13" 
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*, *, *">
+                        <Button Grid.Column="0" 
+                                Content="Save &amp; Quit" 
+                                Command="{Binding ConfirmSaveAndQuitCommand}"
+                                Background="#2563EB" 
+                                Foreground="White"
+                                FontWeight="SemiBold"
+                                FontSize="12"
+                                Height="42"
+                                CornerRadius="8"
+                                Margin="0,0,5,0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"/>
+
+                        <Button Grid.Column="1" 
+                                Content="Discard &amp; Quit" 
+                                Command="{Binding DiscardChangesAndQuitCommand}"
+                                Background="#EF4444" 
+                                Foreground="White"
+                                FontWeight="SemiBold"
+                                FontSize="12"
+                                Height="42"
+                                CornerRadius="8"
+                                Margin="5,0,5,0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"/>
+
+                        <Button Grid.Column="2" 
+                                Content="Cancel" 
+                                Command="{Binding CancelExitPromptCommand}"
+                                Background="#374151" 
+                                Foreground="#E2E8F0"
+                                FontWeight="SemiBold"
+                                FontSize="12"
+                                Height="42"
+                                CornerRadius="8"
+                                Margin="5,0,0,0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

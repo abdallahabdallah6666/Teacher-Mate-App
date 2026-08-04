@@ -1,0 +1,111 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.SessionSettingsWindow"
+        x:DataType="vm:SessionSettingsViewModel"
+        Title="Session Settings"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+        
+        <Style Selector="Button.ActionBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Width" Value="150"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.ActionBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="8" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563" />
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,80">
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="SESSION"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="Session Settings"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,10,0,0"
+                       Foreground="White"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="25" Margin="0,0,10,0">
+                </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="2" 
+                Command="{Binding GoBackToSettingsHubCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

@@ -1,0 +1,344 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Teacher_companion"
+        xmlns:conv="clr-namespace:Teacher_companion.Services"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        x:Class="Teacher_companion.RollCallWindow"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Title="Roll Call"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif">
+    
+    <Window.Resources>
+        <local:BoolToOpacityConverter x:Key="BoolToOpacityConverter" />
+    </Window.Resources>
+
+    <Window.Styles>
+    <Style Selector="TabControl">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    
+    <!-- FIX 1: Swapped hardcoded Columns="3" for dynamic grid stretching to avoid ghost tabs -->
+    <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
+        <Setter Property="Background" Value="#3B82F6"/> 
+        <Setter Property="MinHeight" Value="60"/>
+        <Setter Property="Rows" Value="1"/>
+    </Style>
+
+    <Style Selector="TabItem">
+        <Setter Property="Background" Value="#3B82F6"/> 
+        <Setter Property="Foreground" Value="#EFF6FF"/> 
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Foreground" Duration="0:0:0.2"/>
+                <BrushTransition Property="Background" Duration="0:0:0.2"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    
+    <Style Selector="TabItem:selected">
+        <Setter Property="Background" Value="#2563EB"/> 
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+
+    <Style Selector="TabItem:pointerover">
+        <Setter Property="Background" Value="#60A5FA"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+
+    <Style Selector="Button.UtilityButton">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#38BDF8"/>
+        <Setter Property="Width" Value="42"/>
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Margin" Value="0 6"/>
+        <Setter Property="CornerRadius" Value="21"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
+    <Style Selector="Button.DashboardCard">
+        <Setter Property="Background" Value="#111827"/>
+        <Setter Property="BorderBrush" Value="#1F2937"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="Padding" Value="24"/>
+    </Style>
+    <Style Selector="Button.DashboardCard:pointerover">
+        <Setter Property="Background" Value="#1E293B"/>
+        <Setter Property="BorderBrush" Value="#38BDF8"/>
+    </Style>
+    
+    <!-- FIX 2: Added background handling fallback variables to clean list select hovers -->
+    <Style Selector="ListBoxItem">
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Margin" Value="0,2"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+</Window.Styles>
+
+
+    <Grid>
+        <!-- 1. BASE SYSTEM GRAPHICAL CONTAINER -->
+        <Grid RowDefinitions="*, 70" ColumnDefinitions="*">
+            <TabControl Grid.Row="0" Grid.RowSpan="2" SelectedIndex="{Binding SelectedTabIndex}">
+                <TabControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="2" HorizontalAlignment="Stretch"/>
+                    </ItemsPanelTemplate>
+                </TabControl.ItemsPanel>
+            
+                <!-- TAB 1: Live Roll Call Track Area -->
+                <TabItem Header="Roll Call">
+                    <Grid>
+                        <!-- Core Content Sub-Grid Layout -->
+                        <Grid ColumnDefinitions="*, 260" Margin="0" IsEnabled="{Binding AreTabContentsEnabled}">
+                        
+                            <!-- FIX: Added a dedicated row for the Undo Panel to align below the buttons -->
+                            <Grid Grid.Column="0" RowDefinitions="*, Auto, Auto, Auto, *" Margin="0,0,0,40">
+                            
+                                <!-- Row 1: Active Student Typography Profile Display -->
+                                <TextBlock Grid.Row="1" 
+                                           Text="{Binding CurrentPupilName, FallbackValue='Active Pupil Name'}" 
+                                           FontSize="42" 
+                                           FontWeight="Bold" 
+                                           Foreground="#FFFFFF" 
+                                           HorizontalAlignment="Center" 
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,0,40"/>
+                            
+                                <!-- Row 2: Interaction Core Attendance Command Triggers -->
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="24">
+                                    <Button Command="{Binding AgreeCommand}" Width="200" Height="60" Background="#059669" Foreground="#FFFFFF" CornerRadius="12">
+                                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Path Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" Fill="White" Width="18" Height="18" Stretch="Uniform"/>
+                                            <TextBlock Text="Present" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Command="{Binding DontAgreeCommand}" Width="200" Height="60" Background="#DC2626" Foreground="#FFFFFF" CornerRadius="12">
+                                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Path Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" Fill="White" Width="18" Height="18" Stretch="Uniform"/>
+                                            <TextBlock Text="Absent" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- TWEAK 1: Redesigned Undo Bar to perfectly replicate your attached image file layout -->
+    <Grid Grid.Row="3" Height="65" IsVisible="{Binding IsUndoVisible}" HorizontalAlignment="Center" Margin="0,30,0,0">
+        <Button Command="{Binding UndoCommand}"
+                Background="#0B132B" 
+                BorderBrush="#1E293B" 
+                BorderThickness="1" 
+                CornerRadius="14" 
+                Padding="24,0,16,0"
+                Height="65"
+                Cursor="Hand"
+                VerticalAlignment="Center">
+            <Button.Styles>
+                <!-- Removes the default Avalonia button hover overlay coloring shifts -->
+                <Style Selector="Button:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#0F1A3A"/>
+                    <Setter Property="BorderBrush" Value="#334155"/>
+                </Style>
+            </Button.Styles>
+        
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="32">
+            
+                <!-- Large Main Action Typography Label Link -->
+                <TextBlock Text="Undo last action" 
+                           Foreground="#FFFFFF" 
+                           FontWeight="Normal" 
+                           FontSize="26" 
+                           VerticalAlignment="Center"/>
+            
+                <!-- Bright Theme Accent Circular Icon Base Frame -->
+                <Panel Width="44" Height="44" VerticalAlignment="Center">
+                    <Ellipse Width="44" Height="44" Fill="#00D2FF"/>
+                
+                    <!-- High Contrast Inner Dark Retraction Indicator Arrow Path -->
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                          Fill="#0B132B" 
+                          Width="18" 
+                          Height="18" 
+                          Stretch="Uniform" 
+                          HorizontalAlignment="Center" 
+                          VerticalAlignment="Center"/>
+                </Panel>
+            </StackPanel>
+        </Button>
+    </Grid>
+
+                        </Grid>
+                            <!-- Right Panel: Sidebar Class Roster Monitoring -->
+                            <Border Grid.Column="1" Background="#111827" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+                                <Grid RowDefinitions="Auto, *">
+                                    <TextBlock Grid.Row="0" Text="CLASS ROSTER" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="20,24,20,12" LetterSpacing="1"/>
+                                    <ListBox Grid.Row="1" ItemsSource="{Binding PupilRoster}" SelectedItem="{Binding CurrentPupil, Mode=OneWay}" IsHitTestVisible="False" Focusable="False" Background="Transparent" Margin="16,0,16,24">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="8" Padding="12,10" Background="Transparent">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <Ellipse Grid.Column="0" Width="12" Height="12" Margin="0,0,12,0" VerticalAlignment="Center" Fill="{Binding StatusColor}"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding FirstName}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- DYNAMIC NESTED OVERLAY CONTEXT CONTAINER (RE-ENTRY ROUTE) -->
+                        <Grid IsVisible="{Binding IsSummaryModalVisible}">
+                            <Grid IsVisible="{Binding !IsFirstRunOfToday}">
+                                <Panel Background="#8C030712" IsHitTestVisible="False"/>
+                                <local:RollCallSummaryView/>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 2: Secondary Consultation List View -->
+                <TabItem Name="AbsencesListTab" Header="Absences">
+                    <Grid Margin="24">
+                        <Grid RowDefinitions="Auto, *, Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            
+                            <Border Grid.Row="0" Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,16">
+                                <Grid ColumnDefinitions="Auto, Auto, *, Auto, Auto">
+                                    <Button Grid.Column="0" Command="{Binding MoveMonthBackCommand}" Background="Transparent" Width="40" Height="40" CornerRadius="8" ToolTip.Tip="Previous Month">
+                                        <Path Data="M 20,25 L 12,20 L 20,15 M 12,25 L 4,20 L 12,15" Stroke="#94A3B8" StrokeThickness="2.5" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <Button Grid.Column="1" Command="{Binding MoveWeekBackCommand}" Background="Transparent" Width="40" Height="40" CornerRadius="8" Margin="8,0,0,0" ToolTip.Tip="Previous Week">
+                                        <Path Data="M 22,25 L 14,20 L 22,15" Stroke="#3B82F6" StrokeThickness="2.5" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                                        <TextBlock Text="{Binding CurrentMonthName, FallbackValue='July 2026'}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        <TextBlock Text="—" FontSize="14" Foreground="#475569" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding CurrentRelativeWeekText, FallbackValue='Week 1'}" FontSize="16" FontWeight="SemiBold" Foreground="#00D2FF"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="3" Command="{Binding MoveWeekForwardCommand}" IsEnabled="{Binding CanNavigateForward}" Background="Transparent" Width="40" Height="40" CornerRadius="8" Margin="0,0,8,0" ToolTip.Tip="Next Week">
+                                        <Path Data="M 18,15 L 26,20 L 18,25" Stroke="#3B82F6" StrokeThickness="2.5" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <Button Grid.Column="4" Command="{Binding MoveMonthForwardCommand}" IsEnabled="{Binding CanNavigateForward}" Background="Transparent" Width="40" Height="40" CornerRadius="8" ToolTip.Tip="Next Month">
+                                        <Path Data="M 16,15 L 24,20 L 16,25 M 24,15 L 32,20 L 24,25" Stroke="#94A3B8" StrokeThickness="2.5" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Row="1" Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="12" Padding="12" VerticalAlignment="Stretch">
+                                <Grid RowDefinitions="Auto, *">
+                                    <Border Grid.Row="0" Padding="12,8" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*, 110, 110, 110, 110, 110, 80, 80">
+                                            <TextBlock Grid.Column="0" Text="STUDENT ROSTER" FontSize="11" FontWeight="Bold" Foreground="#475569" LetterSpacing="1" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Center" Tag="{Binding IsSundayScheduled}"><TextBlock Text="SUN" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/><TextBlock Text="{Binding SundayDateLabel, FallbackValue='28'}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Center" Tag="{Binding IsMondayScheduled}"><TextBlock Text="MON" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/><TextBlock Text="{Binding MondayDateLabel, FallbackValue='29'}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="3" HorizontalAlignment="Center" Tag="{Binding IsTuesdayScheduled}"><TextBlock Text="TUE" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/><TextBlock Text="{Binding TuesdayDateLabel, FallbackValue='30'}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="4" HorizontalAlignment="Center" Tag="{Binding IsWednesdayScheduled}"><TextBlock Text="WED" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/><TextBlock Text="{Binding WednesdayDateLabel, FallbackValue='01'}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="5" HorizontalAlignment="Center" Tag="{Binding IsThursdayScheduled}"><TextBlock Text="THU" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/><TextBlock Text="{Binding ThursdayDateLabel, FallbackValue='02'}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="6" HorizontalAlignment="Center">
+                                                <TextBlock Text="FRI" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding FridayDateLabel}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="7" HorizontalAlignment="Center">
+                                                <TextBlock Text="SAT" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding SaturdayDateLabel}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <Separator Grid.Row="0" VerticalAlignment="Bottom" Background="#1F2937" Height="1"/>
+
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding AttendanceMatrixRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="#1F2937" BorderThickness="0,0,0,1" Padding="12,14" Background="Transparent">
+                                                        <Grid ColumnDefinitions="*, 110, 110, 110, 110, 110, 80, 80">
+                                                            <TextBlock Grid.Column="0" FontSize="14" FontWeight="Medium" Foreground="#F8FAFC" VerticalAlignment="Center">
+                                                                <TextBlock.Inlines>
+                                                                    <Run Text="{Binding Pupil.LastName}"/> <Run Text=" "/> <Run Text="{Binding Pupil.FirstName}"/>
+                                                                </TextBlock.Inlines>
+                                                            </TextBlock>
+                                                            <Button Grid.Column="1" Command="{Binding DataContext.PromptSundayChangeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding HasSundayRecord}" Opacity="{Binding HasSundayRecord, Converter={StaticResource BoolToOpacityConverter}}" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="14" Height="14" Fill="{Binding SundayStatusColor, FallbackValue='#475569'}"/></Button>
+                                                            <Button Grid.Column="2" Command="{Binding DataContext.PromptMondayChangeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding HasMondayRecord}" Opacity="{Binding HasMondayRecord, Converter={StaticResource BoolToOpacityConverter}}" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="14" Height="14" Fill="{Binding MondayStatusColor, FallbackValue='#475569'}"/></Button>
+                                                            <Button Grid.Column="3" Command="{Binding DataContext.PromptTuesdayChangeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding HasTuesdayRecord}" Opacity="{Binding HasTuesdayRecord, Converter={StaticResource BoolToOpacityConverter}}" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="14" Height="14" Fill="{Binding TuesdayStatusColor, FallbackValue='#475569'}"/></Button>
+                                                            <Button Grid.Column="4" Command="{Binding DataContext.PromptWednesdayChangeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding HasWednesdayRecord}" Opacity="{Binding HasWednesdayRecord, Converter={StaticResource BoolToOpacityConverter}}" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="14" Height="14" Fill="{Binding WednesdayStatusColor, FallbackValue='#475569'}"/></Button>
+                                                            <Button Grid.Column="5" Command="{Binding DataContext.PromptThursdayChangeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding HasThursdayRecord}" Opacity="{Binding HasThursdayRecord, Converter={StaticResource BoolToOpacityConverter}}" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="16" Height="16" Fill="{Binding ThursdayStatusColor, FallbackValue='#475569'}" Stroke="#00D2FF" StrokeThickness="1"/></Button>
+                                                            <Button Grid.Column="6" IsEnabled="False" Opacity="0.25" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="14" Height="14" Fill="#475569"/></Button>
+                                                            <Button Grid.Column="7" IsEnabled="False" Opacity="0.25" HorizontalAlignment="Center" Width="32" Height="32" Background="Transparent"><Ellipse Width="14" Height="14" Fill="#475569"/></Button>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Row="2" Height="90" Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="12" Margin="0,16,0,0" Padding="16">
+                                <TextBlock Text="Attendance Summary Metrics Panel Placeholder" FontSize="13" Foreground="#475569" FontStyle="Italic" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+
+                        <Grid IsVisible="{Binding IsChangePromptVisible}">
+                            <Panel Background="#A6030712" IsHitTestVisible="True" Focusable="True"/>
+                            <Border Width="400" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#0B132B" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="16" Padding="24">
+                                <StackPanel Spacing="16">
+                                    <TextBlock Text="Modify Attendance Status?" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                                    <Grid ColumnDefinitions="*, *">
+                                        <Button Grid.Column="0" Command="{Binding CancelStateChangeCommand}" Content="Cancel" Background="Transparent" BorderBrush="#1E293B" BorderThickness="1" Foreground="#94A3B8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="38" CornerRadius="8" Margin="0,0,6,0"/>
+                                        <Button Grid.Column="1" Command="{Binding ConfirmStateChangeCommand}" Content="Confirm Change" Background="#3B82F6" Foreground="#FFFFFF" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="38" CornerRadius="8" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <!-- Floating Back Button Panel Layer -->
+            <Panel Grid.Row="1" Background="Transparent" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" IsHitTestVisible="True">
+                <Button Command="{Binding GoBackCommand}" 
+                        IsEnabled="{Binding AreNavigationControlsEnabled}"
+                        Margin="30,0,0,15" 
+                        VerticalAlignment="Bottom" 
+                        HorizontalAlignment="Left" 
+                        Classes="BackBtn" 
+                        Width="50" 
+                        Height="50" 
+                        CornerRadius="12">
+                    <Viewbox Width="24" Height="24">
+                        <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                    </Viewbox>
+                </Button>
+            </Panel>
+        </Grid>
+
+        <!-- 2. GLOBAL OVERLAY LAYER (FIRST TIME BLANKET LOCK) -->
+        <Grid IsVisible="{Binding IsSummaryModalVisible}">
+            <Grid IsVisible="{Binding IsFirstRunOfToday}">
+                <Panel Background="#8C030712" IsHitTestVisible="True" Focusable="True"/>
+                <local:RollCallSummaryView/>
+            </Grid>
+        </Grid>
+
+    </Grid>
+
+</Window>

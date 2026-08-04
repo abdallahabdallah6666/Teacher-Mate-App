@@ -1,0 +1,249 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.ResourceSettingsWindow"
+        x:DataType="vm:ResourceSettingsViewModel"
+        Title="Resource Management Hub"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1300"
+        Height="750"
+        WindowState="Maximized" 
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Rows" Value="1"/>
+            <Setter Property="Columns" Value="3"/>
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="Foreground" Value="#EFF6FF"/> 
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="Background" Value="#2563EB"/> 
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style Selector="TabItem:pointerover">
+            <Setter Property="Background" Value="#60A5FA"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="Button.UtilityButton">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12 6"/>
+        </Style>
+        <Style Selector="Button.UtilityButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#38BDF8"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+        </Style>
+
+        <Style Selector="Button.PlayBtn">
+            <Setter Property="Background" Value="#059669"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#10B981"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12 6"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Button.PlayBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#10B981"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="Button.DangerButton">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#EF4444"/>
+            <Setter Property="BorderBrush" Value="#EF4444"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8 4"/>
+        </Style>
+        <Style Selector="Button.DangerButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#EF4444"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="Border.CardContainer">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="20"/>
+        </Style>
+
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#38BDF8"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto, *, Auto">
+
+        <TabControl Grid.Row="0" SelectedIndex="{Binding ActiveTabIndex, Mode=TwoWay}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
+            <TabItem Header="3AP"/>
+            <TabItem Header="4AP"/>
+            <TabItem Header="5AP"/>
+        </TabControl>
+
+        <Grid Grid.Row="1" ColumnDefinitions="320, 20, *" Margin="20">
+
+            <Border Grid.Column="0" Classes="CardContainer">
+                <Grid RowDefinitions="Auto, *">
+                    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,14">
+                        <TextBlock Text="CURRICULUM HIERARCHY" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" LetterSpacing="1"/>
+                        <TextBlock Text="Select a Lesson Session" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <TreeView ItemsSource="{Binding CurriculumNodes}" SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding Name}" Foreground="#E2E8F0" FontSize="13" Padding="4"/>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="2" RowDefinitions="*, 20, *">
+
+                <Border Grid.Row="0" Classes="CardContainer">
+                    <Grid RowDefinitions="Auto, *">
+                        <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,14">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="VISUAL ASSETS" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" LetterSpacing="1"/>
+                                <TextBlock Text="Pictures, Teaching Cards &amp; Worksheets" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="+ Upload Picture" Classes="UtilityButton" Command="{Binding UploadPictureCommand}"/>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding PictureResources}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel ItemWidth="180" ItemHeight="200"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#1E293B" BorderBrush="#374151" BorderThickness="1" CornerRadius="12" Margin="8" Padding="6" ClipToBounds="True">
+                                            <Grid RowDefinitions="*, Auto">
+                                                <Border Grid.Row="0" CornerRadius="8" ClipToBounds="True" Background="#0F172A">
+                                                    <Image Source="{Binding ImageBitmap}" Stretch="Uniform" Height="120" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                </Border>
+
+                                                <Grid Grid.Row="1" ColumnDefinitions="*, Auto" Margin="4,8,4,2">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Title}" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <Button Grid.Column="1" Content="🗑" Classes="DangerButton" Command="{Binding $parent[Window].DataContext.DeleteResourceCommand}" CommandParameter="{Binding}"/>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Classes="CardContainer">
+                    <Grid RowDefinitions="Auto, *">
+                        <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,14">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="AUDIO ASSETS" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" LetterSpacing="1"/>
+                                <TextBlock Text="Audio Tracks &amp; Listening Drills" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="+ Upload Audio" Classes="UtilityButton" Command="{Binding UploadAudioCommand}"/>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding AudioResources}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#1E293B" BorderBrush="#374151" BorderThickness="1" CornerRadius="10" Padding="12">
+                                            <Grid ColumnDefinitions="Auto, *, Auto, Auto">
+                                                <TextBlock Grid.Column="0" Text="🎵" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+                                                    <TextBlock Text="{Binding ResourcePath}" FontSize="11" Foreground="#94A3B8" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="2" 
+                                                        Content="▶ Play" 
+                                                        Classes="PlayBtn" 
+                                                        Command="{Binding $parent[Window].DataContext.PlayAudioCommand}" 
+                                                        CommandParameter="{Binding}" 
+                                                        Margin="0,0,8,0" 
+                                                        VerticalAlignment="Center"/>
+
+                                                <Button Grid.Column="3" 
+                                                        Content="🗑" 
+                                                        Classes="DangerButton" 
+                                                        Command="{Binding $parent[Window].DataContext.DeleteResourceCommand}" 
+                                                        CommandParameter="{Binding}" 
+                                                        VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="20,12" ZIndex="10">
+            <Grid ColumnDefinitions="Auto, *">
+                <Button Command="{Binding GoBackToSettingsHubCommand}"
+                        Classes="BackBtn" 
+                        Width="48" 
+                        Height="48" 
+                        CornerRadius="12"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center">
+                    <Viewbox Width="22" Height="22">
+                        <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="#38BDF8" Stretch="Uniform"/>
+                    </Viewbox>
+                </Button>
+
+                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Foreground="#94A3B8" FontSize="13" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            </Grid>
+        </Border>
+
+    </Grid>
+</Window>

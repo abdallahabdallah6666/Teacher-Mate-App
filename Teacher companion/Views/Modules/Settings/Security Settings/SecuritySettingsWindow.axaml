@@ -1,0 +1,173 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.SecuritySettingsWindow"
+        x:DataType="vm:SecuritySettingsViewModel"
+        Title="Security Settings"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+        
+        <Style Selector="Button.ActionBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Width" Value="150"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.ActionBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="Button.ResetBtn">
+            <Setter Property="Background" Value="#EF4444"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Width" Value="150"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.ResetBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DC2626"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="8" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563" />
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,80">
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="SECURITY"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="Security &amp; Privacy"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,10,0,0"
+                       Foreground="White"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <Border Background="#111827" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0">
+                <StackPanel Spacing="25">
+                    
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="Password" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Configure a secure master account password configuration" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ActionBtn" Content="Add Password" HorizontalAlignment="Right"/>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="Lock Application" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Manually trigger immediate session locking verification layout" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ActionBtn" Content="Lock App" HorizontalAlignment="Right"/>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Auto Lock Duration" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Set inactivity timeout threshold before desktop locks itself" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="1">
+                            <ComboBoxItem Content="1 Minute"/>
+                            <ComboBoxItem Content="5 Minutes"/>
+                            <ComboBoxItem Content="15 Minutes"/>
+                            <ComboBoxItem Content="1 Hour"/>
+                            <ComboBoxItem Content="Never"/>
+                        </ComboBox>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="Reset All Data" FontSize="16" FontWeight="SemiBold" Foreground="#EF4444"/>
+                            <TextBlock Text="Permanently wipe all application memory, history and user profiles" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ResetBtn" Content="Wipe Data" HorizontalAlignment="Right"/>
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <Button Grid.Row="2" 
+                Command="{Binding GoBackToSettingsHubCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

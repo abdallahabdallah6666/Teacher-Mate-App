@@ -1,0 +1,197 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.Views.PupilClassDataWindow"
+        x:DataType="vm:PupilClassDataViewModel"
+
+        Title="Pupils"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        
+        <Style Selector="DatePicker">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+        <Style Selector="DatePicker /template/ Button#PART_FlyoutButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+
+        <Style Selector="DatePicker /template/ Button#PART_FlyoutButton TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="DatePicker:pointerover /template/ Border#Background">
+            <Setter Property="Background" Value="#2D3748"/>
+            <Setter Property="BorderBrush" Value="#4B5563"/>
+        </Style>
+        
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+
+        <Style Selector="ListBoxItem">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="#4B5563"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,Auto,Auto,*,80">
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding CurrentClassNameDisplay}" 
+                       FontSize="12" 
+                       FontWeight="Bold" 
+                       Foreground="#38BDF8" 
+                       LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="Pupil Management"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,10,0,0"
+                       Foreground="White"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#111827" CornerRadius="16" Padding="20" Margin="0,0,0,20">
+    <Grid ColumnDefinitions="1.8*,1.8*,0.8*,1.76*,Auto" ColumnSpacing="20">
+        <TextBox Grid.Column="0" PlaceholderText="First Name" Text="{Binding InputFirstName, Mode=TwoWay}"/>
+        
+        <TextBox Grid.Column="1" PlaceholderText="Last Name" Text="{Binding InputLastName, Mode=TwoWay}"/>
+        
+        <ComboBox Grid.Column="2" SelectedIndex="{Binding InputGenderIndex, Mode=TwoWay}">
+            <ComboBoxItem Content="Male"/>
+            <ComboBoxItem Content="Female"/>
+        </ComboBox>
+        
+        <DatePicker Grid.Column="3" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy" SelectedDate="{Binding InputBirthDate, Mode=TwoWay}"/>
+        
+        <Button Grid.Column="4" 
+                Command="{Binding AddPupilToClassCommand}"
+                Width="40" 
+                Height="40" 
+                Background="#3B82F6" 
+                CornerRadius="8"
+                VerticalAlignment="Center"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center">
+            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" 
+                      Width="18" 
+                      Height="18" 
+                      Foreground="White"/>
+        </Button>
+    </Grid>
+</Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="2*,2*,0.8*,1.76*,Auto" ColumnSpacing="20" Margin="20,0,20,10">
+            <TextBlock Grid.Column="0" Text="First Name" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="1" Text="Last Name" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="Gender" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="3" Text="Birth Date" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="4" Text="" Width="40"/> 
+        </Grid>
+
+        <Border Grid.Row="3" Background="#111827" CornerRadius="16" Padding="15">
+            <ListBox ItemsSource="{Binding Pupils}" Background="Transparent">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PupilUiModel">
+                        <Border Background="#0F172A" CornerRadius="12" Padding="12">
+                            <Grid ColumnDefinitions="2*,2*,0.8*,1.76*,Auto" ColumnSpacing="20">
+                                <TextBlock Grid.Column="0" Text="{Binding FirstName}" VerticalAlignment="Center" Foreground="White"/>
+                                <TextBlock Grid.Column="1" Text="{Binding LastName}" VerticalAlignment="Center" Foreground="White"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Gender}" VerticalAlignment="Center" Foreground="White"/>
+                                
+                                <TextBlock Grid.Column="3" Text="{Binding BirthDate, StringFormat=\{0:dd/MM/yyyy\}}" VerticalAlignment="Center" Foreground="White"/>
+                                
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10">
+                                    <Button Content="Edit" 
+                                    Command="{Binding $parent[Window].DataContext.PrepareEditPupilCommand}"
+                                    CommandParameter="{Binding}"
+                                    Background="#34D399" 
+                                    Foreground="Black" 
+                                    CornerRadius="6" 
+                                    Padding="10,5"/>
+                                    <Button Content="Delete" 
+                                    Background="#EF4444" 
+                                    Foreground="White" 
+                                    CornerRadius="6" 
+                                    Padding="10,5"
+                                    Command="{Binding $parent[Window].DataContext.DeletePupilCommand}"
+                                    CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <Button Grid.Row="4" 
+                Command="{Binding GoBackToClassSelectionCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

@@ -1,0 +1,459 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:conv="using:Teacher_companion"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
+        x:Class="Teacher_companion.TeachingCardsWindow"
+        x:DataType="vm:TeachingCardsViewModel"
+        Title="Teaching Cards Studio"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Width="1280" Height="800">
+
+        <Window.Resources>
+            <conv:BoolToStarConverter x:Key="BoolToStarConverter" />
+        </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Width" Value="50"/>
+            <Setter Property="Height" Value="50"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover">
+            <Setter Property="Background" Value="#374151"/>
+            <Setter Property="BorderBrush" Value="#4B5563"/>
+        </Style>
+
+        <Style Selector="Button.ActionButton">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="18 10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style Selector="Button.ActionButton:pointerover">
+            <Setter Property="Background" Value="#38BDF8"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+        </Style>
+
+        <Style Selector="TextBox.DocInput">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Foreground" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8 6"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="TextBox.DocInput:focus">
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+        </Style>
+
+        <Style Selector="Border.CardItem">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+        </Style>
+        <Style Selector="Border.CardItem:pointerover">
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Grid RowDefinitions="*, 80">
+
+            <Grid Grid.Row="0" ColumnDefinitions="300, *" Margin="16 16 16 0">
+
+                <Border Grid.Column="0" 
+                        Background="#0F172A" 
+                        BorderBrush="#1E293B" 
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Margin="0 0 12 0"
+                        BoxShadow="0 4 15 0 #000000">
+                    <Grid RowDefinitions="50, *">
+                        <Border Grid.Row="0" Background="#111827" CornerRadius="16 16 0 0" Padding="16 0">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Grid.Column="0" Text="Syllabus Drawer" 
+                                           FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" FontSize="14"/>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" Padding="10">
+                            <TreeView ItemsSource="{Binding CurriculumNodes}" 
+                                      SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}"
+                                      Foreground="#E2E8F0">
+                                <TreeView.ItemTemplate>
+                                    <TreeDataTemplate ItemsSource="{Binding Children}">
+                                        <TextBlock Text="{Binding Title}" Padding="4 3" FontSize="13"/>
+                                    </TreeDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" 
+                        Background="#111827" 
+                        BorderBrush="#1F2937" 
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Padding="16">
+                    
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <Border Background="#0F172A" 
+                                BorderBrush="#334155" 
+                                BorderThickness="1.5" 
+                                CornerRadius="12" 
+                                Padding="24"
+                                MaxWidth="900"
+                                HorizontalAlignment="Center">
+                            
+                            <StackPanel Spacing="18">
+
+                                <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="10" Padding="14">
+                                    <Grid RowDefinitions="Auto, Auto, Auto" RowSpacing="8">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*, *, Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="Teacher:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
+                                                <TextBlock Text="{Binding TeacherName}" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="School:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
+                                                <TextBlock Text="{Binding SchoolName}" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="Level:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
+                                                <TextBlock Text="{Binding SelectedGrade}" Foreground="#38BDF8" FontWeight="Bold" FontSize="13"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Separator Grid.Row="1" Background="#334155"/>
+
+                                        <Grid Grid.Row="2" ColumnDefinitions="*, *, *" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="Sequence:" Foreground="#94A3B8" FontSize="11"/>
+                                                <TextBlock Text="{Binding ActiveSequenceTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Section:" Foreground="#94A3B8" FontSize="11"/>
+                                                <TextBlock Text="{Binding ActiveSectionTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="2">
+                                                <TextBlock Text="Session:" Foreground="#94A3B8" FontSize="11"/>
+                                                <TextBlock Text="{Binding ActiveSessionTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="🎯 Objectives &amp; Pedagogical Framework" Foreground="#38BDF8" FontWeight="Bold" FontSize="15"/>
+
+                                    <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="10" ColumnSpacing="12">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Domains:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding Domains, Mode=TwoWay}" Classes="DocInput" Watermark="e.g. Oral Comprehension / Oral Production"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="Materials:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding Materials, Mode=TwoWay}" Classes="DocInput" Watermark="e.g. Flashcards - White Board - Speakers"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4">
+                                            <TextBlock Text="Target Competence:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding TargetCompetence, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" Watermark="Detail overall target competence..."/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Session Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding SessionObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="60" Watermark="By the end of the lesson, the learner will be able to..."/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="Subsidiary Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding SubsidiaryObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="60" Watermark="Secondary learning goal..."/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Anticipated Problems:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding AnticipatedProblems, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Watermark="e.g. Confusion between father/mother..."/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="Solutions:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBox Text="{Binding Solutions, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Watermark="e.g. Teacher models pronunciation..."/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Border Background="#1E293B" CornerRadius="8" Padding="10" Margin="0 4 0 0">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="Cross-Curricular Competences:" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="12"/>
+                                            <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="6" ColumnSpacing="10">
+                                                <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding IntellectualCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Intellectual Competency..."/>
+                                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MethodologicalCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Methodological Competency..."/>
+                                                <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding CommunicativeCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Communicative Competency..."/>
+                                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PersonalSocialCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Personal &amp; Social Competency..."/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="⏱️ Procedure (45-Minute Lesson Flow)" Foreground="#38BDF8" FontWeight="Bold" FontSize="15"/>
+
+                                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                        <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
+                                            <TextBox Grid.Column="0" Text="{Binding WarmerTiming, Mode=TwoWay}" Classes="DocInput" Watermark="10 mn"/>
+                                            <TextBlock Grid.Column="1" Text="Warmer" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="2" Text="{Binding WarmerActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" Watermark="Teacher/Learner activities..."/>
+                                            <TextBox Grid.Column="3" Text="{Binding WarmerInteraction, Mode=TwoWay}" Classes="DocInput" Watermark="T-L"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                        <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
+                                            <TextBox Grid.Column="0" Text="{Binding InstallTiming, Mode=TwoWay}" Classes="DocInput" Watermark="25 mn"/>
+                                            <TextBlock Grid.Column="1" Text="Install Resources" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="2" Text="{Binding InstallActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="70" Watermark="Flashcard presentation, choral/individual repetition..."/>
+                                            <TextBox Grid.Column="3" Text="{Binding InstallInteraction, Mode=TwoWay}" Classes="DocInput" Watermark="T-L / L-L"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                        <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
+                                            <TextBox Grid.Column="0" Text="{Binding AssessmentTiming, Mode=TwoWay}" Classes="DocInput" Watermark="10 mn"/>
+                                            <TextBlock Grid.Column="1" Text="Assessment" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="2" Text="{Binding AssessmentActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" Watermark="Slate matching, roleplay check..."/>
+                                            <TextBox Grid.Column="3" Text="{Binding AssessmentInteraction, Mode=TwoWay}" Classes="DocInput" Watermark="T-L"/>
+                                        </Grid>
+                                    </Border>
+
+                                </StackPanel>
+
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Border>
+
+            </Grid>
+
+            <Border Grid.Row="1" Background="#0b0e14" Padding="20 0">
+                <Grid ColumnDefinitions="Auto, *, Auto">
+
+                    <Button Grid.Column="0"
+                            Command="{Binding GoBackCommand}" 
+                            Classes="BackBtn"
+                            VerticalAlignment="Center" 
+                            HorizontalAlignment="Left">
+                        <Viewbox Width="24" Height="24">
+                            <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                                  Fill="White" 
+                                  Stretch="Uniform"/>
+                        </Viewbox>
+                    </Button>
+
+                    <TextBlock Grid.Column="1" 
+                               Text="{Binding StatusMessage}" 
+                               Foreground="#A6E3A1" 
+                               FontWeight="SemiBold" 
+                               VerticalAlignment="Center" 
+                               HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="2" 
+            Orientation="Horizontal" 
+            Spacing="12" 
+            HorizontalAlignment="Right" 
+            VerticalAlignment="Center">
+
+    <Button Command="{Binding ExportAndPrintPdfCommand}" 
+            Classes="ActionButton"
+            Background="#065F46" 
+            Foreground="#34D399"
+            BorderBrush="#10B981">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="M18,3H6V7H18M19,12A1,1 0 0,1 18,11A1,1 0 0,1 19,10A1,1 0 0,1 20,11A1,1 0 0,1 19,12M16,19H8V14H16M19,8H5A3,3 0 0,0 2,11V17H6V21H18V17H22V11A3,3 0 0,0 19,8Z" 
+                      Width="16" Height="16"/>
+            <TextBlock Text="Print PDF"/>
+        </StackPanel>
+    </Button>
+
+    <Button Command="{Binding OpenLibraryCommand}" Classes="ActionButton" Background="#1E293B" Foreground="#F59E0B" BorderBrush="#F59E0B">
+        <TextBlock Text="Cards Library"/>
+    </Button>
+
+    <Button Command="{Binding EditCommand}" Classes="ActionButton">
+        <TextBlock Text="Edit Card"/>
+    </Button>
+
+    <Button Command="{Binding SaveCommand}" Classes="ActionButton" Background="#38BDF8" Foreground="#0F172A">
+        <TextBlock Text="Save Card"/>
+    </Button>
+
+</StackPanel>
+                </Grid>
+            </Border>
+
+        </Grid>
+
+        <Grid Background="#CC000000" 
+      IsVisible="{Binding IsLibraryOverlayOpen}" 
+      Margin="0">
+    
+    <Border Background="#0F172A" 
+            BorderBrush="#38BDF8" 
+            BorderThickness="1.5" 
+            CornerRadius="20" 
+            Margin="50" 
+            BoxShadow="0 10 30 0 #000000">
+        
+        <Grid RowDefinitions="60, *, Auto">
+
+            <Border Grid.Row="0" Background="#1E293B" CornerRadius="18 18 0 0" Padding="20 0">
+                <Grid ColumnDefinitions="*, Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="🗂️ Teaching Cards Library" FontSize="18" FontWeight="Bold" Foreground="#38BDF8"/>
+                        <TextBlock Text="|" Foreground="#475569" FontSize="18"/>
+                        <TextBlock Text="{Binding ActiveSessionTitle}" FontSize="14" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="1" 
+                            Command="{Binding CloseLibraryCommand}" 
+                            Background="Transparent" 
+                            Foreground="#94A3B8" 
+                            FontSize="18" 
+                            FontWeight="Bold"
+                            Width="36" Height="36" CornerRadius="18">
+                        <TextBlock Text="✕" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" Padding="24">
+                <WrapPanel Orientation="Horizontal">
+                    
+                    <Button Command="{Binding CreateNewCardCommand}" 
+                            Width="240" Height="180" 
+                            Margin="10"
+                            Background="#1E293B" 
+                            BorderBrush="#38BDF8" 
+                            BorderThickness="2" 
+                            CornerRadius="16">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                            <Viewbox Width="36" Height="36">
+                                <Path Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Fill="#38BDF8"/>
+                            </Viewbox>
+                            <TextBlock Text="Create Fresh Card" Foreground="#38BDF8" FontWeight="Bold" FontSize="14"/>
+                        </StackPanel>
+                    </Button>
+
+                    <ItemsControl ItemsSource="{Binding AvailableCards}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="CardItem" Width="240" Height="180" Margin="10" Padding="14">
+                                    <Grid RowDefinitions="Auto, *, Auto">
+                                        
+                                        <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                                            <TextBlock Grid.Column="0" 
+                                                       Text="{Binding CardTitle}" 
+                                                       FontWeight="Bold" 
+                                                       Foreground="White" 
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+
+                                            <Button Grid.Column="1"
+                                                    Command="{Binding $parent[Window].DataContext.ToggleSetActiveCardCommand}" 
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent"
+                                                    Padding="4 2"
+                                                    ToolTip.Tip="Set as Default Live Teaching Card">
+                                                <TextBlock Text="{Binding IsActiveCard, Converter={StaticResource BoolToStarConverter}, FallbackValue='☆'}" 
+                                                           FontSize="16" 
+                                                           Foreground="#F59E0B"/>
+                                            </Button>
+                                        </Grid>
+
+                                        <Button Grid.Row="1" 
+                                                Command="{Binding $parent[Window].DataContext.SelectCardCommand}" 
+                                                CommandParameter="{Binding}"
+                                                Background="Transparent" 
+                                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                            <TextBlock Text="Tap to Open &amp; Edit" Foreground="#94A3B8" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+
+                                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                            <Button Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" 
+                                                    CommandParameter="{Binding}" Padding="6 4" Background="#334155" CornerRadius="6" ToolTip.Tip="Rename">
+                                                <PathIcon Data="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" Width="12" Height="12"/>
+                                            </Button>
+                                            
+                                            <Button Command="{Binding $parent[Window].DataContext.DuplicateCardCommand}" 
+                                                    CommandParameter="{Binding}" Padding="6 4" Background="#334155" CornerRadius="6" ToolTip.Tip="Duplicate">
+                                                <PathIcon Data="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z" Width="12" Height="12"/>
+                                            </Button>
+
+                                            <Button Command="{Binding $parent[Window].DataContext.RemoveCardCommand}" 
+                                                    CommandParameter="{Binding}" Padding="6 4" Background="#7F1D1D" Foreground="#EF4444" CornerRadius="6" ToolTip.Tip="Delete">
+                                                <PathIcon Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" Width="12" Height="12"/>
+                                            </Button>
+                                        </StackPanel>
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                </WrapPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="2" Background="#1E293B" CornerRadius="0 0 18 18" Padding="16 10">
+                <TextBlock Text="💡 Click ⭐ to set the default card projected during live class. Card titles must be unique per session." Foreground="#64748B" FontSize="12"/>
+            </Border>
+
+        </Grid>
+    </Border>
+
+    <Grid Background="#DD000000" IsVisible="{Binding IsRenameModalOpen}">
+        <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="16" Width="380" Padding="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="14">
+                <TextBlock Text="✏️ Rename Card" FontWeight="Bold" FontSize="16" Foreground="#38BDF8"/>
+                
+                <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" Classes="DocInput" Watermark="Enter unique card title..."/>
+
+                <TextBlock Text="{Binding RenameErrorMessage}" Foreground="#EF4444" FontSize="12" IsVisible="{Binding RenameErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0 10 0 0">
+                    <Button Command="{Binding CancelRenameCommand}" Classes="ActionButton" Background="#334155" Foreground="White">
+                        <TextBlock Text="Cancel"/>
+                    </Button>
+                    <Button Command="{Binding ConfirmRenameCommand}" Classes="ActionButton" Background="#38BDF8" Foreground="#0F172A">
+                        <TextBlock Text="Save Name"/>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Grid>
+    </Grid>
+</Window>

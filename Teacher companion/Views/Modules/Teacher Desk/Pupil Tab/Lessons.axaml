@@ -1,0 +1,576 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Teacher_companion"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+        x:Class="Teacher_companion.Lessons"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Title="Pupil Lessons &amp; Resources"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif">
+
+    <Window.Styles>
+        <Style Selector="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+
+        <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Rows" Value="1"/>
+            <Setter Property="Columns" Value="3"/>
+        </Style>
+
+        <Style Selector="TabItem">
+            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="Foreground" Value="#EFF6FF"/> 
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="TabItem:selected">
+            <Setter Property="Background" Value="#2563EB"/> 
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="TabItem:pointerover">
+            <Setter Property="Background" Value="#60A5FA"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="Button.UtilityButton">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="21"/>
+            <Setter Property="Padding" Value="12 6"/>
+        </Style>
+        <Style Selector="Button.UtilityButton:pointerover">
+            <Setter Property="Background" Value="#38BDF8"/>
+            <Setter Property="Foreground" Value="#0F172A"/>
+        </Style>
+
+        <Style Selector="Border.ContentCard">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="20"/>
+        </Style>
+
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style Selector="Button.CloseIconButton">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#F38BA8"/>
+            <Setter Property="BorderBrush" Value="#F38BA8"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+        </Style>
+        <Style Selector="Button.CloseIconButton:pointerover">
+            <Setter Property="Background" Value="#F38BA8"/>
+            <Setter Property="Foreground" Value="#11111B"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Grid RowDefinitions="65, Auto, *" ColumnDefinitions="*">
+
+            <Grid Grid.Row="0" ColumnDefinitions="Auto, *" Margin="16 10">
+                <Button Grid.Column="0" 
+                        Classes="UtilityButton" 
+                        Command="{Binding ToggleSelectionDrawerCommand}"
+                        VerticalAlignment="Center"
+                        Margin="0 0 16 0">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <PathIcon Data="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" Width="18" Height="18"/>
+                    </StackPanel>
+                </Button>
+
+                <Border Grid.Column="1" 
+                        Background="#1E293B" 
+                        BorderBrush="#38BDF8" 
+                        BorderThickness="1.5" 
+                        CornerRadius="16" 
+                        Padding="16 8" 
+                        VerticalAlignment="Center"
+                        BoxShadow="0 4 10 0 #000000">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="Current:" Foreground="#94A3B8" FontWeight="Medium" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ActiveLessonBreadcrumb}" 
+                                   Foreground="#38BDF8" 
+                                   FontWeight="Bold" 
+                                   FontSize="14"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TabControl Grid.Row="1" Grid.RowSpan="2" SelectedIndex="{Binding ActiveTabIndex}">
+                <TabControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                    </ItemsPanelTemplate>
+                </TabControl.ItemsPanel>
+
+                <TabItem Header="Teaching Card">
+    <Grid RowDefinitions="Auto, *" Margin="16">
+        
+        <Border Grid.Row="0" 
+                Background="#1E293B" 
+                BorderBrush="#334155" 
+                BorderThickness="1" 
+                CornerRadius="12" 
+                Padding="12 8" 
+                Margin="0 0 0 12">
+            <Grid ColumnDefinitions="Auto, *, Auto">
+                
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Command="{Binding PreviousPdfPageCommand}" 
+                            IsEnabled="{Binding CanGoToPreviousPdfPage}"
+                            Background="#0F172A" Foreground="White" CornerRadius="8" Padding="10 6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="◀" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBlock Text="Prev" FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12 6">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="Page" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBlock Text="{Binding CurrentPdfPage, FallbackValue='1'}" Foreground="#38BDF8" FontWeight="Bold" FontSize="12"/>
+                            <TextBlock Text="of" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBlock Text="{Binding TotalPdfPages, FallbackValue='1'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Command="{Binding NextPdfPageCommand}" 
+                            IsEnabled="{Binding CanGoToNextPdfPage}"
+                            Background="#0F172A" Foreground="White" CornerRadius="8" Padding="10 6">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Next" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="▶" FontSize="11" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="📄 Active Fiche Pédagogique:" Foreground="#94A3B8" FontSize="12" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding ActiveCardTitle, FallbackValue='Default Official Card'}" Foreground="#38BDF8" FontWeight="Bold" FontSize="13"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    
+                    <Button Command="{Binding ExportPdfCopyCommand}" 
+                            Background="#0F172A" Foreground="#38BDF8" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="8" Padding="12 6">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M12,18A3,3 0 0,1 9,15A3,3 0 0,1 12,12A3,3 0 0,1 15,15A3,3 0 0,1 12,18M13,9V3.5L18.5,9H13Z" Width="14" Height="14"/>
+                            <TextBlock Text="Save Copy" FontWeight="Bold" FontSize="12"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding PrintPdfCommand}" 
+                            Background="#065F46" Foreground="#34D399" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="12 6">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="M18,3H6V7H18M19,12A1,1 0 0,1 18,11A1,1 0 0,1 19,10A1,1 0 0,1 20,11A1,1 0 0,1 19,12M16,19H8V14H16M19,8H5A3,3 0 0,0 2,11V17H6V21H18V17H22V11A3,3 0 0,0 19,8Z" Width="14" Height="14"/>
+                            <TextBlock Text="Print PDF" FontWeight="Bold" FontSize="12"/>
+                        </StackPanel>
+                    </Button>
+                    
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" 
+                Background="#0B0E14" 
+                BorderBrush="#1F2937" 
+                BorderThickness="1.5" 
+                CornerRadius="14" 
+                Padding="16">
+            
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                    
+                    <Border Background="White" 
+                            CornerRadius="4" 
+                            BoxShadow="0 8 25 0 #000000"
+                            IsVisible="{Binding CurrentPdfPageImage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Image Source="{Binding CurrentPdfPageImage}" 
+                               Stretch="Uniform" 
+                               MaxWidth="900"/>
+                    </Border>
+
+                    <StackPanel Spacing="12" 
+                                HorizontalAlignment="Center" 
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding CurrentPdfPageImage, Converter={x:Static ObjectConverters.IsNull}}">
+                        <PathIcon Data="M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,19H5V5H19V19M13.96,12.29L11.21,15.83L9.25,13.47L6.5,17H17.5L13.96,12.29Z" 
+                                  Width="48" Height="48" Foreground="#334155"/>
+                        <TextBlock Text="Loading official Teaching Card PDF..." 
+                                   Foreground="#64748B" 
+                                   FontWeight="SemiBold" 
+                                   FontSize="14"/>
+                    </StackPanel>
+
+                </Grid>
+            </ScrollViewer>
+        </Border>
+
+    </Grid>
+</TabItem>
+
+                <TabItem Header="Worksheet">
+                    <Grid RowDefinitions="Auto, *" Margin="20 20 20 80">
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0 0 0 16">
+                            <ToggleButton Content="Show Solution Key" IsChecked="{Binding ShowWorksheetAnswers}" Classes="UtilityButton"/>
+                            <Button Content="🖨️ Print Worksheet" Command="{Binding PrintWorksheetCommand}" Classes="UtilityButton"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Classes="ContentCard" HorizontalAlignment="Center" VerticalAlignment="Stretch" Width="600">
+                            <Grid RowDefinitions="Auto, *">
+                                <TextBlock Grid.Row="0" Text="A4 Activity Sheet Preview" HorizontalAlignment="Center" Foreground="#94A3B8" Margin="0 0 0 10"/>
+                                <Border Grid.Row="1" Background="#FFFFFF" CornerRadius="8" Padding="20">
+                                    <TextBlock Text="[ Worksheet Graphic Layout Canvas Rendered Here ]" Foreground="#000000" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Resources">
+                    <Grid ColumnDefinitions="6*, 4*" Margin="16 16 16 80">
+
+                        <Border Grid.Column="0" Classes="ContentCard" Margin="0 0 12 0">
+                            <Grid RowDefinitions="*, 110">
+
+                                <Border Grid.Row="0" Background="#000000" CornerRadius="12" Margin="0 0 0 12" ClipToBounds="True">
+                                    <Panel HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                        <Image Source="{Binding CurrentSlide.ImageBitmap}" 
+                                               Stretch="Uniform" 
+                                               IsVisible="{Binding CurrentSlide, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               HorizontalAlignment="Center" 
+                                               VerticalAlignment="Center"/>
+
+                                        <TextBlock Text="No image selected" 
+                                                   Foreground="#94A3B8" 
+                                                   IsVisible="{Binding CurrentSlide, Converter={x:Static ObjectConverters.IsNull}}"
+                                                   HorizontalAlignment="Center" 
+                                                   VerticalAlignment="Center" 
+                                                   FontSize="16"/>
+
+                                        <StackPanel Orientation="Horizontal" 
+                                                        Spacing="8"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Top"
+                                                        Margin="12"
+                                                        IsVisible="{Binding CurrentSlide, Converter={x:Static ObjectConverters.IsNotNull}}">
+
+                                                <Button Command="{Binding OpenProjectionCommand}"
+                                                        Classes="UtilityButton"
+                                                        Padding="10,6"
+                                                        CornerRadius="8"
+                                                        ToolTip.Tip="Launch Borderless Full-Screen Projection">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <PathIcon Data="M19,3H5C3.89,3 3,3.89 3,5V15A2,2 0 0,0 5,17H9V19H7V21H17V19H15V17H19A2,2 0 0,0 21,15V5C21,3.89 20.1,3 19,3M19,15H5V5H19V15Z" Width="14" Height="14"/>
+                                                        <TextBlock Text="📽️ Projection" FontSize="12" FontWeight="Bold"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button Command="{Binding OpenImageExpansionCommand}"
+                                                        Classes="UtilityButton"
+                                                        Padding="10,6"
+                                                        CornerRadius="8"
+                                                        ToolTip.Tip="Expand Image In-Screen">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <PathIcon Data="M10,21V19H6.41L10.91,14.41L9.5,13L5,17.59V14H3V21H10M14.41,10.91L19,6.41V10H21V3H14V5H17.59L13.09,9.5L14.41,10.91Z" Width="14" Height="14"/>
+                                                        <TextBlock Text="Expand" FontSize="12" FontWeight="Bold"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                            </StackPanel>
+                                    </Panel>
+                                </Border>
+
+                                <Border Grid.Row="1" Background="#0F172A" CornerRadius="12" Padding="8">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <ListBox ItemsSource="{Binding FlashcardSlides}" 
+                                                 SelectedItem="{Binding CurrentSlide, Mode=TwoWay}"
+                                                 Background="Transparent"
+                                                 BorderThickness="0">
+                                            <ListBox.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8"/>
+                                                </ItemsPanelTemplate>
+                                            </ListBox.ItemsPanel>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Width="110" Height="80" 
+                                                            CornerRadius="8" 
+                                                            ClipToBounds="True" 
+                                                            BorderBrush="#38BDF8" 
+                                                            BorderThickness="1"
+                                                            Background="#000000">
+                                                        <Image Source="{Binding ImageBitmap}" Stretch="UniformToFill"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </ScrollViewer>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="1" Classes="ContentCard" Margin="12 0 0 0">
+                            <Grid RowDefinitions="*, Auto">
+
+                                <Grid Grid.Row="0" RowDefinitions="Auto, *">
+                                    <TextBlock Grid.Row="0" Text="Audio Tracks" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" Margin="0 0 0 10"/>
+
+                                    <ListBox Grid.Row="1" 
+                                             ItemsSource="{Binding AudioTracks}" 
+                                             SelectedItem="{Binding CurrentAudioTrack, Mode=TwoWay}"
+                                             Background="#0F172A" 
+                                             CornerRadius="12"
+                                             Padding="6">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid ColumnDefinitions="Auto, *" Margin="6 4">
+                                                    <PathIcon Grid.Column="0" Data="M12,3V12.26C11.5,12.09 11,12 10,12A4,4 0 0,0 6,16A4,4 0 0,0 10,20A4,4 0 0,0 14,16V6H18V3H12Z" 
+                                                              Width="16" Height="16" Foreground="#38BDF8" Margin="0 0 10 0"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="White" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+
+                                <Border Grid.Row="1" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="16" Padding="14 12" Margin="0 14 0 0">
+                                    <StackPanel Spacing="10">
+
+                                        <TextBlock Text="{Binding CurrentAudioTrack.Title, FallbackValue='Select an audio track...'}" 
+                                                   Foreground="White" 
+                                                   FontWeight="Bold" 
+                                                   HorizontalAlignment="Center" 
+                                                   TextTrimming="CharacterEllipsis"/>
+
+                                        <Grid ColumnDefinitions="Auto, *, Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding CurrentAudioPosition}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" Margin="0 0 8 0"/>
+                                            <Slider Grid.Column="1" 
+                                                    Value="{Binding AudioProgress, Mode=TwoWay}" 
+                                                    Maximum="{Binding AudioDuration}" 
+                                                    VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding TotalAudioDuration}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" Margin="8 0 0 0"/>
+                                        </Grid>
+
+                                        <Grid ColumnDefinitions="*, Auto, *">
+
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                                                <Button Classes="UtilityButton" Width="36" Height="36" CornerRadius="18" Command="{Binding PrevAudioTrackCommand}">
+                                                    <PathIcon Data="M6,6H8V18H6M9.5,12L18,6V18L9.5,12Z" Width="14" Height="14"/>
+                                                </Button>
+
+                                                <Button Classes="UtilityButton" Width="44" Height="44" CornerRadius="22" Command="{Binding PlayAudioCommand}" CommandParameter="{Binding CurrentAudioTrack}">
+                                                    <PathIcon Data="{Binding PlayPauseIconData}" Width="18" Height="18"/>
+                                                </Button>
+
+                                                <Button Classes="UtilityButton" Width="36" Height="36" CornerRadius="18" Command="{Binding NextAudioTrackCommand}">
+                                                    <PathIcon Data="M16,6H18V18H16M6,6L14.5,12L6,18V6Z" Width="14" Height="14"/>
+                                                </Button>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <PathIcon Data="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23Z" Width="14" Height="14" Foreground="#38BDF8"/>
+                                                <Slider Width="70" Value="{Binding VolumeLevel, Mode=TwoWay}" Minimum="0" Maximum="100" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <Panel Grid.Row="2" Background="Transparent" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsHitTestVisible="True">
+                <Button Command="{Binding GoBackCommand}"
+                        Margin="30,0,0,15" 
+                        VerticalAlignment="Bottom" 
+                        HorizontalAlignment="Left" 
+                        Classes="BackBtn" 
+                        Width="50" 
+                        Height="50" 
+                        CornerRadius="12">
+                    <Viewbox Width="24" Height="24">
+                        <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                    </Viewbox>
+                </Button>
+            </Panel>
+        </Grid>
+
+        <Grid IsVisible="{Binding IsSelectionDrawerOpen}">
+            <Button Command="{Binding CloseSelectionDrawerCommand}"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Focusable="False">
+                <Button.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                    </Style>
+                </Button.Styles>
+            </Button>
+
+            <Border Background="#0F172A" 
+                    BorderBrush="#1E293B" 
+                    BorderThickness="0 0 1.5 0"
+                    HorizontalAlignment="Left" 
+                    VerticalAlignment="Stretch"
+                    Width="410"
+                    BoxShadow="8 0 20 0 #000000">
+                <Grid RowDefinitions="60, *">
+                    <Border Grid.Row="0" Background="#111827" Padding="16 0">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBlock Grid.Column="0" Text="Curriculum Tree" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" 
+                                    Classes="UtilityButton" 
+                                    Command="{Binding CloseSelectionDrawerCommand}" 
+                                    Padding="8 4" 
+                                    CornerRadius="12">
+                                <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" Width="14" Height="14"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" Padding="10">
+                        <TreeView ItemsSource="{Binding CurriculumNodes}" 
+                                  SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}"
+                                  Foreground="#E2E8F0">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding Title}" Padding="4 2"/>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid IsVisible="{Binding IsImageExpanded}"
+              Background="#D8000000"
+              IsHitTestVisible="True">
+
+            <Button Command="{Binding CloseImageExpansionCommand}"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Focusable="False">
+                <Button.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                    </Style>
+                </Button.Styles>
+            </Button>
+
+            <Border Background="#0F172A"
+                    CornerRadius="16"
+                    BorderBrush="#38BDF8"
+                    BorderThickness="2"
+                    Margin="35"
+                    Padding="16"
+                    BoxShadow="0 10 30 0 #000000">
+
+                <Grid RowDefinitions="Auto, *, Auto">
+
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,10">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding CurrentSlideTitle}"
+                                   Foreground="#38BDF8"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+
+                        <Button Grid.Column="1"
+                                Command="{Binding CloseImageExpansionCommand}"
+                                Classes="CloseIconButton"
+                                ToolTip.Tip="Close Viewer"
+                                Cursor="Hand">
+                            <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" 
+                                      Height="14" Width="14"/>
+                        </Button>
+                    </Grid>
+
+                    <Grid Grid.Row="1" 
+                          HorizontalAlignment="Stretch" 
+                          VerticalAlignment="Stretch"
+                          ClipToBounds="True">
+                        <Image Source="{Binding CurrentSlide.ImageBitmap}"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               RenderTransformOrigin="50%,50%"
+                               DoubleTapped="OnImageDoubleTapped"
+                               Cursor="Hand"
+                               ToolTip.Tip="Double-click to Zoom Point">
+                            <Image.RenderTransform>
+                                <ScaleTransform ScaleX="{Binding ImageZoomScale}" 
+                                                ScaleY="{Binding ImageZoomScale}"/>
+                            </Image.RenderTransform>
+                        </Image>
+                    </Grid>
+
+                    <Border Grid.Row="2"
+                            Background="#1E293B"
+                            CornerRadius="12"
+                            BorderBrush="#334155"
+                            BorderThickness="1"
+                            Padding="14,8"
+                            Margin="0,10,0,0"
+                            HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="20">
+
+                            <Button Command="{Binding PrevSlideCommand}" 
+                                    Classes="UtilityButton" 
+                                    Padding="14,6" 
+                                    Cursor="Hand">
+                                <TextBlock Text="◀ Prev"/>
+                            </Button>
+
+                            <TextBlock Text="{Binding CurrentSlideTitle}" 
+                                       Foreground="#E2E8F0" 
+                                       VerticalAlignment="Center" 
+                                       FontWeight="SemiBold"/>
+
+                            <Button Command="{Binding NextSlideCommand}" 
+                                    Classes="UtilityButton" 
+                                    Padding="14,6" 
+                                    Cursor="Hand">
+                                <TextBlock Text="Next ▶"/>
+                            </Button>
+
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

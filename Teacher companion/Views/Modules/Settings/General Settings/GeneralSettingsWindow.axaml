@@ -1,0 +1,203 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.GeneralSettingsWindow"
+        x:DataType="vm:GeneralSettingsViewModel"
+        Title="Settings"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ToggleSwitch">
+            <Setter Property="OnContent" Value=""/>
+            <Setter Property="OffContent" Value=""/>
+        </Style>
+        <Style Selector="Slider">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="#3B82F6"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+        
+        <Style Selector="ToggleButton.MuteBtn">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style Selector="ToggleButton.MuteBtn Path">
+            <Setter Property="Data" Value="M3,9V15H7L12,20V4L7,9H3M16.5,12C16.5,10.23 15.48,8.71 14,8V16C15.48,15.29 16.5,13.77 16.5,12M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18.01,19.86 21,16.28 21,12C21,7.72 18.01,4.14 14,3.23Z"/>
+            <Setter Property="Fill" Value="White"/>
+        </Style>
+
+        <Style Selector="ToggleButton.MuteBtn:checked Path">
+            <Setter Property="Data" Value="M19,12C19,10.13 17.92,8.5 16.33,7.69L14.89,9.13C15.56,9.79 16,10.84 16,12C16,13.16 15.56,14.21 14.89,14.87L16.33,16.31C17.92,15.5 19,13.87 19,12M22,12C22,7.72 18.99,4.14 15,3.23V5.29C17.89,6.15 20,8.83 20,12C20,13.84 19.33,15.5 18.23,16.8L19.68,18.25C21.13,16.5 22,14.36 22,12M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.73,18H15V19.55C15.61,19.46 16.2,19.29 16.76,19.03L19.73,22L21,20.73L4.27,3M12,4L9.91,6.09L12,8.18V4Z"/>
+        </Style>
+
+        <Style Selector="ToggleButton.MuteBtn:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+        </Style>
+
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="8" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563" />
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,80">
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="APPLICATION"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="General Settings"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,10,0,0"
+                       Foreground="White"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <Border Background="#111827" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0">
+                <StackPanel Spacing="25">
+                    
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Language" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Choose your preferred language for the interface" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="0">
+                            <ComboBoxItem Content="English"/>
+                            <ComboBoxItem Content="Français"/>
+                            <ComboBoxItem Content="العربية"/>
+                        </ComboBox>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Theme" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Switch between light and dark visual themes" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="0">
+                            <ComboBoxItem Content="Dark"/>
+                            <ComboBoxItem Content="Light"/>
+                        </ComboBox>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Color Style" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Select an accent color configuration for the UI" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="0">
+                            <ComboBoxItem Content="Fair Blue"/>
+                            <ComboBoxItem Content="Emerald Green"/>
+                            <ComboBoxItem Content="Ocean Teal"/>
+                            <ComboBoxItem Content="Royal Purple"/>
+                        </ComboBox>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Sound" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Adjust application audio volume levels or mute entirely" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="15">
+                            <ToggleButton Grid.Column="0" Classes="MuteBtn" Width="40" Height="40" CornerRadius="8" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                <Viewbox Width="18" Height="18">
+                                    <Path />
+                                </Viewbox>
+                            </ToggleButton>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="80" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Grid>
+
+                    <Separator Background="#1F2937" Height="1"/>
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Resolution" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Set the display screen resolution layout proportions" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="0">
+                            <ComboBoxItem Content="1920 × 1080 (16:9)"/>
+                            <ComboBoxItem Content="1600 × 900 (16:9)"/>
+                            <ComboBoxItem Content="1366 × 768 (16:9)"/>
+                            <ComboBoxItem Content="1280 × 1024 (5:4)"/>
+                            <ComboBoxItem Content="1280 × 800 (16:10)"/>
+                            <ComboBoxItem Content="1280 × 720 (16:9)"/>
+                            <ComboBoxItem Content="1024 × 768 (4:3)"/>
+                            <ComboBoxItem Content="800 × 600 (4:3)"/>
+                        </ComboBox>
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <Button Grid.Row="2" 
+                Command="{Binding GoBackToSettingsHubCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

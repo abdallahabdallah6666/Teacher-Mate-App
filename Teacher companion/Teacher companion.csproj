@@ -1,0 +1,128 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+	  <IsPublishable>True</IsPublishable>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+	  <IsPublishable>True</IsPublishable>
+	</PropertyGroup>
+
+	<!-- Avalonia resources -->
+	<ItemGroup>
+		<AvaloniaResource Include="Assets\**" />
+	</ItemGroup>
+	
+	<ItemGroup>
+		<Content Include="Assets\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+	
+	<ItemGroup>
+	  <AvaloniaResource Remove="Assets\Models\qwen.gguf" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Assets\Models\qwen.gguf">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<!-- Avalonia UI -->
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="12.0.5" />
+		<PackageReference Include="Avalonia.Controls.DataGrid" Version="12.0.1" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.0.5" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.5" />
+		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.4" />
+		<PackageReference Include="Docnet.Core" Version="2.6.0" />
+		<PackageReference Include="LibVLCSharp" Version="3.10.0" />
+		<PackageReference Include="LLamaSharp" Version="0.27.0" />
+		<PackageReference Include="LLamaSharp.Backend.Cpu" Version="0.27.0" />
+		<PackageReference Include="NetCoreAudio" Version="2.0.1" />
+		<PackageReference Include="PDFiumCore" Version="152.0.7961" />
+		<PackageReference Include="QuestPDF" Version="2026.7.1" />
+		<PackageReference Include="SkiaSharp" Version="4.150.1" />
+		<PackageReference Include="TagLibSharp" Version="2.3.0" />
+		<PackageReference Include="VideoLAN.LibVLC.Mac" Version="3.1.3.1" />
+		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
+	</ItemGroup>
+
+	<!-- MVVM -->
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+	</ItemGroup>
+
+	<!-- Database (stable version aligned with .NET ecosystem) -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<!-- Configuration (keep simple + stable) -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Compile Update="Views\LaunchWindow.axaml.cs">
+	    <DependentUpon>LaunchWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Database Settings\ResourceSettingsWindow.axaml.cs">
+	    <DependentUpon>ResourceSettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Teacher Desk\Teacher Tab\TeachingCardsWindow.axaml.cs">
+	    <DependentUpon>TeachingCardsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Teacher Desk\TeacherDeskWindow.axaml.cs">
+	    <DependentUpon>TeacherDeskWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\SettingsHubWindow.axaml.cs">
+	    <DependentUpon>SettingsHubWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Database Settings\DatabaseSettingsWindow.axaml.cs">
+	    <DependentUpon>DatabaseSettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\General Settings\GeneralSettingsWindow.axaml.cs">
+	    <DependentUpon>GeneralSettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Security Settings\SecuritySettingsWindow.axaml.cs">
+	    <DependentUpon>SecuritySettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Session Settings\SessionSettingsWindow.axaml.cs">
+	    <DependentUpon>SessionSettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Storage Settings\StorageSettingsWindow.axaml.cs">
+	    <DependentUpon>StorageSettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Database Settings\ClassSelectionWindow.axaml.cs">
+	    <DependentUpon>ClassSelectionWindow.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Settings\Database Settings\PupilClassDataWindow.axaml.cs">
+	    <DependentUpon>PupilClassDataWindow.axaml</DependentUpon>
+	  </Compile>
+	</ItemGroup>
+
+	<!-- App settings -->
+	<ItemGroup>
+		<None Update="appsettings.json">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Views\Modules\Extras\" />
+	</ItemGroup>
+
+</Project>

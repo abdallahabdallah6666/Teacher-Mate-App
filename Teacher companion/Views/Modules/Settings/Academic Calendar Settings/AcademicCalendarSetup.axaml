@@ -1,0 +1,125 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.AcademicCalendarSetup"
+        x:DataType="vm:AcademicCalendarSetupViewModel"
+        Title="Academic Calendar Setup"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="DatePicker">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="35"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="35"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+        </Style>
+        <Style Selector="Button.ActionBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="35"/>
+        </Style>
+        <Style Selector="Button.ResetBtn">
+            <Setter Property="Background" Value="#EF4444"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="35"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,80">
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="ACADEMIC" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="Academic Calendar Setup" FontSize="28" FontWeight="Bold" Margin="0,10,0,0" Foreground="White"/>
+            <TextBlock Text="Define school year limits and vacation periods to automate curriculum tracking." FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="25">
+                
+                <Border Background="#111827" CornerRadius="16" Padding="25">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="School Year Boundaries" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="20">
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Start Date" Foreground="#94A3B8" Margin="0,0,0,5"/>
+                                <DatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding SelectedStartDate}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="End Date" Foreground="#94A3B8" Margin="0,0,0,5"/>
+                                <DatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding SelectedEndDate}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#111827" CornerRadius="16" Padding="25">
+                    <StackPanel Spacing="20">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBlock Text="Vacation Periods" FontSize="16" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="ActionBtn" Content="+ Add Break" Command="{Binding AddVacationCommand}"/>
+                        </Grid>
+                        
+                        <ListBox ItemsSource="{Binding Vacations}" Background="Transparent" MinHeight="150">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1F2937" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*, Auto, Auto, 80" VerticalAlignment="Center">
+    <Grid.Resources>
+        <!-- This overrides the internal theme minimum limit for DatePickers -->
+        <x:Double x:Key="DatePickerThemeMinWidth">0</x:Double>
+    </Grid.Resources>
+
+    <TextBox Grid.Column="0" Text="{Binding Name}" Watermark="Vacation Name" Margin="0,0,10,0"/>
+    
+    <!-- Use Width here to force the smaller custom size cleanly -->
+    <DatePicker Grid.Column="1" SelectedDate="{Binding UiStartDate}" Width="130" Margin="0,0,10,0"/>
+    <DatePicker Grid.Column="2" SelectedDate="{Binding UiEndDate}" Width="130" Margin="0,0,10,0"/>
+    
+    <Button Grid.Column="3" Classes="ResetBtn" Content="Delete" Command="{Binding $parent[ListBox].DataContext.RemoveVacationCommand}" CommandParameter="{Binding}" Height="35" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+</Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="2" 
+                Command="{Binding GoBackToSettingsHubCommand}"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60">
+            <Viewbox Width="30" Height="30">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

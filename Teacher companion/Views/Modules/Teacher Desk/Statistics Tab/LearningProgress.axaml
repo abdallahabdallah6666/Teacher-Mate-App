@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        x:Class="Teacher_companion.LearningProgress"
+        x:DataType="vm:LearningProgressViewModel"
+        Title="Learning Progress"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Width="1200" Height="750">
+
+    <Window.Styles>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover">
+            <Setter Property="Background" Value="#374151"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="*, 80">
+        <Grid Grid.Row="0" Margin="20">
+            <TextBlock Text="Learning Progress Module" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Panel Grid.Row="1" Background="#0b0e14">
+            <Button Command="{Binding GoBackCommand}" 
+                    Margin="30,0,0,0" 
+                    VerticalAlignment="Center" 
+                    HorizontalAlignment="Left" 
+                    Classes="BackBtn" 
+                    Width="50" 
+                    Height="50" 
+                    CornerRadius="12">
+                <Viewbox Width="24" Height="24">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                          Fill="White" 
+                          Stretch="Uniform"/>
+                </Viewbox>
+            </Button>
+        </Panel>
+    </Grid>
+</Window>
