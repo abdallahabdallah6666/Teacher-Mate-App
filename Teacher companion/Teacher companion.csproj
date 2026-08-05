@@ -28,9 +28,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Update="Assets\Models\qwen.gguf">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
+		<None Remove="Assets\Models\qwen.gguf" />
+		<Compile Remove="Assets\Models\qwen.gguf" />
+		<EmbeddedResource Remove="Assets\Models\qwen.gguf" />
 	</ItemGroup>
 
 	<!-- Avalonia UI -->

@@ -44,8 +44,8 @@ namespace Teacher_companion.Services
 			if (!File.Exists(modelPath))
 			{
 				// Fallback check looking in standard app directory
-				var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-				modelPath = Path.Combine(baseDir, "Assets", "Models", "qwen.gguf");
+				var projectDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", ".."));
+				modelPath = Path.Combine(projectDir, "Assets", "Models", "qwen.gguf");
 			}
 
 			if (File.Exists(modelPath))

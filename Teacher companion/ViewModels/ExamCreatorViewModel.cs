@@ -65,7 +65,7 @@ namespace Teacher_companion.ViewModels
 			string displayLabel = App.ClassData?.FullClassroomDisplayLabel ?? $"Grade {selectedGrade}";
 
 			_windowService = windowService;
-
+			SyncSemesterTabFromDraft();
 			// Initialize with sample draft data
 			_currentDraft = new ExamDraft
 			{
@@ -89,7 +89,10 @@ namespace Teacher_companion.ViewModels
 
 		partial void OnSelectedSemesterIndexChanged(int value)
 		{
-			string trimester = (value + 1) switch
+			if (CurrentDraft == null) return;
+
+			// 1. Convert tab index to official trimester string label
+			string selectedTrimesterLabel = (value + 1) switch
 			{
 				1 => "1st Term",
 				2 => "2nd Term",
@@ -97,13 +100,31 @@ namespace Teacher_companion.ViewModels
 				_ => "1st Term"
 			};
 
-			if (CurrentDraft != null)
-			{
-				CurrentDraft.Trimester = trimester;
-			}
+			// 2. Update CurrentDraft.Trimester
+			CurrentDraft.Trimester = selectedTrimesterLabel;
 
-			// Refresh derived states if needed
+			// 3. Force Avalonia UI to refresh header bindings
+			OnPropertyChanged(nameof(CurrentDraft));
+
+			// 4. Update derived states (e.g., passage rules, syllabus context)
 			UpdateDerivedStates();
+		}
+
+		private void SyncSemesterTabFromDraft()
+		{
+			if (CurrentDraft == null) return;
+
+			// Map the string trimester to tab index (0, 1, or 2)
+			// We update _selectedSemesterIndex directly to avoid triggering OnSelectedSemesterIndexChanged infinite loops
+			_selectedSemesterIndex = CurrentDraft.Trimester switch
+			{
+				"1st Term" or "1" => 0,
+				"2nd Term" or "2" => 1,
+				"3rd Term" or "3" => 2,
+				_ => 0
+			};
+
+			OnPropertyChanged(nameof(SelectedSemesterIndex));
 		}
 
 		public async Task<string[]> GetTrimesterSequencesAndSectionsAsync(int trimesterNumber)
@@ -199,6 +220,7 @@ namespace Teacher_companion.ViewModels
 
 		partial void OnCurrentDraftChanged(ExamDraft value)
 		{
+			SyncSemesterTabFromDraft();
 			UpdateDerivedStates();
 		}
 

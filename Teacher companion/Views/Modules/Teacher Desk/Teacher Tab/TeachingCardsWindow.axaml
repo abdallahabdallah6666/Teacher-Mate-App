@@ -167,37 +167,37 @@
                                     <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="10" ColumnSpacing="12">
                                         <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
                                             <TextBlock Text="Domains:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding Domains, Mode=TwoWay}" Classes="DocInput" Watermark="e.g. Oral Comprehension / Oral Production"/>
+                                            <TextBox Text="{Binding Domains, Mode=TwoWay}" Classes="DocInput" PlaceholderText="e.g. Oral Comprehension / Oral Production"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
                                             <TextBlock Text="Materials:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding Materials, Mode=TwoWay}" Classes="DocInput" Watermark="e.g. Flashcards - White Board - Speakers"/>
+                                            <TextBox Text="{Binding Materials, Mode=TwoWay}" Classes="DocInput" PlaceholderText="e.g. Flashcards - White Board - Speakers"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4">
                                             <TextBlock Text="Target Competence:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding TargetCompetence, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" Watermark="Detail overall target competence..."/>
+                                            <TextBox Text="{Binding TargetCompetence, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" PlaceholderText="Detail overall target competence..."/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
                                             <TextBlock Text="Session Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding SessionObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="60" Watermark="By the end of the lesson, the learner will be able to..."/>
+                                            <TextBox Text="{Binding SessionObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="60" PlaceholderText="By the end of the lesson, the learner will be able to..."/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
                                             <TextBlock Text="Subsidiary Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding SubsidiaryObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="60" Watermark="Secondary learning goal..."/>
+                                            <TextBox Text="{Binding SubsidiaryObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="60" PlaceholderText="Secondary learning goal..."/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
                                             <TextBlock Text="Anticipated Problems:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding AnticipatedProblems, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Watermark="e.g. Confusion between father/mother..."/>
+                                            <TextBox Text="{Binding AnticipatedProblems, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="55" PlaceholderText="e.g. Confusion between father/mother..."/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
                                             <TextBlock Text="Solutions:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                                            <TextBox Text="{Binding Solutions, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Watermark="e.g. Teacher models pronunciation..."/>
+                                            <TextBox Text="{Binding Solutions, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="55" PlaceholderText="e.g. Teacher models pronunciation..."/>
                                         </StackPanel>
                                     </Grid>
 
@@ -205,10 +205,10 @@
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Cross-Curricular Competences:" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="12"/>
                                             <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="6" ColumnSpacing="10">
-                                                <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding IntellectualCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Intellectual Competency..."/>
-                                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MethodologicalCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Methodological Competency..."/>
-                                                <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding CommunicativeCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Communicative Competency..."/>
-                                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PersonalSocialCompetency, Mode=TwoWay}" Classes="DocInput" Watermark="Personal &amp; Social Competency..."/>
+                                                <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding IntellectualCompetency, Mode=TwoWay}" Classes="DocInput" PlaceholderText="Intellectual Competency..."/>
+                                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MethodologicalCompetency, Mode=TwoWay}" Classes="DocInput" PlaceholderText="Methodological Competency..."/>
+                                                <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding CommunicativeCompetency, Mode=TwoWay}" Classes="DocInput" PlaceholderText="Communicative Competency..."/>
+                                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PersonalSocialCompetency, Mode=TwoWay}" Classes="DocInput" PlaceholderText="Personal &amp; Social Competency..."/>
                                             </Grid>
                                         </StackPanel>
                                     </Border>
@@ -219,28 +219,28 @@
 
                                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
                                         <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
-                                            <TextBox Grid.Column="0" Text="{Binding WarmerTiming, Mode=TwoWay}" Classes="DocInput" Watermark="10 mn"/>
+                                            <TextBox Grid.Column="0" Text="{Binding WarmerTiming, Mode=TwoWay}" Classes="DocInput" PlaceholderText="10 mn"/>
                                             <TextBlock Grid.Column="1" Text="Warmer" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
-                                            <TextBox Grid.Column="2" Text="{Binding WarmerActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" Watermark="Teacher/Learner activities..."/>
-                                            <TextBox Grid.Column="3" Text="{Binding WarmerInteraction, Mode=TwoWay}" Classes="DocInput" Watermark="T-L"/>
+                                            <TextBox Grid.Column="2" Text="{Binding WarmerActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" PlaceholderText="Teacher/Learner activities..."/>
+                                            <TextBox Grid.Column="3" Text="{Binding WarmerInteraction, Mode=TwoWay}" Classes="DocInput" PlaceholderText="T-L"/>
                                         </Grid>
                                     </Border>
 
                                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
                                         <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
-                                            <TextBox Grid.Column="0" Text="{Binding InstallTiming, Mode=TwoWay}" Classes="DocInput" Watermark="25 mn"/>
+                                            <TextBox Grid.Column="0" Text="{Binding InstallTiming, Mode=TwoWay}" Classes="DocInput" PlaceholderText="25 mn"/>
                                             <TextBlock Grid.Column="1" Text="Install Resources" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
-                                            <TextBox Grid.Column="2" Text="{Binding InstallActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="70" Watermark="Flashcard presentation, choral/individual repetition..."/>
-                                            <TextBox Grid.Column="3" Text="{Binding InstallInteraction, Mode=TwoWay}" Classes="DocInput" Watermark="T-L / L-L"/>
+                                            <TextBox Grid.Column="2" Text="{Binding InstallActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="70" PlaceholderText="Flashcard presentation, choral/individual repetition..."/>
+                                            <TextBox Grid.Column="3" Text="{Binding InstallInteraction, Mode=TwoWay}" Classes="DocInput" PlaceholderText="T-L / L-L"/>
                                         </Grid>
                                     </Border>
 
                                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
                                         <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
-                                            <TextBox Grid.Column="0" Text="{Binding AssessmentTiming, Mode=TwoWay}" Classes="DocInput" Watermark="10 mn"/>
+                                            <TextBox Grid.Column="0" Text="{Binding AssessmentTiming, Mode=TwoWay}" Classes="DocInput" PlaceholderText="10 mn"/>
                                             <TextBlock Grid.Column="1" Text="Assessment" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
-                                            <TextBox Grid.Column="2" Text="{Binding AssessmentActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" Watermark="Slate matching, roleplay check..."/>
-                                            <TextBox Grid.Column="3" Text="{Binding AssessmentInteraction, Mode=TwoWay}" Classes="DocInput" Watermark="T-L"/>
+                                            <TextBox Grid.Column="2" Text="{Binding AssessmentActivities, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" Height="50" PlaceholderText="Slate matching, roleplay check..."/>
+                                            <TextBox Grid.Column="3" Text="{Binding AssessmentInteraction, Mode=TwoWay}" Classes="DocInput" PlaceholderText="T-L"/>
                                         </Grid>
                                     </Border>
 
@@ -439,7 +439,7 @@
             <StackPanel Spacing="14">
                 <TextBlock Text="✏️ Rename Card" FontWeight="Bold" FontSize="16" Foreground="#38BDF8"/>
                 
-                <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" Classes="DocInput" Watermark="Enter unique card title..."/>
+                <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" Classes="DocInput" PlaceholderText="Enter unique card title..."/>
 
                 <TextBlock Text="{Binding RenameErrorMessage}" Foreground="#EF4444" FontSize="12" IsVisible="{Binding RenameErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 

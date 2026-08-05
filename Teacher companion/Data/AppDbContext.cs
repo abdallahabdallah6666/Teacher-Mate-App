@@ -4,11 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Teacher_companion.Models;
+using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.Data
 {
 	public class AppDbContext : DbContext
 	{
+		public DbSet<ExamDraftEntity> ExamDrafts { get; set; }
 		public DbSet<WorksheetModel> Worksheets { get; set; }
 		public DbSet<TeachingCardModel> TeachingCards { get; set; }
 		public DbSet<LessonResource> LessonResources { get; set; }
@@ -52,6 +54,10 @@ namespace Teacher_companion.Data
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 			base.OnModelCreating(modelBuilder);
+
+			// Composite index for fast filtering by Class, Grade, and Trimester in the Drafts Library
+			modelBuilder.Entity<ExamDraftEntity>()
+				.HasIndex(d => new { d.SelectedClassroomId, d.Grade, d.Trimester });
 
 			// Explicitly configure Sequence -> Section relationship
 			modelBuilder.Entity<SectionModel>()

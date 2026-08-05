@@ -74,6 +74,43 @@ namespace Teacher_companion.Migrations
                     b.ToTable("StudentMarks");
                 });
 
+            modelBuilder.Entity("TeacherCompanion.Models.Exam.ExamDraftEntity", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("DraftJsonData")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastModified")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SelectedClassroomId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Trimester")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SelectedClassroomId", "Grade", "Trimester");
+
+                    b.ToTable("ExamDrafts");
+                });
+
             modelBuilder.Entity("Teacher_companion.Models.AcademicYearSetting", b =>
                 {
                     b.Property<int>("Id")

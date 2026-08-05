@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -30,46 +33,114 @@ namespace TeacherCompanion.Models.Exam
 
 	#endregion
 
-	#region Main Draft Model
+	#region Database Entity (EF Core Table)
 
-	public class ExamDraft
+	[Table("ExamDrafts")]
+	public class ExamDraftEntity
 	{
+		[Key]
 		public string Id { get; set; } = Guid.NewGuid().ToString();
+
+		// Composite Scoping Keys for fast library queries
+		public int SelectedClassroomId { get; set; }
+		public string Grade { get; set; } = "3AP";
+		public string Trimester { get; set; } = "1st Term";
+
 		public string Title { get; set; } = "Untitled Exam Draft";
-		public bool IsDefault { get; set; } = false; // Starred draft for class benchmark
+		public bool IsDefault { get; set; } = false;
 		public DateTime LastModified { get; set; } = DateTime.Now;
 
-		// Contextual Scoping
-		public GradeLevel Grade { get; set; } = GradeLevel.AP5;
-		public string ClassGroup { get; set; } = "Group 1"; // Class/Group identifier
-
-		// Header Fields
-		public string SchoolName { get; set; } = "PRIMARY SCHOOL NAME"; // Placeholder fallback
-		public string AcademicYear { get; set; } = "2025/2026";
-		public string Trimester { get; set; } = "1st Term";
-		public string Duration { get; set; } = "1 Hour";
-		public double MaxScore { get; set; } = 10.0;
-
-		// Pinned Top Anchor (4AP & 5AP)
-		public ReadingPassage? Passage { get; set; } = new();
-
-		// Dynamic Re-orderable Tasks
-		public List<ExamTask> Tasks { get; set; } = new();
-
-		// Pinned Bottom Anchor (5AP Only)
-		public WrittenProductionTask? WrittenProduction { get; set; }
-
-		// Helper Property: Dynamic Calculated Total Score
-		public double CurrentTotalPoints =>
-			Tasks.Sum(t => t.Points) + (WrittenProduction?.Points ?? 0.0);
-
-		// Helper: Check if point cap is reached
-		public bool IsMaxScoreReached => CurrentTotalPoints >= MaxScore;
+		// Serialized JSON payload containing full passage, tasks, and written production
+		public string DraftJsonData { get; set; } = string.Empty;
 	}
 
 	#endregion
 
-	#region Reading Passage (Top Anchor)
+	#region Main Runtime Model
+
+	public partial class ExamDraft : ObservableObject
+	{
+		[ObservableProperty]
+		private string _id = Guid.NewGuid().ToString();
+
+		[ObservableProperty]
+		private string _title = "Untitled Exam Draft";
+
+		[ObservableProperty]
+		private bool _isDefault = false;
+
+		[ObservableProperty]
+		private DateTime _lastModified = DateTime.Now;
+
+		// Contextual Scoping
+		[ObservableProperty]
+		private int _selectedClassroomId;
+
+		[ObservableProperty]
+		private GradeLevel _grade = GradeLevel.AP5;
+
+		[ObservableProperty]
+		private string _classGroup = "Group 1";
+
+		// Header Fields
+		[ObservableProperty]
+		private string _schoolName = "PRIMARY SCHOOL NAME";
+
+		[ObservableProperty]
+		private string _academicYear = "2025/2026";
+
+		[ObservableProperty]
+		private string _trimester = "1st Term";
+
+		[ObservableProperty]
+		private string _duration = "1 Hour";
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsMaxScoreReached))]
+		private double _maxScore = 10.0;
+
+		// Pinned Top Anchor (4AP & 5AP)
+		[ObservableProperty]
+		private ReadingPassage? _passage = new();
+
+		// Dynamic Re-orderable Tasks
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(CurrentTotalPoints))]
+		[NotifyPropertyChangedFor(nameof(IsMaxScoreReached))]
+		private ObservableCollection<ExamTask> _tasks = new();
+
+		// Pinned Bottom Anchor (5AP Only)
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(CurrentTotalPoints))]
+		[NotifyPropertyChangedFor(nameof(IsMaxScoreReached))]
+		private WrittenProductionTask? _writtenProduction;
+
+		// Hook collection changes whenever tasks are added/removed to update total score
+		partial void OnTasksChanged(ObservableCollection<ExamTask> value)
+		{
+			if (value != null)
+			{
+				value.CollectionChanged += (s, e) => NotifyScoreChanged();
+			}
+		}
+
+		// Calculated Total Score
+		public double CurrentTotalPoints =>
+			(_tasks?.Sum(t => t.Points) ?? 0.0) + (_writtenProduction?.Points ?? 0.0);
+
+		// Helper: Score Cap Flag
+		public bool IsMaxScoreReached => CurrentTotalPoints >= _maxScore;
+
+		public void NotifyScoreChanged()
+		{
+			OnPropertyChanged(nameof(CurrentTotalPoints));
+			OnPropertyChanged(nameof(IsMaxScoreReached));
+		}
+	}
+
+	#endregion
+
+	#region Reading Passage
 
 	public partial class ReadingPassage : ObservableObject
 	{
@@ -83,47 +154,41 @@ namespace TeacherCompanion.Models.Exam
 		private string? _imagePath;
 	}
 
-
-
 	#endregion
 
-	#region Dynamic Reorderable Tasks
+	#region Dynamic Tasks
 
-	public class ExamTask
+	public partial class ExamTask : ObservableObject
 	{
-		public string Id { get; set; } = Guid.NewGuid().ToString();
-		public int TaskNumber { get; set; } // 1, 2, 3... Auto-indexed
-		public TaskType Type { get; set; }
-		public string Instruction { get; set; } = string.Empty; // e.g., "Read and match Column A with Column B"
-		public double Points { get; set; } = 1.0; // Managed by 0.5 increment stepper
+		[ObservableProperty]
+		private string _id = Guid.NewGuid().ToString();
 
-		// Payload containing task-specific settings
-		public TaskDataContent Data { get; set; } = new();
+		[ObservableProperty]
+		private int _taskNumber; // 1, 2, 3... Auto-indexed
+
+		[ObservableProperty]
+		private TaskType _type;
+
+		[ObservableProperty]
+		private string _instruction = string.Empty;
+
+		[ObservableProperty]
+		private double _points = 1.0; // Generates public double Points { get; set; }
+
+		[ObservableProperty]
+		private TaskDataContent _data = new();
 	}
 
 	public class TaskDataContent
 	{
-		// For True/False, Yes/No, WH Questions, Dictation
 		public List<QuestionItem> Questions { get; set; } = new();
-
-		// For Matching tasks (Column A -> Column B)
 		public List<MatchPair> MatchPairs { get; set; } = new();
-
-		// For Odd Word tasks (Rows of words with 1 intruder)
 		public List<OddWordRow> OddWordRows { get; set; } = new();
-
-		// For Fill Gaps / Word Bank tasks
 		public List<string> WordBank { get; set; } = new();
 		public string GapText { get; set; } = string.Empty;
-
-		// For Color the Sound (Phonics)
 		public List<PhonicsGroup> PhonicsGroups { get; set; } = new();
-
-		// For Table Extraction
 		public List<string> TableHeaders { get; set; } = new();
 		public List<string> ExtractedItems { get; set; } = new();
-
-		// For Reorder Words
 		public List<string> UnscrambledSentences { get; set; } = new();
 	}
 
@@ -139,40 +204,45 @@ namespace TeacherCompanion.Models.Exam
 
 	public class MatchPair
 	{
-		public string ItemLeft { get; set; } = string.Empty;  // Text or Image Path
-		public string ItemRight { get; set; } = string.Empty; // Matching pair item
+		public string ItemLeft { get; set; } = string.Empty;
+		public string ItemRight { get; set; } = string.Empty;
 	}
 
 	public class OddWordRow
 	{
-		public List<string> Words { get; set; } = new(); // e.g., ["Apple", "Banana", "Dog", "Orange"]
-		public string Intruder { get; set; } = string.Empty; // "Dog"
+		public List<string> Words { get; set; } = new();
+		public string Intruder { get; set; } = string.Empty;
 	}
 
 	public class PhonicsGroup
 	{
-		public string SoundTarget { get; set; } = string.Empty; // e.g., "/i:/" or "/aI/"
+		public string SoundTarget { get; set; } = string.Empty;
 		public string ColorHex { get; set; } = "#FF0000";
 		public List<string> Words { get; set; } = new();
 	}
 
 	#endregion
 
-	#region Written Production (Bottom Anchor)
+	#region Written Production
 
-	public class WrittenProductionTask
+	public partial class WrittenProductionTask : ObservableObject
 	{
-		public string Instruction { get; set; } = "Fill in the gaps using the toolbox below to complete the paragraph.";
-		public double Points { get; set; } = 3.0; // Default allocation for 5AP production
-		public string ParagraphTemplate { get; set; } = string.Empty;
+		[ObservableProperty]
+		private string _instruction = "Fill in the gaps using the toolbox below to complete the paragraph.";
 
-		// 3 or 4 Column Toolbox Table (Nouns, Verbs, Adjectives, etc.)
-		public List<ToolboxColumn> ToolboxColumns { get; set; } = new();
+		[ObservableProperty]
+		private double _points = 3.0; // Generates public double Points { get; set; }
+
+		[ObservableProperty]
+		private string _paragraphTemplate = string.Empty;
+
+		[ObservableProperty]
+		private List<ToolboxColumn> _toolboxColumns = new();
 	}
 
 	public class ToolboxColumn
 	{
-		public string CategoryHeader { get; set; } = string.Empty; // e.g., "Nouns", "Verbs", "Adjectives"
+		public string CategoryHeader { get; set; } = string.Empty;
 		public List<string> Words { get; set; } = new();
 	}
 

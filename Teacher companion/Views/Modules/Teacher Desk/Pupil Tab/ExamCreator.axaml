@@ -387,10 +387,6 @@
                         <TextBlock Text="📚 Drafts Library"/>
                     </Button>
 
-                    <Button Classes="ToolBtn" Command="{Binding RequestAiGenerationCommand}">
-                        <TextBlock Text="✨ Generate with AI" Foreground="#A7F3D0"/>
-                    </Button>
-
                     <Button Classes="ToolBtn" Command="{Binding OpenPreviewCommand}">
                         <TextBlock Text="👁️ Preview"/>
                     </Button>
@@ -508,42 +504,42 @@
             </Border>
 
             <Border IsVisible="{Binding IsPassageEditorOpen}" 
-        Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"
-        Width="750" Height="550" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
-    <Grid RowDefinitions="Auto,*,Auto" PointerPressed="OnModalContentClicked">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
-            <TextBlock Grid.Column="0" Text="✏️ Edit Reading Passage" FontSize="18" FontWeight="Bold" Foreground="White"/>
-            <Button Grid.Column="1" Content="✕" Command="{Binding CloseModalsCommand}" Classes="ToolBtn" Width="36" Height="36" Padding="0"/>
-        </Grid>
+                Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"
+                Width="750" Height="550" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
+                <Grid RowDefinitions="Auto,*,Auto" PointerPressed="OnModalContentClicked">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
+                       <TextBlock Grid.Column="0" Text="✏️ Edit Reading Passage" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                        <Button Grid.Column="1" Content="✕" Command="{Binding CloseModalsCommand}" Classes="ToolBtn" Width="36" Height="36" Padding="0"/>
+                    </Grid>
 
-        <ScrollViewer Grid.Row="1" Margin="0,0,0,15">
-            <StackPanel Spacing="15">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Passage Title" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBox Text="{Binding CurrentDraft.Passage.Title, Mode=TwoWay}" Watermark="e.g., At the Restaurant"/>
-                </StackPanel>
+                    <ScrollViewer Grid.Row="1" Margin="0,0,0,15">
+                        <StackPanel Spacing="15">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Passage Title" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBox Text="{Binding CurrentDraft.Passage.Title, Mode=TwoWay}" PlaceholderText="e.g., At the Restaurant"/>
+                            </StackPanel>
 
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Passage Text Content" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBox Text="{Binding CurrentDraft.Passage.TextContent, Mode=TwoWay}" 
-                             Watermark="Type or paste reading passage here..." 
-                             AcceptsReturn="True" TextWrapping="Wrap" Height="180"/>
-                </StackPanel>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Passage Text Content" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBox Text="{Binding CurrentDraft.Passage.TextContent, Mode=TwoWay}" 
+                                            PlaceholderText="Type or paste reading passage here..." 
+                                            AcceptsReturn="True" TextWrapping="Wrap" Height="180"/>
+                            </StackPanel>
 
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                    <TextBlock Grid.Column="0" Text="Visual &amp; Generation Aids" Foreground="#9CA3AF" FontSize="13" VerticalAlignment="Center"/>
-                    <Button Grid.Column="1" Content="📷 Import Image" Command="{Binding ImportPassageImageCommand}" Classes="ToolBtn" Margin="0,0,10,0"/>
-                    <Button Grid.Column="2" Content="✨ Generate Passage with AI" Command="{Binding GenerateAiPassageCommand}" Classes="ToolBtn"/>
-                </Grid>
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="Visual &amp; Generation Aids" Foreground="#9CA3AF" FontSize="13" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Content="📷 Import Image" Command="{Binding ImportPassageImageCommand}" Classes="ToolBtn" Margin="0,0,10,0"/>
+                                <Button Grid.Column="2" Content="✨ Generate Passage with AI" Command="{Binding GenerateAiPassageCommand}" Classes="ToolBtn"/>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <Button Content="Cancel" Command="{Binding CloseModalsCommand}" Classes="ToolBtn"/>
+                <Button Content="Save Passage" Command="{Binding SavePassageChangesCommand}" Classes="ActionBtn"/>
             </StackPanel>
-        </ScrollViewer>
-
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-            <Button Content="Cancel" Command="{Binding CloseModalsCommand}" Classes="ToolBtn"/>
-            <Button Content="Save Passage" Command="{Binding SavePassageChangesCommand}" Classes="ActionBtn"/>
-        </StackPanel>
-    </Grid>
-</Border>
+                </Grid>
+            </Border>
 
             <Border IsVisible="{Binding IsTaskEditorOpen}" 
                     Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"
@@ -558,7 +554,7 @@
                         <StackPanel Spacing="15">
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Task Instruction Text" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBox Text="{Binding EditingTask.Instruction}" Watermark="e.g., Read and match Column A with Column B"/>
+                                <TextBox Text="{Binding EditingTask.Instruction}" PlaceholderText="e.g., Read and match Column A with Column B"/>
                             </StackPanel>
 
                             <StackPanel Spacing="6">
@@ -603,7 +599,7 @@
                         <StackPanel Spacing="15">
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Prompt / Instruction" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBox Text="{Binding CurrentDraft.WrittenProduction.Instruction}" Watermark="Complete the text using the toolbox..."/>
+                                <TextBox Text="{Binding CurrentDraft.WrittenProduction.Instruction}" PlaceholderText="Complete the text using the toolbox..."/>
                             </StackPanel>
 
                             <TextBlock Text="Toolbox Table Categories (Nouns, Verbs, Adjectives)" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
@@ -646,10 +642,10 @@
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <Button Content="⭐" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).SetDefaultDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="✏️" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).RenameDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="📋" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).DuplicateDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="🗑️" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).DeleteDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="⭐" Command="{Binding $parent[UserControl].DataContext.SetDefaultDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="✏️" Command="{Binding $parent[UserControl].DataContext.RenameDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="📋" Command="{Binding $parent[UserControl].DataContext.DuplicateDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="🗑️" Command="{Binding $parent[UserControl].DataContext.DeleteDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -661,28 +657,8 @@
                     <Button Grid.Row="3" Content="Close Library" Command="{Binding CloseModalsCommand}" Classes="ToolBtn" HorizontalAlignment="Right"/>
                 </Grid>
             </Border>
-
-            <Border IsVisible="{Binding IsAiWarningOpen}" 
-                    Background="#111827" BorderBrush="#EF4444" BorderThickness="2" CornerRadius="16"
-                    Width="500" Height="260" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
-                <Grid RowDefinitions="Auto,*,Auto" PointerPressed="OnModalContentClicked">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,0,0,10">
-                        <TextBlock Text="⚠️" FontSize="22"/>
-                        <TextBlock Text="Overwrite Current Draft?" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                    </StackPanel>
-
-                    <TextBlock Grid.Row="1" 
-                               Text="This draft already contains tasks or text. Generating with AI will overwrite and clear your existing work in this draft. Are you sure you want to proceed?" 
-                               Foreground="#D1D5DB" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
-
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                        <Button Content="Cancel / Keep Work" Command="{Binding CloseModalsCommand}" Classes="ToolBtn"/>
-                        <Button Content="Yes, Overwrite" Command="{Binding ConfirmAiGenerationCommand}" Classes="ActionBtn" Background="#DC2626"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
         </Grid>
 
     </Grid>
+
 </Window>
