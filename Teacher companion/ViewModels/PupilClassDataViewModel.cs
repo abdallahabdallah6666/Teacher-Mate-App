@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using Teacher_companion.Data;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
@@ -66,12 +66,12 @@ namespace Teacher_companion.ViewModels
 				}
 				// -------------------------------------------
 
-				List<Teacher_companion.Models.PupilModel> pupilsFromDb = context.Pupils
+				List<TeacherCompanion.Models.PupilModel> pupilsFromDb = context.Pupils
 					.Where(p => p.ClassId == targetClassId)
 					.ToList();
 
 				Pupils.Clear();
-				foreach (Teacher_companion.Models.PupilModel p in pupilsFromDb)
+				foreach (TeacherCompanion.Models.PupilModel p in pupilsFromDb)
 				{
 					Pupils.Add(new PupilUiModel
 					{
@@ -137,7 +137,7 @@ namespace Teacher_companion.ViewModels
 				else
 				{
 					// --- NEW RECORD BRANCH ---
-					var newPupil = new Teacher_companion.Models.PupilModel
+					var newPupil = new TeacherCompanion.Models.PupilModel
 					{
 						FirstName = InputFirstName,
 						LastName = InputLastName,

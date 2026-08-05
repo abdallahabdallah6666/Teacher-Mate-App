@@ -26,6 +26,21 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
+	
+	<ItemGroup>
+	  <AvaloniaXaml Remove="Data\**" />
+	  <AvaloniaXaml Remove="Migrations\**" />
+	  <AvaloniaXaml Remove="Models\**" />
+	  <Compile Remove="Data\**" />
+	  <Compile Remove="Migrations\**" />
+	  <Compile Remove="Models\**" />
+	  <EmbeddedResource Remove="Data\**" />
+	  <EmbeddedResource Remove="Migrations\**" />
+	  <EmbeddedResource Remove="Models\**" />
+	  <None Remove="Data\**" />
+	  <None Remove="Migrations\**" />
+	  <None Remove="Models\**" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<None Remove="Assets\Models\qwen.gguf" />
@@ -40,10 +55,13 @@
 		<PackageReference Include="Avalonia.Desktop" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.4" />
+		<PackageReference Include="Azure.Identity" Version="1.17.1" />
 		<PackageReference Include="Docnet.Core" Version="2.6.0" />
 		<PackageReference Include="LibVLCSharp" Version="3.10.0" />
 		<PackageReference Include="LLamaSharp" Version="0.27.0" />
 		<PackageReference Include="LLamaSharp.Backend.Cpu" Version="0.27.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
+		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.22.0" />
 		<PackageReference Include="NetCoreAudio" Version="2.0.1" />
 		<PackageReference Include="PDFiumCore" Version="152.0.7961" />
 		<PackageReference Include="QuestPDF" Version="2026.7.1" />
@@ -120,6 +138,9 @@
 	<ItemGroup>
 	  <Folder Include="Assets\Models\" />
 	  <Folder Include="Views\Modules\Extras\" />
+	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
 	</ItemGroup>
 
 </Project>

@@ -92,7 +92,7 @@
         <x:Double x:Key="DatePickerThemeMinWidth">0</x:Double>
     </Grid.Resources>
 
-    <TextBox Grid.Column="0" Text="{Binding Name}" Watermark="Vacation Name" Margin="0,0,10,0"/>
+    <TextBox Grid.Column="0" Text="{Binding Name}" PlaceholderText="Vacation Name" Margin="0,0,10,0"/>
     
     <!-- Use Width here to force the smaller custom size cleanly -->
     <DatePicker Grid.Column="1" SelectedDate="{Binding UiStartDate}" Width="130" Margin="0,0,10,0"/>

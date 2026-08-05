@@ -8,13 +8,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Teacher_companion.Data;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 using Teacher_companion.Services;
 using Tmds.DBus.Protocol;
 
 namespace Teacher_companion.ViewModels
 {
-	// Extended the enum right here at the top of the namespace to perfectly fit your separate grades
 	public enum ActiveViewMode
 	{
 		DailySchedule,

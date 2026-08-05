@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Teacher companion/Teacher companion.csproj" />
+  <Project Path="TeacherCompanion.Data/TeacherCompanion.Data.csproj" Id="53262c4d-1c01-46be-be5c-9ea3ea439496" />
 </Solution>

@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using Teacher_companion.Data;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels

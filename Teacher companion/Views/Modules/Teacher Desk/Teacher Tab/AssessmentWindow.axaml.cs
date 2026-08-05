@@ -4,7 +4,7 @@ using Avalonia.Data;
 using Avalonia.Layout;
 using System;
 using System.Collections.Generic;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion

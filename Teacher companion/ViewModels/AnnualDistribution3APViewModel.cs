@@ -1,28 +1,29 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Microsoft.EntityFrameworkCore;
 using Teacher_companion.Data;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
 	public partial class AnnualDistribution3APViewModel : ObservableObject
 	{
-		private readonly AppDbContext _context;
+		private readonly AppDbContext? _context;
 		private int _currentSequenceIndex = 0;
-		private List<SequenceModel> _allSequences = new();
+
+		// 1. Changed lists to hold our UI ViewModels instead of Database Models
+		private List<SequenceViewModel> _allSequences = new();
 
 		[ObservableProperty]
-		private SequenceModel _activeSequence;
+		private SequenceViewModel? _activeSequence;
 
-		// Button interactive state toggles
 		[ObservableProperty]
 		private bool _canGoPrevious;
 
@@ -47,15 +48,13 @@ namespace Teacher_companion.ViewModels
 
 		private void LoadSyllabusMatrixShell()
 		{
-			// 1. Try reading the fully established distribution data straight from the database first
-			_allSequences = _context.Sequences
+			var dbSequences = _context?.Sequences
 				.Include(s => s.Sections)
 					.ThenInclude(sec => sec.Sessions)
 				.OrderBy(s => s.SequenceIndex)
 				.ToList();
 
-			// 2. Cold Start Fallback: If database tables are empty, populate the official tree schema values and save them
-			if (!_allSequences.Any())
+			if (!dbSequences.Any())
 			{
 				string[] sequenceTitles = {
 					"Welcome to school", "Family and friends", "My toys and games",
@@ -79,13 +78,15 @@ namespace Teacher_companion.ViewModels
 						}
 						seq.Sections.Add(section);
 					}
-					_context.Sequences.Add(seq);
-					_allSequences.Add(seq);
+					_context?.Sequences.Add(seq);
+					dbSequences.Add(seq);
 				}
 
-				// Flush data modifications straight to SQL Server database context pipelines
-				_context.SaveChanges();
+				_context?.SaveChanges();
 			}
+
+			// Map DB Entities to UI ViewModels safely
+			_allSequences = dbSequences.Select(s => new SequenceViewModel(s)).ToList();
 
 			if (_allSequences.Any())
 			{
@@ -99,7 +100,6 @@ namespace Teacher_companion.ViewModels
 			{
 				ClearAllCellAssignments();
 
-				// Reads from ScheduleSlots exclusively filtered for Grade 3 tracks
 				var grade3Slots = _context.ScheduleSlots
 					.Include(s => s.Classroom)
 					.Where(s => s.Classroom.Grade == 3)
@@ -172,11 +172,11 @@ namespace Teacher_companion.ViewModels
 		{
 			return className.ToUpper() switch
 			{
-				"A" => "#0284c7", // Sky Blue
-				"B" => "#059669", // Emerald Green
-				"C" => "#7c3aed", // Purple
-				"D" => "#ea580c", // Amber/Orange
-				_ => "#2563eb"    // Blue fallback
+				"A" => "#0284c7",
+				"B" => "#059669",
+				"C" => "#7c3aed",
+				"D" => "#ea580c",
+				_ => "#2563eb"
 			};
 		}
 
@@ -221,12 +221,9 @@ namespace Teacher_companion.ViewModels
 			CanGoNext = _currentSequenceIndex < _allSequences.Count - 1;
 		}
 
-		private void ExecuteCellSelection(PlanningCellCard clickedCell) { }
+		private void ExecuteCellSelection(PlanningCellCard? clickedCell) { }
 	}
 
-	// ===================================================
-	// DOMAIN CONFIGURATION MODELS SUPPORTING XAML FIELDS
-	// ===================================================
 	public class AssignedClassDetail
 	{
 		public string ClassName { get; set; } = string.Empty;
@@ -278,6 +275,9 @@ namespace Teacher_companion.ViewModels
 		}
 
 		public event PropertyChangedEventHandler? PropertyChanged;
-		protected void OnPropertyChanged([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+		protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+		{
+			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+		}
 	}
 }

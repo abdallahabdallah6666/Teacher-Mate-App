@@ -2,7 +2,7 @@
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services.Pdf
 {

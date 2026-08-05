@@ -3,7 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
-        xmlns:models="using:Teacher_companion.Models"
+        xmlns:models="using:TeacherCompanion.Models"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
         x:Class="Teacher_companion.WorksheetStudioView"
         x:DataType="vm:WorksheetStudioViewModel"
@@ -322,7 +322,7 @@
                         <TextBlock Text="🧩 Configure Matching Pairs Task" FontSize="18" FontWeight="Bold" Foreground="#38BDF8"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Match column A with column B:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Match column A with column B:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
@@ -332,9 +332,9 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="*, Auto, *, Auto, Auto" Margin="0,4">
-                                        <TextBox Grid.Column="0" Text="{Binding LeftText, Mode=TwoWay}" Watermark="Left Word"/>
+                                        <TextBox Grid.Column="0" Text="{Binding LeftText, Mode=TwoWay}" PlaceholderText="Left Word"/>
                                         <TextBlock Grid.Column="1" Text="↔" Foreground="#94A3B8" Margin="8,0" VerticalAlignment="Center"/>
-                                        <TextBox Grid.Column="2" Text="{Binding RightText, Mode=TwoWay}" Watermark="Right Item"/>
+                                        <TextBox Grid.Column="2" Text="{Binding RightText, Mode=TwoWay}" PlaceholderText="Right Item"/>
                                         <Button Grid.Column="3" Content="🖼️ Image" Command="{Binding $parent[Window].DataContext.BrowsePairImageCommand}" CommandParameter="{Binding}" Margin="6,0"/>
                                         <Button Grid.Column="4" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteMatchPairCommand}" CommandParameter="{Binding}" Background="#EF4444"/>
                                     </Grid>
@@ -352,7 +352,7 @@
                         <TextBlock Text="✏️ Configure Fill in Gaps Task" FontSize="18" FontWeight="Bold" Foreground="#34D399"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Fill in the blanks with target words:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Fill in the blanks with target words:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                             <TextBlock Text="Passage (Put gap target words inside brackets like [father]):" Foreground="#94A3B8" FontSize="12" Margin="0,6,0,0"/>
@@ -368,13 +368,13 @@
                         <TextBlock Text="⭕ Configure Odd One Out Task" FontSize="18" FontWeight="Bold" Foreground="#FBBF24"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Circle the odd word out:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Circle the odd word out:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Word Groups (Separate words with commas, e.g. Father, Mother, Car):" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" Watermark="e.g. Apple, Banana, Cat, Orange"/>
+                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. Apple, Banana, Cat, Orange"/>
                             <Button Grid.Column="1" Content="➕ Add Group" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingListItems}">
@@ -397,13 +397,13 @@
                         <TextBlock Text="✍️ Configure Handwriting Lines Task" FontSize="18" FontWeight="Bold" Foreground="#F472B6"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Trace and write the target words:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Trace and write the target words:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Target Words List (Renders cursive tracing lines):" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewTargetWordInput, Mode=TwoWay}" Watermark="Type target word (e.g. brother)"/>
+                            <TextBox Text="{Binding NewTargetWordInput, Mode=TwoWay}" PlaceholderText="Type target word (e.g. brother)"/>
                             <Button Grid.Column="1" Content="➕ Add Word" Command="{Binding AddTargetWordCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingTargetWords}">
@@ -426,13 +426,13 @@
                         <TextBlock Text="🎨 Configure Color by Code Task" FontSize="18" FontWeight="Bold" Foreground="#A78BFA"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Color words with 'sh' RED, and 'ch' BLUE:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Color words with 'sh' RED, and 'ch' BLUE:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Word Items List:" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" Watermark="e.g. ship, chair, shoe, chin"/>
+                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. ship, chair, shoe, chin"/>
                             <Button Grid.Column="1" Content="➕ Add Item" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingListItems}">
@@ -455,13 +455,13 @@
                         <TextBlock Text="🔢 Configure Picture Ordering Task" FontSize="18" FontWeight="Bold" Foreground="#FB923C"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Number the pictures in the correct order (1-4):"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Number the pictures in the correct order (1-4):"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Sequence Frame Steps:" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" Watermark="e.g. Frame 1: Brush teeth"/>
+                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. Frame 1: Brush teeth"/>
                             <Button Grid.Column="1" Content="➕ Add Step" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingListItems}">
@@ -484,7 +484,7 @@
                         <TextBlock Text="🏷️ Configure Label Diagram Task" FontSize="18" FontWeight="Bold" Foreground="#38BDF8"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Label the diagram using the word bank:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Label the diagram using the word bank:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
@@ -501,13 +501,13 @@
                         <TextBlock Text="🔤 Configure Word Unscramble Task" FontSize="18" FontWeight="Bold" Foreground="#F43F5E"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Unscramble the letters to spell correct words:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Unscramble the letters to spell correct words:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Scrambled Words List:" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewTargetWordInput, Mode=TwoWay}" Watermark="e.g. f-a-t-h-e-r"/>
+                            <TextBox Text="{Binding NewTargetWordInput, Mode=TwoWay}" PlaceholderText="e.g. f-a-t-h-e-r"/>
                             <Button Grid.Column="1" Content="➕ Add Word" Command="{Binding AddTargetWordCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingTargetWords}">
@@ -530,13 +530,13 @@
                         <TextBlock Text="🔍 Configure Word Search Grid Task" FontSize="18" FontWeight="Bold" Foreground="#10B981"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Find and circle the hidden family words in the grid:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Find and circle the hidden family words in the grid:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Hidden Search Words Bank:" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" Watermark="e.g. MOTHER"/>
+                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. MOTHER"/>
                             <Button Grid.Column="1" Content="➕ Add Word" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingListItems}">
@@ -559,13 +559,13 @@
                         <TextBlock Text="🧱 Configure Sentence Builder Task" FontSize="18" FontWeight="Bold" Foreground="#EAB308"/>
                         <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
                             <TextBlock Text="Instruction Header:" Foreground="#94A3B8" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" Watermark="e.g. Put the words in order to form correct sentences:"/>
+                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Put the words in order to form correct sentences:"/>
                             <TextBlock Text="Points:" Foreground="#94A3B8" FontSize="12"/>
                             <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
                         </StackPanel>
                         <TextBlock Text="Jumbled Sentences (Use brackets around word blocks like [is] [my] [This]):" Foreground="#94A3B8" FontSize="12"/>
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" Watermark="e.g. [is] [my] [This] [father] ."/>
+                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. [is] [my] [This] [father] ."/>
                             <Button Grid.Column="1" Content="➕ Add Sentence" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="#334155" Foreground="White"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding EditingListItems}">
@@ -676,7 +676,7 @@
             <Border Background="#1E293B" CornerRadius="12" Width="400" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20" BorderBrush="#334155" BorderThickness="1">
                 <StackPanel Spacing="14">
                     <TextBlock Text="Rename Worksheet" FontSize="16" FontWeight="Bold" Foreground="White"/>
-                    <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" Watermark="Enter worksheet name"/>
+                    <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" PlaceholderText="Enter worksheet name"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                         <Button Content="Confirm" Command="{Binding ConfirmRenameCommand}" Background="#10B981" Foreground="White" FontWeight="Bold" Padding="16,6"/>
                     </StackPanel>

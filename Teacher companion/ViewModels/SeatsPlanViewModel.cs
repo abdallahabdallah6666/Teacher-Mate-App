@@ -5,7 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Teacher_companion.Services;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 using Teacher_companion.Data;
 
 namespace Teacher_companion.ViewModels;

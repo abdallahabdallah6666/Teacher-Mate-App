@@ -1,6 +1,6 @@
 ﻿using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {

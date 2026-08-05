@@ -3,7 +3,7 @@ using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
 using System.IO;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services
 {

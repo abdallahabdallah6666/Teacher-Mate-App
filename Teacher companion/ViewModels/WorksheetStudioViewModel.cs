@@ -12,7 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 using Teacher_companion.Pdf;
 using Teacher_companion.Services;
 using Avalonia.Media.Imaging;

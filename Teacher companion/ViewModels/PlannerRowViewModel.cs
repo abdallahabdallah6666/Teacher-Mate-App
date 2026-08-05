@@ -3,7 +3,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {

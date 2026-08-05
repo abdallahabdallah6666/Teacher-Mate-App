@@ -12,7 +12,7 @@ namespace Teacher_companion
 	{
 		public static readonly AttendanceToBrushConverter Instance = new AttendanceToBrushConverter();
 
-		public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			if (value is bool isPresent)
 			{
@@ -24,7 +24,7 @@ namespace Teacher_companion
 			return SolidColorBrush.Parse("#334155"); // Fallback Slate gray
 		}
 
-		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			throw new NotImplementedException();
 		}
@@ -37,7 +37,7 @@ namespace Teacher_companion
 	{
 		public static readonly StudyDayToBackgroundConverter Instance = new StudyDayToBackgroundConverter();
 
-		public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			if (value is bool isStudyDay)
 			{
@@ -49,7 +49,7 @@ namespace Teacher_companion
 			return Brushes.Transparent;
 		}
 
-		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			throw new NotImplementedException();
 		}
@@ -57,18 +57,18 @@ namespace Teacher_companion
 
 	public class BoolToOpacityConverter : IValueConverter
 	{
-		public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			return (value is bool boolValue && boolValue) ? 1.0 : 0.25;
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 			=> throw new NotImplementedException();
 	}
 
 	public class GenderToColorConverter : IValueConverter
 	{
-		public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			if (value is bool isFemale)
 			{
@@ -77,26 +77,26 @@ namespace Teacher_companion
 			}
 			return Brushes.Gray;
 		}
-		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 
 	public class SeatedOpacityConverter : IValueConverter
 	{
-		public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			return (value is bool isSeated && isSeated) ? 0.4 : 1.0;
 		}
-		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 
 	public class BoolToStarConverter : IValueConverter
 	{
-		public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			return value is true ? "⭐" : "☆";
 		}
 
-		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		{
 			throw new NotImplementedException();
 		}

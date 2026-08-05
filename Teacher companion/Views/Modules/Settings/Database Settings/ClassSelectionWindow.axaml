@@ -3,7 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
-        xmlns:models="using:Teacher_companion.Models"
+        xmlns:models="using:TeacherCompanion.Models"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
         x:Class="Teacher_companion.ClassSelectionWindow"
         x:DataType="vm:ClassSelectionViewModel"

@@ -4,7 +4,7 @@ using QuestPDF.Infrastructure;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
-using Teacher_companion.Models;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.Pdf
 {
