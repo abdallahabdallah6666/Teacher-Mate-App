@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
         x:Class="Teacher_companion.ExamCreator"
+        xmlns:converters="clr-namespace:Teacher_companion"
         x:DataType="vm:ExamCreatorViewModel"
         Title="Session Settings"
         Background="#0b0e14"
@@ -9,7 +10,10 @@
         Width="1200"
         Height="700"
         WindowState="Maximized" WindowStartupLocation="CenterScreen">
-
+    
+    <Window.Resources> 
+        <converters:EnumToBoolConverter x:Key="EnumToBoolConverter"/>
+    </Window.Resources>
     <Window.Styles>
         <Style Selector="TextBox">
             <Setter Property="Background" Value="#1F2937"/>
@@ -203,170 +207,226 @@
             <TabItem Header="Trim 3"/>
         </TabControl>
 
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="30,15,30,15">
-            
-            <StackPanel HorizontalAlignment="Center" Width="850" Spacing="20" Margin="0,0,10,20">
-                
-                <Border IsVisible="{Binding IsOverflowingPage}" 
-                        Background="#7F1D1D" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="8" Padding="12">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="⚠️ Warning: Exam content exceeds 1-page budget boundary!" 
-                                   Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Content="Dismiss" Command="{Binding DismissOverflowWarningCommand}" Classes="ToolBtn" Height="30" FontSize="12"/>
-                    </Grid>
-                </Border>
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
 
-                <Border Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8" Padding="35" BoxShadow="0 10 25 0 #20000000">
-                    <StackPanel Spacing="20">
+            <Border Grid.Column="0" 
+                    Width="320" 
+                    Background="#1E293B" 
+                    BorderBrush="#334155" 
+                    BorderThickness="0,0,1,0"
+                    Padding="15">
+    
+                <Grid RowDefinitions="Auto,*">
+        
+                    <StackPanel Grid.Row="0" Spacing="2" Margin="0,0,0,15">
+                        <TextBlock Text="📖 Syllabus Scope" FontWeight="Bold" FontSize="16" Foreground="White"/>
+                        <TextBlock Text="Official Progression Pédagogique" FontSize="11" Foreground="#94A3B8"/>
+                    </StackPanel>
 
-                        <Border BorderBrush="#111827" BorderThickness="2" CornerRadius="4" Padding="12" Background="White">
-                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <TreeView ItemsSource="{Binding SyllabusScopeTree}">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Children}">
+                                    <Border Padding="4,3" Margin="0,2">
+                                        <Grid ColumnDefinitions="Auto,*">
                                 
-                                <TextBlock Grid.Row="0" Grid.Column="0" 
-                                           Text="{Binding CurrentDraft.SchoolName, FallbackValue='PRIMARY SCHOOL NAME'}" 
-                                           FontWeight="Bold" FontSize="13" Foreground="#111827"/>
-                                
-                                <TextBlock Grid.Row="0" Grid.Column="1" 
-                                           Text="{Binding CurrentDraft.Trimester, FallbackValue='1st Term Exam'}" 
-                                           FontWeight="Bold" FontSize="13" HorizontalAlignment="Center" Foreground="#111827"/>
-                                           
-                                <TextBlock Grid.Row="0" Grid.Column="2" 
-                                           Text="{Binding CurrentDraft.AcademicYear, FallbackValue='2025 / 2026'}" 
-                                           FontWeight="Bold" FontSize="13" HorizontalAlignment="Right" Foreground="#374151"/>
+                                            <CheckBox Grid.Column="0" 
+                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,8,0"/>
 
-                                <Rectangle Grid.Row="1" Grid.ColumnSpan="3" Height="1.5" Fill="#111827" Margin="0,8,0,8"/>
+                                            <TextBlock Grid.Column="1" 
+                                                       Text="{Binding Title}" 
+                                                       Foreground="White"
+                                                       FontSize="12" 
+                                                       VerticalAlignment="Center"
+                                                       TextWrapping="Wrap"/>
 
-                                <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="Level:" Foreground="#374151"/>
-                                    <TextBlock Text="{Binding CurrentDraft.Grade, FallbackValue='5AP'}" FontWeight="Bold" Foreground="#111827"/>
-                                    <TextBlock Text="-" Foreground="#6B7280"/>
-                                    <TextBlock Text="{Binding CurrentDraft.ClassGroup, FallbackValue='Group 1'}" FontWeight="Bold" Foreground="#111827"/>
-                                </StackPanel>
-
-                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="Duration:" Foreground="#374151"/>
-                                    <TextBlock Text="{Binding CurrentDraft.Duration, FallbackValue='1 Hour'}" FontWeight="Bold" Foreground="#111827"/>
-                                </StackPanel>
-
-                                <Border Grid.Row="2" Grid.Column="2" BorderBrush="#111827" BorderThickness="1.5" CornerRadius="4" Padding="8,4" HorizontalAlignment="Right">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="Mark:" FontWeight="Bold" Foreground="#374151"/>
-                                        <TextBlock Text="       / 10" FontWeight="Bold" Foreground="#111827"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </Border>
-
-                        <Border Classes="TaskCard" Padding="15" IsVisible="{Binding IsPassageVisible}">
-                            <Grid RowDefinitions="Auto,*">
-                                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                                    <TextBlock Grid.Column="0" Text="📌 Reading Passage" FontWeight="Bold" FontSize="14" Foreground="#2563EB"/>
-                                    
-                                    <StackPanel Grid.Column="1" Classes="TaskActionBar" Orientation="Horizontal" Spacing="6">
-                                        <Button Content="✏️ Edit" Command="{Binding OpenPassageEditorCommand}" Classes="ToolBtn" Height="30" FontSize="11"/>
-                                    </StackPanel>
-                                </Grid>
-                                <StackPanel Grid.Row="1" Spacing="8">
-                                    <TextBlock Text="{Binding CurrentDraft.Passage.Title, FallbackValue='Passage Title Placeholder'}" 
-                                               FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" Foreground="#111827"/>
-                                    <TextBlock Text="{Binding CurrentDraft.Passage.TextContent, FallbackValue='Text passage content will be rendered here...'}" 
-                                               TextWrapping="Wrap" Foreground="#374151" FontSize="13" LineHeight="20"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <ItemsControl ItemsSource="{Binding CurrentDraft.Tasks}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Classes="TaskCard" Padding="15" Margin="0,0,0,15">
-                                        <Grid RowDefinitions="Auto,*">
-                                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
-                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Text="Task " FontWeight="Bold" Foreground="#2563EB" FontSize="14"/>
-                                                    <TextBlock Text="{Binding TaskNumber}" FontWeight="Bold" Foreground="#2563EB" FontSize="14"/>
-                                                    <TextBlock Text=":" FontWeight="Bold" Foreground="#2563EB" FontSize="14"/>
-                                                </StackPanel>
-                                                
-                                                <TextBlock Grid.Column="1" Text="{Binding Instruction}" 
-                                                           FontWeight="SemiBold" Foreground="#111827" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"/>
-
-                                                <StackPanel Grid.Column="2" Classes="TaskActionBar" Orientation="Horizontal" Spacing="4">
-                                                    <Button Content="⬆" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).MoveTaskUpCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                    <Button Content="⬇" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).MoveTaskDownCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                    <Button Content="✏️" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).EditTaskCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                    <Button Content="🗑️" Command="{Binding $parent[Window].((vm:ExamCreatorViewModel)DataContext).DeleteTaskCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                </StackPanel>
-                                            </Grid>
-
-                                            <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                                                <TextBlock Grid.Column="0" Text="[ Dynamic Task Rendering Content Placeholder ]" 
-                                                           Foreground="#6B7280" FontStyle="Italic" FontSize="12" VerticalAlignment="Center"/>
-                                                
-                                                <Border Grid.Column="1" Background="#E5E7EB" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6" Padding="8,4">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <TextBlock Text="{Binding Points, StringFormat='{}{0:0.0}'}" FontWeight="Bold" Foreground="#1D4ED8"/>
-                                                        <TextBlock Text="pts" Foreground="#4B5563"/>
-                                                    </StackPanel>
-                                                </Border>
-                                            </Grid>
                                         </Grid>
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </ScrollViewer>
 
-                        <Button Command="{Binding OpenTaskPickerCommand}" 
-                                IsEnabled="{Binding !CurrentDraft.IsMaxScoreReached}"
-                                HorizontalAlignment="Stretch" Height="45" CornerRadius="10"
-                                Background="#F3F4F6" BorderBrush="#D1D5DB" BorderThickness="1.5">
-                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                <TextBlock Text="➕ Add New Task" FontWeight="SemiBold" Foreground="#2563EB"/>
-                                <TextBlock Text="(Budget Locked at 10 pts)" Foreground="#6B7280" FontSize="12" 
-                                           IsVisible="{Binding CurrentDraft.IsMaxScoreReached}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                </Grid>
+            </Border>
 
-                        <Border Classes="TaskCard" Padding="15" IsVisible="{Binding IsWrittenProductionVisible}">
-                            <Grid RowDefinitions="Auto,Auto,*">
-                                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                                    <TextBlock Grid.Column="0" Text="📌 Situation of Integration / Written Production" 
-                                               FontWeight="Bold" FontSize="14" Foreground="#2563EB"/>
-                                    <StackPanel Grid.Column="1" Classes="TaskActionBar" Orientation="Horizontal" Spacing="6">
-                                        <Button Content="✏️ Edit Toolbox Grid" Command="{Binding OpenWrittenProductionEditorCommand}" Classes="ToolBtn" Height="30" FontSize="11"/>
-                                    </StackPanel>
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="30,15,30,15">
+            
+                        <StackPanel HorizontalAlignment="Center" Width="850" Spacing="20" Margin="0,0,10,20">
+                
+                            <Border IsVisible="{Binding IsOverflowingPage}" 
+                                    Background="#7F1D1D" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="8" Padding="12">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="⚠️ Warning: Exam content exceeds 1-page budget boundary!" 
+                                               Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Content="Dismiss" Command="{Binding DismissOverflowWarningCommand}" Classes="ToolBtn" Height="30" FontSize="12"/>
                                 </Grid>
+                            </Border>
 
-                                <TextBlock Grid.Row="1" Text="{Binding CurrentDraft.WrittenProduction.Instruction, FallbackValue='Complete the text using the toolbox words:'}" 
-                                           Foreground="#111827" FontSize="13" Margin="0,0,0,10"/>
+                            <Border Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8" Padding="35" BoxShadow="0 10 25 0 #20000000">
+                                <StackPanel Spacing="20">
 
-                                <Border Grid.Row="2" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8" Background="White" Padding="10">
-                                    <Grid ColumnDefinitions="*,*,*">
-                                        <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="Nouns" FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Center"/>
-                                            <Rectangle Height="1" Fill="#E5E7EB" Margin="0,4"/>
-                                            <TextBlock Text="Name, School, Friend" Foreground="#374151" FontSize="12" HorizontalAlignment="Center"/>
+                                    <Border BorderBrush="#111827" BorderThickness="2" CornerRadius="4" Padding="12" Background="White">
+                                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                                
+                                            <TextBlock Grid.Row="0" Grid.Column="0" 
+                                                       Text="{Binding CurrentDraft.SchoolName, FallbackValue='PRIMARY SCHOOL NAME'}" 
+                                                       FontWeight="Bold" FontSize="13" Foreground="#111827"/>
+                                
+                                            <TextBlock Grid.Row="0" Grid.Column="1" 
+                                                       Text="{Binding CurrentDraft.Trimester, FallbackValue='1st Term Exam'}" 
+                                                       FontWeight="Bold" FontSize="13" HorizontalAlignment="Center" Foreground="#111827"/>
+                                           
+                                            <TextBlock Grid.Row="0" Grid.Column="2" 
+                                                       Text="{Binding CurrentDraft.AcademicYear, FallbackValue='2025 / 2026'}" 
+                                                       FontWeight="Bold" FontSize="13" HorizontalAlignment="Right" Foreground="#374151"/>
+
+                                            <Rectangle Grid.Row="1" Grid.ColumnSpan="3" Height="1.5" Fill="#111827" Margin="0,8,0,8"/>
+
+                                            <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Text="Level:" Foreground="#374151"/>
+                                                <TextBlock Text="{Binding CurrentDraft.Grade, FallbackValue='5AP'}" FontWeight="Bold" Foreground="#111827"/>
+                                                <TextBlock Text="-" Foreground="#6B7280"/>
+                                                <TextBlock Text="{Binding CurrentDraft.ClassGroup, FallbackValue='Group 1'}" FontWeight="Bold" Foreground="#111827"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Text="Duration:" Foreground="#374151"/>
+                                                <TextBlock Text="{Binding CurrentDraft.Duration, FallbackValue='1 Hour'}" FontWeight="Bold" Foreground="#111827"/>
+                                            </StackPanel>
+
+                                            <Border Grid.Row="2" Grid.Column="2" BorderBrush="#111827" BorderThickness="1.5" CornerRadius="4" Padding="8,4" HorizontalAlignment="Right">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="Mark:" FontWeight="Bold" Foreground="#374151"/>
+                                                    <TextBlock Text="       / 10" FontWeight="Bold" Foreground="#111827"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Classes="TaskCard" Padding="15" IsVisible="{Binding IsPassageVisible}">
+                                        <Grid RowDefinitions="Auto,*">
+                                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="📌 Reading Passage" FontWeight="Bold" FontSize="14" Foreground="#2563EB"/>
+                                    
+                                                <StackPanel Grid.Column="1" Classes="TaskActionBar" Orientation="Horizontal" Spacing="6">
+                                                    <Button Content="✏️ Edit" Command="{Binding OpenPassageEditorCommand}" Classes="ToolBtn" Height="30" FontSize="11"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Grid.Row="1" Spacing="8">
+                                                <TextBlock Text="{Binding CurrentDraft.Passage.Title, FallbackValue='Passage Title Placeholder'}" 
+                                                           FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" Foreground="#111827"/>
+                                                <TextBlock Text="{Binding CurrentDraft.Passage.TextContent, FallbackValue='Text passage content will be rendered here...'}" 
+                                                           TextWrapping="Wrap" Foreground="#374151" FontSize="13" LineHeight="20"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding CurrentDraft.Tasks}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Classes="TaskCard" Padding="15" Margin="0,0,0,15">
+                                                    <Grid RowDefinitions="Auto,*">
+                                                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+                                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                                                <TextBlock Text="Task " FontWeight="Bold" Foreground="#2563EB" FontSize="14"/>
+                                                                <TextBlock Text="{Binding TaskNumber}" FontWeight="Bold" Foreground="#2563EB" FontSize="14"/>
+                                                                <TextBlock Text=":" FontWeight="Bold" Foreground="#2563EB" FontSize="14"/>
+                                                            </StackPanel>
+            
+                                                            <TextBlock Grid.Column="1" Text="{Binding Instruction}" 
+                                                                       FontWeight="SemiBold" Foreground="#111827" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"/>
+
+                                                            <StackPanel Grid.Column="2" Classes="TaskActionBar" Orientation="Horizontal" Spacing="4">
+                                                                <Button Content="⬆" Command="{Binding $parent[Window].((Window)DataContext).MoveTaskUpCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                                <Button Content="⬇" Command="{Binding $parent[Window].((Window)DataContext).MoveTaskDownCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                                <Button Content="✏️" Command="{Binding $parent[Window].((Window)DataContext).EditTaskCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                                <Button Content="🗑️" Command="{Binding $parent[Window].((Window)DataContext).DeleteTaskCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                                                            <ItemsControl Grid.Column="0" ItemsSource="{Binding Data.MatchPairs}" Margin="0,4,0,0">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid ColumnDefinitions="*,Auto,*" Margin="0,3" ColumnSpacing="15">
+                                                                            <TextBlock Grid.Column="0" Text="{Binding ItemLeft}" Foreground="#1F2937" VerticalAlignment="Center"/>
+                                                                            <TextBlock Grid.Column="1" Text="................................" Foreground="#9CA3AF" VerticalAlignment="Center"/>
+                                                                            <TextBlock Grid.Column="2" Text="{Binding ItemRight}" Foreground="#1F2937" VerticalAlignment="Center"/>
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+            
+                                                            <Border Grid.Column="1" Background="#E5E7EB" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6" Padding="8,4" VerticalAlignment="Top">
+                                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                    <TextBlock Text="{Binding Points, StringFormat='{}{0:0.0}'}" FontWeight="Bold" Foreground="#1D4ED8"/>
+                                                                    <TextBlock Text="pts" Foreground="#4B5563"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Button Command="{Binding OpenTaskPickerCommand}" 
+                                            IsEnabled="{Binding !CurrentDraft.IsMaxScoreReached}"
+                                            HorizontalAlignment="Stretch" Height="45" CornerRadius="10"
+                                            Background="#F3F4F6" BorderBrush="#D1D5DB" BorderThickness="1.5">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                            <TextBlock Text="➕ Add New Task" FontWeight="SemiBold" Foreground="#2563EB"/>
+                                            <TextBlock Text="(Budget Locked at 10 pts)" Foreground="#6B7280" FontSize="12" 
+                                                       IsVisible="{Binding CurrentDraft.IsMaxScoreReached}" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="4">
-                                            <TextBlock Text="Verbs" FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Center"/>
-                                            <Rectangle Height="1" Fill="#E5E7EB" Margin="0,4"/>
-                                            <TextBlock Text="Is, Likes, Plays" Foreground="#374151" FontSize="12" HorizontalAlignment="Center"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Spacing="4">
-                                            <TextBlock Text="Adjectives" FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Center"/>
-                                            <Rectangle Height="1" Fill="#E5E7EB" Margin="0,4"/>
-                                            <TextBlock Text="Nice, Pupil, English" Foreground="#374151" FontSize="12" HorizontalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-                        </Border>
+                                    </Button>
 
-                    </StackPanel>
-                </Border>
+                                    <Border Classes="TaskCard" Padding="15" IsVisible="{Binding IsWrittenProductionVisible}">
+                                        <Grid RowDefinitions="Auto,Auto,*">
+                                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="📌 Situation of Integration / Written Production" 
+                                                           FontWeight="Bold" FontSize="14" Foreground="#2563EB"/>
+                                                <StackPanel Grid.Column="1" Classes="TaskActionBar" Orientation="Horizontal" Spacing="6">
+                                                    <Button Content="✏️ Edit Toolbox Grid" Command="{Binding OpenWrittenProductionEditorCommand}" Classes="ToolBtn" Height="30" FontSize="11"/>
+                                                </StackPanel>
+                                            </Grid>
 
-            </StackPanel>
-        </ScrollViewer>
+                                            <TextBlock Grid.Row="1" Text="{Binding CurrentDraft.WrittenProduction.Instruction, FallbackValue='Complete the text using the toolbox words:'}" 
+                                                       Foreground="#111827" FontSize="13" Margin="0,0,0,10"/>
 
+                                            <Border Grid.Row="2" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8" Background="White" Padding="10">
+                                                <Grid ColumnDefinitions="*,*,*">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Text="Nouns" FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Center"/>
+                                                        <Rectangle Height="1" Fill="#E5E7EB" Margin="0,4"/>
+                                                        <TextBlock Text="Name, School, Friend" Foreground="#374151" FontSize="12" HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                        <TextBlock Text="Verbs" FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Center"/>
+                                                        <Rectangle Height="1" Fill="#E5E7EB" Margin="0,4"/>
+                                                        <TextBlock Text="Is, Likes, Plays" Foreground="#374151" FontSize="12" HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="4">
+                                                        <TextBlock Text="Adjectives" FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Center"/>
+                                                        <Rectangle Height="1" Fill="#E5E7EB" Margin="0,4"/>
+                                                        <TextBlock Text="Nice, Pupil, English" Foreground="#374151" FontSize="12" HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
+        </Grid>
+        
         <Border Grid.Row="2" Background="#111827" BorderBrush="#1F2937" BorderThickness="0,1,0,0" Padding="30,15">
             <Grid ColumnDefinitions="Auto,*">
                 
@@ -575,8 +635,38 @@
 
                             <Rectangle Height="1" Fill="#374151" Margin="0,5"/>
 
-                            <TextBlock Text="[ Task Type Specific Settings Panel Container ]" Foreground="#9CA3AF" FontStyle="Italic"/>
-                        </StackPanel>
+                            <StackPanel Spacing="12" IsVisible="{Binding EditingTask.Type, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Match}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Text="🔗 Configure Matching Pairs (Column A &amp; Column B)" FontWeight="Bold" Foreground="#60A5FA" FontSize="14"/>
+                                        <TextBlock Text="Add text or import pictures for students to link." Foreground="#9CA3AF" FontSize="12"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="🔀 Shuffle Pairs" Command="{Binding ShuffleMatchPairsCommand}" Classes="ToolBtn" Height="32"/>
+                                </Grid>
+
+                                <Border Background="#1F2937" BorderBrush="#374151" BorderThickness="1" CornerRadius="8" Padding="10" MaxHeight="220">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                                        <ItemsControl ItemsSource="{Binding EditingTask.Data.MatchPairs}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ColumnDefinitions="*,Auto,*,Auto,Auto" Margin="0,6" ColumnSpacing="6">
+                                                        <TextBox Grid.Column="0" Text="{Binding ItemLeft}" PlaceholderText="Column A Text"/>
+                                                        <Button Grid.Column="1" Content="🖼️" Command="{Binding $parent[Window].DataContext.PickImageLeftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" ToolTip.Tip="Import Picture for Left"/>
+                
+                                                        <TextBox Grid.Column="2" Text="{Binding ItemRight}" PlaceholderText="Column B Text"/>
+                                                        <Button Grid.Column="3" Content="🖼️" Command="{Binding $parent[Window].DataContext.PickImageRightCommand}" CommandParameter="{Binding}" Classes="ToolBtn" ToolTip.Tip="Import Picture for Right"/>
+                
+                                                        <Button Grid.Column="4" Content="🗑️" Command="{Binding $parent[Window].DataContext.RemoveMatchPairCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Width="32" Height="32"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+
+                                <Button Content="+ Add Match Pair" Command="{Binding AddMatchPairCommand}" Classes="ToolBtn" HorizontalAlignment="Left"/>
+                            </StackPanel>                       
+                    </StackPanel>
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
@@ -620,6 +710,7 @@
                     Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"
                     Width="700" Height="500" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
                 <Grid RowDefinitions="Auto,Auto,*,Auto" PointerPressed="OnModalContentClicked">
+        
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
                         <TextBlock Grid.Column="0" Text="📚 Exam Drafts Library" FontSize="18" FontWeight="Bold" Foreground="White"/>
                         <Button Grid.Column="1" Content="✕" Command="{Binding CloseModalsCommand}" Classes="ToolBtn" Width="36" Height="36" Padding="0"/>
@@ -633,28 +724,54 @@
                                 <DataTemplate>
                                     <Border Background="#1F2937" BorderBrush="#374151" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <StackPanel Grid.Column="0" Spacing="2">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="White" FontSize="14"/>
-                                                    <TextBlock Text="⭐" IsVisible="{Binding IsDefault}" VerticalAlignment="Center"/>
+                                
+                                            <Button Grid.Column="0" 
+                                                    Command="{Binding $parent[Window].DataContext.SelectAndLoadDraftCommand}" 
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent" BorderThickness="0" Padding="0" 
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                                                <StackPanel Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="White" FontSize="14"/>
+                                                        <TextBlock Text="⭐" IsVisible="{Binding IsDefault}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Grade, StringFormat='Level: {0}'}" Foreground="#9CA3AF" FontSize="12"/>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Grade, StringFormat='Level: {0}'}" Foreground="#9CA3AF" FontSize="12"/>
-                                            </StackPanel>
+                                            </Button>
 
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <Button Content="⭐" Command="{Binding $parent[UserControl].DataContext.SetDefaultDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="✏️" Command="{Binding $parent[UserControl].DataContext.RenameDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="📋" Command="{Binding $parent[UserControl].DataContext.DuplicateDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="🗑️" Command="{Binding $parent[UserControl].DataContext.DeleteDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="⭐" Command="{Binding $parent[Window].DataContext.SetActiveStarDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="✏️" Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="📋" Command="{Binding $parent[Window].DataContext.DuplicateDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
+                                                <Button Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteDraftFromLibraryCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
                                             </StackPanel>
+                                
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
+                </Grid>
+            </Border>
 
-                    <Button Grid.Row="3" Content="Close Library" Command="{Binding CloseModalsCommand}" Classes="ToolBtn" HorizontalAlignment="Right"/>
+            <Border IsVisible="{Binding IsRenameDialogOpen}" 
+                    Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"
+                    Width="450" Height="220" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
+                <Grid RowDefinitions="Auto,*,Auto" PointerPressed="OnModalContentClicked">
+        
+                    <TextBlock Grid.Row="0" Text="✏️ Rename Exam Draft" FontSize="18" FontWeight="Bold" Foreground="White" Margin="0,0,0,15"/>
+
+                    <StackPanel Grid.Row="1" Spacing="6">
+                        <TextBlock Text="Enter New Title:" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" Watermark="e.g., 1st Term Exam - Group A"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,15,0,0">
+                        <Button Content="Cancel" Command="{Binding CloseModalsCommand}" Classes="ToolBtn"/>
+                        <Button Content="Save Name" Command="{Binding ConfirmRenameCommand}" Classes="ActionBtn"/>
+                    </StackPanel>
+
                 </Grid>
             </Border>
         </Grid>

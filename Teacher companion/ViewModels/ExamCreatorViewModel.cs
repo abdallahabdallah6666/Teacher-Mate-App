@@ -5,9 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
+using TeacherCompanion.Models;
 using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.ViewModels
@@ -15,6 +17,21 @@ namespace Teacher_companion.ViewModels
 	public partial class ExamCreatorViewModel : ObservableObject
 	{
 		private readonly IWindowService _windowService;
+
+		[ObservableProperty]
+		private ObservableCollection<string> _selectedSyllabusTitles = new();
+
+		[ObservableProperty]
+		private ObservableCollection<SyllabusNodeViewModel> _syllabusScopeTree = new();
+
+		[ObservableProperty]
+		private ExamDraft? _targetRenamingDraft;
+
+		[ObservableProperty]
+		private string _renameInputText = string.Empty;
+
+		[ObservableProperty]
+		private bool _isRenameDialogOpen;
 
 		// --- Core State Properties ---
 		[ObservableProperty]
@@ -48,10 +65,7 @@ namespace Teacher_companion.ViewModels
 		[ObservableProperty]
 		private bool _isDraftsLibraryOpen = false;
 
-		[ObservableProperty]
-		private bool _isAiWarningOpen = false;
-
-		public bool IsAnyModalOpen => IsTaskPickerOpen || IsTaskEditorOpen || IsPassageEditorOpen || IsWrittenProductionEditorOpen || IsDraftsLibraryOpen || IsAiWarningOpen;
+		public bool IsAnyModalOpen => IsTaskPickerOpen || IsTaskEditorOpen || IsRenameDialogOpen || IsPassageEditorOpen || IsWrittenProductionEditorOpen || IsDraftsLibraryOpen;
 
 		// --- Curriculum Visibility Rules (Read-Only Computed) ---
 		public bool IsTextComprehensionAllowed => CurrentDraft?.Grade != GradeLevel.AP3;
@@ -85,6 +99,13 @@ namespace Teacher_companion.ViewModels
 
 			_savedDraftsLibrary.Add(_currentDraft);
 			UpdateDerivedStates();
+
+			// 🔥 Load the initial syllabus tree right when the ViewModel instantiates
+			string initialGrade = App.ClassData?.SelectedGrade ?? "3AP";
+			int initialTrimestre = SelectedSemesterIndex + 1;
+
+			// Fire-and-forget or call asynchronously
+			_ = LoadSyllabusTreeForGradeAndTrimestreAsync(initialGrade, initialTrimestre);
 		}
 
 		partial void OnSelectedSemesterIndexChanged(int value)
@@ -106,8 +127,14 @@ namespace Teacher_companion.ViewModels
 			// 3. Force Avalonia UI to refresh header bindings
 			OnPropertyChanged(nameof(CurrentDraft));
 
-			// 4. Update derived states (e.g., passage rules, syllabus context)
+			// 4. Update derived states & reload the fixed syllabus tree for this active trim
 			UpdateDerivedStates();
+
+			int activeTrimestre = value + 1;
+			string gradeStr = App.ClassData?.SelectedGrade ?? CurrentDraft.Grade.ToString();
+
+			// Fire off the asynchronous tree loader safely
+			_ = LoadSyllabusTreeForGradeAndTrimestreAsync(gradeStr, activeTrimestre);
 		}
 
 		private void SyncSemesterTabFromDraft()
@@ -116,7 +143,7 @@ namespace Teacher_companion.ViewModels
 
 			// Map the string trimester to tab index (0, 1, or 2)
 			// We update _selectedSemesterIndex directly to avoid triggering OnSelectedSemesterIndexChanged infinite loops
-			_selectedSemesterIndex = CurrentDraft.Trimester switch
+			SelectedSemesterIndex = CurrentDraft.Trimester switch
 			{
 				"1st Term" or "1" => 0,
 				"2nd Term" or "2" => 1,
@@ -254,7 +281,7 @@ namespace Teacher_companion.ViewModels
 			IsPassageEditorOpen = false;
 			IsWrittenProductionEditorOpen = false;
 			IsDraftsLibraryOpen = false;
-			IsAiWarningOpen = false;
+			IsRenameDialogOpen = false;
 			OnPropertyChanged(nameof(IsAnyModalOpen));
 		}
 
@@ -280,14 +307,6 @@ namespace Teacher_companion.ViewModels
 		{
 			CloseModals();
 			IsWrittenProductionEditorOpen = true;
-			OnPropertyChanged(nameof(IsAnyModalOpen));
-		}
-
-		[RelayCommand]
-		private void OpenDraftsLibrary()
-		{
-			CloseModals();
-			IsDraftsLibraryOpen = true;
 			OnPropertyChanged(nameof(IsAnyModalOpen));
 		}
 
@@ -425,100 +444,412 @@ namespace Teacher_companion.ViewModels
 			UpdateDerivedStates();
 		}
 
-		// --- Drafts Library Rules & Actions ---
-		[RelayCommand]
-		private void CreateNewDraft()
+		#region Exam Drafts Library Actions & Persistence System
+
+		// =========================================================================
+		// 1. CANVAS & MODAL NAVIGATION
+		// =========================================================================
+
+		public void LoadDraftToCanvas(ExamDraft? draft, bool closeOverlay = true)
 		{
-			string newTitle = $"New Exam Draft {SavedDraftsLibrary.Count + 1}";
+			if (draft == null) return;
+
+			CurrentDraft = draft;
+			OnPropertyChanged(nameof(CurrentDraft));
+			OnPropertyChanged(nameof(IsPassageVisible));
+			OnPropertyChanged(nameof(IsWrittenProductionVisible));
+
+			if (closeOverlay)
+			{
+				// 1. Close specific modal flags
+				IsDraftsLibraryOpen = false;
+
+				// 2. Master reset to dismiss the dark backdrop grid immediately
+				CloseModals();
+			}
+		}
+
+		[RelayCommand]
+		private void SelectAndLoadDraft(ExamDraft? draft)
+		{
+			LoadDraftToCanvas(draft, closeOverlay: true);
+		}
+
+		[RelayCommand]
+		private async Task OpenDraftsLibraryAsync()
+		{
+			CloseModals();
+			await LoadDraftsLibraryAsync();
+			IsDraftsLibraryOpen = true;
+			OnPropertyChanged(nameof(IsAnyModalOpen));
+		}
+
+		// =========================================================================
+		// 2. LIBRARY MUTATION COMMANDS (CRUD)
+		// =========================================================================
+
+		[RelayCommand]
+		private async Task CreateNewDraftAsync()
+		{
+			int classroomId = App.ClassData?.SelectedClassroomId ?? 0;
+			string activeGradeStr = App.ClassData?.SelectedGrade ?? "3AP";
+
+			GradeLevel parsedGrade = ParseGradeLevel(activeGradeStr);
+
 			var newDraft = new ExamDraft
 			{
-				Title = newTitle,
-				Grade = GradeLevel.AP5,
-				Trimester = "1st Term",
-				SchoolName = "PRIMARY SCHOOL NAME",
-				AcademicYear = "2025/2026",
+				Id = Guid.NewGuid().ToString(),
+				Title = $"Exam Draft {SavedDraftsLibrary.Count + 1}",
+				SelectedClassroomId = classroomId,
+				Grade = parsedGrade,
+				Trimester = CurrentDraft.Trimester,
+				SchoolName = CurrentDraft.SchoolName,
+				AcademicYear = CurrentDraft.AcademicYear,
 				Duration = "1 Hour",
 				IsDefault = false
 			};
 
+			await SaveDraftToDbAsync(newDraft);
 			SavedDraftsLibrary.Add(newDraft);
-			CurrentDraft = newDraft;
-			CloseModals();
+
+			LoadDraftToCanvas(newDraft, closeOverlay: true);
 		}
 
 		[RelayCommand]
-		private void SetDefaultDraft(ExamDraft draft)
+		private async Task SetActiveStarDraftAsync(ExamDraft? draft)
 		{
-			foreach (var d in SavedDraftsLibrary)
-			{
-				d.IsDefault = (d == draft);
-			}
-		}
+			if (draft == null) return;
 
-		[RelayCommand]
-		private void RenameDraft(ExamDraft draft)
-		{
-			string updatedTitle = draft.Title + " (Updated)";
-			if (SavedDraftsLibrary.Any(d => d != draft && d.Title.Equals(updatedTitle, StringComparison.OrdinalIgnoreCase)))
+			try
 			{
-				return;
-			}
-			draft.Title = updatedTitle;
-		}
+				int classroomId = draft.SelectedClassroomId != 0
+					? draft.SelectedClassroomId
+					: (App.ClassData?.SelectedClassroomId ?? 0);
 
-		[RelayCommand]
-		private void DuplicateDraft(ExamDraft draft)
-		{
-			string copyTitle = draft.Title + " (Copy)";
-			var duplicated = new ExamDraft
-			{
-				Title = copyTitle,
-				Grade = draft.Grade,
-				Trimester = draft.Trimester,
-				SchoolName = draft.SchoolName,
-				AcademicYear = draft.AcademicYear,
-				Duration = draft.Duration,
-				IsDefault = false,
-				Passage = draft.Passage != null ? new ReadingPassage { Title = draft.Passage.Title, TextContent = draft.Passage.TextContent } : null,
-				WrittenProduction = draft.WrittenProduction != null ? new WrittenProductionTask { Instruction = draft.WrittenProduction.Instruction } : null
-			};
+				string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
+				string trimesterStr = draft.Trimester;
 
-			foreach (var t in draft.Tasks)
-			{
-				duplicated.Tasks.Add(new ExamTask { TaskNumber = t.TaskNumber, Type = t.Type, Instruction = t.Instruction, Points = t.Points });
-			}
+				using var dbContext = new AppDbContext();
 
-			SavedDraftsLibrary.Add(duplicated);
-		}
+				var entities = await dbContext.ExamDrafts
+					.Where(d => d.SelectedClassroomId == classroomId &&
+								d.Grade == gradeStr &&
+								d.Trimester == trimesterStr)
+					.ToListAsync();
 
-		[RelayCommand]
-		private void DeleteDraft(ExamDraft draft)
-		{
-			if (SavedDraftsLibrary.Count > 1)
-			{
-				SavedDraftsLibrary.Remove(draft);
-				if (CurrentDraft == draft)
+				foreach (var entity in entities)
 				{
-					CurrentDraft = SavedDraftsLibrary.First();
+					entity.IsDefault = (entity.Id == draft.Id);
+				}
+
+				await dbContext.SaveChangesAsync();
+
+				foreach (var d in SavedDraftsLibrary)
+				{
+					d.IsDefault = (d.Id == draft.Id);
+				}
+			}
+			catch (Exception ex)
+			{
+				// Fail-safe handler
+			}
+		}
+
+		[RelayCommand]
+		private async Task DuplicateDraftAsync(ExamDraft? draft)
+		{
+			if (draft == null) return;
+
+			try
+			{
+				int classroomId = draft.SelectedClassroomId != 0
+					? draft.SelectedClassroomId
+					: (App.ClassData?.SelectedClassroomId ?? 0);
+
+				var duplicatedDraft = new ExamDraft
+				{
+					Id = Guid.NewGuid().ToString(),
+					Title = $"{draft.Title} (Copy)",
+					SelectedClassroomId = classroomId,
+					Grade = draft.Grade,
+					ClassGroup = draft.ClassGroup,
+					SchoolName = draft.SchoolName,
+					AcademicYear = draft.AcademicYear,
+					Trimester = draft.Trimester,
+					Duration = draft.Duration,
+					MaxScore = draft.MaxScore,
+					IsDefault = false,
+					Passage = draft.Passage != null ? new ReadingPassage
+					{
+						Title = draft.Passage.Title,
+						TextContent = draft.Passage.TextContent,
+						ImagePath = draft.Passage.ImagePath
+					} : null,
+					WrittenProduction = draft.WrittenProduction != null ? new WrittenProductionTask
+					{
+						Instruction = draft.WrittenProduction.Instruction,
+						Points = draft.WrittenProduction.Points,
+						ParagraphTemplate = draft.WrittenProduction.ParagraphTemplate,
+						ToolboxColumns = draft.WrittenProduction.ToolboxColumns
+					} : null
+				};
+
+				foreach (var t in draft.Tasks)
+				{
+					duplicatedDraft.Tasks.Add(new ExamTask
+					{
+						Id = Guid.NewGuid().ToString(),
+						TaskNumber = t.TaskNumber,
+						Type = t.Type,
+						Instruction = t.Instruction,
+						Points = t.Points,
+						Data = t.Data
+					});
+				}
+
+				await SaveDraftToDbAsync(duplicatedDraft);
+				SavedDraftsLibrary.Add(duplicatedDraft);
+			}
+			catch (Exception ex)
+			{
+				// Fail-safe handler
+			}
+		}
+
+		[RelayCommand]
+		private void OpenRenameDialog(ExamDraft? draft)
+		{
+			if (draft == null) return;
+
+			TargetRenamingDraft = draft;
+			RenameInputText = draft.Title;
+			IsRenameDialogOpen = true;
+		}
+
+		[RelayCommand]
+		private async Task ConfirmRenameAsync()
+		{
+			if (TargetRenamingDraft != null && !string.IsNullOrWhiteSpace(RenameInputText))
+			{
+				string newTitle = RenameInputText.Trim();
+
+				// Avoid exact duplicate titles in the active library view
+				if (SavedDraftsLibrary.Any(d => d != TargetRenamingDraft && d.Title.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
+				{
+					return;
+				}
+
+				TargetRenamingDraft.Title = newTitle;
+
+				// If the draft being renamed is currently loaded on canvas, sync its header title too
+				if (CurrentDraft?.Id == TargetRenamingDraft.Id)
+				{
+					CurrentDraft.Title = newTitle;
+					OnPropertyChanged(nameof(CurrentDraft));
+				}
+
+				await SaveDraftToDbAsync(TargetRenamingDraft);
+			}
+
+			IsRenameDialogOpen = false;
+			TargetRenamingDraft = null;
+		}
+
+		[RelayCommand]
+		private async Task DeleteDraftFromLibraryAsync(ExamDraft? draft)
+		{
+			if (draft == null) return;
+
+			try
+			{
+				bool wasActiveOnCanvas = (CurrentDraft != null && (CurrentDraft.Id == draft.Id || CurrentDraft == draft));
+
+				using (var dbContext = new AppDbContext())
+				{
+					var trackedEntity = await dbContext.ExamDrafts
+						.FirstOrDefaultAsync(d => d.Id == draft.Id);
+
+					if (trackedEntity != null)
+					{
+						dbContext.ExamDrafts.Remove(trackedEntity);
+						await dbContext.SaveChangesAsync();
+					}
+				}
+
+				SavedDraftsLibrary.Remove(draft);
+
+				if (wasActiveOnCanvas)
+				{
+					var fallback = SavedDraftsLibrary.FirstOrDefault(d => d.IsDefault) ?? SavedDraftsLibrary.FirstOrDefault();
+					if (fallback != null)
+					{
+						LoadDraftToCanvas(fallback, closeOverlay: false);
+					}
+					else
+					{
+						await CreateNewDraftAsync();
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				// Fail-safe handler
+			}
+		}
+
+		// =========================================================================
+		// 3. DATABASE PERSISTENCE HELPERS
+		// =========================================================================
+
+		private async Task LoadDraftsLibraryAsync()
+		{
+			int classroomId = App.ClassData?.SelectedClassroomId ?? 0;
+			string activeGrade = App.ClassData?.SelectedGrade ?? CurrentDraft.Grade.ToString();
+			string activeTrimester = CurrentDraft.Trimester;
+
+			using var dbContext = new AppDbContext();
+
+			var entities = await dbContext.ExamDrafts
+				.Where(d => d.SelectedClassroomId == classroomId &&
+							d.Grade == activeGrade &&
+							d.Trimester == activeTrimester)
+				.OrderByDescending(d => d.LastModified)
+				.ToListAsync();
+
+			SavedDraftsLibrary.Clear();
+
+			foreach (var entity in entities)
+			{
+				if (!string.IsNullOrEmpty(entity.DraftJsonData))
+				{
+					try
+					{
+						var draft = JsonSerializer.Deserialize<ExamDraft>(entity.DraftJsonData);
+						if (draft != null)
+						{
+							draft.Id = entity.Id;
+							draft.IsDefault = entity.IsDefault;
+							SavedDraftsLibrary.Add(draft);
+						}
+					}
+					catch
+					{
+						// Ignored corrupt record deserialization
+					}
 				}
 			}
 		}
 
+		private async Task SaveDraftToDbAsync(ExamDraft draft)
+		{
+			if (draft == null) return;
+
+			int classroomId = draft.SelectedClassroomId != 0
+				? draft.SelectedClassroomId
+				: (App.ClassData?.SelectedClassroomId ?? 0);
+
+			string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
+
+			using var dbContext = new AppDbContext();
+
+			string jsonPayload = JsonSerializer.Serialize(draft);
+
+			var existingEntity = await dbContext.ExamDrafts
+				.FirstOrDefaultAsync(d => d.Id == draft.Id);
+
+			if (existingEntity != null)
+			{
+				existingEntity.Title = draft.Title;
+				existingEntity.Trimester = draft.Trimester;
+				existingEntity.IsDefault = draft.IsDefault;
+				existingEntity.LastModified = DateTime.Now;
+				existingEntity.DraftJsonData = jsonPayload;
+			}
+			else
+			{
+				var newEntity = new ExamDraftEntity
+				{
+					Id = draft.Id,
+					SelectedClassroomId = classroomId,
+					Grade = gradeStr,
+					Trimester = draft.Trimester,
+					Title = draft.Title,
+					IsDefault = draft.IsDefault,
+					LastModified = DateTime.Now,
+					DraftJsonData = jsonPayload
+				};
+				dbContext.ExamDrafts.Add(newEntity);
+			}
+
+			await dbContext.SaveChangesAsync();
+		}
+
+		private async Task<ExamDraft> LoadOrCreateDraftForContextAsync(int classroomId, string grade, string trimester)
+		{
+			using var dbContext = new AppDbContext();
+
+			var existingEntity = await dbContext.ExamDrafts
+				.Where(d => d.SelectedClassroomId == classroomId &&
+							d.Grade == grade &&
+							d.Trimester == trimester)
+				.OrderByDescending(d => d.LastModified)
+				.FirstOrDefaultAsync();
+
+			if (existingEntity != null && !string.IsNullOrEmpty(existingEntity.DraftJsonData))
+			{
+				try
+				{
+					var restoredDraft = JsonSerializer.Deserialize<ExamDraft>(existingEntity.DraftJsonData);
+					if (restoredDraft != null)
+					{
+						restoredDraft.Id = existingEntity.Id;
+						restoredDraft.IsDefault = existingEntity.IsDefault;
+						return restoredDraft;
+					}
+				}
+				catch
+				{
+					// Fallback on corrupt JSON
+				}
+			}
+
+			Enum.TryParse<GradeLevel>(grade, true, out var parsedGrade);
+
+			return new ExamDraft
+			{
+				Id = Guid.NewGuid().ToString(),
+				Title = $"{grade} - {trimester} Exam",
+				SelectedClassroomId = classroomId,
+				Grade = parsedGrade,
+				Trimester = trimester,
+				SchoolName = "PRIMARY SCHOOL NAME",
+				AcademicYear = "2025/2026",
+				Duration = "1 Hour"
+			};
+		}
+
+		private GradeLevel ParseGradeLevel(string? rawGrade)
+		{
+			if (string.IsNullOrWhiteSpace(rawGrade))
+				return GradeLevel.AP3;
+
+			string cleaned = rawGrade.Trim().ToUpper();
+
+			// Map common string representations (4AP, 4PS, Grade4, 4) to Enum
+			if (cleaned.Contains("3")) return GradeLevel.AP3;
+			if (cleaned.Contains("4")) return GradeLevel.AP4;
+			if (cleaned.Contains("5")) return GradeLevel.AP5;
+
+			// Direct Enum TryParse fallback
+			if (Enum.TryParse<GradeLevel>(cleaned, true, out var result))
+				return result;
+
+			return GradeLevel.AP3;
+		}
+
+		#endregion
+
 		// --- AI & Export Toolbar Placeholders ---
-		[RelayCommand]
-		private void RequestAiGeneration()
-		{
-			CloseModals();
-			IsAiWarningOpen = true;
-			OnPropertyChanged(nameof(IsAnyModalOpen));
-		}
-
-		[RelayCommand]
-		private async Task ConfirmAiGeneration()
-		{
-			CloseModals();
-		}
-
 		[RelayCommand]
 		private async Task GenerateAiPassage()
 		{
@@ -667,5 +998,224 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void SaveExam() { }
 
+		#region Syllabus
+		private async Task LoadSyllabusTreeForGradeAndTrimestreAsync(string gradeLevelStr, int activeTrimestre)
+		{
+			string initialGrade = NormalizeGradeToAP(gradeLevelStr);
+			using var dbContext = new AppDbContext();
+
+			// 1. Query sequences from your database matching the active grade level
+			var dbSequences = await dbContext.Set<SequenceModel>()
+				.Include(s => s.Sections)
+					.ThenInclude(sec => sec.Sessions)
+				.Where(s => s.Level == initialGrade)
+				.OrderBy(s => s.SequenceIndex)
+				.ToListAsync();
+
+			SyllabusScopeTree.Clear();
+
+			// 2. Wrap database models into our SyllabusNodeViewModel tree structure
+			foreach (var dbSeq in dbSequences)
+			{
+				var seqNode = new SyllabusNodeViewModel
+				{
+					Title = $"{dbSeq.SequenceIdText}: {dbSeq.SequenceTitle}",
+					OriginalId = dbSeq.Id,
+					Type = NodeType.Sequence
+				};
+
+				foreach (var dbSec in dbSeq.Sections)
+				{
+					var secNode = new SyllabusNodeViewModel
+					{
+						Title = dbSec.SectionTitle,
+						OriginalId = dbSec.Id,
+						Type = NodeType.Section,
+						Parent = seqNode
+					};
+
+					// Calculate if this sequence/section theoretically belongs to the active trimester
+					int assignedTrimestre = (dbSeq.SequenceIndex / 2) + 1;
+					bool isTheoreticallyInTrim = (assignedTrimestre == activeTrimestre);
+
+					foreach (var dbSession in dbSec.Sessions)
+					{
+						var sessionNode = new SyllabusNodeViewModel
+						{
+							Title = $"{dbSession.SessionTypeName} - {dbSession.SectionTitle}",
+							OriginalId = dbSession.Id,
+							Type = NodeType.Session,
+							Parent = secNode,
+							IsStandardForTrimestre = isTheoreticallyInTrim,
+							IsSelected = isTheoreticallyInTrim // Auto-check if taught in this trim!
+						};
+
+						secNode.Children.Add(sessionNode);
+					}
+
+					secNode.IsSelected = secNode.Children.Any(c => c.IsSelected);
+					seqNode.Children.Add(secNode);
+				}
+
+				seqNode.IsSelected = seqNode.Children.Any(c => c.IsSelected);
+				SyllabusScopeTree.Add(seqNode);
+			}
+		}
+
+		public void RefreshSelectedSyllabusTitles()
+		{
+			SelectedSyllabusTitles.Clear();
+
+			if (SyllabusScopeTree == null) return;
+
+			foreach (var node in SyllabusScopeTree)
+			{
+				CollectCheckedNodesRecursive(node);
+			}
+		}
+
+		private void CollectCheckedNodesRecursive(SyllabusNodeViewModel node)
+		{
+			if (node == null) return;
+
+			// Check if this node itself is a leaf/session or if you only collect items with no further children
+			// (If sessions are leaves, adjust this condition to match your model, e.g., node.IsSession or node.Children.Count == 0)
+			if (node.IsSelected)
+			{
+				// Add only if it's a target item (or add all checked nodes depending on your preference)
+				SelectedSyllabusTitles.Add(node.Title);
+			}
+
+			// Traverse children if your property is named 'Children' or 'SubNodes' 
+			// (Change 'Children' to whatever property holds your sub-items if it's different)
+			if (node.Children != null)
+			{
+				foreach (var child in node.Children)
+				{
+					CollectCheckedNodesRecursive(child);
+				}
+			}
+		}
+
+		private string NormalizeGradeToAP(string rawGrade)
+		{
+			if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
+
+			// Convert to upper for easy comparison
+			string clean = rawGrade.ToUpperInvariant();
+
+			// If it already ends with AP (e.g. "4AP"), return as is
+			if (clean.Contains("AP"))
+			{
+				// Extracts just the number and AP if there's extra text like "GRADE 4AP"
+				if (clean.Contains("3")) return "3AP";
+				if (clean.Contains("4")) return "4AP";
+				if (clean.Contains("5")) return "5AP";
+			}
+
+			// Otherwise, parse out numbers from strings like "Grade 4", "4th Year", etc.
+			if (clean.Contains("3")) return "3AP";
+			if (clean.Contains("5")) return "5AP";
+
+			// Default fallback to 4AP or 3AP depending on your preference
+			return "4AP";
+		}
+		#endregion
+		#region Match
+		[RelayCommand]
+		private void AddMatchPair()
+		{
+			if (EditingTask != null)
+			{
+				EditingTask.Data ??= new TeacherCompanion.Models.Exam.TaskDataContent();
+
+				// Ensure collection is initialized (it's already an ObservableCollection now)
+				EditingTask.Data.MatchPairs ??= new ObservableCollection<TeacherCompanion.Models.Exam.MatchPair>();
+
+				EditingTask.Data.MatchPairs.Add(new TeacherCompanion.Models.Exam.MatchPair
+				{
+					ItemLeft = string.Empty,
+					ItemRight = string.Empty
+				});
+
+				OnPropertyChanged(nameof(EditingTask));
+			}
+		}
+
+		[RelayCommand]
+		private void RemoveMatchPair(TeacherCompanion.Models.Exam.MatchPair pair)
+		{
+			if (EditingTask?.Data?.MatchPairs != null && pair != null)
+			{
+				EditingTask.Data.MatchPairs.Remove(pair);
+				OnPropertyChanged(nameof(EditingTask));
+			}
+		}
+
+		[RelayCommand]
+		private async Task PickImageLeft(TeacherCompanion.Models.Exam.MatchPair pair)
+		{
+			if (pair == null) return;
+
+			// Get the active window storage provider directly from Avalonia app lifetime
+			if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+				&& desktop.MainWindow?.StorageProvider is { } provider)
+			{
+				var files = await provider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+				{
+					Title = "Select Column A Picture",
+					AllowMultiple = false,
+					FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll }
+				});
+
+				if (files != null && files.Count > 0)
+				{
+					pair.ImagePathLeft = files[0].Path.LocalPath;
+					OnPropertyChanged(nameof(EditingTask));
+				}
+			}
+		}
+
+		[RelayCommand]
+		private async Task PickImageRight(TeacherCompanion.Models.Exam.MatchPair pair)
+		{
+			if (pair == null) return;
+
+			if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+				&& desktop.MainWindow?.StorageProvider is { } provider)
+			{
+				var files = await provider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+				{
+					Title = "Select Column B Picture",
+					AllowMultiple = false,
+					FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll }
+				});
+
+				if (files != null && files.Count > 0)
+				{
+					pair.ImagePathRight = files[0].Path.LocalPath;
+					OnPropertyChanged(nameof(EditingTask));
+				}
+			}
+		}
+
+		[RelayCommand]
+		private void ShuffleMatchPairs()
+		{
+			if (EditingTask?.Data?.MatchPairs == null || EditingTask.Data.MatchPairs.Count <= 1) return;
+
+			var rnd = new Random();
+			var shuffledRights = EditingTask.Data.MatchPairs.Select(p => p.ItemRight).OrderBy(_ => rnd.Next()).ToList();
+			var shuffledImagesRight = EditingTask.Data.MatchPairs.Select(p => p.ImagePathRight).OrderBy(_ => rnd.Next()).ToList();
+
+			for (int i = 0; i < EditingTask.Data.MatchPairs.Count; i++)
+			{
+				EditingTask.Data.MatchPairs[i].ItemRight = shuffledRights[i];
+				EditingTask.Data.MatchPairs[i].ImagePathRight = shuffledImagesRight[i];
+			}
+
+			OnPropertyChanged(nameof(EditingTask));
+		}
+		#endregion
 	}
 }

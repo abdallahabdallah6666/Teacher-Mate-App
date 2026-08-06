@@ -101,4 +101,22 @@ namespace Teacher_companion
 			throw new NotImplementedException();
 		}
 	}
+
+	public class EnumToBoolConverter : IValueConverter
+	{
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			if (value == null || parameter == null) return false;
+
+			string targetValue = parameter.ToString() ?? string.Empty;
+			string enumValue = value.ToString() ?? string.Empty;
+
+			return enumValue.Equals(targetValue, StringComparison.OrdinalIgnoreCase);
+		}
+
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			throw new NotImplementedException();
+		}
+	}
 }

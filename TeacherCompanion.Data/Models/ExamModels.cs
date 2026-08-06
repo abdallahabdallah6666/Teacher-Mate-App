@@ -182,7 +182,10 @@ namespace TeacherCompanion.Models.Exam
 	public class TaskDataContent
 	{
 		public List<QuestionItem> Questions { get; set; } = new();
-		public List<MatchPair> MatchPairs { get; set; } = new();
+
+		// Updated to ObservableCollection for instant UI reactivity on add/remove rows
+		public ObservableCollection<MatchPair> MatchPairs { get; set; } = new();
+
 		public List<OddWordRow> OddWordRows { get; set; } = new();
 		public List<string> WordBank { get; set; } = new();
 		public string GapText { get; set; } = string.Empty;
@@ -202,10 +205,19 @@ namespace TeacherCompanion.Models.Exam
 		public string CorrectAnswer { get; set; } = string.Empty;
 	}
 
-	public class MatchPair
+	public partial class MatchPair : ObservableObject
 	{
-		public string ItemLeft { get; set; } = string.Empty;
-		public string ItemRight { get; set; } = string.Empty;
+		[ObservableProperty]
+		private string _itemLeft = string.Empty;
+
+		[ObservableProperty]
+		private string? _imagePathLeft; // Optional image support for left side
+
+		[ObservableProperty]
+		private string _itemRight = string.Empty;
+
+		[ObservableProperty]
+		private string? _imagePathRight; // Optional image support for right side
 	}
 
 	public class OddWordRow
