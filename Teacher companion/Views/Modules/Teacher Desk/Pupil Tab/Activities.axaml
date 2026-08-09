@@ -17,14 +17,7 @@
             <DataTemplate x:Key="Default">
                 <modals:StandardActivityModal />
             </DataTemplate>
-
-            <!-- Example: Add custom UserControls as you create them -->
-            <!--
-            <DataTemplate x:Key="FlashcardModal">
-                <modals:FlashcardActivityModal />
-            </DataTemplate>
-            -->
-
+          
         </services:ModalTemplateSelector>
     </Window.Resources>
     <Window.Styles>

@@ -43,7 +43,7 @@ namespace Teacher_companion.ViewModels
 
         public ObservableCollection<string> TaskTypeFilters { get; } = new()
         {
-            "All Types", "Individual", "Collaborative / Group"
+            "All Types", "Individual", "Collaborative"
         };
 
         [ObservableProperty]
