@@ -1,0 +1,52 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.ListeningModal"
+             x:DataType="vm:ListeningModalViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,10">
+        <Grid ColumnDefinitions="2*,1*" Margin="0,0,10,0">
+            
+            <StackPanel Grid.Column="0" Spacing="20" Margin="0,0,20,0">
+                
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Audio &amp; Phonics Activity" FontSize="16" FontWeight="SemiBold" Foreground="#60A5FA"/>
+                    <TextBlock Text="{Binding Description}" Foreground="#E5E7EB" FontSize="14" TextWrapping="Wrap" LineHeight="22"/>
+                </StackPanel>
+
+                <Border Background="#1F2937" CornerRadius="12" Padding="20">
+                    <StackPanel Spacing="15" HorizontalAlignment="Center">
+                        <TextBlock Text="🔊 Audio Control Panel" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+                        
+                        <StackPanel Orientation="Horizontal" Spacing="15" HorizontalAlignment="Center">
+                            <Button Content="▶ Play Target Sound" Background="#2563EB" Foreground="White" Padding="16,10" CornerRadius="8" FontSize="15" FontWeight="Bold"/>
+                            <Button Content="🔁 Repeat (x2 Speed)" Background="#374151" Foreground="#D1D5DB" Padding="12,10" CornerRadius="8"/>
+                        </StackPanel>
+
+                        <Border Height="40" Width="280" Background="#111827" CornerRadius="6">
+                            <TextBlock Text="||| | |||| | |||| | |||" Foreground="#60A5FA" HorizontalAlignment="Center" VerticalAlignment="Center" LetterSpacing="3"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="16">
+                <Border Background="#1F2937" CornerRadius="12" Padding="20">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Target Competencies" FontSize="15" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                        <ItemsControl ItemsSource="{Binding ActivityCompetencies}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#111827" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Competency.Name}" FontSize="12" Foreground="#9CA3AF"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+        </Grid>
+    </ScrollViewer>
+</UserControl>

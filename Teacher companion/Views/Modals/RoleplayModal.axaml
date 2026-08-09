@@ -1,0 +1,43 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.RoleplayModal"
+             x:DataType="vm:RoleplayModalViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,10">
+        <Grid ColumnDefinitions="2*,1*" Margin="0,0,10,0">
+            
+            <StackPanel Grid.Column="0" Spacing="20" Margin="0,0,20,0">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Physical &amp; Gestural Practice (TPR)" FontSize="16" FontWeight="SemiBold" Foreground="#A78BFA"/>
+                    <TextBlock Text="{Binding Description}" Foreground="#E5E7EB" FontSize="14" TextWrapping="Wrap" LineHeight="22"/>
+                </StackPanel>
+
+                <Border Background="#1F2937" CornerRadius="12" Padding="20" Height="200">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+                        <TextBlock Text="🎭 Action Demonstration" FontSize="16" Foreground="#A78BFA" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Prompt pupils to perform action gesture in unison!" TextWrapping="Wrap" Foreground="#D1D5DB" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="16">
+                <Border Background="#1F2937" CornerRadius="12" Padding="20">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Target Competencies" FontSize="15" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                        <ItemsControl ItemsSource="{Binding ActivityCompetencies}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#111827" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Competency.Name}" FontSize="12" Foreground="#9CA3AF"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+        </Grid>
+    </ScrollViewer>
+</UserControl>

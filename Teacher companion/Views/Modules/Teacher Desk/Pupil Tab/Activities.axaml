@@ -9,17 +9,42 @@
         Background="#0B0F17"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized">
+
     <Window.Resources>
         <!-- Modal Template Selector Registration -->
         <services:ModalTemplateSelector x:Key="ActivityModalSelector">
-            
-            <!-- Default / Fallback UserControl -->
+    
+            <DataTemplate x:Key="ListeningModal">
+                <modals:ListeningModal />
+            </DataTemplate>
+
+            <DataTemplate x:Key="FlashcardModal">
+                <modals:FlashcardModal />
+            </DataTemplate>
+
+            <DataTemplate x:Key="GameTimerModal">
+                <modals:GameTimerModal />
+            </DataTemplate>
+
+            <DataTemplate x:Key="InteractiveQuizModal">
+                <modals:InteractiveQuizModal />
+            </DataTemplate>
+
+            <DataTemplate x:Key="RoleplayModal">
+                <modals:RoleplayModal />
+            </DataTemplate>
+
+            <DataTemplate x:Key="GroupProjectModal">
+                <modals:GroupProjectModal />
+            </DataTemplate>
+
             <DataTemplate x:Key="Default">
                 <modals:StandardActivityModal />
             </DataTemplate>
-          
+    
         </services:ModalTemplateSelector>
     </Window.Resources>
+
     <Window.Styles>
         <Style Selector="TextBox">
             <Setter Property="Background" Value="#1F2937"/>
@@ -308,4 +333,5 @@
         </Border>
 
     </Grid>
+
 </Window>
