@@ -22,96 +22,631 @@ namespace Teacher_companion.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("StudentMarks", b =>
+            modelBuilder.Entity("Activity", b =>
                 {
-                    b.Property<int>("PupilID")
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    b.Property<int>("Semester")
-                        .HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AcademicYear")
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<double?>("ExamMark")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("OralInteractionMark")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("ReadingAndSongsMark")
-                        .HasColumnType("float");
-
-                    b.Property<string>("SelectedAttendanceGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedBehaviorGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedEffortGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedHomeworkGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedParticipationGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedRespectGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<double?>("WrittenExpressionMark")
-                        .HasColumnType("float");
-
-                    b.HasKey("PupilID", "Semester", "AcademicYear");
-
-                    b.ToTable("StudentMarks");
-                });
-
-            modelBuilder.Entity("TeacherCompanion.Models.Exam.ExamDraftEntity", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("DraftJsonData")
+                    b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Grade")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("LastModified")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("SelectedClassroomId")
+                    b.Property<int>("GradeLevel")
                         .HasColumnType("int");
+
+                    b.Property<string>("ModalType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TaskType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Timing")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Trimester")
+                    b.HasKey("Id");
+
+                    b.ToTable("Activities");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Plays a short native pronunciation of a target letter or simple word. Pupils point left or right to match two physical flashcards on the board.",
+                            GradeLevel = 3,
+                            ModalType = "ListeningModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "أين الصوت؟ (Where is the Sound?)"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Plays phonics sounds or simple 1-syllable words with a soundwave graphic. The whole class repeats the sound aloud in unison.",
+                            GradeLevel = 3,
+                            ModalType = "ListeningModal",
+                            TaskType = "Collaborative",
+                            Timing = "Warm-up",
+                            Title = "صدى الأصوات (Sound Echo)"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Plays a letter sound or basic word twice with a 10-second timer. Pupils write the letter on their slates and raise them at the chime.",
+                            GradeLevel = 4,
+                            ModalType = "ListeningModal",
+                            TaskType = "Individual",
+                            Timing = "Mid-session",
+                            Title = "إملاء الحروف على اللوحة (Letter Sound Slate Dictation)"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Plays a sequence of 4 simple words with brief pauses. Pupils clap their hands once only when hearing the target sound.",
+                            GradeLevel = 3,
+                            ModalType = "ListeningModal",
+                            TaskType = "Individual",
+                            Timing = "Mid-session",
+                            Title = "اصطاد الصوت (Catch the Target Sound)"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "Plays a clear real-world sound effect (animals, objects, nature). Pupils raise hands to name the noun in the target language.",
+                            GradeLevel = 4,
+                            ModalType = "ListeningModal",
+                            TaskType = "Collaborative",
+                            Timing = "Warm-up",
+                            Title = "خمن صوت الحيوان/الشيء (Animal & Object Sound Guess)"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Spins a wheel to select a pupil's name and displays a single picture. The chosen pupil stands and names the object aloud.",
+                            GradeLevel = 3,
+                            ModalType = "GameTimerModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "عجلة الأسماء والتسمية (Spin & Name Wheel)"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Displays a target image behind a seated pupil with a 30-second timer. Classmates make physical gestures while the pupil guesses the word.",
+                            GradeLevel = 5,
+                            ModalType = "GameTimerModal",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "المقعد الساخن بالصور (Picture Hot Seat)"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Description = "Displays a picture for 2 seconds before hiding it. Pupils raise hands to state the single object or color they saw.",
+                            GradeLevel = 4,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "ماذا يوجد في الصورة؟ (Flash Picture Naming)"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Description = "Displays an animated action prompt (jump, sleep) with a countdown. The class performs the gesture while shouting the action verb.",
+                            GradeLevel = 3,
+                            ModalType = "RoleplayModal",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "تقليد الحركات والصوت (Action TPR & Speak)"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Description = "Displays the primary lesson image alongside a 30-second timer. Selected pupils point to parts of the picture and state their names.",
+                            GradeLevel = 5,
+                            ModalType = "GameTimerModal",
+                            TaskType = "Individual",
+                            Timing = "Conclusion",
+                            Title = "ملخص الصورة الواحدة (1-Picture Lesson Recap)"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Description = "Covers a vocabulary image behind numbered blocks. Pupils read block numbers aloud for the teacher to remove them and reveal the picture.",
+                            GradeLevel = 3,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Collaborative",
+                            Timing = "Warm-up",
+                            Title = "كشف الصورة المخبأة (3x3 Picture Unmask)"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Description = "Displays a large letter that flips 3D into a corresponding picture card. Pupils read the letter sound aloud before reading the word.",
+                            GradeLevel = 3,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "بطاقة الحرف والصورة (3D Letter & Image Card)"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Description = "Displays 3 images and 3 short words. Pupils read a word aloud from their desk and direct the teacher on which picture number to match.",
+                            GradeLevel = 4,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "ربط الكلمة بالصورة (Word-to-Picture Match)"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Description = "Displays a word missing its first letter next to a picture prompt. Pupils write the missing letter on their slates and hold them up.",
+                            GradeLevel = 4,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Individual",
+                            Timing = "Mid-session",
+                            Title = "ابحث عن الحرف الناقص (Find the Missing Letter)"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Description = "Automatically slides large letters or sight words across the screen every 3 seconds. The class reads each item in unison.",
+                            GradeLevel = 5,
+                            ModalType = "GameTimerModal",
+                            TaskType = "Collaborative",
+                            Timing = "Warm-up",
+                            Title = "القراءة السريعة للحروف (Flash Letter Speed Read)"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Description = "Displays 3 scrambled letter bubbles alongside a picture. Pupils unscramble and write the 3-letter word on their slates within 60 seconds.",
+                            GradeLevel = 5,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Individual",
+                            Timing = "Mid-session",
+                            Title = "إعادة ترتيب الحروف (3-Letter Unscramble)"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Description = "Plays a stroke-by-stroke letter writing animation. Pupils trace the letter in the air before copying it onto their slates.",
+                            GradeLevel = 3,
+                            ModalType = "RoleplayModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "تتبع الحرف في الهواء ثم اللوحة (Air Write & Slate Write)"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Description = "Displays a learned vocabulary image with a 60-second timer. Pupils write the word on their slates from memory.",
+                            GradeLevel = 5,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Individual",
+                            Timing = "Mid-session",
+                            Title = "كتابة الكلمة البسيطة (Picture-to-Word Slate Writing)"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Description = "Displays team scoreboards and letter audio prompts. One representative per team writes the letter on the physical blackboard.",
+                            GradeLevel = 4,
+                            ModalType = "InteractiveQuizModal",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "سباق كتابة الحرف على السبورة (Board Relay - Letters)"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Description = "Displays a vocabulary word missing its final vowel or consonant. Pupils write the complete word on their slates and verify with a partner.",
+                            GradeLevel = 4,
+                            ModalType = "GroupProjectModal",
+                            TaskType = "Individual",
+                            Timing = "Conclusion",
+                            Title = "إتمام الكلمة باللوحة (Complete the Word on Slate)"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Description = "Renders a 3x3 grid with numbered cells. Tapping a cell reveals a picture; teams state the word orally to claim the mark (X/O).",
+                            GradeLevel = 4,
+                            ModalType = "InteractiveQuizModal",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "لعبة إكس أو البسيطة (Simple 3x3 Tic-Tac-Toe)"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Description = "Shows 4 animated chests. Teams answer a basic picture prompt, and the teacher opens a chest to award bonus team points.",
+                            GradeLevel = 3,
+                            ModalType = "InteractiveQuizModal",
+                            TaskType = "Collaborative",
+                            Timing = "Conclusion",
+                            Title = "صناديق النقاط المخبأة (Lucky Point Chests)"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Description = "Displays two 4-step ladders. Correct team responses allow the teacher to move that team's mascot one step up toward the trophy.",
+                            GradeLevel = 4,
+                            ModalType = "InteractiveQuizModal",
+                            TaskType = "Collaborative",
+                            Timing = "Conclusion",
+                            Title = "سلم النجاح بالنقاط (2-Team Ladder Climber)"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Description = "Runs a 30-second timer with a picture prompt. Desk neighbors whisper the name, write it on a shared slate, and display it.",
+                            GradeLevel = 5,
+                            ModalType = "GroupProjectModal",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "فكر وناقش زميلك (30s Think-Pair-Slate)"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Description = "Displays a picture with a written word underneath. Pupils raise green cards (YES/Match) or red cards (NO/Mismatch).",
+                            GradeLevel = 3,
+                            ModalType = "GameTimerModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "لعبة نعم أم لا (Yes/No Traffic Light)"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Description = "Displays a picture prompt alongside options A and B. Pupils write A or B in large text on their slates and raise them.",
+                            GradeLevel = 3,
+                            ModalType = "GameTimerModal",
+                            TaskType = "Individual",
+                            Timing = "Conclusion",
+                            Title = "اختيار الخيار الصحيح (2-Choice Quiz)"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Description = "Plays upbeat audio while pupils pass a soft ball down rows. When the music stops on screen, the pupil holding the ball names the projected object.",
+                            GradeLevel = 4,
+                            ModalType = "GroupProjectModal",
+                            TaskType = "Collaborative",
+                            Timing = "Conclusion",
+                            Title = "لعبة التمرير الموقوتة (Pass the Ball Review)"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Description = "Displays a grid of 6 learned vocabulary images. Clicking an image zooms in with native audio pronunciation for whole-class repetition.",
+                            GradeLevel = 3,
+                            ModalType = "FlashcardModal",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "جدار المفردات المصور (Visual Picture Wall)"
+                        });
+                });
+
+            modelBuilder.Entity("ActivityCompetency", b =>
+                {
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompetencyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ActivityId", "CompetencyId");
+
+                    b.HasIndex("CompetencyId");
+
+                    b.ToTable("ActivityCompetencies");
+
+                    b.HasData(
+                        new
+                        {
+                            ActivityId = 1,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 1,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 2,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 2,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 3,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 3,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 4,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 5,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 5,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 6,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 7,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 8,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 8,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 9,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 9,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 10,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 11,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 11,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 12,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 12,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 13,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 13,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 14,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 14,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 15,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 16,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 16,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 17,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 18,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 19,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 19,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 20,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 20,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 21,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 21,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 22,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 22,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 23,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 23,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 24,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 24,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 25,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 25,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 26,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 26,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 27,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 27,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 28,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 28,
+                            CompetencyId = 2
+                        },
+                        new
+                        {
+                            ActivityId = 28,
+                            CompetencyId = 1
+                        });
+                });
+
+            modelBuilder.Entity("Competency", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SelectedClassroomId", "Grade", "Trimester");
+                    b.ToTable("Competencies");
 
-                    b.ToTable("ExamDrafts");
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Oral Production / Interaction"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Listening Comprehension"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Reading Comprehension"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Written Production"
+                        });
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.AcademicYearSetting", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -133,7 +668,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("AcademicYearSettings");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.Classroom", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.Classroom", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -191,7 +726,7 @@ namespace Teacher_companion.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.ClassroomDesk", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.ClassroomDesk", b =>
                 {
                     b.Property<int>("DeskId")
                         .ValueGeneratedOnAdd()
@@ -219,7 +754,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("ClassroomDesks");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.CompetencyCriterion", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.CompetencyCriterion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -362,7 +897,7 @@ namespace Teacher_companion.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.DailyCompetencyTracking", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.DailyCompetencyTracking", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -395,7 +930,44 @@ namespace Teacher_companion.Migrations
                     b.ToTable("DailyCompetencyTracking");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.FinalScheduleSlot", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.Exam.ExamDraftEntity", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("DraftJsonData")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastModified")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SelectedClassroomId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Trimester")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SelectedClassroomId", "Grade", "Trimester");
+
+                    b.ToTable("ExamDrafts");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.FinalScheduleSlot", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -422,7 +994,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("ScheduleSlots");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.LessonPlan", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.LessonPlan", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -444,7 +1016,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("lessonPlans");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.LessonResource", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.LessonResource", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -474,7 +1046,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("LessonResources");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.PupilAbsence", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.PupilAbsence", b =>
                 {
                     b.Property<int>("AbsenceID")
                         .ValueGeneratedOnAdd()
@@ -502,7 +1074,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("PupilAbsences");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.PupilModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.PupilModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -538,7 +1110,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("Pupils");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SeatingAssignment", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SeatingAssignment", b =>
                 {
                     b.Property<int>("PupilId")
                         .HasColumnType("int");
@@ -557,7 +1129,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("SeatingAssignments");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SectionModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SectionModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -584,7 +1156,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("Sections");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SequenceModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SequenceModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -608,7 +1180,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("Sequences");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SessionModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SessionModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -639,7 +1211,59 @@ namespace Teacher_companion.Migrations
                     b.ToTable("Sessions");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.TeachingCardModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.StudentMarks", b =>
+                {
+                    b.Property<int>("PupilID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Semester")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AcademicYear")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<double?>("ExamMark")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("OralInteractionMark")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReadingAndSongsMark")
+                        .HasColumnType("float");
+
+                    b.Property<string>("SelectedAttendanceGrade")
+                        .IsRequired()
+                        .HasColumnType("char(1)");
+
+                    b.Property<string>("SelectedBehaviorGrade")
+                        .IsRequired()
+                        .HasColumnType("char(1)");
+
+                    b.Property<string>("SelectedEffortGrade")
+                        .IsRequired()
+                        .HasColumnType("char(1)");
+
+                    b.Property<string>("SelectedHomeworkGrade")
+                        .IsRequired()
+                        .HasColumnType("char(1)");
+
+                    b.Property<string>("SelectedParticipationGrade")
+                        .IsRequired()
+                        .HasColumnType("char(1)");
+
+                    b.Property<string>("SelectedRespectGrade")
+                        .IsRequired()
+                        .HasColumnType("char(1)");
+
+                    b.Property<double?>("WrittenExpressionMark")
+                        .HasColumnType("float");
+
+                    b.HasKey("PupilID", "Semester", "AcademicYear");
+
+                    b.ToTable("StudentMarks");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.TeachingCardModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -744,7 +1368,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("TeachingCards");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.VacationPeriod", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.VacationPeriod", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -770,7 +1394,7 @@ namespace Teacher_companion.Migrations
                     b.ToTable("VacationPeriods");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.WorksheetModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.WorksheetModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -816,40 +1440,50 @@ namespace Teacher_companion.Migrations
                     b.ToTable("Worksheets");
                 });
 
-            modelBuilder.Entity("StudentMarks", b =>
+            modelBuilder.Entity("ActivityCompetency", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.PupilModel", null)
-                        .WithMany()
-                        .HasForeignKey("PupilID")
+                    b.HasOne("Activity", "Activity")
+                        .WithMany("ActivityCompetencies")
+                        .HasForeignKey("ActivityId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Competency", "Competency")
+                        .WithMany("ActivityCompetencies")
+                        .HasForeignKey("CompetencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("Competency");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.ClassroomDesk", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.ClassroomDesk", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.Classroom", null)
+                    b.HasOne("TeacherCompanion.Models.Classroom", null)
                         .WithMany()
                         .HasForeignKey("ClassroomId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.CompetencyCriterion", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.CompetencyCriterion", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.LessonPlan", null)
+                    b.HasOne("TeacherCompanion.Models.LessonPlan", null)
                         .WithMany("AssociatedCriteria")
                         .HasForeignKey("LessonPlanId");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.DailyCompetencyTracking", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.DailyCompetencyTracking", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.CompetencyCriterion", "CompetencyCriterion")
+                    b.HasOne("TeacherCompanion.Models.CompetencyCriterion", "CompetencyCriterion")
                         .WithMany()
                         .HasForeignKey("CompetencyCriterionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Teacher_companion.Models.PupilModel", "Pupil")
+                    b.HasOne("TeacherCompanion.Models.PupilModel", "Pupil")
                         .WithMany()
                         .HasForeignKey("PupilId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -860,9 +1494,9 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Pupil");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.FinalScheduleSlot", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.FinalScheduleSlot", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.Classroom", "Classroom")
+                    b.HasOne("TeacherCompanion.Models.Classroom", "Classroom")
                         .WithMany()
                         .HasForeignKey("ClassroomId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -871,9 +1505,9 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Classroom");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.LessonResource", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.LessonResource", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.SessionModel", "Session")
+                    b.HasOne("TeacherCompanion.Models.SessionModel", "Session")
                         .WithMany()
                         .HasForeignKey("SessionModelId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -882,9 +1516,9 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Session");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.PupilAbsence", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.PupilAbsence", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.PupilModel", "Pupil")
+                    b.HasOne("TeacherCompanion.Models.PupilModel", "Pupil")
                         .WithMany()
                         .HasForeignKey("PupilId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -893,35 +1527,35 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Pupil");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.PupilModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.PupilModel", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.Classroom", null)
+                    b.HasOne("TeacherCompanion.Models.Classroom", null)
                         .WithMany("Pupils")
                         .HasForeignKey("ClassroomId");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SeatingAssignment", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SeatingAssignment", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.ClassroomDesk", null)
+                    b.HasOne("TeacherCompanion.Models.ClassroomDesk", null)
                         .WithMany()
                         .HasForeignKey("DeskId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Teacher_companion.Models.PupilModel", null)
+                    b.HasOne("TeacherCompanion.Models.PupilModel", null)
                         .WithMany()
                         .HasForeignKey("PupilId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SectionModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SectionModel", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.SequenceModel", "Sequence")
+                    b.HasOne("TeacherCompanion.Models.SequenceModel", "Sequence")
                         .WithMany()
                         .HasForeignKey("SequenceId");
 
-                    b.HasOne("Teacher_companion.Models.SequenceModel", null)
+                    b.HasOne("TeacherCompanion.Models.SequenceModel", null)
                         .WithMany("Sections")
                         .HasForeignKey("SequenceModelId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -930,13 +1564,13 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Sequence");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SessionModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SessionModel", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.SectionModel", "Section")
+                    b.HasOne("TeacherCompanion.Models.SectionModel", "Section")
                         .WithMany()
                         .HasForeignKey("SectionId");
 
-                    b.HasOne("Teacher_companion.Models.SectionModel", null)
+                    b.HasOne("TeacherCompanion.Models.SectionModel", null)
                         .WithMany("Sessions")
                         .HasForeignKey("SectionModelId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -945,9 +1579,18 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Section");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.TeachingCardModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.StudentMarks", b =>
                 {
-                    b.HasOne("Teacher_companion.Models.SessionModel", "Session")
+                    b.HasOne("TeacherCompanion.Models.PupilModel", null)
+                        .WithMany()
+                        .HasForeignKey("PupilID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.TeachingCardModel", b =>
+                {
+                    b.HasOne("TeacherCompanion.Models.SessionModel", "Session")
                         .WithMany()
                         .HasForeignKey("SessionModelId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -956,22 +1599,32 @@ namespace Teacher_companion.Migrations
                     b.Navigation("Session");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.Classroom", b =>
+            modelBuilder.Entity("Activity", b =>
+                {
+                    b.Navigation("ActivityCompetencies");
+                });
+
+            modelBuilder.Entity("Competency", b =>
+                {
+                    b.Navigation("ActivityCompetencies");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.Classroom", b =>
                 {
                     b.Navigation("Pupils");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.LessonPlan", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.LessonPlan", b =>
                 {
                     b.Navigation("AssociatedCriteria");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SectionModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SectionModel", b =>
                 {
                     b.Navigation("Sessions");
                 });
 
-            modelBuilder.Entity("Teacher_companion.Models.SequenceModel", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.SequenceModel", b =>
                 {
                     b.Navigation("Sections");
                 });

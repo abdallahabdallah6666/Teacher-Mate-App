@@ -148,7 +148,7 @@
                                 <TextBlock Text="Manage and create worksheets" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Button>
-                        <Button Grid.Row="0" Grid.Column="2" Classes="DashboardCard" Margin="10">
+                        <Button Grid.Row="0" Grid.Column="2" Classes="DashboardCard" Margin="10" Command="{Binding OpenWizardCommand}" CommandParameter="Activities">
                             <StackPanel Spacing="12" VerticalAlignment="Center">
                                 <PathIcon Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M10,8L16,12L10,16V8Z" Width="32" Height="32" Foreground="#FB923C"/>
                                 <TextBlock Text="Activities" FontSize="18" FontWeight="SemiBold"/>

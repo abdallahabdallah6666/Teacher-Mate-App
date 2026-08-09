@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="using:Teacher_companion"
+             x:Class="Teacher_companion.Views.Modals.StandardActivityModal"
+             x:DataType="data:Activities">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,10">
+        <Grid ColumnDefinitions="2*,1*" Margin="0,0,10,0">
+            
+            <!-- Left Column: Primary Steps & Overview -->
+            <StackPanel Grid.Column="0" Spacing="20" Margin="0,0,20,0">
+                
+                <!-- Description -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Activity Overview" FontSize="16" FontWeight="SemiBold" Foreground="#60A5FA"/>
+                    <TextBlock Text="{Binding Description}"
+                               Foreground="#E5E7EB"
+                               FontSize="14"
+                               TextWrapping="Wrap"
+                               LineHeight="22"/>
+                </StackPanel>
+
+            </StackPanel>
+
+            <!-- Right Column: Metadata & Competencies Sidebar -->
+            <StackPanel Grid.Column="1" Spacing="16">
+                <Border Background="#1F2937" CornerRadius="12" Padding="20">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Target Competencies" FontSize="15" FontWeight="SemiBold" Foreground="#F3F4F6"/>
+                        
+                        <!-- Competencies List -->
+                        <ItemsControl ItemsSource="{Binding ActivityCompetencies}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#111827" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Competency.Name}" FontSize="12" Foreground="#9CA3AF"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+        </Grid>
+    </ScrollViewer>
+</UserControl>

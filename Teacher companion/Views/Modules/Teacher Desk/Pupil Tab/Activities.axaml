@@ -1,0 +1,318 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:services="using:Teacher_companion.Services"
+        xmlns:modals="using:Teacher_companion.Views.Modals"
+        x:Class="Teacher_companion.Activities"
+        x:DataType="vm:ActivitiesViewModel"
+        Title="Activities Browser"
+        Background="#0B0F17"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized">
+    <Window.Resources>
+        <!-- Modal Template Selector Registration -->
+        <services:ModalTemplateSelector x:Key="ActivityModalSelector">
+            
+            <!-- Default / Fallback UserControl -->
+            <DataTemplate x:Key="Default">
+                <modals:StandardActivityModal />
+            </DataTemplate>
+
+            <!-- Example: Add custom UserControls as you create them -->
+            <!--
+            <DataTemplate x:Key="FlashcardModal">
+                <modals:FlashcardActivityModal />
+            </DataTemplate>
+            -->
+
+        </services:ModalTemplateSelector>
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+        
+        <Style Selector="Button.ActionBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.ActionBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="8" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563" />
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+
+        <Grid Margin="30" RowDefinitions="Auto,*,80">
+
+            <!-- Header Section -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                <TextBlock Text="Classroom Activities" 
+                           FontSize="28" 
+                           FontWeight="Bold" 
+                           Foreground="White"/>
+                <TextBlock Text="Filter, select, and launch gamified tasks tailored to your active session." 
+                           FontSize="14" 
+                           Foreground="#9CA3AF" 
+                           Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <!-- Main Content Area: Left Filter Panel + Right Activity Grid -->
+            <Grid Grid.Row="1" ColumnDefinitions="300,30,*">
+
+                <!-- LEFT SIDE: Filtering Panel -->
+                <Border Grid.Column="0" 
+                        Background="#111827" 
+                        BorderBrush="#374151" 
+                        BorderThickness="1" 
+                        CornerRadius="12" 
+                        Padding="20">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="20">
+                            <TextBlock Text="Filter Activities" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+
+                            <!-- Timing Filter -->
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Session Timing" Foreground="#D1D5DB" FontWeight="Medium"/>
+                                <ComboBox ItemsSource="{Binding TimingFilters}" 
+                                          SelectedItem="{Binding SelectedTimingFilter, Mode=TwoWay}"/>
+                            </StackPanel>
+
+                            <!-- Competency Filter -->
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Competency" Foreground="#D1D5DB" FontWeight="Medium"/>
+                                <ComboBox ItemsSource="{Binding CompetencyFilters}" 
+                                          SelectedItem="{Binding SelectedCompetencyFilter, Mode=TwoWay}"/>
+                            </StackPanel>
+
+                            <!-- Task Type Filter -->
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Task Type" Foreground="#D1D5DB" FontWeight="Medium"/>
+                                <ComboBox ItemsSource="{Binding TaskTypeFilters}" 
+                                          SelectedItem="{Binding SelectedTaskTypeFilter, Mode=TwoWay}"/>
+                            </StackPanel>
+
+                            <!-- Reset Filters Button -->
+                            <Button Classes="ActionBtn" 
+                                    Content="Reset Filters" 
+                                    Command="{Binding ResetFiltersCommand}" 
+                                    Background="#374151"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- RIGHT SIDE: Activities Grid Container -->
+                <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding FilteredActivities}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemWidth="280" ItemHeight="210"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                             <DataTemplate>
+                                <!-- Activity Card Template with Hover Effect & Action Button -->
+                                <Border Background="#1F2937" 
+                                        BorderBrush="#374151" 
+                                        BorderThickness="1" 
+                                        CornerRadius="12" 
+                                        Margin="0,0,15,15" 
+                                        Padding="16">
+                                    <Grid RowDefinitions="Auto,*,Auto,Auto">
+            
+                                        <!-- Card Header: Title & Timing Badge -->
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" 
+                                                       Text="{Binding Title}" 
+                                                       FontWeight="Bold" 
+                                                       Foreground="White" 
+                                                       FontSize="15"
+                                                       TextTrimming="CharacterEllipsis"/>
+                
+                                            <Border Grid.Column="1" 
+                                                    Background="#3B82F6" 
+                                                    CornerRadius="4" 
+                                                    Padding="6,2" 
+                                                    Margin="5,0,0,0">
+                                                <TextBlock Text="{Binding Timing}" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- Card Body: Description -->
+                                        <TextBlock Grid.Row="1" 
+                                                   Text="{Binding Description}" 
+                                                   Foreground="#9CA3AF" 
+                                                   FontSize="12" 
+                                                   TextWrapping="Wrap" 
+                                                   Margin="0,10,0,10"
+                                                   MaxLines="3"
+                                                   TextTrimming="WordEllipsis"/>
+
+                                        <!-- Metadata Row -->
+                                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                                            <Border Background="#1F2937" BorderBrush="#60A5FA" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                                <TextBlock Text="{Binding TaskType}" Foreground="#60A5FA" FontSize="11"/>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Card Action Button -->
+                                        <Button Grid.Row="3"
+                                                Content="Launch Activity"
+                                                Command="{Binding $parent[Window].DataContext.OpenActivityDetailsCommand}"
+                                                CommandParameter="{Binding}"
+                                                IsEnabled="True"
+                                                Background="#2563EB"
+                                                Foreground="White"
+                                                CornerRadius="6"
+                                                Padding="12,6"
+                                                Cursor="Hand" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+            </Grid>
+
+            <!-- Back Navigation Button -->
+            <Button Grid.Row="2" 
+                    Command="{Binding GoBackCommand}"
+                    Margin="0,20,0,0"
+                    VerticalAlignment="Bottom" 
+                    HorizontalAlignment="Left" 
+                    Classes="BackBtn" 
+                    Width="60" 
+                    Height="60" 
+                    CornerRadius="16">
+                <Viewbox Width="30" Height="30" Margin="2">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                          Fill="White" 
+                          Stretch="Uniform"/>
+                </Viewbox>
+            </Button>
+
+        </Grid>
+
+        <Border Background="#C0000000"
+                IsVisible="{Binding IsModalOpen}"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+
+            <!-- Modal Panel Box -->
+            <Border Margin="40"
+                    Background="#111827"
+                    BorderBrush="#374151"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="30"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch">
+
+                <Grid RowDefinitions="Auto,*,Auto">
+
+                    <!-- SHARED HEADER (Title, Tags, Red X Button) -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="{Binding SelectedActivity.Title}"
+                                       FontSize="26"
+                                       FontWeight="Bold"
+                                       Foreground="White"/>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+                                <Border Background="#1E3A8A" CornerRadius="6" Padding="10,4">
+                                    <TextBlock Text="{Binding SelectedActivity.Timing}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="#60A5FA"/>
+                                </Border>
+                                <Border Background="#374151" CornerRadius="6" Padding="10,4">
+                                    <TextBlock Text="{Binding SelectedActivity.TaskType}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="#D1D5DB"/>
+                                </Border>
+                                <Border Background="#065F46" CornerRadius="6" Padding="10,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Grade" FontSize="12" Foreground="#34D399"/>
+                                        <TextBlock Text="{Binding SelectedActivity.GradeLevel}" FontSize="12" FontWeight="Bold" Foreground="#34D399"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Top-Right Red 'X' Button -->
+                        <Button Grid.Column="1"
+                                Command="{Binding CloseModalCommand}"
+                                Background="#DC2626"
+                                Foreground="White"
+                                FontSize="16"
+                                FontWeight="Bold"
+                                CornerRadius="8"
+                                Width="36" Height="36"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"
+                                Cursor="Hand">
+                            ✕
+                        </Button>
+                    </Grid>
+
+                    <Separator Grid.Row="0" VerticalAlignment="Bottom" Background="#1F2937"/>
+
+                    <!-- DYNAMIC MODAL BODY -->
+                    <!-- Automatically loads UserControl based on SelectedActivity.ModalType -->
+                    <ContentControl Grid.Row="1"
+                                    Content="{Binding SelectedActivity}"
+                                    ContentTemplate="{StaticResource ActivityModalSelector}" />
+
+                </Grid>
+            </Border>
+        </Border>
+
+    </Grid>
+</Window>

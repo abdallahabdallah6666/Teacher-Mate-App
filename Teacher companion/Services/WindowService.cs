@@ -42,7 +42,8 @@ namespace Teacher_companion.Services
 				{ typeof(LessonsViewModel), () => new Lessons() },
 				{ typeof(WorksheetStudioViewModel), () => new WorksheetStudioView() },
 				{ typeof(ExamCreatorViewModel), () => new ExamCreator() },
-				{ typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
+                { typeof(ActivitiesViewModel), () => new Activities() },
+                { typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
 			};
 		}
 

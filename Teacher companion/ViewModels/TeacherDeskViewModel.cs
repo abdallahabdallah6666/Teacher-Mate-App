@@ -92,7 +92,7 @@ namespace Teacher_companion.ViewModels
 			ActiveFeature = featureName;
 
 			// Pass "GradesOnly" for features that only need Grade level (Lessons, TeachingCards, Worksheets)
-			object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets") ? "GradesOnly" : null;
+			object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities") ? "GradesOnly" : null;
 
 			var result = await App.WizardService.ShowWizardAsync(options);
 
@@ -158,7 +158,13 @@ namespace Teacher_companion.ViewModels
 				_windowService.OpenWindow<ExamCreatorViewModel>();
 				_windowService.CloseCurrentWindow(this);
 			}
-		}
+            else if (ActiveFeature == "Activities")
+            {
+                LastOpenedView = "Activities";
+                _windowService.OpenWindow<ActivitiesViewModel>();
+                _windowService.CloseCurrentWindow(this);
+            }
+        }
 
 		private void UpdateDateTime()
 		{
