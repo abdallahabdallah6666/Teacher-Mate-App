@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace Teacher_companion;
 
-public partial class BalanceSheet : Window
+public partial class SchoolTextBooks : Window
 {
-    public BalanceSheet()
+    public SchoolTextBooks()
     {
         InitializeComponent();
     }

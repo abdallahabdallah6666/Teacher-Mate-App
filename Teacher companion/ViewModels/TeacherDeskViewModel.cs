@@ -32,16 +32,13 @@ namespace Teacher_companion.ViewModels
 			// Handle routing back to the right tab
 			switch (LastOpenedView)
 			{
-				case "Progress":
-				case "Balance":
-				case "SeatsPlan":
-					SelectedTabIndex = 2; // Directs to the Statistics tab index
-					break;
-				case "Lessons":
+                case "SeatsPlan":
+                case "Lessons":
 				case "Worksheets":
 				case "ExamCreator":
 				case "Activities":
-					SelectedTabIndex = 1; // Directs to the Pupils tab index
+                case "SchoolTextBooks":
+                    SelectedTabIndex = 1; // Directs to the Pupils tab index
 					break;
 				default:
 					SelectedTabIndex = 0; // Directs to the Home tab index
@@ -52,7 +49,13 @@ namespace Teacher_companion.ViewModels
 			LastOpenedView = string.Empty;
 		}
 
-		[RelayCommand]
+        private void UpdateDateTime()
+        {
+            CurrentDate = DateTime.Now.ToString("dddd, MMMM dd, yyyy");
+            CurrentTime = DateTime.Now.ToString("hh:mm:ss tt");
+        }
+
+        [RelayCommand]
 		private void GoBackToLaunch()
 		{
 			_windowService.OpenWindow<LaunchViewModel>();
@@ -67,32 +70,12 @@ namespace Teacher_companion.ViewModels
 		}
 
 		[RelayCommand]
-		private void OpenLearningProgress()
-		{
-			// Populate tracking state before opening
-			LastOpenedView = "Progress";
-
-			_windowService.OpenWindow<LearningProgressViewModel>();
-			_windowService.CloseCurrentWindow(this);
-		}
-
-		[RelayCommand]
-		private void OpenBalanceSheet()
-		{
-			// Populate tracking state before opening
-			LastOpenedView = "Balance";
-
-			_windowService.OpenWindow<BalanceSheetViewModel>();
-			_windowService.CloseCurrentWindow(this);
-		}
-
-		[RelayCommand]
 		private async Task OpenWizard(string featureName)
 		{
 			ActiveFeature = featureName;
 
 			// Pass "GradesOnly" for features that only need Grade level (Lessons, TeachingCards, Worksheets)
-			object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities") ? "GradesOnly" : null;
+			object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities" || featureName == "DidacticGuide" || featureName=="SchoolTextBooks") ? "GradesOnly" : null;
 
 			var result = await App.WizardService.ShowWizardAsync(options);
 
@@ -105,10 +88,8 @@ namespace Teacher_companion.ViewModels
 
 		private void OnWizardComplete(string result)
 		{
-			// 1. Set the static memory tracker so the next view knows it came from here
 			LastOpenedView = ActiveFeature ?? string.Empty;
 
-			// 2. Use the wizard's result and ActiveFeature to decide where to go
 			if (ActiveFeature == "Lessons")
 			{
 				_windowService.OpenWindow<LessonsViewModel>();
@@ -116,13 +97,8 @@ namespace Teacher_companion.ViewModels
 			}
 			else if (ActiveFeature == "RollCall")
 			{
-				// Note: The wizard itself should have already populated App.ClassData.SelectedClassroomId
-				// right before it closed. If it succeeded, we open the window as normal.
-				if (App.ClassData.SelectedClassroomId > 0)
-				{
-					_windowService.OpenWindow<RollCallViewModel>();
-					_windowService.CloseCurrentWindow(this);
-				}
+				_windowService.OpenWindow<RollCallViewModel>();
+				_windowService.CloseCurrentWindow(this);
 			}
 			else if (ActiveFeature == "MarksEntry")
 			{
@@ -158,18 +134,24 @@ namespace Teacher_companion.ViewModels
 				_windowService.OpenWindow<ExamCreatorViewModel>();
 				_windowService.CloseCurrentWindow(this);
 			}
-            else if (ActiveFeature == "Activities")
+			else if (ActiveFeature == "Activities")
+			{
+				LastOpenedView = "Activities";
+				_windowService.OpenWindow<ActivitiesViewModel>();
+				_windowService.CloseCurrentWindow(this);
+			}
+            else if (ActiveFeature == "DidacticGuide")
             {
-                LastOpenedView = "Activities";
-                _windowService.OpenWindow<ActivitiesViewModel>();
+                LastOpenedView = "DidacticGuide";
+                _windowService.OpenWindow<DidacticGuideViewModel>();
+                _windowService.CloseCurrentWindow(this);
+            }
+            else if (ActiveFeature == "SchoolTextBooks")
+            {
+                LastOpenedView = "SchoolTextBooks";
+                _windowService.OpenWindow<SchoolTextBooksViewModel>();
                 _windowService.CloseCurrentWindow(this);
             }
         }
-
-		private void UpdateDateTime()
-		{
-			CurrentDate = DateTime.Now.ToString("dddd, MMMM dd, yyyy");
-			CurrentTime = DateTime.Now.ToString("hh:mm:ss tt");
-		}
 	}
 }

@@ -9,12 +9,12 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class LearningProgressViewModel : ObservableObject
+	public partial class DidacticGuideViewModel : ObservableObject
 	{
 		private readonly IWindowService _windowService;
 
 		// This constructor MUST exist to match your Activator.CreateInstance(..., this) call
-		public LearningProgressViewModel(IWindowService windowService)
+		public DidacticGuideViewModel(IWindowService windowService)
 		{
 			_windowService = windowService;
 		}

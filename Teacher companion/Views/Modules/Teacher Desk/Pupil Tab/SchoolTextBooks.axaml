@@ -4,9 +4,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
-        x:Class="Teacher_companion.LearningProgress"
-        x:DataType="vm:LearningProgressViewModel"
-        Title="Learning Progress"
+        x:Class="Teacher_companion.SchoolTextBooks"
+        x:DataType="vm:SchoolTextBooksViewModel"
+        Title="Balance Sheet"
         Background="#0b0e14"
         Foreground="#E2E8F0"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
@@ -25,7 +25,7 @@
 
     <Grid RowDefinitions="*, 80">
         <Grid Grid.Row="0" Margin="20">
-            <TextBlock Text="Learning Progress Module" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Text="Balance Sheet Module" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>
 
         <Panel Grid.Row="1" Background="#0b0e14">

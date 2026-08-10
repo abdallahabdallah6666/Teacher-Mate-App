@@ -9,12 +9,12 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class BalanceSheetViewModel : ObservableObject
+	public partial class SchoolTextBooksViewModel : ObservableObject
 	{
 		private readonly IWindowService _windowService;
 
 		// This constructor MUST exist to match your Activator.CreateInstance(..., this) call
-		public BalanceSheetViewModel(IWindowService windowService)
+		public SchoolTextBooksViewModel(IWindowService windowService)
 		{
 			_windowService = windowService;
 		}

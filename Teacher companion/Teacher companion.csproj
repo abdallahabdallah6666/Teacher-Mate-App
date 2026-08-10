@@ -31,15 +31,19 @@
 	  <AvaloniaXaml Remove="Data\**" />
 	  <AvaloniaXaml Remove="Migrations\**" />
 	  <AvaloniaXaml Remove="Models\**" />
+	  <AvaloniaXaml Remove="Views\Modules\Extras\**" />
 	  <Compile Remove="Data\**" />
 	  <Compile Remove="Migrations\**" />
 	  <Compile Remove="Models\**" />
+	  <Compile Remove="Views\Modules\Extras\**" />
 	  <EmbeddedResource Remove="Data\**" />
 	  <EmbeddedResource Remove="Migrations\**" />
 	  <EmbeddedResource Remove="Models\**" />
+	  <EmbeddedResource Remove="Views\Modules\Extras\**" />
 	  <None Remove="Data\**" />
 	  <None Remove="Migrations\**" />
 	  <None Remove="Models\**" />
+	  <None Remove="Views\Modules\Extras\**" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -98,6 +102,12 @@
 	  <Compile Update="Views\Modules\Settings\Database Settings\ResourceSettingsWindow.axaml.cs">
 	    <DependentUpon>ResourceSettingsWindow.axaml</DependentUpon>
 	  </Compile>
+	  <Compile Update="Views\Modules\Teacher Desk\Pupil Tab\SchoolTextBooks.axaml.cs">
+	    <DependentUpon>SchoolTextBooks.axaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\Modules\Teacher Desk\Teacher Tab\DidacticGuide.axaml.cs">
+	    <DependentUpon>DidacticGuide.axaml</DependentUpon>
+	  </Compile>
 	  <Compile Update="Views\Modules\Teacher Desk\Teacher Tab\TeachingCardsWindow.axaml.cs">
 	    <DependentUpon>TeachingCardsWindow.axaml</DependentUpon>
 	  </Compile>
@@ -138,7 +148,6 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <Folder Include="Assets\Models\" />
-	  <Folder Include="Views\Modules\Extras\" />
 	</ItemGroup>
 	<ItemGroup>
 	  <ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
