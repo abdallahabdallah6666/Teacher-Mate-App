@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace Teacher_companion.Views.Modals
 {
-    public partial class InteractiveQuizModal : UserControl
+    public partial class WhereIsTheSoundModal : UserControl
     {
-        public InteractiveQuizModal()
+        public WhereIsTheSoundModal()
         {
             InitializeComponent();
         }

@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.GuessHiddenPictureModal"
+             x:DataType="vm:GuessHiddenPictureModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="????? ?????? ??????? (Guess Hidden Picture)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <Grid Grid.Row="1" Width="300" Height="300" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Image Source="{Binding HiddenImagePath}" Stretch="UniformToFill"/>
+            <UniformGrid Rows="2" Columns="2">
+                <Button Command="{Binding RevealTileCommand}" CommandParameter="1" Background="#1F2937" Opacity="{Binding Tile1Opacity}"/>
+                <Button Command="{Binding RevealTileCommand}" CommandParameter="2" Background="#1F2937" Opacity="{Binding Tile2Opacity}"/>
+                <Button Command="{Binding RevealTileCommand}" CommandParameter="3" Background="#1F2937" Opacity="{Binding Tile3Opacity}"/>
+                <Button Command="{Binding RevealTileCommand}" CommandParameter="4" Background="#1F2937" Opacity="{Binding Tile4Opacity}"/>
+            </UniformGrid>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="Reveal All" Command="{Binding RevealAllCommand}" FontSize="16" Padding="15,8" Background="#10B981" Foreground="White" CornerRadius="6"/>
+            <Button Content="Next Image ?" Command="{Binding NextImageCommand}" FontSize="16" Padding="15,8" Background="#4B5563" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

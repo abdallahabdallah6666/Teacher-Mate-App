@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace Teacher_companion.Views.Modals
 {
-    public partial class GroupProjectModal : UserControl
+    public partial class LetterSoundDictationModal : UserControl
     {
-        public GroupProjectModal()
+        public LetterSoundDictationModal()
         {
             InitializeComponent();
         }

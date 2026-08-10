@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace Teacher_companion.Views.Modals
 {
-    public partial class ListeningModal : UserControl
+    public partial class SpeedGestureQuizModal : UserControl
     {
-        public ListeningModal()
+        public SpeedGestureQuizModal()
         {
             InitializeComponent();
         }

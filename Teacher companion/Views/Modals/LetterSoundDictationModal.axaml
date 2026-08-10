@@ -1,0 +1,29 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.LetterSoundDictationModal"
+             x:DataType="vm:LetterSoundDictationModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="إملاء الحروف على اللوحة (Slate Dictation)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <StackPanel Grid.Row="1" Spacing="30" HorizontalAlignment="Center" VerticalAlignment="Center">
+            
+            <Button Content="🔊 Play Dictation (x2)" Command="{Binding PlayDictationCommand}" FontSize="20" Padding="20,10" HorizontalAlignment="Center" Background="#F59E0B" Foreground="White" CornerRadius="8"/>
+
+            <Border Background="#111827" BorderBrush="#F59E0B" BorderThickness="3" CornerRadius="10" Padding="30,10">
+                <TextBlock Text="{Binding TimerCountdown}" FontSize="64" FontWeight="Bold" Foreground="#FCD34D" HorizontalAlignment="Center"/>
+            </Border>
+
+            <Border Width="250" Height="250" Background="White" CornerRadius="8" BorderBrush="#D1D5DB" BorderThickness="4">
+                <TextBlock Text="{Binding CorrectLetter}" FontSize="120" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsLetterRevealed}"/>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="Start 10s Timer" Command="{Binding StartTimerCommand}" FontSize="16" Padding="15,8" Background="#3B82F6" Foreground="White" CornerRadius="6"/>
+            <Button Content="Reveal Correct Letter" Command="{Binding RevealLetterCommand}" FontSize="16" Padding="15,8" Background="#10B981" Foreground="White" CornerRadius="6"/>
+            <Button Content="Next ➡" Command="{Binding NextDictationCommand}" FontSize="16" Padding="15,8" Background="#4B5563" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

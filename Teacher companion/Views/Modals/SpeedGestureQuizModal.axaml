@@ -1,0 +1,22 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.SpeedGestureQuizModal"
+             x:DataType="vm:SpeedGestureQuizModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="مسابقة السرعة والإشارة (Speed Quiz)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <StackPanel Grid.Row="1" Spacing="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="{Binding PromptQuestion}" FontSize="26" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center"/>
+            <Border Background="#111827" BorderBrush="#EF4444" BorderThickness="2" CornerRadius="8" Padding="20,10">
+                <TextBlock Text="{Binding TimerSeconds}" FontSize="48" FontWeight="Bold" Foreground="#EF4444" HorizontalAlignment="Center"/>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="Start Timer" Command="{Binding StartTimerCommand}" FontSize="16" Padding="15,8" Background="#EF4444" Foreground="White" CornerRadius="6"/>
+            <Button Content="Next Question ➡" Command="{Binding NextQuestionCommand}" FontSize="16" Padding="15,8" Background="#4B5563" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

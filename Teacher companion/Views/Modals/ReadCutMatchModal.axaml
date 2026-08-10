@@ -1,0 +1,33 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.ReadCutMatchModal"
+             x:DataType="vm:ReadCutMatchModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="قراءة وقص واقتران (Read, Cut, Match)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+            <StackPanel Grid.Column="0" Spacing="15" HorizontalAlignment="Center">
+                <TextBlock Text="Words" FontSize="18" FontWeight="Bold" Foreground="#D1D5DB" HorizontalAlignment="Center"/>
+                <Border Background="#374151" CornerRadius="8" Padding="15,10">
+                    <TextBlock Text="{Binding Word1}" FontSize="20" Foreground="White"/>
+                </Border>
+                <Border Background="#374151" CornerRadius="8" Padding="15,10">
+                    <TextBlock Text="{Binding Word2}" FontSize="20" Foreground="White"/>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="15" HorizontalAlignment="Center">
+                <TextBlock Text="Pictures" FontSize="18" FontWeight="Bold" Foreground="#D1D5DB" HorizontalAlignment="Center"/>
+                <Image Source="{Binding Image1Path}" Width="80" Height="80" Stretch="Uniform"/>
+                <Image Source="{Binding Image2Path}" Width="80" Height="80" Stretch="Uniform"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="Check Matches" Command="{Binding CheckMatchesCommand}" FontSize="16" Padding="15,8" Background="#10B981" Foreground="White" CornerRadius="6"/>
+            <Button Content="Next Pair ➡" Command="{Binding NextPairCommand}" FontSize="16" Padding="15,8" Background="#4B5563" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

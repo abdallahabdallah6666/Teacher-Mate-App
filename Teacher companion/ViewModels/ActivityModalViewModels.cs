@@ -1,11 +1,9 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Extensions.Options;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Input;
 
 namespace Teacher_companion.ViewModels
 {
@@ -23,14 +21,13 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private string _themeTag = "General";
 
-        public event EventHandler? RequestClose;
-
         [ObservableProperty]
         private string _targetGrade = "3AP"; // Fallback default
 
+        public event EventHandler? RequestClose;
+
         public BaseActivityModalViewModel()
         {
-            // Safely pull active global class grade if available
             if (App.ClassData?.SelectedGrade != null)
             {
                 TargetGrade = App.ClassData.SelectedGrade;
@@ -45,25 +42,214 @@ namespace Teacher_companion.ViewModels
     }
 
     // =========================================================================
-    // 1. LISTENING & PHONICS MODAL VIEWMODEL
-    //    (For: Simon Says, Greeting Routine, Phonics Hop, Whisper Chain, etc.)
+    // SPECIFIC GAME VIEWMODELS (ACTIVITIES 01 - 10)
     // =========================================================================
+
+    // Activity 01: Where is the Sound?
+    public partial class WhereIsTheSoundModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _leftImagePath = string.Empty;
+        [ObservableProperty] private string _rightImagePath = string.Empty;
+
+        public WhereIsTheSoundModalViewModel()
+        {
+            Title = "أين الصوت؟ (Where is the Sound?)";
+            Instructions = "Listen to the sound and identify which image matches audio source.";
+        }
+
+        [RelayCommand] public void PlayAudio() { }
+        [RelayCommand] public void RevealAnswer() { }
+        [RelayCommand] public void NextQuestion() { }
+    }
+
+    // Activity 02: Sound Echo
+    public partial class SoundEchoModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private bool _isAudioPlaying;
+        [ObservableProperty] private string _targetWord = string.Empty;
+        [ObservableProperty] private bool _isWordRevealed;
+
+        public SoundEchoModalViewModel()
+        {
+            Title = "صدى الأصوات (Sound Echo)";
+            Instructions = "Listen to the target pronunciation and repeat aloud as a class.";
+        }
+
+        [RelayCommand] public void PlayEchoAudio() { }
+        [RelayCommand] public void RevealWord() => IsWordRevealed = true;
+        [RelayCommand] public void NextSound() => IsWordRevealed = false;
+    }
+
+    // Activity 03: Letter Sound Slate Dictation
+    public partial class LetterSoundDictationModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private int _timerCountdown = 10;
+        [ObservableProperty] private string _correctLetter = "A";
+        [ObservableProperty] private bool _isLetterRevealed;
+
+        public LetterSoundDictationModalViewModel()
+        {
+            Title = "إملاء الحروف على اللوحة (Slate Dictation)";
+            Instructions = "Listen to the sound, write the letter on your slate, and reveal when time is up.";
+        }
+
+        [RelayCommand] public void PlayDictation() { }
+        [RelayCommand] public void StartTimer() { }
+        [RelayCommand] public void RevealLetter() => IsLetterRevealed = true;
+        [RelayCommand] public void NextDictation() => IsLetterRevealed = false;
+    }
+
+    // Activity 04: Read, Cut, Match
+    public partial class ReadCutMatchModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _word1 = string.Empty;
+        [ObservableProperty] private string _word2 = string.Empty;
+        [ObservableProperty] private string _image1Path = string.Empty;
+        [ObservableProperty] private string _image2Path = string.Empty;
+
+        public ReadCutMatchModalViewModel()
+        {
+            Title = "قراءة وقص واقتران (Read, Cut, Match)";
+            Instructions = "Match each printed word to its corresponding target picture.";
+        }
+
+        [RelayCommand] public void CheckMatches() { }
+        [RelayCommand] public void NextPair() { }
+    }
+
+    // Activity 05: Guess Hidden Picture
+    public partial class GuessHiddenPictureModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _hiddenImagePath = string.Empty;
+        [ObservableProperty] private double _tile1Opacity = 1.0;
+        [ObservableProperty] private double _tile2Opacity = 1.0;
+        [ObservableProperty] private double _tile3Opacity = 1.0;
+        [ObservableProperty] private double _tile4Opacity = 1.0;
+
+        public GuessHiddenPictureModalViewModel()
+        {
+            Title = "تخمين الصورة المخفية (Guess Hidden Picture)";
+            Instructions = "Uncover tiles one by one and guess the target vocabulary image.";
+        }
+
+        [RelayCommand]
+        public void RevealTile(string tileNumber)
+        {
+            switch (tileNumber)
+            {
+                case "1": Tile1Opacity = 0.0; break;
+                case "2": Tile2Opacity = 0.0; break;
+                case "3": Tile3Opacity = 0.0; break;
+                case "4": Tile4Opacity = 0.0; break;
+            }
+        }
+
+        [RelayCommand]
+        public void RevealAll()
+        {
+            Tile1Opacity = Tile2Opacity = Tile3Opacity = Tile4Opacity = 0.0;
+        }
+
+        [RelayCommand]
+        public void NextImage()
+        {
+            Tile1Opacity = Tile2Opacity = Tile3Opacity = Tile4Opacity = 1.0;
+        }
+    }
+
+    // Activity 06: Word Cubes
+    public partial class WordCubesModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _targetImagePath = string.Empty;
+        [ObservableProperty] private string _cube1Letter = string.Empty;
+        [ObservableProperty] private string _cube2Letter = string.Empty;
+        [ObservableProperty] private string _cube3Letter = string.Empty;
+
+        public WordCubesModalViewModel()
+        {
+            Title = "تركيب الكلمات بالمكعبات (Word Cubes)";
+            Instructions = "Arrange letter cubes in the correct order to spell the image word.";
+        }
+
+        [RelayCommand] public void Shuffle() { }
+        [RelayCommand] public void NextWord() { }
+    }
+
+    // Activity 07: Alphabet Wheel
+    public partial class AlphabetWheelModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _selectedLetter = "A";
+        [ObservableProperty] private string _generatedWord = string.Empty;
+
+        public AlphabetWheelModalViewModel()
+        {
+            Title = "عجلة الحروف والكلمات (Alphabet Wheel)";
+            Instructions = "Spin the wheel to select a letter and generate a target vocabulary word.";
+        }
+
+        [RelayCommand] public void SpinWheel() { }
+    }
+
+    // Activity 08: Speed Gesture Quiz
+    public partial class SpeedGestureQuizModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _promptQuestion = string.Empty;
+        [ObservableProperty] private int _timerSeconds = 15;
+
+        public SpeedGestureQuizModalViewModel()
+        {
+            Title = "مسابقة السرعة والإشارة (Speed & Gesture Quiz)";
+            Instructions = "Perform the correct physical action or gesture before the countdown reaches zero.";
+        }
+
+        [RelayCommand] public void StartTimer() { }
+        [RelayCommand] public void NextQuestion() { }
+    }
+
+    // Activity 09: Letter Catch
+    public partial class LetterCatchModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private double _targetX = 100;
+        [ObservableProperty] private double _targetY = 100;
+        [ObservableProperty] private string _targetLetter = "B";
+
+        public LetterCatchModalViewModel()
+        {
+            Title = "صيد الحروف/الكلمات (Letter Catch)";
+            Instructions = "Identify and catch the moving target letter or word on stage.";
+        }
+
+        [RelayCommand] public void Catch() { }
+        [RelayCommand] public void Reset() { }
+    }
+
+    // Activity 10: Word Growth Tree
+    public partial class WordGrowthTreeModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private string _rootWord = string.Empty;
+        [ObservableProperty] private ObservableCollection<string> _derivedWords = new();
+
+        public WordGrowthTreeModalViewModel()
+        {
+            Title = "شجرة الكلمات (Word Growth Tree)";
+            Instructions = "Build a vocabulary tree by adding words related to the central root topic.";
+        }
+
+        [RelayCommand] public void AddWord() { }
+        [RelayCommand] public void NextRoot() { }
+    }
+
+    // =========================================================================
+    // LEGACY & GENERIC MODAL VIEWMODELS (FOR BACKWARD COMPATIBILITY)
+    // =========================================================================
+
     public partial class ListeningModalViewModel : BaseActivityModalViewModel
     {
-        [ObservableProperty]
-        private string _currentTargetWord = string.Empty;
-
-        [ObservableProperty]
-        private string _audioFilePath = string.Empty;
-
-        [ObservableProperty]
-        private string _phonicsSound = string.Empty; // e.g. "/sh/", "/ch/", "/p/"
-
-        [ObservableProperty]
-        private ObservableCollection<ListeningOption> _options = new();
-
-        [ObservableProperty]
-        private string _feedbackMessage = "Listen carefully and choose the correct answer!";
+        [ObservableProperty] private string _currentTargetWord = string.Empty;
+        [ObservableProperty] private string _audioFilePath = string.Empty;
+        [ObservableProperty] private string _phonicsSound = string.Empty;
+        [ObservableProperty] private ObservableCollection<ListeningOption> _options = new();
+        [ObservableProperty] private string _feedbackMessage = "Listen carefully and choose the correct answer!";
 
         public ListeningModalViewModel()
         {
@@ -74,8 +260,6 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         public void PlayAudio()
         {
-            // Trigger audio playback service or audio engine using AudioFilePath
-            System.Diagnostics.Debug.WriteLine($"[Audio Playback] Playing: {AudioFilePath} or Phonics: {PhonicsSound}");
             FeedbackMessage = "Playing audio...";
         }
 
@@ -85,14 +269,7 @@ namespace Teacher_companion.ViewModels
             foreach (var opt in Options) opt.IsSelected = false;
             selected.IsSelected = true;
 
-            if (selected.IsCorrect)
-            {
-                FeedbackMessage = " Great Job! That is correct.";
-            }
-            else
-            {
-                FeedbackMessage = " Try again!";
-            }
+            FeedbackMessage = selected.IsCorrect ? " Great Job! That is correct." : " Try again!";
         }
     }
 
@@ -104,65 +281,6 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty] private bool _isSelected;
     }
 
-    // =========================================================================
-    // 2. VISUAL & FLASHCARD MODAL VIEWMODEL
-    //    (For: Visual Picture Wall, Flash & Freeze, What's Missing?, 3D Flashcards)
-    // =========================================================================
-    public partial class FlashcardModalViewModel : BaseActivityModalViewModel
-    {
-        [ObservableProperty]
-        private ObservableCollection<FlashcardItem> _cards = new();
-
-        [ObservableProperty]
-        private int _currentIndex;
-
-        [ObservableProperty]
-        private FlashcardItem? _currentCard;
-
-        public FlashcardModalViewModel()
-        {
-            Title = "Flashcard Exploration";
-            Instructions = "Click 'Flip' to reveal the word/picture, or use arrows to navigate.";
-        }
-
-        public void LoadCards(System.Collections.Generic.IEnumerable<FlashcardItem> items)
-        {
-            Cards = new ObservableCollection<FlashcardItem>(items);
-            if (Cards.Any())
-            {
-                CurrentIndex = 0;
-                CurrentCard = Cards[0];
-            }
-        }
-
-        [RelayCommand]
-        public void FlipCard()
-        {
-            if (CurrentCard != null)
-            {
-                CurrentCard.IsFlipped = !CurrentCard.IsFlipped;
-            }
-        }
-
-        [RelayCommand]
-        public void NextCard()
-        {
-            if (Cards.Count == 0) return;
-            if (CurrentCard != null) CurrentCard.IsFlipped = false;
-            CurrentIndex = (CurrentIndex + 1) % Cards.Count;
-            CurrentCard = Cards[CurrentIndex];
-        }
-
-        [RelayCommand]
-        public void PreviousCard()
-        {
-            if (Cards.Count == 0) return;
-            if (CurrentCard != null) CurrentCard.IsFlipped = false;
-            CurrentIndex = (CurrentIndex - 1 + Cards.Count) % Cards.Count;
-            CurrentCard = Cards[CurrentIndex];
-        }
-    }
-
     public partial class FlashcardItem : ObservableObject
     {
         [ObservableProperty] private string _word = string.Empty;
@@ -171,28 +289,70 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty] private bool _isFlipped;
     }
 
-    // =========================================================================
-    // 3. TIMED ROUTINES & COUNTDOWN MODAL VIEWMODEL
-    //    (For: Magic Ball, Brain Break, Categories Countdown, Pass the Ball)
-    // =========================================================================
+    public partial class FlashcardModalViewModel : BaseActivityModalViewModel
+    {
+        [ObservableProperty] private ObservableCollection<FlashcardItem> _cards = new();
+        [ObservableProperty] private int _currentIndex = -1;
+        [ObservableProperty] private FlashcardItem? _currentCard;
+
+        public FlashcardModalViewModel()
+        {
+            Title = "Flashcard Exploration";
+            Instructions = "Click 'Flip Card' to reveal the word, or use arrows to navigate.";
+        }
+
+        public void LoadCards(IEnumerable<FlashcardItem> items)
+        {
+            Cards = new ObservableCollection<FlashcardItem>(items ?? Enumerable.Empty<FlashcardItem>());
+
+            if (Cards.Count > 0)
+            {
+                CurrentIndex = 0;
+                CurrentCard = Cards[0];
+            }
+            else
+            {
+                CurrentIndex = -1;
+                CurrentCard = null;
+            }
+        }
+
+        private bool HasCards() => Cards.Count > 0;
+
+        [RelayCommand(CanExecute = nameof(HasCards))]
+        public void FlipCard()
+        {
+            if (CurrentCard != null) CurrentCard.IsFlipped = !CurrentCard.IsFlipped;
+        }
+
+        [RelayCommand(CanExecute = nameof(HasCards))]
+        public void NextCard()
+        {
+            if (Cards.Count == 0) return;
+            CurrentIndex = (CurrentIndex + 1) % Cards.Count;
+            CurrentCard = Cards[CurrentIndex];
+            if (CurrentCard != null) CurrentCard.IsFlipped = false;
+        }
+
+        [RelayCommand(CanExecute = nameof(HasCards))]
+        public void PreviousCard()
+        {
+            if (Cards.Count == 0) return;
+            CurrentIndex = (CurrentIndex - 1 + Cards.Count) % Cards.Count;
+            CurrentCard = Cards[CurrentIndex];
+            if (CurrentCard != null) CurrentCard.IsFlipped = false;
+        }
+    }
+
     public partial class GameTimerModalViewModel : BaseActivityModalViewModel
     {
         private System.Timers.Timer? _timer;
 
-        [ObservableProperty]
-        private int _timeRemainingSeconds = 60;
-
-        [ObservableProperty]
-        private string _timerDisplay = "01:00";
-
-        [ObservableProperty]
-        private bool _isRunning;
-
-        [ObservableProperty]
-        private int _team1Score;
-
-        [ObservableProperty]
-        private int _team2Score;
+        [ObservableProperty] private int _timeRemainingSeconds = 60;
+        [ObservableProperty] private string _timerDisplay = "01:00";
+        [ObservableProperty] private bool _isRunning;
+        [ObservableProperty] private int _team1Score;
+        [ObservableProperty] private int _team2Score;
 
         public GameTimerModalViewModel()
         {
@@ -252,26 +412,13 @@ namespace Teacher_companion.ViewModels
         }
     }
 
-    // =========================================================================
-    // 4. INTERACTIVE BOARD & QUIZ MODAL VIEWMODEL
-    //    (For: Fly Swatter, Letter Unscramble, Odd One Out, Two Truths One Lie)
-    // =========================================================================
     public partial class InteractiveQuizModalViewModel : BaseActivityModalViewModel
     {
-        [ObservableProperty]
-        private string _questionPrompt = string.Empty;
-
-        [ObservableProperty]
-        private string _scrambledWord = string.Empty;
-
-        [ObservableProperty]
-        private string _userAnswer = string.Empty;
-
-        [ObservableProperty]
-        private ObservableCollection<QuizOption> _quizOptions = new();
-
-        [ObservableProperty]
-        private string _statusFeedback = string.Empty;
+        [ObservableProperty] private string _questionPrompt = string.Empty;
+        [ObservableProperty] private string _scrambledWord = string.Empty;
+        [ObservableProperty] private string _userAnswer = string.Empty;
+        [ObservableProperty] private ObservableCollection<QuizOption> _quizOptions = new();
+        [ObservableProperty] private string _statusFeedback = string.Empty;
 
         public InteractiveQuizModalViewModel()
         {
@@ -295,14 +442,9 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         public void SubmitAnswer(QuizOption option)
         {
-            if (option.IsCorrect)
-            {
-                StatusFeedback = $" Correct! {option.Text} is the right answer.";
-            }
-            else
-            {
-                StatusFeedback = $" Incorrect. {option.Text} is not correct.";
-            }
+            StatusFeedback = option.IsCorrect
+                ? $" Correct! {option.Text} is the right answer."
+                : $" Incorrect. {option.Text} is not correct.";
         }
     }
 
@@ -313,23 +455,12 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty] private bool _isCorrect;
     }
 
-    // =========================================================================
-    // 5. PHYSICAL & ROLEPLAY TPR MODAL VIEWMODEL
-    //    (For: Air Writing, Act & Guess, Preposition Freeze)
-    // =========================================================================
     public partial class RoleplayModalViewModel : BaseActivityModalViewModel
     {
-        [ObservableProperty]
-        private string _currentActionPrompt = string.Empty;
-
-        [ObservableProperty]
-        private string _roleplayContext = string.Empty;
-
-        [ObservableProperty]
-        private ObservableCollection<string> _actionCards = new();
-
-        [ObservableProperty]
-        private int _currentPromptIndex;
+        [ObservableProperty] private string _currentActionPrompt = string.Empty;
+        [ObservableProperty] private string _roleplayContext = string.Empty;
+        [ObservableProperty] private ObservableCollection<string> _actionCards = new();
+        [ObservableProperty] private int _currentPromptIndex;
 
         public RoleplayModalViewModel()
         {
@@ -346,20 +477,11 @@ namespace Teacher_companion.ViewModels
         }
     }
 
-    // =========================================================================
-    // 6. COLLABORATIVE & GROUP MODAL VIEWMODEL
-    //    (For: Find Your Partner, Think-Pair-Share)
-    // =========================================================================
     public partial class GroupProjectModalViewModel : BaseActivityModalViewModel
     {
-        [ObservableProperty]
-        private string _groupTaskDescription = string.Empty;
-
-        [ObservableProperty]
-        private int _groupSize = 2; // Default pair work
-
-        [ObservableProperty]
-        private ObservableCollection<string> _assignedPairs = new();
+        [ObservableProperty] private string _groupTaskDescription = string.Empty;
+        [ObservableProperty] private int _groupSize = 2;
+        [ObservableProperty] private ObservableCollection<string> _assignedPairs = new();
 
         public GroupProjectModalViewModel()
         {
@@ -370,7 +492,6 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         public void GenerateRandomPairs()
         {
-            // Placeholder logic for quick student/pair generation
             AssignedPairs.Clear();
             AssignedPairs.Add("Pair 1: Ask 'What is your name?'");
             AssignedPairs.Add("Pair 2: Ask 'How old are you?'");

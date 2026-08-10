@@ -1,0 +1,21 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.AlphabetWheelModal"
+             x:DataType="vm:AlphabetWheelModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="عجلة الحروف والكلمات (Alphabet Wheel)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <StackPanel Grid.Row="1" Spacing="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Width="200" Height="200" CornerRadius="100" Background="#1E3A8A" BorderBrush="#60A5FA" BorderThickness="4">
+                <TextBlock Text="{Binding SelectedLetter}" FontSize="72" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="{Binding GeneratedWord}" FontSize="28" Foreground="#D1D5DB" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="🎡 Spin Wheel" Command="{Binding SpinWheelCommand}" FontSize="18" Padding="20,10" Background="#8B5CF6" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

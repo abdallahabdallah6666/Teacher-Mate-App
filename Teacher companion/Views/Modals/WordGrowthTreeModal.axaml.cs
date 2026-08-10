@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace Teacher_companion.Views.Modals
 {
-    public partial class GameTimerModal : UserControl
+    public partial class WordGrowthTreeModal : UserControl
     {
-        public GameTimerModal()
+        public WordGrowthTreeModal()
         {
             InitializeComponent();
         }

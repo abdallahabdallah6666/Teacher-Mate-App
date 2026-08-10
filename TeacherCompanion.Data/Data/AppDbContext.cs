@@ -93,102 +93,102 @@ namespace Teacher_companion.Data
                 new Activity
                 {
                     Id = 1,
-                    Title = "سيمون يقول (Simon Says - English Rules)",
-                    Description = "Teacher gives imperatives ('Simon says touch your bag'). Pupils follow commands only when preceded by 'Simon says'.",
+                    Title = "أين الصوت؟ (Where is the Sound?)",
+                    Description = "Teacher plays audio or makes a sound from a corner. Pupils listen and identify or point to the origin location.",
                     Timing = "Warm-up",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "ListeningModal"
+                    ModalType = "WhereIsTheSoundModal"
                 },
                 new Activity
                 {
                     Id = 2,
-                    Title = "الكرة السحرية (The Magic Ball / Hot Potato)",
-                    Description = "Pass a soft ball while background audio plays. When music stops, the holder answers a prompt ('What is your name?').",
+                    Title = "صدى الأصوات (Sound Echo)",
+                    Description = "Teacher says a phonics sound or word at varying pitches/volumes; pupils echo back matching the volume and tone.",
                     Timing = "Warm-up",
                     TaskType = "Collaborative",
                     GradeLevel = 3,
-                    ModalType = "GameTimerModal"
+                    ModalType = "SoundEchoModal"
                 },
                 new Activity
                 {
                     Id = 3,
-                    Title = "روتين التحية والمشاعر (Greeting Routine & Feelings Check)",
-                    Description = "Quick call-and-response chant using emotion gestures ('How are you today?' -> 'I am happy / tired').",
+                    Title = "إملاء صوت الحرف على اللوح (Letter Sound Slate Dictation)",
+                    Description = "Teacher calls out a phonics sound; pupils quickly write the matching letter on their slate and show it.",
                     Timing = "Warm-up",
-                    TaskType = "Collaborative",
+                    TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "ListeningModal"
+                    ModalType = "LetterSoundDictationModal"
                 },
                 new Activity
                 {
                     Id = 4,
-                    Title = "جدار المفردات المصور (Visual Picture Wall Zoom)",
-                    Description = "Displays a grid of images from previous units. Clicking an image plays audio pronunciation for whole-class repetition.",
+                    Title = "اقرأ، قص، وطابق (Read, Cut, Match)",
+                    Description = "Interactive visual matching game where students link written target words to corresponding images.",
                     Timing = "Warm-up",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "FlashcardModal"
+                    ModalType = "ReadCutMatchModal"
                 },
                 new Activity
                 {
                     Id = 5,
-                    Title = "إظهار وتجميد الصورة (Flash & Freeze)",
-                    Description = "Shows a flashcard image on screen for 1 second before hiding it. Pupils raise hands to shout out the target word.",
+                    Title = "خمن الصورة المخبأة (Guess the Hidden Picture)",
+                    Description = "A vocabulary picture is revealed tile by tile; pupils guess the English word before it fully uncovers.",
                     Timing = "Warm-up",
                     TaskType = "Individual",
                     GradeLevel = 4,
-                    ModalType = "FlashcardModal"
+                    ModalType = "GuessHiddenPictureModal"
                 },
                 new Activity
                 {
                     Id = 6,
-                    Title = "كتابة الحرف في الهواء (Air Writing & Sky Tracing)",
-                    Description = "Teacher displays a target letter on screen. Pupils trace the stroke order in the air using their pointer finger.",
+                    Title = "مكعبات الكلمات (Word Cubes)",
+                    Description = "Roll digital or physical letter/word cubes to form target unit vocabulary or simple phrases.",
                     Timing = "Warm-up",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "RoleplayModal"
+                    ModalType = "WordCubesModal"
                 },
                 new Activity
                 {
                     Id = 7,
-                    Title = "القفز والتصفيق للصوت (Phonics Hop & Clap)",
-                    Description = "Assign 2 target sounds (/b/ vs /p/). When teacher reads a word, pupils clap once for /b/ and twice for /p/.",
+                    Title = "عجلة الحروف الأبجدية (Alphabet Wheel)",
+                    Description = "Spin the interactive alphabet wheel; pupils name an object or sound starting with the selected letter.",
                     Timing = "Warm-up",
                     TaskType = "Individual",
                     GradeLevel = 4,
-                    ModalType = "ListeningModal"
+                    ModalType = "AlphabetWheelModal"
                 },
                 new Activity
                 {
                     Id = 8,
-                    Title = "استراحة النشاط للدقيقتين (2-Minute Brain Break Dance)",
-                    Description = "Quick rhythmic physical routine with music to reset attention and switch classroom focus into English mode.",
+                    Title = "اختبار السرعة والإيماءات (Speed & Gesture Quiz)",
+                    Description = "Quick gesture and action routine where pupils respond physically to target action verbs or commands.",
                     Timing = "Warm-up",
                     TaskType = "Collaborative",
                     GradeLevel = 3,
-                    ModalType = "GameTimerModal"
+                    ModalType = "SpeedGestureQuizModal"
                 },
                 new Activity
                 {
                     Id = 9,
-                    Title = "عد التنازلي للفئات (Categories Countdown)",
-                    Description = "Teacher picks a category ('School Supplies'). Teams have 60 seconds to shout out as many matching English words as possible.",
+                    Title = "صيد الحروف (Letter Catch)",
+                    Description = "Pupils catch floating or called-out letters to complete a target word before time runs out.",
                     Timing = "Warm-up",
                     TaskType = "Collaborative",
                     GradeLevel = 4,
-                    ModalType = "GameTimerModal"
+                    ModalType = "LetterCatchModal"
                 },
                 new Activity
                 {
                     Id = 10,
-                    Title = "سلسلة الهمس (Whisper Chain Routine)",
-                    Description = "Teacher whispers a short target phrase ('a green pen') to row leaders; it is passed down to be spoken aloud by the last student.",
+                    Title = "شجرة نمو الكلمات (Word Growth Tree)",
+                    Description = "Build a vocabulary tree by adding sub-words, phonics patterns, or category items onto branches.",
                     Timing = "Warm-up",
                     TaskType = "Collaborative",
                     GradeLevel = 4,
-                    ModalType = "ListeningModal"
+                    ModalType = "WordGrowthTreeModal"
                 },
 
                 // ---------------------------------------------------------
@@ -202,7 +202,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Collaborative",
                     GradeLevel = 4,
-                    ModalType = "InteractiveQuizModal"
+                    ModalType = "GuessHiddenPictureModal"
                 },
                 new Activity
                 {
@@ -212,7 +212,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "FlashcardModal"
+                    ModalType = "GuessHiddenPictureModal"
                 },
                 new Activity
                 {
@@ -222,27 +222,27 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Collaborative",
                     GradeLevel = 3,
-                    ModalType = "FlashcardModal"
+                    ModalType = "GuessHiddenPictureModal"
                 },
                 new Activity
                 {
                     Id = 14,
-                    Title = "بطاقات المفردات ثلاثية الأبعاد (3D Interactive Flashcards)",
+                    Title = "بطاقات المفردات تفاعلية (Interactive Visual Flashcards)",
                     Description = "Displays digital cards that flip when clicked to reveal picture/text pairs alongside TTS pronunciation.",
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "FlashcardModal"
+                    ModalType = "ReadCutMatchModal"
                 },
                 new Activity
                 {
                     Id = 15,
                     Title = "شريحة الذاكرة التفاعلية (Digital Memory Match Grid)",
-                    Description = "A digital 3x4 card grid where students choose numbers to flip and match audio/images with written words.",
+                    Description = "A digital card grid where students choose numbers to flip and match audio/images with written words.",
                     Timing = "Mid-session",
                     TaskType = "Collaborative",
                     GradeLevel = 4,
-                    ModalType = "InteractiveQuizModal"
+                    ModalType = "ReadCutMatchModal"
                 },
                 new Activity
                 {
@@ -252,17 +252,17 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Collaborative",
                     GradeLevel = 4,
-                    ModalType = "RoleplayModal"
+                    ModalType = "SpeedGestureQuizModal"
                 },
                 new Activity
                 {
                     Id = 17,
                     Title = "إعادة ترتيب الحروف (Letter / Word Unscramble)",
-                    Description = "Displays scrambled letter badges (e.g. [ e ] [ p ] [ n ]). Students reorder them to spell target vocabulary ('p-e-n').",
+                    Description = "Displays scrambled letter badges. Students reorder them using word cubes to spell target vocabulary.",
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 5,
-                    ModalType = "InteractiveQuizModal"
+                    ModalType = "WordCubesModal"
                 },
                 new Activity
                 {
@@ -272,7 +272,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 5,
-                    ModalType = "InteractiveQuizModal"
+                    ModalType = "SpeedGestureQuizModal"
                 },
                 new Activity
                 {
@@ -282,7 +282,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "RoleplayModal"
+                    ModalType = "SpeedGestureQuizModal"
                 },
                 new Activity
                 {
@@ -292,7 +292,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 4,
-                    ModalType = "FlashcardModal"
+                    ModalType = "ReadCutMatchModal"
                 },
                 new Activity
                 {
@@ -302,7 +302,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Individual",
                     GradeLevel = 4,
-                    ModalType = "ListeningModal"
+                    ModalType = "WhereIsTheSoundModal"
                 },
                 new Activity
                 {
@@ -312,7 +312,7 @@ namespace Teacher_companion.Data
                     Timing = "Mid-session",
                     TaskType = "Collaborative",
                     GradeLevel = 5,
-                    ModalType = "GroupProjectModal"
+                    ModalType = "ReadCutMatchModal"
                 },
 
                 // ---------------------------------------------------------
@@ -326,7 +326,7 @@ namespace Teacher_companion.Data
                     Timing = "Conclusion",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "ListeningModal"
+                    ModalType = "LetterSoundDictationModal"
                 },
                 new Activity
                 {
@@ -336,17 +336,17 @@ namespace Teacher_companion.Data
                     Timing = "Conclusion",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "GameTimerModal"
+                    ModalType = "WordGrowthTreeModal"
                 },
                 new Activity
                 {
                     Id = 25,
-                    Title = "فكر وناقش ثم شارك (Think-Pair-Share Timer)",
-                    Description = "App cycles automatically: 30s Think -> 60s Pair Talk -> Random Student Picker for class summary.",
+                    Title = "فكر وناقش ثم شارك (Think-Pair-Share Tree)",
+                    Description = "Students pair up to build short vocabulary branches before presenting summarized answers to the class.",
                     Timing = "Conclusion",
                     TaskType = "Collaborative",
                     GradeLevel = 5,
-                    ModalType = "GroupProjectModal"
+                    ModalType = "WordGrowthTreeModal"
                 },
                 new Activity
                 {
@@ -356,88 +356,91 @@ namespace Teacher_companion.Data
                     Timing = "Conclusion",
                     TaskType = "Individual",
                     GradeLevel = 5,
-                    ModalType = "InteractiveQuizModal"
+                    ModalType = "SpeedGestureQuizModal"
                 },
                 new Activity
                 {
                     Id = 27,
                     Title = "اقرأ ولون (Read & Color Check)",
-                    Description = "Quick 2-minute activity sheet where students color or draw an object based on a short written prompt ('Color the bag blue').",
+                    Description = "Quick activity sheet where students match and color objects based on a short written prompt.",
                     Timing = "Conclusion",
                     TaskType = "Individual",
                     GradeLevel = 3,
-                    ModalType = "FlashcardModal"
+                    ModalType = "ReadCutMatchModal"
                 },
                 new Activity
                 {
                     Id = 28,
                     Title = "أكمل الفراغ السريع (Fill-in-the-Blank Speed Check)",
-                    Description = "Display 3 simple sentences missing key target words ('This is my ______'); students write missing words in notebooks.",
+                    Description = "Display simple sentences missing key target letters; students catch missing letters to complete the words.",
                     Timing = "Conclusion",
                     TaskType = "Individual",
                     GradeLevel = 4,
-                    ModalType = "InteractiveQuizModal"
+                    ModalType = "LetterCatchModal"
                 },
                 new Activity
                 {
                     Id = 29,
-                    Title = "كرة الثلج للمراجعة (Snowball Toss Review Timer)",
-                    Description = "Background audio plays while students pass a paper snowball; when music stops, the holder unrolls a question to answer.",
+                    Title = "كرة الثلج للمراجعة (Snowball Toss Sound Echo)",
+                    Description = "Music plays while pupils pass a paper snowball; when it stops, the holder echoes back a phonics question to answer.",
                     Timing = "Conclusion",
                     TaskType = "Collaborative",
                     GradeLevel = 4,
-                    ModalType = "GameTimerModal"
+                    ModalType = "SoundEchoModal"
                 },
                 new Activity
                 {
                     Id = 30,
                     Title = "تبادل البطاقات التفاعلي (Digital Quiz-Quiz-Trade)",
-                    Description = "Rotates flashcard review prompts on screen every 60 seconds with a chime signaling pupils to swap partners and quiz each other.",
+                    Description = "Rotates flashcard review prompts on screen every 60 seconds with a chime signaling pupils to swap and quiz.",
                     Timing = "Conclusion",
                     TaskType = "Collaborative",
                     GradeLevel = 5,
-                    ModalType = "FlashcardModal"
+                    ModalType = "ReadCutMatchModal"
                 }
             );
 
             // 4. Seed Junction Table Mappings (Linking all 30 activities to competencies)
             modelBuilder.Entity<ActivityCompetency>().HasData(
-                // Activity 1: Simon Says -> Listening, Oral
+                // Activity 1: Where is the Sound? -> Listening, Oral
                 new ActivityCompetency { ActivityId = 1, CompetencyId = 2 },
                 new ActivityCompetency { ActivityId = 1, CompetencyId = 1 },
 
-                // Activity 2: The Magic Ball -> Listening, Oral
+                // Activity 2: Sound Echo -> Listening, Oral
                 new ActivityCompetency { ActivityId = 2, CompetencyId = 2 },
                 new ActivityCompetency { ActivityId = 2, CompetencyId = 1 },
 
-                // Activity 3: Greeting Routine -> Listening, Oral
+                // Activity 3: Letter Sound Slate Dictation -> Listening, Written
                 new ActivityCompetency { ActivityId = 3, CompetencyId = 2 },
-                new ActivityCompetency { ActivityId = 3, CompetencyId = 1 },
+                new ActivityCompetency { ActivityId = 3, CompetencyId = 4 },
 
-                // Activity 4: Visual Picture Wall Zoom -> Reading, Listening, Oral
+                // Activity 4: Read, Cut, Match -> Reading, Written
                 new ActivityCompetency { ActivityId = 4, CompetencyId = 3 },
-                new ActivityCompetency { ActivityId = 4, CompetencyId = 2 },
-                new ActivityCompetency { ActivityId = 4, CompetencyId = 1 },
+                new ActivityCompetency { ActivityId = 4, CompetencyId = 4 },
 
-                // Activity 5: Flash & Freeze -> Listening, Oral
-                new ActivityCompetency { ActivityId = 5, CompetencyId = 2 },
+                // Activity 5: Guess the Hidden Picture -> Reading, Oral
+                new ActivityCompetency { ActivityId = 5, CompetencyId = 3 },
                 new ActivityCompetency { ActivityId = 5, CompetencyId = 1 },
 
-                // Activity 6: Air Writing -> Written
+                // Activity 6: Word Cubes -> Reading, Written
+                new ActivityCompetency { ActivityId = 6, CompetencyId = 3 },
                 new ActivityCompetency { ActivityId = 6, CompetencyId = 4 },
 
-                // Activity 7: Phonics Hop & Clap -> Listening
+                // Activity 7: Alphabet Wheel -> Listening, Oral
                 new ActivityCompetency { ActivityId = 7, CompetencyId = 2 },
+                new ActivityCompetency { ActivityId = 7, CompetencyId = 1 },
 
-                // Activity 8: 2-Minute Brain Break -> Listening
+                // Activity 8: Speed & Gesture Quiz -> Listening, Oral
                 new ActivityCompetency { ActivityId = 8, CompetencyId = 2 },
+                new ActivityCompetency { ActivityId = 8, CompetencyId = 1 },
 
-                // Activity 9: Categories Countdown -> Oral
-                new ActivityCompetency { ActivityId = 9, CompetencyId = 1 },
+                // Activity 9: Letter Catch -> Reading, Written
+                new ActivityCompetency { ActivityId = 9, CompetencyId = 3 },
+                new ActivityCompetency { ActivityId = 9, CompetencyId = 4 },
 
-                // Activity 10: Whisper Chain Routine -> Listening, Oral
-                new ActivityCompetency { ActivityId = 10, CompetencyId = 2 },
+                // Activity 10: Word Growth Tree -> Oral, Written
                 new ActivityCompetency { ActivityId = 10, CompetencyId = 1 },
+                new ActivityCompetency { ActivityId = 10, CompetencyId = 4 },
 
                 // Activity 11: Fly Swatter -> Listening, Reading
                 new ActivityCompetency { ActivityId = 11, CompetencyId = 2 },
@@ -451,7 +454,7 @@ namespace Teacher_companion.Data
                 new ActivityCompetency { ActivityId = 13, CompetencyId = 3 },
                 new ActivityCompetency { ActivityId = 13, CompetencyId = 1 },
 
-                // Activity 14: 3D Interactive Flashcards -> Reading, Listening
+                // Activity 14: Interactive Visual Flashcards -> Reading, Listening
                 new ActivityCompetency { ActivityId = 14, CompetencyId = 3 },
                 new ActivityCompetency { ActivityId = 14, CompetencyId = 2 },
 

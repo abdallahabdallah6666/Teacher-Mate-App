@@ -1,0 +1,29 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.WordGrowthTreeModal"
+             x:DataType="vm:WordGrowthTreeModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="شجرة الكلمات (Word Tree)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <StackPanel Grid.Row="1" Spacing="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="Root Word:" FontSize="18" Foreground="#9CA3AF"/>
+            <TextBlock Text="{Binding RootWord}" FontSize="32" FontWeight="Bold" Foreground="#10B981"/>
+            <ItemsControl ItemsSource="{Binding DerivedWords}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#374151" CornerRadius="6" Padding="10" Margin="2">
+                            <TextBlock Text="{Binding}" FontSize="18" Foreground="White" HorizontalAlignment="Center"/>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="Add Leaf (Word)" Command="{Binding AddWordCommand}" FontSize="16" Padding="15,8" Background="#10B981" Foreground="White" CornerRadius="6"/>
+            <Button Content="Next Root ➡" Command="{Binding NextRootCommand}" FontSize="16" Padding="15,8" Background="#4B5563" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

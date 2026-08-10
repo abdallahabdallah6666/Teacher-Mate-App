@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace Teacher_companion.Views.Modals
 {
-    public partial class FlashcardModal : UserControl
+    public partial class WordCubesModal : UserControl
     {
-        public FlashcardModal()
+        public WordCubesModal()
         {
             InitializeComponent();
         }

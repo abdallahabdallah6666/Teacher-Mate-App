@@ -10,40 +10,51 @@
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized">
 
-    <Window.Resources>
-        <!-- Modal Template Selector Registration -->
-        <services:ModalTemplateSelector x:Key="ActivityModalSelector">
-    
-            <DataTemplate x:Key="ListeningModal">
-                <modals:ListeningModal />
-            </DataTemplate>
+        <Window.Resources>
+    <services:ModalTemplateSelector x:Key="ActivityModalSelector">
 
-            <DataTemplate x:Key="FlashcardModal">
-                <modals:FlashcardModal />
-            </DataTemplate>
+        <DataTemplate x:Key="WhereIsTheSoundModal">
+            <modals:WhereIsTheSoundModal />
+        </DataTemplate>
 
-            <DataTemplate x:Key="GameTimerModal">
-                <modals:GameTimerModal />
-            </DataTemplate>
+        <DataTemplate x:Key="SoundEchoModal">
+            <modals:SoundEchoModal />
+        </DataTemplate>
 
-            <DataTemplate x:Key="InteractiveQuizModal">
-                <modals:InteractiveQuizModal />
-            </DataTemplate>
+        <DataTemplate x:Key="LetterSoundDictationModal">
+            <modals:LetterSoundDictationModal />
+        </DataTemplate>
 
-            <DataTemplate x:Key="RoleplayModal">
-                <modals:RoleplayModal />
-            </DataTemplate>
+        <DataTemplate x:Key="ReadCutMatchModal">
+            <modals:ReadCutMatchModal />
+        </DataTemplate>
 
-            <DataTemplate x:Key="GroupProjectModal">
-                <modals:GroupProjectModal />
-            </DataTemplate>
+        <DataTemplate x:Key="GuessHiddenPictureModal">
+            <modals:GuessHiddenPictureModal />
+        </DataTemplate>
 
-            <DataTemplate x:Key="Default">
-                <modals:StandardActivityModal />
-            </DataTemplate>
-    
-        </services:ModalTemplateSelector>
-    </Window.Resources>
+        <DataTemplate x:Key="WordCubesModal">
+            <modals:WordCubesModal />
+        </DataTemplate>
+
+        <DataTemplate x:Key="AlphabetWheelModal">
+            <modals:AlphabetWheelModal />
+        </DataTemplate>
+
+        <DataTemplate x:Key="SpeedGestureQuizModal">
+            <modals:SpeedGestureQuizModal />
+        </DataTemplate>
+
+        <DataTemplate x:Key="LetterCatchModal">
+            <modals:LetterCatchModal />
+        </DataTemplate>
+
+        <DataTemplate x:Key="WordGrowthTreeModal">
+            <modals:WordGrowthTreeModal />
+        </DataTemplate>
+
+    </services:ModalTemplateSelector>
+</Window.Resources>
 
     <Window.Styles>
         <Style Selector="TextBox">
@@ -333,5 +344,4 @@
         </Border>
 
     </Grid>
-
 </Window>

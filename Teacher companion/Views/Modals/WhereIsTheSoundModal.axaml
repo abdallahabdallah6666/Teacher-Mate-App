@@ -1,0 +1,36 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Teacher_companion.ViewModels"
+             x:Class="Teacher_companion.Views.Modals.WhereIsTheSoundModal"
+             x:DataType="vm:WhereIsTheSoundModalViewModel">
+    
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+        <TextBlock Grid.Row="0" Text="أين الصوت؟ (Where is the Sound?)" FontSize="24" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <StackPanel Grid.Row="1" Spacing="30" HorizontalAlignment="Center" VerticalAlignment="Center">
+            
+            <Button Content="🔊 Play Sound" Command="{Binding PlayAudioCommand}" FontSize="20" Padding="20,10" HorizontalAlignment="Center" Background="#3B82F6" Foreground="White" CornerRadius="8"/>
+
+            <Grid ColumnDefinitions="*, 40, *" HorizontalAlignment="Center">
+                <Border Grid.Column="0" BorderBrush="#4B5563" BorderThickness="2" CornerRadius="12" Padding="20">
+                    <StackPanel Spacing="10">
+                        <Image Source="{Binding LeftImagePath}" Width="200" Height="200" Stretch="Uniform"/>
+                        <TextBlock Text="Left" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" BorderBrush="#4B5563" BorderThickness="2" CornerRadius="12" Padding="20">
+                    <StackPanel Spacing="10">
+                        <Image Source="{Binding RightImagePath}" Width="200" Height="200" Stretch="Uniform"/>
+                        <TextBlock Text="Right" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,20,0,0">
+            <Button Content="👁 Reveal Answer" Command="{Binding RevealAnswerCommand}" FontSize="16" Padding="15,8" Background="#10B981" Foreground="White" CornerRadius="6"/>
+            <Button Content="Next Pair ➡" Command="{Binding NextQuestionCommand}" FontSize="16" Padding="15,8" Background="#4B5563" Foreground="White" CornerRadius="6"/>
+        </StackPanel>
+    </Grid>
+</UserControl>
