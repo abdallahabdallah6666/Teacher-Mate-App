@@ -2,16 +2,17 @@
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
-using TeacherCompanion.Models.Exam;
 using TeacherCompanion.Models;
+using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.Data
 {
 	public class AppDbContext : DbContext
 	{
         #region Tables declaration
-
+        public DbSet<SchoolBookModel> SchoolBooks => Set<SchoolBookModel>();
         public DbSet<MediaSupportModel> MediaSupports { get; set; }
         public DbSet<WordDictionaryModel> WordDictionaries { get; set; }
         public DbSet<Activity> Activities { get; set; }
@@ -42,24 +43,57 @@ namespace Teacher_companion.Data
 
 		public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-		protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-		{
-			if (!optionsBuilder.IsConfigured)
-			{
-				string baseLinePath = AppDomain.CurrentDomain.BaseDirectory;
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            if (!optionsBuilder.IsConfigured)
+            {
+                string baseLinePath = AppDomain.CurrentDomain.BaseDirectory;
 
-				var config = new ConfigurationBuilder()
-					.SetBasePath(baseLinePath)
-					.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
-					.Build();
+                var config = new ConfigurationBuilder()
+                    .SetBasePath(baseLinePath)
+                    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+                    .Build();
 
-				optionsBuilder.UseSqlServer(config.GetConnectionString("DefaultConnection"));
-			}
-		}
+                // Use SQLite instead of SQL Server
+                optionsBuilder.UseSqlite(config.GetConnectionString("DefaultConnection"));
+            }
+        }
 
-		protected override void OnModelCreating(ModelBuilder modelBuilder)
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 			base.OnModelCreating(modelBuilder);
+
+            // Seed default official textbooks for 3AP, 4AP, and 5AP
+            modelBuilder.Entity<SchoolBookModel>().HasData(
+                new SchoolBookModel
+                {
+                    Id = 1,
+                    Title = "English 3AP Textbook",
+                    GradeLevel = "3AP",
+                    FilePath = "assets/books/3ap.pdf",
+                    IsBundled = true,
+                    LastPageRead = 1
+                },
+                new SchoolBookModel
+                {
+                    Id = 2,
+                    Title = "English 4AP Textbook",
+                    GradeLevel = "4AP",
+                    FilePath = "assets/books/4ap.pdf",
+                    IsBundled = true,
+                    LastPageRead = 1
+                },
+                new SchoolBookModel
+                {
+                    Id = 3,
+                    Title = "English 5AP Textbook",
+                    GradeLevel = "5AP",
+                    FilePath = "assets/books/5ap.pdf",
+                    IsBundled = true,
+                    LastPageRead = 1
+                }
+            );
 
             #region Activity & Competency Configuration and Seeding
 
@@ -676,7 +710,7 @@ namespace Teacher_companion.Data
 
 		public List<string> GetAllGrades()
 		{
-			return Classrooms
+            return Classrooms
 				.Select(c => c.Grade)
 				.Distinct()
 				.OrderBy(g => g)

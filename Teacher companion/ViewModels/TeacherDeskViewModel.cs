@@ -1,9 +1,11 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading.Tasks;
-using Avalonia.Threading;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
@@ -58,7 +60,8 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
 		private void GoBackToLaunch()
 		{
-			_windowService.OpenWindow<LaunchViewModel>();
+            Debug.WriteLine(App.DbContext.Database.GetDbConnection().ConnectionString);
+            _windowService.OpenWindow<LaunchViewModel>();
 			_windowService.CloseCurrentWindow(this);
 		}
 

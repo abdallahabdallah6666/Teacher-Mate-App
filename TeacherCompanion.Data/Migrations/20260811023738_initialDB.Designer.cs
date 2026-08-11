@@ -2,59 +2,52 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Teacher_companion.Data;
 
 #nullable disable
 
-namespace Teacher_companion.Migrations
+namespace TeacherCompanion.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260809150944_updateactivitiestable2")]
-    partial class updateactivitiestable2
+    [Migration("20260811023738_initialDB")]
+    partial class initialDB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
-
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
 
             modelBuilder.Entity("Activity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("GradeLevel")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ModalType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("TaskType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Timing")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -64,109 +57,109 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             Id = 1,
-                            Description = "Teacher gives imperatives ('Simon says touch your bag'). Pupils follow commands only when preceded by 'Simon says'.",
+                            Description = "Teacher plays audio or makes a sound from a corner. Pupils listen and identify or point to the origin location.",
                             GradeLevel = 3,
-                            ModalType = "ListeningModal",
+                            ModalType = "WhereIsTheSoundModal",
                             TaskType = "Individual",
                             Timing = "Warm-up",
-                            Title = "سيمون يقول (Simon Says - English Rules)"
+                            Title = "أين الصوت؟ (Where is the Sound?)"
                         },
                         new
                         {
                             Id = 2,
-                            Description = "Pass a soft ball while background audio plays. When music stops, the holder answers a prompt ('What is your name?').",
+                            Description = "Teacher says a phonics sound or word at varying pitches/volumes; pupils echo back matching the volume and tone.",
                             GradeLevel = 3,
-                            ModalType = "GameTimerModal",
+                            ModalType = "SoundEchoModal",
                             TaskType = "Collaborative",
                             Timing = "Warm-up",
-                            Title = "الكرة السحرية (The Magic Ball / Hot Potato)"
+                            Title = "صدى الأصوات (Sound Echo)"
                         },
                         new
                         {
                             Id = 3,
-                            Description = "Quick call-and-response chant using emotion gestures ('How are you today?' -> 'I am happy / tired').",
+                            Description = "Teacher calls out a phonics sound; pupils quickly write the matching letter on their slate and show it.",
                             GradeLevel = 3,
-                            ModalType = "ListeningModal",
-                            TaskType = "Collaborative",
+                            ModalType = "LetterSoundDictationModal",
+                            TaskType = "Individual",
                             Timing = "Warm-up",
-                            Title = "روتين التحية والمشاعر (Greeting Routine & Feelings Check)"
+                            Title = "إملاء صوت الحرف على اللوح (Letter Sound Slate Dictation)"
                         },
                         new
                         {
                             Id = 4,
-                            Description = "Displays a grid of images from previous units. Clicking an image plays audio pronunciation for whole-class repetition.",
+                            Description = "Interactive visual matching game where students link written target words to corresponding images.",
                             GradeLevel = 3,
-                            ModalType = "FlashcardModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Individual",
                             Timing = "Warm-up",
-                            Title = "جدار المفردات المصور (Visual Picture Wall Zoom)"
+                            Title = "اقرأ، قص، وطابق (Read, Cut, Match)"
                         },
                         new
                         {
                             Id = 5,
-                            Description = "Shows a flashcard image on screen for 1 second before hiding it. Pupils raise hands to shout out the target word.",
+                            Description = "A vocabulary picture is revealed tile by tile; pupils guess the English word before it fully uncovers.",
                             GradeLevel = 4,
-                            ModalType = "FlashcardModal",
+                            ModalType = "GuessHiddenPictureModal",
                             TaskType = "Individual",
                             Timing = "Warm-up",
-                            Title = "إظهار وتجميد الصورة (Flash & Freeze)"
+                            Title = "خمن الصورة المخبأة (Guess the Hidden Picture)"
                         },
                         new
                         {
                             Id = 6,
-                            Description = "Teacher displays a target letter on screen. Pupils trace the stroke order in the air using their pointer finger.",
+                            Description = "Roll digital or physical letter/word cubes to form target unit vocabulary or simple phrases.",
                             GradeLevel = 3,
-                            ModalType = "RoleplayModal",
+                            ModalType = "WordCubesModal",
                             TaskType = "Individual",
                             Timing = "Warm-up",
-                            Title = "كتابة الحرف في الهواء (Air Writing & Sky Tracing)"
+                            Title = "مكعبات الكلمات (Word Cubes)"
                         },
                         new
                         {
                             Id = 7,
-                            Description = "Assign 2 target sounds (/b/ vs /p/). When teacher reads a word, pupils clap once for /b/ and twice for /p/.",
+                            Description = "Spin the interactive alphabet wheel; pupils name an object or sound starting with the selected letter.",
                             GradeLevel = 4,
-                            ModalType = "ListeningModal",
+                            ModalType = "AlphabetWheelModal",
                             TaskType = "Individual",
                             Timing = "Warm-up",
-                            Title = "القفز والتصفيق للصوت (Phonics Hop & Clap)"
+                            Title = "عجلة الحروف الأبجدية (Alphabet Wheel)"
                         },
                         new
                         {
                             Id = 8,
-                            Description = "Quick rhythmic physical routine with music to reset attention and switch classroom focus into English mode.",
+                            Description = "Quick gesture and action routine where pupils respond physically to target action verbs or commands.",
                             GradeLevel = 3,
-                            ModalType = "GameTimerModal",
+                            ModalType = "SpeedGestureQuizModal",
                             TaskType = "Collaborative",
                             Timing = "Warm-up",
-                            Title = "استراحة النشاط للدقيقتين (2-Minute Brain Break Dance)"
+                            Title = "اختبار السرعة والإيماءات (Speed & Gesture Quiz)"
                         },
                         new
                         {
                             Id = 9,
-                            Description = "Teacher picks a category ('School Supplies'). Teams have 60 seconds to shout out as many matching English words as possible.",
+                            Description = "Pupils catch floating or called-out letters to complete a target word before time runs out.",
                             GradeLevel = 4,
-                            ModalType = "GameTimerModal",
+                            ModalType = "LetterCatchModal",
                             TaskType = "Collaborative",
                             Timing = "Warm-up",
-                            Title = "عد التنازلي للفئات (Categories Countdown)"
+                            Title = "صيد الحروف (Letter Catch)"
                         },
                         new
                         {
                             Id = 10,
-                            Description = "Teacher whispers a short target phrase ('a green pen') to row leaders; it is passed down to be spoken aloud by the last student.",
+                            Description = "Build a vocabulary tree by adding sub-words, phonics patterns, or category items onto branches.",
                             GradeLevel = 4,
-                            ModalType = "ListeningModal",
+                            ModalType = "WordGrowthTreeModal",
                             TaskType = "Collaborative",
                             Timing = "Warm-up",
-                            Title = "سلسلة الهمس (Whisper Chain Routine)"
+                            Title = "شجرة نمو الكلمات (Word Growth Tree)"
                         },
                         new
                         {
                             Id = 11,
                             Description = "Two team representatives race to tap the correct target flashcard on the board called out by the teacher.",
                             GradeLevel = 4,
-                            ModalType = "InteractiveQuizModal",
+                            ModalType = "GuessHiddenPictureModal",
                             TaskType = "Collaborative",
                             Timing = "Mid-session",
                             Title = "صائد الكلمات على السبورة (Fly Swatter / Board Race)"
@@ -176,7 +169,7 @@ namespace Teacher_companion.Migrations
                             Id = 12,
                             Description = "Displays 5 vocabulary cards. Pupils close eyes, teacher removes one card, and pupils identify the missing word.",
                             GradeLevel = 3,
-                            ModalType = "FlashcardModal",
+                            ModalType = "GuessHiddenPictureModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
                             Title = "ما هو الشيء المفقود؟ (What's Missing? - Kim's Game)"
@@ -186,7 +179,7 @@ namespace Teacher_companion.Migrations
                             Id = 13,
                             Description = "Covers a vocabulary image behind a numbered tile grid. Correct student answers unlock tiles to reveal the hidden image.",
                             GradeLevel = 3,
-                            ModalType = "FlashcardModal",
+                            ModalType = "GuessHiddenPictureModal",
                             TaskType = "Collaborative",
                             Timing = "Mid-session",
                             Title = "كشف الصورة المخبأة (3x3 Picture Unmask)"
@@ -196,17 +189,17 @@ namespace Teacher_companion.Migrations
                             Id = 14,
                             Description = "Displays digital cards that flip when clicked to reveal picture/text pairs alongside TTS pronunciation.",
                             GradeLevel = 3,
-                            ModalType = "FlashcardModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
-                            Title = "بطاقات المفردات ثلاثية الأبعاد (3D Interactive Flashcards)"
+                            Title = "بطاقات المفردات تفاعلية (Interactive Visual Flashcards)"
                         },
                         new
                         {
                             Id = 15,
-                            Description = "A digital 3x4 card grid where students choose numbers to flip and match audio/images with written words.",
+                            Description = "A digital card grid where students choose numbers to flip and match audio/images with written words.",
                             GradeLevel = 4,
-                            ModalType = "InteractiveQuizModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Collaborative",
                             Timing = "Mid-session",
                             Title = "شريحة الذاكرة التفاعلية (Digital Memory Match Grid)"
@@ -216,7 +209,7 @@ namespace Teacher_companion.Migrations
                             Id = 16,
                             Description = "A student acts out an action verb (swimming, writing, eating) without speaking while the class guesses in English.",
                             GradeLevel = 4,
-                            ModalType = "RoleplayModal",
+                            ModalType = "SpeedGestureQuizModal",
                             TaskType = "Collaborative",
                             Timing = "Mid-session",
                             Title = "مثل وخمن الحركة (Act & Guess - Charades)"
@@ -224,9 +217,9 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             Id = 17,
-                            Description = "Displays scrambled letter badges (e.g. [ e ] [ p ] [ n ]). Students reorder them to spell target vocabulary ('p-e-n').",
+                            Description = "Displays scrambled letter badges. Students reorder them using word cubes to spell target vocabulary.",
                             GradeLevel = 5,
-                            ModalType = "InteractiveQuizModal",
+                            ModalType = "WordCubesModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
                             Title = "إعادة ترتيب الحروف (Letter / Word Unscramble)"
@@ -236,7 +229,7 @@ namespace Teacher_companion.Migrations
                             Id = 18,
                             Description = "Displays 4 items (three animals and one school item). Students spot the odd item and explain why in English.",
                             GradeLevel = 5,
-                            ModalType = "InteractiveQuizModal",
+                            ModalType = "SpeedGestureQuizModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
                             Title = "العنصر الدخيل (Odd One Out)"
@@ -246,7 +239,7 @@ namespace Teacher_companion.Migrations
                             Id = 19,
                             Description = "Pupils use a pencil and pencil-case to act out prepositions following teacher commands ('Put pencil ON box').",
                             GradeLevel = 3,
-                            ModalType = "RoleplayModal",
+                            ModalType = "SpeedGestureQuizModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
                             Title = "تطبيق حروف الجر (Preposition Freeze - TPR)"
@@ -256,7 +249,7 @@ namespace Teacher_companion.Migrations
                             Id = 20,
                             Description = "Digital view displaying images and word labels; teacher matches target pairs based on student answers.",
                             GradeLevel = 4,
-                            ModalType = "FlashcardModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
                             Title = "طابق الكلمة بالصورة (Word-Picture Drag & Match)"
@@ -266,7 +259,7 @@ namespace Teacher_companion.Migrations
                             Id = 21,
                             Description = "Teacher reads a short story; students stand up or raise hands whenever they hear a specific target phonics sound.",
                             GradeLevel = 4,
-                            ModalType = "ListeningModal",
+                            ModalType = "WhereIsTheSoundModal",
                             TaskType = "Individual",
                             Timing = "Mid-session",
                             Title = "مكافحة الصوت المستهدف (Phonics Sound Detectives)"
@@ -276,7 +269,7 @@ namespace Teacher_companion.Migrations
                             Id = 22,
                             Description = "Half the class receives picture cards, half receive word cards. They ask questions ('Do you have...?') to find their partner.",
                             GradeLevel = 5,
-                            ModalType = "GroupProjectModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Collaborative",
                             Timing = "Mid-session",
                             Title = "ابحث عن الشريك (Find Your Partner - Info Gap)"
@@ -286,7 +279,7 @@ namespace Teacher_companion.Migrations
                             Id = 23,
                             Description = "Teacher says a word or sound; every student writes it on their personal mini slate and raises it simultaneously.",
                             GradeLevel = 3,
-                            ModalType = "ListeningModal",
+                            ModalType = "LetterSoundDictationModal",
                             TaskType = "Individual",
                             Timing = "Conclusion",
                             Title = "إملاء الألواح السريع (Show-Me Slate Drill)"
@@ -296,7 +289,7 @@ namespace Teacher_companion.Migrations
                             Id = 24,
                             Description = "Before leaving, each pupil must state 1 new English word or sound learned during today's lesson.",
                             GradeLevel = 3,
-                            ModalType = "GameTimerModal",
+                            ModalType = "WordGrowthTreeModal",
                             TaskType = "Individual",
                             Timing = "Conclusion",
                             Title = "تذكرة الخروج (Exit Ticket - Pass Word)"
@@ -304,19 +297,19 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             Id = 25,
-                            Description = "App cycles automatically: 30s Think -> 60s Pair Talk -> Random Student Picker for class summary.",
+                            Description = "Students pair up to build short vocabulary branches before presenting summarized answers to the class.",
                             GradeLevel = 5,
-                            ModalType = "GroupProjectModal",
+                            ModalType = "WordGrowthTreeModal",
                             TaskType = "Collaborative",
                             Timing = "Conclusion",
-                            Title = "فكر وناقش ثم شارك (Think-Pair-Share Timer)"
+                            Title = "فكر وناقش ثم شارك (Think-Pair-Share Tree)"
                         },
                         new
                         {
                             Id = 26,
                             Description = "Teacher displays 3 short sentences based on the lesson; students spot which sentence contains false vocabulary/grammar.",
                             GradeLevel = 5,
-                            ModalType = "InteractiveQuizModal",
+                            ModalType = "SpeedGestureQuizModal",
                             TaskType = "Individual",
                             Timing = "Conclusion",
                             Title = "حقيقتان وكذبة (Two Truths & One Lie)"
@@ -324,9 +317,9 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             Id = 27,
-                            Description = "Quick 2-minute activity sheet where students color or draw an object based on a short written prompt ('Color the bag blue').",
+                            Description = "Quick activity sheet where students match and color objects based on a short written prompt.",
                             GradeLevel = 3,
-                            ModalType = "FlashcardModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Individual",
                             Timing = "Conclusion",
                             Title = "اقرأ ولون (Read & Color Check)"
@@ -334,9 +327,9 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             Id = 28,
-                            Description = "Display 3 simple sentences missing key target words ('This is my ______'); students write missing words in notebooks.",
+                            Description = "Display simple sentences missing key target letters; students catch missing letters to complete the words.",
                             GradeLevel = 4,
-                            ModalType = "InteractiveQuizModal",
+                            ModalType = "LetterCatchModal",
                             TaskType = "Individual",
                             Timing = "Conclusion",
                             Title = "أكمل الفراغ السريع (Fill-in-the-Blank Speed Check)"
@@ -344,19 +337,19 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             Id = 29,
-                            Description = "Background audio plays while students pass a paper snowball; when music stops, the holder unrolls a question to answer.",
+                            Description = "Music plays while pupils pass a paper snowball; when it stops, the holder echoes back a phonics question to answer.",
                             GradeLevel = 4,
-                            ModalType = "GameTimerModal",
+                            ModalType = "SoundEchoModal",
                             TaskType = "Collaborative",
                             Timing = "Conclusion",
-                            Title = "كرة الثلج للمراجعة (Snowball Toss Review Timer)"
+                            Title = "كرة الثلج للمراجعة (Snowball Toss Sound Echo)"
                         },
                         new
                         {
                             Id = 30,
-                            Description = "Rotates flashcard review prompts on screen every 60 seconds with a chime signaling pupils to swap partners and quiz each other.",
+                            Description = "Rotates flashcard review prompts on screen every 60 seconds with a chime signaling pupils to swap and quiz.",
                             GradeLevel = 5,
-                            ModalType = "FlashcardModal",
+                            ModalType = "ReadCutMatchModal",
                             TaskType = "Collaborative",
                             Timing = "Conclusion",
                             Title = "تبادل البطاقات التفاعلي (Digital Quiz-Quiz-Trade)"
@@ -366,10 +359,10 @@ namespace Teacher_companion.Migrations
             modelBuilder.Entity("ActivityCompetency", b =>
                 {
                     b.Property<int>("ActivityId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("CompetencyId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("ActivityId", "CompetencyId");
 
@@ -406,7 +399,7 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             ActivityId = 3,
-                            CompetencyId = 1
+                            CompetencyId = 4
                         },
                         new
                         {
@@ -416,22 +409,22 @@ namespace Teacher_companion.Migrations
                         new
                         {
                             ActivityId = 4,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 4,
-                            CompetencyId = 1
+                            CompetencyId = 4
                         },
                         new
                         {
                             ActivityId = 5,
-                            CompetencyId = 2
+                            CompetencyId = 3
                         },
                         new
                         {
                             ActivityId = 5,
                             CompetencyId = 1
+                        },
+                        new
+                        {
+                            ActivityId = 6,
+                            CompetencyId = 3
                         },
                         new
                         {
@@ -445,23 +438,38 @@ namespace Teacher_companion.Migrations
                         },
                         new
                         {
+                            ActivityId = 7,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
                             ActivityId = 8,
                             CompetencyId = 2
                         },
                         new
                         {
+                            ActivityId = 8,
+                            CompetencyId = 1
+                        },
+                        new
+                        {
                             ActivityId = 9,
+                            CompetencyId = 3
+                        },
+                        new
+                        {
+                            ActivityId = 9,
+                            CompetencyId = 4
+                        },
+                        new
+                        {
+                            ActivityId = 10,
                             CompetencyId = 1
                         },
                         new
                         {
                             ActivityId = 10,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 10,
-                            CompetencyId = 1
+                            CompetencyId = 4
                         },
                         new
                         {
@@ -629,13 +637,11 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -664,22 +670,84 @@ namespace Teacher_companion.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SchoolBookModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DateAdded")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GradeLevel")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsBundled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LastPageRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SchoolBooks");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DateAdded = new DateTime(2026, 8, 11, 2, 37, 38, 204, DateTimeKind.Utc).AddTicks(9228),
+                            FilePath = "assets/books/3ap.pdf",
+                            GradeLevel = "3AP",
+                            IsBundled = true,
+                            LastPageRead = 1,
+                            Title = "English 3AP Textbook"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DateAdded = new DateTime(2026, 8, 11, 2, 37, 38, 204, DateTimeKind.Utc).AddTicks(9234),
+                            FilePath = "assets/books/4ap.pdf",
+                            GradeLevel = "4AP",
+                            IsBundled = true,
+                            LastPageRead = 1,
+                            Title = "English 4AP Textbook"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DateAdded = new DateTime(2026, 8, 11, 2, 37, 38, 204, DateTimeKind.Utc).AddTicks(9235),
+                            FilePath = "assets/books/5ap.pdf",
+                            GradeLevel = "5AP",
+                            IsBundled = true,
+                            LastPageRead = 1,
+                            Title = "English 5AP Textbook"
+                        });
+                });
+
             modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("SchoolEndDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("SchoolStartDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -690,16 +758,14 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Grade")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -748,21 +814,19 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("DeskId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DeskId"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ClassroomId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ColumnIndex")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RowIndex")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("TableSide")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("DeskId");
 
@@ -776,23 +840,21 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("LessonPlanId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -919,25 +981,23 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("CompetencyCriterionId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("LastUpdated")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PupilId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SkillLevel")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("TrackingDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -951,32 +1011,32 @@ namespace Teacher_companion.Migrations
             modelBuilder.Entity("TeacherCompanion.Models.Exam.ExamDraftEntity", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("DraftJsonData")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Grade")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("IsDefault")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("LastModified")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SelectedClassroomId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Trimester")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -989,21 +1049,19 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ClassroomId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Day")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<TimeSpan>("EndTime")
-                        .HasColumnType("time");
+                        .HasColumnType("TEXT");
 
                     b.Property<TimeSpan>("StartTime")
-                        .HasColumnType("time");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1016,18 +1074,16 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ClassroomId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("LessonDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Semester")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -1038,24 +1094,22 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ResourcePath")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SessionModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Type")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -1068,27 +1122,25 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("FilePath")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SectionModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("TargetLetterOrSound")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("TargetWord")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Type")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -1101,21 +1153,19 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("AbsenceID")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AbsenceID"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("AbsenceDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("IsPresent")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("LastUpdated")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PupilId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("AbsenceID");
 
@@ -1129,30 +1179,28 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("BirthDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("ClassId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("ClassroomId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Gender")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("LastName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1164,14 +1212,14 @@ namespace Teacher_companion.Migrations
             modelBuilder.Entity("TeacherCompanion.Models.SeatingAssignment", b =>
                 {
                     b.Property<int>("PupilId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("AcademicYear")
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("DeskId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("PupilId", "AcademicYear");
 
@@ -1184,19 +1232,17 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SectionTitle")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("SequenceId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("SequenceModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -1211,20 +1257,18 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Level")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SequenceIndex")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SequenceTitle")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1235,23 +1279,21 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("SectionId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("SectionModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SectionTitle")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("SessionTypeName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1265,22 +1307,22 @@ namespace Teacher_companion.Migrations
             modelBuilder.Entity("TeacherCompanion.Models.StudentMarks", b =>
                 {
                     b.Property<int>("PupilID")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Semester")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("AcademicYear")
                         .HasColumnType("varchar(20)");
 
                     b.Property<double?>("ExamMark")
-                        .HasColumnType("float");
+                        .HasColumnType("REAL");
 
                     b.Property<double?>("OralInteractionMark")
-                        .HasColumnType("float");
+                        .HasColumnType("REAL");
 
                     b.Property<double?>("ReadingAndSongsMark")
-                        .HasColumnType("float");
+                        .HasColumnType("REAL");
 
                     b.Property<string>("SelectedAttendanceGrade")
                         .IsRequired()
@@ -1307,7 +1349,7 @@ namespace Teacher_companion.Migrations
                         .HasColumnType("char(1)");
 
                     b.Property<double?>("WrittenExpressionMark")
-                        .HasColumnType("float");
+                        .HasColumnType("REAL");
 
                     b.HasKey("PupilID", "Semester", "AcademicYear");
 
@@ -1318,99 +1360,97 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("AnticipatedProblems")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("AssessmentActivities")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("AssessmentInteraction")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("AssessmentTiming")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("CardTitle")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("CommunicativeCompetency")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Domains")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("InstallActivities")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("InstallInteraction")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("InstallTiming")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("IntellectualCompetency")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("IsActiveCard")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Materials")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("MethodologicalCompetency")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("PersonalSocialCompetency")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SessionModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SessionObjective")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Solutions")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("SubsidiaryObjective")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("TargetCompetence")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("WarmerActivities")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("WarmerInteraction")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("WarmerTiming")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1423,22 +1463,20 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("AcademicYearSettingId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("EndDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1449,28 +1487,26 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Level")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("PhonicSound")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("SectionModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Word")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1485,42 +1521,40 @@ namespace Teacher_companion.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsActiveWorksheet")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("LayoutMode")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("RawTasksJson")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SessionModelId")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("ShowDateField")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("ShowMarkField")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("ShowPupilNameField")
-                        .HasColumnType("bit");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("TargetGrade")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("TotalMarkScore")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("WorksheetTitle")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
