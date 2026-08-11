@@ -364,4 +364,3 @@ FodyWeavers.xsd
 
 # Ignore the large Qwen AI model binary completely
 qwen.gguf
-Assets/ImportedBooks/*.pdf
