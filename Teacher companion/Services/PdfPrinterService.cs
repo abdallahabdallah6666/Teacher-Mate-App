@@ -43,10 +43,40 @@ namespace Teacher_companion.Services
 			return filePath;
 		}
 
-		/// <summary>
-		/// Generates the PDF and opens it in default viewer for manual printing.
-		/// </summary>
-		public string GenerateAndOpenPdf(
+        public string GenerateWorksheetPdfSilent(
+			WorksheetModel worksheet,
+			string teacher,
+			string school,
+			string level,
+			string sequence,
+			string section,
+			string session)
+        {
+            // 1. Instantiate your document class passing the model and school name
+            var document = new Teacher_companion.Pdf.WorksheetPdfDocument(worksheet, school);
+
+            // 2. Path: [AppDirectory]/Resources/Worksheets/
+            string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
+            Directory.CreateDirectory(resourcesFolder);
+
+            // 3. Consistent naming format using Session ID and Worksheet ID
+            string fileName = $"Session_{worksheet.SessionModelId}_Worksheet_{worksheet.Id}.pdf";
+            string filePath = Path.Combine(resourcesFolder, fileName);
+
+            // 4. Generate and save to disk silently using QuestPDF's Document.Create pipeline
+            Document.Create(container =>
+            {
+                document.Compose(container);
+            })
+            .GeneratePdf(filePath);
+
+            return filePath;
+        }
+
+        /// <summary>
+        /// Generates the PDF and opens it in default viewer for manual printing.
+        /// </summary>
+        public string GenerateAndOpenPdf(
 			TeachingCardModel card,
 			string teacher,
 			string school,

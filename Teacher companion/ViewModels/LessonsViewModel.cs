@@ -376,123 +376,167 @@ namespace Teacher_companion.ViewModels
 			}
 		}
 
-		// --- SESSION RESOURCE SELECTION ---
+        // --- SESSION RESOURCE SELECTION ---
 
-		public async Task SelectSessionAsync(int sessionId)
-		{
-			_selectedSessionId = sessionId;
-			IsSelectionDrawerOpen = false;
-			await StopAudioIfPlayingAsync();
+        public async Task SelectSessionAsync(int sessionId)
+        {
+            _selectedSessionId = sessionId;
+            IsSelectionDrawerOpen = false;
+            await StopAudioIfPlayingAsync();
 
-			try
-			{
-				// 1. Load Session & Sequence Breadcrumb Info
-				var sessionEntity = await _dbContext.Set<SessionModel>()
-					.AsNoTracking()
-					.Include(s => s.Section)
-						.ThenInclude(sec => sec.Sequence)
-					.FirstOrDefaultAsync(s => s.Id == _selectedSessionId);
+            try
+            {
+                // 1. Load Session & Sequence Breadcrumb Info
+                var sessionEntity = await _dbContext.Set<SessionModel>()
+                    .AsNoTracking()
+                    .Include(s => s.Section)
+                        .ThenInclude(sec => sec.Sequence)
+                    .FirstOrDefaultAsync(s => s.Id == _selectedSessionId);
 
-				if (sessionEntity != null && sessionEntity.Section != null && sessionEntity.Section.Sequence != null)
-				{
-					var seq = sessionEntity.Section.Sequence;
-					var sec = sessionEntity.Section;
+                if (sessionEntity != null && sessionEntity.Section != null && sessionEntity.Section.Sequence != null)
+                {
+                    var seq = sessionEntity.Section.Sequence;
+                    var sec = sessionEntity.Section;
 
-					ActiveLessonBreadcrumb = $"{CurrentGrade} : {seq.SequenceTitle} : {sec.SectionTitle} : {sessionEntity.SessionTypeName}";
-				}
+                    ActiveLessonBreadcrumb = $"{CurrentGrade} : {seq.SequenceTitle} : {sec.SectionTitle} : {sessionEntity.SessionTypeName}";
+                }
 
-				// 2. Load Teaching Card PDF for Tab 1
-				var activeCard = await _dbContext.Set<TeachingCardModel>()
-					.AsNoTracking()
-					.FirstOrDefaultAsync(c => c.SessionModelId == _selectedSessionId && c.IsActiveCard);
+                // 2. Load Teaching Card PDF for Tab 1
+                var activeCard = await _dbContext.Set<TeachingCardModel>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.SessionModelId == _selectedSessionId && c.IsActiveCard);
 
-				// Fallback to first available card for this session if none is marked active
-				activeCard ??= await _dbContext.Set<TeachingCardModel>()
-					.AsNoTracking()
-					.FirstOrDefaultAsync(c => c.SessionModelId == _selectedSessionId);
+                activeCard ??= await _dbContext.Set<TeachingCardModel>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.SessionModelId == _selectedSessionId);
 
-				if (activeCard != null)
-				{
-					ActiveCardTitle = activeCard.CardTitle;
+                if (activeCard != null)
+                {
+                    ActiveCardTitle = activeCard.CardTitle;
 
-					string expectedPdfPath = System.IO.Path.Combine(
-						AppDomain.CurrentDomain.BaseDirectory,
-						"Resources",
-						"TeachingCards",
-						$"Session_{_selectedSessionId}_Card_{activeCard.Id}.pdf"
-					);
+                    string expectedPdfPath = System.IO.Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory,
+                        "Resources",
+                        "TeachingCards",
+                        $"Session_{_selectedSessionId}_Card_{activeCard.Id}.pdf"
+                    );
 
-					if (System.IO.File.Exists(expectedPdfPath))
-					{
-						ActiveCardPdfPath = expectedPdfPath;
-					}
-					else
-					{
-						// Silently generate PDF if missing
-						var pdfService = new PdfPrinterService();
-						ActiveCardPdfPath = pdfService.GeneratePdfSilent(
-							activeCard,
-							"Teacher",
-							"Primary School",
-							CurrentGrade ?? "3AP",
-							sessionEntity?.Section?.Sequence?.SequenceTitle ?? "Sequence",
-							sessionEntity?.Section?.SectionTitle ?? "Section",
-							sessionEntity?.SessionTypeName ?? "Session"
-						);
-					}
+                    if (System.IO.File.Exists(expectedPdfPath))
+                    {
+                        ActiveCardPdfPath = expectedPdfPath;
+                    }
+                    else
+                    {
+                        var pdfService = new PdfPrinterService();
+                        ActiveCardPdfPath = pdfService.GeneratePdfSilent(
+                            activeCard,
+                            "Teacher",
+                            "Primary School",
+                            CurrentGrade ?? "3AP",
+                            sessionEntity?.Section?.Sequence?.SequenceTitle ?? "Sequence",
+                            sessionEntity?.Section?.SectionTitle ?? "Section",
+                            sessionEntity?.SessionTypeName ?? "Session"
+                        );
+                    }
 
-					// Render page 1 of the PDF onto canvas
-					RenderPdfPage(1);
-				}
-				else
-				{
-					ActiveCardTitle = "No Teaching Card Available";
-					ActiveCardPdfPath = string.Empty;
-					CurrentPdfPageImage = null;
-				}
+                    RenderPdfPage(1);
+                }
+                else
+                {
+                    ActiveCardTitle = "No Teaching Card Available";
+                    ActiveCardPdfPath = string.Empty;
+                    CurrentPdfPageImage = null;
+                }
 
-				// 3. Load Images, Flashcards & Audios
-				var allResources = await _dbContext.LessonResources
-					.AsNoTracking()
-					.Where(r => r.SessionModelId == _selectedSessionId)
-					.ToListAsync();
+                // 2.5. Load Worksheet PDF for Tab 2 (WorksheetModel) - Independent Fallback & Generation
+                var activeWorksheet = await _dbContext.Set<WorksheetModel>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(w => w.SessionModelId == _selectedSessionId && w.IsActiveWorksheet);
 
-				var pictures = allResources
-					.Where(r => r.Type == ResourceType.Image || r.Type == ResourceType.TeachingCard || r.Type == ResourceType.Worksheet)
-					.ToList();
+                activeWorksheet ??= await _dbContext.Set<WorksheetModel>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(w => w.SessionModelId == _selectedSessionId);
 
-				var audios = allResources
-					.Where(r => r.Type == ResourceType.Audio)
-					.ToList();
+                if (activeWorksheet != null)
+                {
+                    ActiveWorksheetTitle = activeWorksheet.WorksheetTitle;
 
-				FlashcardSlides = new ObservableCollection<LessonResource>(pictures);
-				AudioTracks = new ObservableCollection<LessonResource>(audios);
+                    string expectedWorksheetPath = System.IO.Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory,
+                        "Resources",
+                        "Worksheets",
+                        $"Session_{_selectedSessionId}_Worksheet_{activeWorksheet.Id}.pdf"
+                    );
 
-				TotalSlides = FlashcardSlides.Count;
-				if (TotalSlides > 0)
-				{
-					CurrentSlideIndex = 1;
-					CurrentSlide = FlashcardSlides[0];
-					UpdateSlideTitle();
-				}
-				else
-				{
-					CurrentSlideIndex = 0;
-					CurrentSlide = null;
-					CurrentSlideTitle = "No visual slides for this session";
-				}
+                    if (System.IO.File.Exists(expectedWorksheetPath))
+                    {
+                        ActiveWorksheetPath = expectedWorksheetPath;
+                    }
+                    else
+                    {
+                        var pdfService = new PdfPrinterService();
+                        ActiveWorksheetPath = pdfService.GenerateWorksheetPdfSilent(
+                            activeWorksheet,
+                            "Pupil",
+                            "Primary School",
+                            CurrentGrade ?? "3AP",
+                            sessionEntity?.Section?.Sequence?.SequenceTitle ?? "Sequence",
+                            sessionEntity?.Section?.SectionTitle ?? "Section",
+                            sessionEntity?.SessionTypeName ?? "Session"
+                        );
+                    }
 
-				CurrentAudioTrack = AudioTracks.FirstOrDefault();
-			}
-			catch (Exception ex)
-			{
-				ActiveLessonBreadcrumb = $"Error loading session resources: {ex.Message}";
-			}
-		}
+                    RenderWorksheetPage(1);
+                }
+                else
+                {
+                    ActiveWorksheetTitle = "No Worksheet Available";
+                    ActiveWorksheetPath = string.Empty;
+                    CurrentWorksheetPageImage = null;
+                }
 
-		// --- PRESENTATION SLIDE CONTROLS ---
+                // 3. Load Images, Flashcards & Audios
+                var allResources = await _dbContext.LessonResources
+                    .AsNoTracking()
+                    .Where(r => r.SessionModelId == _selectedSessionId)
+                    .ToListAsync();
 
-		[RelayCommand]
+                var pictures = allResources
+                    .Where(r => r.Type == ResourceType.Image || r.Type == ResourceType.TeachingCard || r.Type == ResourceType.Worksheet)
+                    .ToList();
+
+                var audios = allResources
+                    .Where(r => r.Type == ResourceType.Audio)
+                    .ToList();
+
+                FlashcardSlides = new ObservableCollection<LessonResource>(pictures);
+                AudioTracks = new ObservableCollection<LessonResource>(audios);
+
+                TotalSlides = FlashcardSlides.Count;
+                if (TotalSlides > 0)
+                {
+                    CurrentSlideIndex = 1;
+                    CurrentSlide = FlashcardSlides[0];
+                    UpdateSlideTitle();
+                }
+                else
+                {
+                    CurrentSlideIndex = 0;
+                    CurrentSlide = null;
+                    CurrentSlideTitle = "No visual slides for this session";
+                }
+
+                CurrentAudioTrack = AudioTracks.FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                ActiveLessonBreadcrumb = $"Error loading session resources: {ex.Message}";
+            }
+        }
+
+        // --- PRESENTATION SLIDE CONTROLS ---
+
+        [RelayCommand]
 		private void NextSlide()
 		{
 			if (TotalSlides > 0 && CurrentSlideIndex < TotalSlides)
@@ -663,18 +707,11 @@ namespace Teacher_companion.ViewModels
 			_windowService.CloseCurrentWindow(this);
 		}
 
-		// --- WORKSHEET COMMANDS ---
-
-		[RelayCommand]
-		private void PrintWorksheet()
-		{
-			// Logic for triggering printer or exporting A4 PDF
-		}
-
 		private readonly PdfPrinterService _pdfService = new();
 
-		// --- PDF Viewer State ---
-		[ObservableProperty]
+        #region Teaching card
+        // --- PDF Viewer State ---
+        [ObservableProperty]
 		private string _activeCardPdfPath = string.Empty;
 
 		[ObservableProperty]
@@ -798,5 +835,127 @@ namespace Teacher_companion.ViewModels
 				_pdfService.OpenPdf(ActiveCardPdfPath);
 			}
 		}
-	}
+#endregion
+
+        #region Worksheet
+        // --- Worksheet PDF Viewer State ---
+        [ObservableProperty]
+        private string _activeWorksheetPath = string.Empty;
+
+        [ObservableProperty]
+        private string _activeWorksheetTitle = "Official Worksheet";
+
+        [ObservableProperty]
+        private Bitmap? _currentWorksheetPageImage;
+
+        [ObservableProperty]
+        private int _currentWorksheetPage = 1;
+
+        [ObservableProperty]
+        private int _totalWorksheetPages = 1;
+
+        [ObservableProperty]
+        private bool _canGoToPreviousWorksheetPage;
+
+        [ObservableProperty]
+        private bool _canGoToNextWorksheetPage;
+
+        // --- Worksheet PDF Rendering & Page Navigation ---
+        private void RenderWorksheetPage(int pageNumber)
+        {
+            if (string.IsNullOrWhiteSpace(ActiveWorksheetPath) || !File.Exists(ActiveWorksheetPath))
+            {
+                CurrentWorksheetPageImage = null;
+                return;
+            }
+
+            try
+            {
+                using var docReader = DocLib.Instance.GetDocReader(ActiveWorksheetPath, new PageDimensions(1080, 1530));
+                TotalWorksheetPages = docReader.GetPageCount();
+
+                if (TotalWorksheetPages <= 0)
+                {
+                    CurrentWorksheetPageImage = null;
+                    return;
+                }
+
+                int pageIndex = Math.Clamp(pageNumber - 1, 0, TotalWorksheetPages - 1);
+                CurrentWorksheetPage = pageIndex + 1;
+
+                using var pageReader = docReader.GetPageReader(pageIndex);
+                byte[] rawBytes = pageReader.GetImage();
+
+                int width = pageReader.GetPageWidth();
+                int height = pageReader.GetPageHeight();
+
+                var imageInfo = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                using var skBitmap = new SKBitmap();
+
+                GCHandle handle = GCHandle.Alloc(rawBytes, GCHandleType.Pinned);
+                try
+                {
+                    skBitmap.InstallPixels(imageInfo, handle.AddrOfPinnedObject(), imageInfo.RowBytes);
+                    using var skImage = SKImage.FromBitmap(skBitmap);
+                    using var data = skImage.Encode(SKEncodedImageFormat.Png, 100);
+                    using var stream = data.AsStream();
+
+                    CurrentWorksheetPageImage = new Bitmap(stream);
+                }
+                finally
+                {
+                    handle.Free();
+                }
+
+                CanGoToPreviousWorksheetPage = CurrentWorksheetPage > 1;
+                CanGoToNextWorksheetPage = CurrentWorksheetPage < TotalWorksheetPages;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur Rendu Worksheet PDF : {ex.Message}");
+                CurrentWorksheetPageImage = null;
+            }
+        }
+
+        [RelayCommand]
+        private void PreviousWorksheetPage()
+        {
+            if (CanGoToPreviousWorksheetPage)
+            {
+                RenderWorksheetPage(CurrentWorksheetPage - 1);
+            }
+        }
+
+        [RelayCommand]
+        private void NextWorksheetPage()
+        {
+            if (CanGoToNextWorksheetPage)
+            {
+                RenderWorksheetPage(CurrentWorksheetPage + 1);
+            }
+        }
+
+        // --- Worksheet Export & Print Actions ---
+        [RelayCommand]
+        private void ExportWorksheetCopy()
+        {
+            if (File.Exists(ActiveWorksheetPath))
+            {
+                string exportFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                string destPath = Path.Combine(exportFolder, Path.GetFileName(ActiveWorksheetPath));
+                File.Copy(ActiveWorksheetPath, destPath, overwrite: true);
+                _pdfService.OpenPdf(destPath);
+            }
+        }
+
+        [RelayCommand]
+        private void PrintWorksheet()
+        {
+            if (File.Exists(ActiveWorksheetPath))
+            {
+                _pdfService.OpenPdf(ActiveWorksheetPath);
+            }
+        }
+        #endregion
+    }
 }
