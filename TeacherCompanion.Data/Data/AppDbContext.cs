@@ -71,7 +71,7 @@ namespace Teacher_companion.Data
                     Id = 1,
                     Title = "English 3AP Textbook",
                     GradeLevel = "3AP",
-                    FilePath = "assets/books/3ap.pdf",
+                    FilePath = "assets\\books\\3ap.pdf",
                     IsBundled = true,
                     LastPageRead = 1
                 },
@@ -80,7 +80,7 @@ namespace Teacher_companion.Data
                     Id = 2,
                     Title = "English 4AP Textbook",
                     GradeLevel = "4AP",
-                    FilePath = "assets/books/4ap.pdf",
+                    FilePath = "assets\\books\\4ap.pdf",
                     IsBundled = true,
                     LastPageRead = 1
                 },
@@ -89,7 +89,7 @@ namespace Teacher_companion.Data
                     Id = 3,
                     Title = "English 5AP Textbook",
                     GradeLevel = "5AP",
-                    FilePath = "assets/books/5ap.pdf",
+                    FilePath = "assets\\books\\5ap.pdf",
                     IsBundled = true,
                     LastPageRead = 1
                 }
@@ -703,10 +703,6 @@ namespace Teacher_companion.Data
 				new CompetencyCriterion { Id = 16, Category = "Written Expression", Name = "Content Relevance", DisplayOrder = 16 }
 			);
 		}
-
-		// ==========================================================
-		// EF CORE LIVE WIZARD QUERIES
-		// ==========================================================
 
 		public List<string> GetAllGrades()
 		{

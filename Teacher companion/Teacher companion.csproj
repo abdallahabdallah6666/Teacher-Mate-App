@@ -17,20 +17,25 @@
 	</PropertyGroup>
 
 	<!-- Avalonia resources -->
-	<ItemGroup>
-		<AvaloniaResource Include="Assets\**" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<AvaloniaResource Include="Assets\PDFs\**" />
-	</ItemGroup>
 	
 	<ItemGroup>
-		<Content Include="Assets\Models\*">
+		<Content Include="Assets\ImportedBooks\**">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
 	
+	<ItemGroup>
+		<Content Include="Assets\PDFs\**">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Assets\Books\**">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
 	<ItemGroup>
 	  <AvaloniaXaml Remove="Data\**" />
 	  <AvaloniaXaml Remove="Migrations\**" />
@@ -51,6 +56,9 @@
 	</ItemGroup>
 	
 	<ItemGroup>
+	  <AvaloniaResource Remove="Assets\Books\3ap.pdf" />
+	  <AvaloniaResource Remove="Assets\Books\4ap.pdf" />
+	  <AvaloniaResource Remove="Assets\Books\5ap.pdf" />
 	  <AvaloniaResource Remove="Assets\PDFs\guide_3_4ap.pdf" />
 	  <AvaloniaResource Remove="Assets\PDFs\guide_5ap.pdf" />
 	</ItemGroup>
@@ -62,6 +70,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Content Include="Assets\Books\3ap.pdf">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </Content>
+	  <Content Include="Assets\Books\4ap.pdf">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </Content>
+	  <Content Include="Assets\Books\5ap.pdf">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </Content>
 	  <Content Include="Assets\PDFs\guide_3_4ap.pdf">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </Content>
@@ -172,6 +189,7 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <Folder Include="Assets\Models\" />
+	  <Folder Include="Assets\ImportedBooks\" />
 	</ItemGroup>
 	<ItemGroup>
 	  <ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />

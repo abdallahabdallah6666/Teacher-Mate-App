@@ -702,8 +702,8 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 11, 2, 37, 38, 204, DateTimeKind.Utc).AddTicks(9228),
-                            FilePath = "assets/books/3ap.pdf",
+                            DateAdded = new DateTime(2026, 8, 11, 12, 41, 48, 103, DateTimeKind.Utc).AddTicks(1954),
+                            FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
                             LastPageRead = 1,
@@ -712,8 +712,8 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 11, 2, 37, 38, 204, DateTimeKind.Utc).AddTicks(9234),
-                            FilePath = "assets/books/4ap.pdf",
+                            DateAdded = new DateTime(2026, 8, 11, 12, 41, 48, 103, DateTimeKind.Utc).AddTicks(1958),
+                            FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
                             LastPageRead = 1,
@@ -722,8 +722,8 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 11, 2, 37, 38, 204, DateTimeKind.Utc).AddTicks(9235),
-                            FilePath = "assets/books/5ap.pdf",
+                            DateAdded = new DateTime(2026, 8, 11, 12, 41, 48, 103, DateTimeKind.Utc).AddTicks(1960),
+                            FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
                             LastPageRead = 1,

@@ -1,13 +1,24 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using Teacher_companion.ViewModels;
 
-namespace Teacher_companion;
-
-public partial class SchoolTextBooks : Window
+namespace Teacher_companion
 {
-    public SchoolTextBooks()
+    public partial class SchoolTextBooks : Window
     {
-        InitializeComponent();
+        public SchoolTextBooks()
+        {
+            InitializeComponent();
+
+            DataContextChanged += (s, e) =>
+            {
+                if (DataContext is SchoolTextBooksViewModel vm)
+                {
+                    vm.PageChangedCallback = () =>
+                    {
+                        PageScrollViewer.Offset = new Avalonia.Vector(0, 0);
+                    };
+                }
+            };
+        }
     }
 }
