@@ -11,80 +11,68 @@
         WindowState="Maximized" WindowStartupLocation="CenterScreen">
 
     <Grid Margin="40">
-        <StackPanel VerticalAlignment="Top" Spacing="15">
-            <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" Margin="0,0,0,20" Foreground="White"/>
+        <StackPanel VerticalAlignment="Top" Spacing="12">
+            <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" Margin="0,0,0,10" Foreground="White"/>
             
-            <RadioButton Classes="NavItem" GroupName="SettingsNav">
-                <Button Command="{Binding OpenGeneralSettingsCommand}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <PathIcon Data="M12,3L2,12H5V20H9V14H15V20H19V12H22L12,3Z" Width="28" Height="28" Foreground="#38BDF8"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="General" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="App theme and language" FontSize="13" Foreground="#94A3B8"/>
-                        </StackPanel>
+            <Button Classes="SettingsNavBtn" Command="{Binding OpenGeneralSettingsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <PathIcon Data="M12,3L2,12H5V20H9V14H15V20H19V12H22L12,3Z" Width="28" Height="28" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="General" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="App theme and language" FontSize="13" Foreground="#94A3B8"/>
                     </StackPanel>
-                </Button>
-            </RadioButton>
+                </StackPanel>
+            </Button>
 
-            <RadioButton Classes="NavItem" GroupName="SettingsNav">
-                <Button Command="{Binding OpenSessionSettingsCommand}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <PathIcon Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7Z" Width="28" Height="28" Foreground="#C084FC"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Session" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Manage active logins" FontSize="13" Foreground="#94A3B8"/>
-                        </StackPanel>
+            <Button Classes="SettingsNavBtn" Command="{Binding OpenSessionSettingsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <PathIcon Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" Width="28" Height="28" Foreground="#C084FC" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Account" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="Manage active account" FontSize="13" Foreground="#94A3B8"/>
                     </StackPanel>
-                </Button>
-            </RadioButton>
+                </StackPanel>
+            </Button>
 
-            <RadioButton Classes="NavItem" GroupName="SettingsNav">
-                <Button Command="{Binding OpenSecuritySettingsCommand}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <PathIcon Data="M18,8H17V6A5,5 0 0,0 12,1A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M12,17A2,2 0 0,1 10,15A2,2 0 0,1 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17Z" Width="28" Height="28" Foreground="#F87171"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Security" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Passwords and privacy" FontSize="13" Foreground="#94A3B8"/>
-                        </StackPanel>
+            <Button Classes="SettingsNavBtn" Command="{Binding OpenSecuritySettingsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <PathIcon Data="M18,8H17V6A5,5 0 0,0 12,1A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M12,17A2,2 0 0,1 10,15A2,2 0 0,1 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17Z" Width="28" Height="28" Foreground="#F87171" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Security" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="Passwords and privacy" FontSize="13" Foreground="#94A3B8"/>
                     </StackPanel>
-                </Button>
-            </RadioButton>
+                </StackPanel>
+            </Button>
 
-            <RadioButton Classes="NavItem" GroupName="SettingsNav">
-                <Button Command="{Binding OpenStorageSettingsCommand}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <PathIcon Data="M20,6H12L10,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8A2,2 0 0,0 20,6Z" Width="28" Height="28" Foreground="#FB923C"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Storage" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Cache and local files" FontSize="13" Foreground="#94A3B8"/>
-                        </StackPanel>
+            <Button Classes="SettingsNavBtn" Command="{Binding OpenStorageSettingsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <PathIcon Data="M20,6H12L10,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8A2,2 0 0,0 20,6Z" Width="28" Height="28" Foreground="#FB923C" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Storage" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="Cache and local files" FontSize="13" Foreground="#94A3B8"/>
                     </StackPanel>
-                </Button>
-            </RadioButton>
+                </StackPanel>
+            </Button>
 
-            <RadioButton Classes="NavItem" GroupName="SettingsNav">
-                <Button Command="{Binding OpenDatabaseSettingsCommand}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <PathIcon Data="M12,3C7.58,3 4,4.79 4,7C4,9.21 7.58,11 12,11C16.42,11 20,9.21 20,7C20,4.79 16.42,3 12,3M4,9V12C4,14.21 7.58,16 12,16C16.42,16 20,14.21 20,12V9C20,11.21 16.42,13 12,13C7.58,13 4,11.21 4,9Z" Width="28" Height="28" Foreground="#34D399"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Database" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Sync and backup settings" FontSize="13" Foreground="#94A3B8"/>
-                        </StackPanel>
+            <Button Classes="SettingsNavBtn" Command="{Binding OpenDatabaseSettingsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <PathIcon Data="M12,3C7.58,3 4,4.79 4,7C4,9.21 7.58,11 12,11C16.42,11 20,9.21 20,7C20,4.79 16.42,3 12,3M4,9V12C4,14.21 7.58,16 12,16C16.42,16 20,14.21 20,12V9C20,11.21 16.42,13 12,13C7.58,13 4,11.21 4,9Z" Width="28" Height="28" Foreground="#34D399" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Database" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="Sync and backup settings" FontSize="13" Foreground="#94A3B8"/>
                     </StackPanel>
-                </Button>
-            </RadioButton>
+                </StackPanel>
+            </Button>
 
-            <RadioButton Classes="NavItem" GroupName="SettingsNav">
-                <Button Command="{Binding OpenAcademicCalendarSetupCommand}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <PathIcon Data="M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3H18V1M17,11H12V16H17V11Z" Width="28" Height="28" Foreground="#38BDF8"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Academic Calendar" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Manage terms and vacations" FontSize="13" Foreground="#94A3B8"/>
-                        </StackPanel>
+            <Button Classes="SettingsNavBtn" Command="{Binding OpenAcademicCalendarSetupCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <PathIcon Data="M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3H18V1M17,11H12V16H17V11Z" Width="28" Height="28" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Academic Calendar" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="Manage terms and vacations" FontSize="13" Foreground="#94A3B8"/>
                     </StackPanel>
-                </Button>
-            </RadioButton>
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <Button VerticalAlignment="Bottom" HorizontalAlignment="Left" 
@@ -99,34 +87,29 @@
     </Grid>
 
     <Window.Styles>
-        <Style Selector="RadioButton.NavItem">
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="Padding" Value="25,15"/>
-            <Setter Property="CornerRadius" Value="16"/>
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" 
-                            CornerRadius="{TemplateBinding CornerRadius}" 
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter Content="{TemplateBinding Content}"/>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="RadioButton.NavItem:pointerover">
+        <!-- Settings Nav Button Style -->
+        <Style Selector="Button.SettingsNavBtn">
             <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="18,16"/>
+            <Setter Property="Margin" Value="0,2"/>
         </Style>
-        <Style Selector="RadioButton.NavItem:checked">
-            <Setter Property="Background" Value="#3B82F6"/>
+        <Style Selector="Button.SettingsNavBtn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="12"/>
         </Style>
-        <Style Selector="RadioButton.NavItem Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
+        <Style Selector="Button.SettingsNavBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#334155"/>
+            <Setter Property="BorderBrush" Value="#475569"/>
         </Style>
+
+        <!-- Back Button Style -->
         <Style Selector="Button.BackBtn">
             <Setter Property="Background" Value="#3B82F6"/>
         </Style>
-        <Style Selector="Button.BackBtn:pointerover">
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#2563EB"/>
         </Style>
     </Window.Styles>

@@ -21,7 +21,7 @@ namespace Teacher_companion.Services
 			{
 				{ typeof(SettingsHubViewModel), () => new SettingsHubWindow() },
 				{ typeof(TeacherDeskViewModel), () => new TeacherDeskWindow() },
-				{ typeof(SessionSettingsViewModel), () => new SessionSettingsWindow() },
+				{ typeof(AccountSettingsViewModel), () => new AccountSettingsWindow() },
 				{ typeof(SecuritySettingsViewModel), () => new SecuritySettingsWindow() },
 				{ typeof(StorageSettingsViewModel), () => new StorageSettingsWindow() },
 				{ typeof(ClassSelectionViewModel), () => new ClassSelectionWindow() },

@@ -3,11 +3,11 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class SessionSettingsViewModel : ViewModelBase
+	public partial class AccountSettingsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
 
-		public SessionSettingsViewModel(IWindowService windowService)
+		public AccountSettingsViewModel(IWindowService windowService)
 		{
 			_windowService = windowService;
 		}

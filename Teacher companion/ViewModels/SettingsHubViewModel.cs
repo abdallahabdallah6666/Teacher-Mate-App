@@ -32,7 +32,7 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void OpenSessionSettings()
 		{
-			_windowService.OpenWindow<SessionSettingsViewModel>();
+			_windowService.OpenWindow<AccountSettingsViewModel>();
 			_windowService.CloseCurrentWindow(this);
 		}
 

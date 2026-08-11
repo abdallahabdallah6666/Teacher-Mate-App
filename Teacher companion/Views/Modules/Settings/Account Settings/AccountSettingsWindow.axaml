@@ -1,9 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
-        x:Class="Teacher_companion.SessionSettingsWindow"
-        x:DataType="vm:SessionSettingsViewModel"
-        Title="Session Settings"
+        x:Class="Teacher_companion.AccountSettingsWindow"
+        x:DataType="vm:AccountSettingsViewModel"
+        Title="Account Settings"
         Background="#0b0e14"
         Foreground="#E2E8F0"
         Width="1200"
@@ -73,13 +73,13 @@
 
         <StackPanel Grid.Row="0" Margin="0,0,0,30">
             <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
-                <TextBlock Text="SESSION"
+                <TextBlock Text="Account"
                            FontSize="12"
                            FontWeight="Bold"
                            Foreground="#38BDF8"
                            LetterSpacing="1"/>
             </Border>
-            <TextBlock Text="Session Settings"
+            <TextBlock Text="Account Settings"
                        FontSize="28"
                        FontWeight="Bold"
                        Margin="0,10,0,0"

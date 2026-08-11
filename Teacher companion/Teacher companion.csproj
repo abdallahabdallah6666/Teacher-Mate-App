@@ -164,8 +164,8 @@
 	  <Compile Update="Views\Modules\Settings\Security Settings\SecuritySettingsWindow.axaml.cs">
 	    <DependentUpon>SecuritySettingsWindow.axaml</DependentUpon>
 	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Session Settings\SessionSettingsWindow.axaml.cs">
-	    <DependentUpon>SessionSettingsWindow.axaml</DependentUpon>
+	  <Compile Update="Views\Modules\Settings\Account Settings\AccountSettingsWindow.axaml.cs">
+	    <DependentUpon>AccountSettingsWindow.axaml</DependentUpon>
 	  </Compile>
 	  <Compile Update="Views\Modules\Settings\Storage Settings\StorageSettingsWindow.axaml.cs">
 	    <DependentUpon>StorageSettingsWindow.axaml</DependentUpon>
