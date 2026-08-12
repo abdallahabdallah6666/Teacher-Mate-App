@@ -13,13 +13,16 @@ namespace Teacher_companion.ViewModels
     {
         private readonly IWindowService _windowService;
         public static string LastOpenedView { get; set; } = string.Empty;
+        public NotesPopupViewModel NotesViewModel { get; set; }
+        public ClassroomToolsPopupViewModel PopupViewModel { get; }
+
         private readonly DispatcherTimer _timer;
 
         [ObservableProperty] private string _currentDate = string.Empty;
         [ObservableProperty] private string _currentTime = string.Empty;
         [ObservableProperty] private string? _activeFeature;
-
-        // Added to bind with the view's TabControl SelectedIndex
+        [ObservableProperty] private bool _isPopupOpen;
+        [ObservableProperty] private bool _isNotesOpen;
         [ObservableProperty] private int _selectedTabIndex;
 
         public TeacherDeskViewModel(IWindowService windowService)
@@ -32,6 +35,7 @@ namespace Teacher_companion.ViewModels
 
             // Initialize the popup view model using the global timerService from App
             PopupViewModel = new ClassroomToolsPopupViewModel();
+            NotesViewModel = new NotesPopupViewModel();
 
             // Handle routing back to the right tab
             switch (LastOpenedView)
@@ -93,76 +97,49 @@ namespace Teacher_companion.ViewModels
 
         private void OnWizardComplete(string result)
         {
-            LastOpenedView = ActiveFeature ?? string.Empty;
+            if (string.IsNullOrEmpty(ActiveFeature)) return;
 
-            if (ActiveFeature == "Lessons")
+            LastOpenedView = ActiveFeature;
+
+            switch (ActiveFeature)
             {
-                _windowService.OpenWindow<LessonsViewModel>();
-                _windowService.CloseCurrentWindow(this);
+                case "Lessons":
+                    _windowService.OpenWindow<LessonsViewModel>();
+                    break;
+                case "RollCall":
+                    _windowService.OpenWindow<RollCallViewModel>();
+                    break;
+                case "MarksEntry":
+                    _windowService.OpenWindow<MarksEntryViewModel>();
+                    break;
+                case "Assessment":
+                    _windowService.OpenWindow<AssessmentViewModel>();
+                    break;
+                case "SeatsPlan":
+                    _windowService.OpenWindow<SeatsPlanViewModel>();
+                    break;
+                case "TeachingCards":
+                    _windowService.OpenWindow<TeachingCardsViewModel>();
+                    break;
+                case "Worksheets":
+                    _windowService.OpenWindow<WorksheetStudioViewModel>();
+                    break;
+                case "ExamCreator":
+                    _windowService.OpenWindow<ExamCreatorViewModel>();
+                    break;
+                case "Activities":
+                    _windowService.OpenWindow<ActivitiesViewModel>();
+                    break;
+                case "DidacticGuide":
+                    _windowService.OpenWindow<DidacticGuideViewModel>();
+                    break;
+                case "SchoolTextBooks":
+                    _windowService.OpenWindow<SchoolTextBooksViewModel>();
+                    break;
             }
-            else if (ActiveFeature == "RollCall")
-            {
-                _windowService.OpenWindow<RollCallViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "MarksEntry")
-            {
-                _windowService.OpenWindow<MarksEntryViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "Assessment")
-            {
-                _windowService.OpenWindow<AssessmentViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "SeatsPlan")
-            {
-                LastOpenedView = "SeatsPlan";
-                _windowService.OpenWindow<SeatsPlanViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "TeachingCards")
-            {
-                LastOpenedView = "TeachingCards";
-                _windowService.OpenWindow<TeachingCardsViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "Worksheets")
-            {
-                LastOpenedView = "Worksheets";
-                _windowService.OpenWindow<WorksheetStudioViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "ExamCreator")
-            {
-                LastOpenedView = "ExamCreator";
-                _windowService.OpenWindow<ExamCreatorViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "Activities")
-            {
-                LastOpenedView = "Activities";
-                _windowService.OpenWindow<ActivitiesViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "DidacticGuide")
-            {
-                LastOpenedView = "DidacticGuide";
-                _windowService.OpenWindow<DidacticGuideViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
-            else if (ActiveFeature == "SchoolTextBooks")
-            {
-                LastOpenedView = "SchoolTextBooks";
-                _windowService.OpenWindow<SchoolTextBooksViewModel>();
-                _windowService.CloseCurrentWindow(this);
-            }
+
+            _windowService.CloseCurrentWindow(this);
         }
-
-        [ObservableProperty]
-        private bool _isPopupOpen;
-
-        public ClassroomToolsPopupViewModel PopupViewModel { get; }
 
         [RelayCommand]
         private void TogglePopup()
@@ -171,9 +148,22 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
+        private void ToggleNotes()
+        {
+            IsNotesOpen = !IsNotesOpen;
+        }
+
+        [RelayCommand]
         private void ClosePopup()
         {
             IsPopupOpen = false;
         }
+
+        [RelayCommand]
+        private void CloseNotes()
+        {
+            IsNotesOpen = false;
+        }
+
     }
 }

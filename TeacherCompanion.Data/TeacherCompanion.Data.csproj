@@ -7,6 +7,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Models\AcademicYearSetting.cs" />
+    <Compile Remove="Models\Classroom.cs" />
+    <Compile Remove="Models\LessonResource.cs" />
+    <Compile Remove="Models\PupilModel.cs" />
+    <Compile Remove="Models\Syllabus.cs" />
+    <Compile Remove="Models\VacationPeriod.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.0.5" />
     <PackageReference Include="Azure.Identity" Version="1.17.1" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
