@@ -702,7 +702,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 11, 12, 41, 48, 103, DateTimeKind.Utc).AddTicks(1954),
+                            DateAdded = new DateTime(2026, 8, 12, 3, 31, 37, 875, DateTimeKind.Utc).AddTicks(821),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -712,7 +712,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 11, 12, 41, 48, 103, DateTimeKind.Utc).AddTicks(1958),
+                            DateAdded = new DateTime(2026, 8, 12, 3, 31, 37, 875, DateTimeKind.Utc).AddTicks(825),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -722,7 +722,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 11, 12, 41, 48, 103, DateTimeKind.Utc).AddTicks(1960),
+                            DateAdded = new DateTime(2026, 8, 12, 3, 31, 37, 875, DateTimeKind.Utc).AddTicks(826),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -749,6 +749,44 @@ namespace TeacherCompanion.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("AcademicYearSettings");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.AccountSettingsModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Avatar")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EncryptedApiToken")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SchoolsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SelectedGrade")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Wilaya")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AccountSettings");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.Classroom", b =>
@@ -1067,6 +1105,32 @@ namespace TeacherCompanion.Data.Migrations
                     b.ToTable("ScheduleSlots");
                 });
 
+            modelBuilder.Entity("TeacherCompanion.Models.GeneralSettingsModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ColorStyle")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Language")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MasterAudioVolume")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Resolution")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Theme")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GeneralSettings");
+                });
+
             modelBuilder.Entity("TeacherCompanion.Models.LessonPlan", b =>
                 {
                     b.Property<int>("Id")
@@ -1250,6 +1314,24 @@ namespace TeacherCompanion.Data.Migrations
                     b.ToTable("Sections");
                 });
 
+            modelBuilder.Entity("TeacherCompanion.Models.SecuritySettingsModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AutoLockDuration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EncryptedPassword")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SecuritySettings");
+                });
+
             modelBuilder.Entity("TeacherCompanion.Models.SequenceModel", b =>
                 {
                     b.Property<int>("Id")
@@ -1299,6 +1381,35 @@ namespace TeacherCompanion.Data.Migrations
                     b.HasIndex("SectionModelId");
 
                     b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.StorageSettingsModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AutoBackupFrequency")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DatabaseBackupDirectory")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastBackupDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LocalAiModelsDirectory")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PdfOutputDirectory")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StorageSettings");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.StudentMarks", b =>
@@ -1476,6 +1587,8 @@ namespace TeacherCompanion.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AcademicYearSettingId");
 
                     b.ToTable("VacationPeriods");
                 });
@@ -1728,6 +1841,15 @@ namespace TeacherCompanion.Data.Migrations
                     b.Navigation("Session");
                 });
 
+            modelBuilder.Entity("TeacherCompanion.Models.VacationPeriod", b =>
+                {
+                    b.HasOne("TeacherCompanion.Models.AcademicYearSetting", null)
+                        .WithMany("VacationPeriods")
+                        .HasForeignKey("AcademicYearSettingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TeacherCompanion.Models.WordDictionaryModel", b =>
                 {
                     b.HasOne("TeacherCompanion.Models.SectionModel", "Section")
@@ -1745,6 +1867,11 @@ namespace TeacherCompanion.Data.Migrations
             modelBuilder.Entity("Competency", b =>
                 {
                     b.Navigation("ActivityCompetencies");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>
+                {
+                    b.Navigation("VacationPeriods");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.Classroom", b =>

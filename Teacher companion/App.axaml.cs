@@ -17,6 +17,7 @@ namespace Teacher_companion
 {
     public partial class App : Application
     {
+        public static AccountDataService AccountService { get; private set; } = null!;
         public static IWizardService WizardService { get; private set; } = null!;
         public static AppDbContext DbContext { get; private set; } = null!;
         public static GradeClassData ClassData { get; private set; } = null!;
@@ -32,6 +33,10 @@ namespace Teacher_companion
 
         public override async void OnFrameworkInitializationCompleted()
         {
+            DbContext = new AppDbContext();
+            AccountService = new AccountDataService();
+            AccountService.LoadFromDb();
+
             // Initialize notification & timer services
             var notificationService = new NotificationService();
             await notificationService.InitializeAsync();
@@ -39,7 +44,6 @@ namespace Teacher_companion
             timerService = new TimerService(notificationService);
 
             // Initialize database and application state
-            DbContext = new AppDbContext();
             WizardService = new WizardService();
             ClassData = new GradeClassData();
             ActivityDataService = new ActivityDataService(DbContext);

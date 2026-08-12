@@ -12,6 +12,29 @@ namespace Teacher_companion.Data
 	public class AppDbContext : DbContext
 	{
         #region Tables declaration
+
+            #region Configuration Settings DbSets
+
+        public DbSet<AccountSettingsModel> AccountSettings { get; set; } = null!;
+        public DbSet<GeneralSettingsModel> GeneralSettings { get; set; } = null!;
+        public DbSet<SecuritySettingsModel> SecuritySettings { get; set; } = null!;
+        public DbSet<AcademicYearSetting> AcademicYearSettings { get; set; } = null!;
+        public DbSet<VacationPeriod> VacationPeriods { get; set; } = null!;
+        public DbSet<StorageSettingsModel> StorageSettings { get; set; } = null!;
+
+        #endregion
+
+            #region Data Management Domain DbSets
+
+        public DbSet<Classroom> Classrooms { get; set; } = null!;
+        public DbSet<PupilModel> Pupils { get; set; } = null!;
+        public DbSet<SequenceModel> Sequences { get; set; } = null!;
+        public DbSet<SectionModel> Sections { get; set; } = null!;
+        public DbSet<SessionModel> Sessions { get; set; } = null!;
+        public DbSet<LessonResource> LessonResources { get; set; } = null!;
+
+        #endregion
+
         public DbSet<SchoolBookModel> SchoolBooks => Set<SchoolBookModel>();
         public DbSet<MediaSupportModel> MediaSupports { get; set; }
         public DbSet<WordDictionaryModel> WordDictionaries { get; set; }
@@ -21,18 +44,10 @@ namespace Teacher_companion.Data
         public DbSet<ExamDraftEntity> ExamDrafts { get; set; }
 		public DbSet<WorksheetModel> Worksheets { get; set; }
 		public DbSet<TeachingCardModel> TeachingCards { get; set; }
-		public DbSet<LessonResource> LessonResources { get; set; }
-		public DbSet<SectionModel> Sections { get; set; }
-		public DbSet<SequenceModel> Sequences { get; set; }
-		public DbSet<SessionModel> Sessions { get; set; }
 		public DbSet<LessonPlan> lessonPlans { get; set; }
 		public DbSet<CompetencyCriterion> CompetencyCriteria { get; set; }
 		public DbSet<DailyCompetencyTracking> DailyCompetencyTracking { get; set; }
-		public DbSet<AcademicYearSetting> AcademicYearSettings { get; set; }
-		public DbSet<VacationPeriod> VacationPeriods { get; set; }
-		public DbSet<Classroom> Classrooms { get; set; }
 		public DbSet<FinalScheduleSlot> ScheduleSlots { get; set; }
-		public DbSet<PupilModel> Pupils { get; set; }
 		public DbSet<PupilAbsence> PupilAbsences { get; set; }
 		public DbSet<StudentMarks> StudentMarks { get; set; }
 		public DbSet<ClassroomDesk> ClassroomDesks { get; set; }

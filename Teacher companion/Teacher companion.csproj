@@ -18,12 +18,21 @@
 		<Content Include="Assets\PDFs\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\Books\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
+		<AvaloniaResource Include="Assets\Avatars\*" />
 		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
 		<None Update="mydatabase.db" CopyToOutputDirectory="PreserveNewest" />
 		<None Remove="Assets\Models\**" />
 		<Compile Remove="Assets\Models\**" />
 		<EmbeddedResource Remove="Assets\Models\**" />
 		<Compile Remove="Data\**;Migrations\**;Models\**;Views\Modules\Extras\**" />
+	</ItemGroup>
+	<ItemGroup>
+	  <None Remove="Assets\Avatars\female_1.png" />
+	  <None Remove="Assets\Avatars\female_2.png" />
+	  <None Remove="Assets\Avatars\female_3.png" />
+	  <None Remove="Assets\Avatars\male_1.png" />
+	  <None Remove="Assets\Avatars\male_2.png" />
+	  <None Remove="Assets\Avatars\male_3.png" />
 	</ItemGroup>
 
 	<!-- Avalonia UI -->
