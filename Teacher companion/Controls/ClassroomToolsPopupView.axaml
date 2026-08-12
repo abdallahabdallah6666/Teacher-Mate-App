@@ -1,0 +1,393 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="280"
+             x:Class="Teacher_companion.ClassroomToolsPopupView">
+
+    <UserControl.Styles>
+        <!-- Style the native TabItem headers to look sleek and modern -->
+        <Style Selector="TabItem">
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style Selector="TabItem:pointerover">
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Background" Value="#1E293B"/>
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Border Width="360"
+            Height="280"
+            Background="#111827"
+            BorderBrush="#475569"
+            BorderThickness="1"
+            CornerRadius="14"
+            Padding="12"
+            BoxShadow="0 10 30 0 #A0000000">
+
+        <!-- Native TabControl handles switching automatically via SelectedIndex -->
+        <TabControl SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
+
+            <!-- ================= TAB 1: TIMER ================= -->
+            <TabItem Header="Timer">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="24">
+
+                    <!-- Stepper Time Display with Hold-to-Repeat -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+                        <StackPanel.Styles>
+                            <Style Selector="RepeatButton.stepper">
+                                <Setter Property="Background" Value="#1E293B"/>
+                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                <Setter Property="Width" Value="44"/>
+                                <Setter Property="Height" Value="44"/>
+                                <Setter Property="CornerRadius" Value="22"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                <Setter Property="Padding" Value="0"/>
+                            </Style>
+                            <Style Selector="RepeatButton.stepper:pointerover /template/ ContentPresenter">
+                                <Setter Property="Background" Value="#334155"/>
+                                <Setter Property="Foreground" Value="#F8FAFC"/>
+                            </Style>
+                            <Style Selector="RepeatButton.stepper:disabled /template/ ContentPresenter">
+                                <Setter Property="Background" Value="#0F172A"/>
+                                <Setter Property="Foreground" Value="#334155"/>
+                            </Style>
+                        </StackPanel.Styles>
+
+                        <!-- Minus (-10s) Circular Stepper -->
+                        <RepeatButton Classes="stepper" 
+                                      Command="{Binding ToolsService.AdjustTimerCommand}" 
+                                      CommandParameter="-10"
+                                      Delay="300"
+                                      Interval="100"
+                                      IsEnabled="{Binding !ToolsService.IsTimerRunning}"
+                                      ToolTip.Tip="Subtract 10s">
+                            <PathIcon Data="M19 13H5v-2h14v2z" Width="16" Height="16"/>
+                        </RepeatButton>
+
+                        <!-- Clock Display -->
+                        <TextBlock Text="{Binding ToolsService.FormattedTimer}"
+                                   FontSize="52" FontWeight="Bold" Foreground="#F8FAFC" 
+                                   VerticalAlignment="Center" LetterSpacing="2"/>
+
+                        <!-- Plus (+10s) Circular Stepper -->
+                        <RepeatButton Classes="stepper" 
+                                      Command="{Binding ToolsService.AdjustTimerCommand}" 
+                                      CommandParameter="10"
+                                      Delay="300"
+                                      Interval="100"
+                                      IsEnabled="{Binding !ToolsService.IsTimerRunning}"
+                                      ToolTip.Tip="Add 10s">
+                            <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Width="16" Height="16"/>
+                        </RepeatButton>
+                    </StackPanel>
+
+                    <!-- Main Action Buttons -->
+                    <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                        <StackPanel.Styles>
+                            <Style Selector="Button.action-circle">
+                                <Setter Property="Width" Value="48"/>
+                                <Setter Property="Height" Value="48"/>
+                                <Setter Property="CornerRadius" Value="24"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                <Setter Property="Padding" Value="0"/>
+                            </Style>
+                        </StackPanel.Styles>
+
+                        <!-- Toggle Play/Pause -->
+                        <Button Classes="action-circle" 
+                                Command="{Binding ToolsService.ToggleTimerCommand}"
+                                Background="#2563EB" Foreground="#FFFFFF"
+                                ToolTip.Tip="Start / Pause">
+                            <Panel>
+                                <!-- Play Icon (Shown when Stopped) -->
+                                <PathIcon Data="M8 5v14l11-7z" Width="18" Height="18" 
+                                          IsVisible="{Binding !ToolsService.IsTimerRunning}"/>
+                                <!-- Pause Icon (Shown when Running) -->
+                                <PathIcon Data="M6 19h4V5H6v14zm8-14v14h4V5h-4z" Width="18" Height="18" 
+                                          IsVisible="{Binding ToolsService.IsTimerRunning}"/>
+                            </Panel>
+                        </Button>
+
+                        <!-- Reset Button -->
+                        <Button Classes="action-circle" 
+                                Command="{Binding ToolsService.ResetTimerCommand}" 
+                                CommandParameter="5"
+                                Background="#1E293B" Foreground="#94A3B8"
+                                ToolTip.Tip="Reset Timer (5m)">
+                            <PathIcon Data="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" 
+                                      Width="18" Height="18"/>
+                        </Button>
+                    </StackPanel>
+
+                </StackPanel>
+            </TabItem>
+
+            <!-- ================= TAB 2: STOPWATCH ================= -->
+            <TabItem Header="Stopwatch">
+                <Grid RowDefinitions="Auto,Auto,*" Margin="0,4,0,0">
+
+                    <!-- Stopwatch Display -->
+                    <TextBlock Grid.Row="0"
+                               Text="{Binding ToolsService.FormattedStopwatch}"
+                               FontSize="44" FontWeight="Bold" Foreground="#F8FAFC" 
+                               HorizontalAlignment="Center" LetterSpacing="2"/>
+
+                    <!-- Circular Action Buttons -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,10,0,8">
+                        <StackPanel.Styles>
+                            <Style Selector="Button.action-circle">
+                                <Setter Property="Width" Value="44"/>
+                                <Setter Property="Height" Value="44"/>
+                                <Setter Property="CornerRadius" Value="22"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                <Setter Property="Padding" Value="0"/>
+                            </Style>
+                        </StackPanel.Styles>
+
+                        <!-- Toggle Play/Pause -->
+                        <Button Classes="action-circle" 
+                                Command="{Binding ToolsService.ToggleStopwatchCommand}"
+                                Background="#2563EB" Foreground="#FFFFFF"
+                                ToolTip.Tip="Start / Pause">
+                            <Panel>
+                                <!-- Play Icon (Shown when Stopped) -->
+                                <PathIcon Data="M8 5v14l11-7z" Width="18" Height="18" 
+                                          IsVisible="{Binding !ToolsService.IsStopwatchRunning}"/>
+                                <!-- Pause Icon (Shown when Running) -->
+                                <PathIcon Data="M6 19h4V5H6v14zm8-14v14h4V5h-4z" Width="18" Height="18" 
+                                          IsVisible="{Binding ToolsService.IsStopwatchRunning}"/>
+                            </Panel>
+                        </Button>
+
+                        <!-- Record Lap -->
+                        <Button Classes="action-circle" 
+                                Command="{Binding ToolsService.RecordLapCommand}"
+                                IsEnabled="{Binding ToolsService.IsStopwatchRunning}"
+                                Background="#1E293B" Foreground="#94A3B8"
+                                ToolTip.Tip="Record Lap">
+                            <PathIcon Data="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z" Width="18" Height="18"/>
+                        </Button>
+
+                        <!-- Reset Stopwatch -->
+                        <Button Classes="action-circle" 
+                                Command="{Binding ToolsService.ResetStopwatchCommand}" 
+                                Background="#1E293B" Foreground="#94A3B8"
+                                ToolTip.Tip="Reset Stopwatch">
+                            <PathIcon Data="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" 
+                                      Width="18" Height="18"/>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Recorded Laps List (Takes remaining height without forcing overflow) -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ToolsService.Laps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" 
+                                            CornerRadius="6" Padding="10,4" Margin="12,2">
+                                        <TextBlock Text="{Binding}" Foreground="#E2E8F0" 
+                                                   FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                </Grid>
+            </TabItem>
+
+           <!-- ================= TAB 3: ALARMS ================= -->
+<TabItem Header="Alarms">
+    <Panel Margin="0,4,0,0">
+
+        <!-- LAYER 1: CLEAN ALARMS LIST + FLOATING ADD BUTTON -->
+        <Grid IsVisible="{Binding !ToolsService.IsAddingAlarm}">
+            
+            <!-- List of Alarms -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,50">
+                <ItemsControl ItemsSource="{Binding ToolsService.Alarms}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#1E293B" 
+                                    BorderBrush="#334155" 
+                                    BorderThickness="1" 
+                                    CornerRadius="8" 
+                                    Padding="12,10" 
+                                    Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                    
+                                    <!-- Time & Label -->
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding FormattedTime}" 
+                                                   Foreground="#F8FAFC" 
+                                                   FontSize="16" 
+                                                   FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding Name}" 
+                                                   Foreground="#94A3B8" 
+                                                   FontSize="11" 
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+
+                                    <!-- Toggle Switch -->
+                                    <ToggleSwitch Grid.Column="1" 
+                                                  IsChecked="{Binding IsEnabled}" 
+                                                  OnContent="" OffContent="" 
+                                                  MinWidth="0" 
+                                                  Margin="0"
+                                                  VerticalAlignment="Center"/>
+
+                                    <!-- Delete Button -->
+                                    <Button Grid.Column="2" 
+                                            Command="{Binding $parent[UserControl].DataContext.ToolsService.RemoveAlarmCommand}"
+                                            CommandParameter="{Binding}"
+                                            Width="28" Height="28" CornerRadius="14"
+                                            Background="Transparent" Foreground="#64748B"
+                                            Padding="0" 
+                                            HorizontalContentAlignment="Center" 
+                                            VerticalContentAlignment="Center"
+                                            ToolTip.Tip="Delete Alarm">
+                                        <Button.Styles>
+                                            <Style Selector="Button:pointerover /template/ ContentPresenter">
+                                                <Setter Property="Background" Value="#EF4444"/>
+                                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                            </Style>
+                                        </Button.Styles>
+                                        <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" Width="12" Height="12"/>
+                                    </Button>
+
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Floating Circle Add Button (Bottom Right Corner) -->
+            <Button Command="{Binding ToolsService.OpenAddAlarmFormCommand}"
+                    Width="44" Height="44" CornerRadius="22"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Margin="0,0,8,8"
+                    Background="#2563EB" Foreground="#FFFFFF"
+                    Padding="0"
+                    HorizontalContentAlignment="Center" 
+                    VerticalContentAlignment="Center"
+                    ToolTip.Tip="Add New Alarm">
+                <Button.Styles>
+                    <Style Selector="Button:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#1D4ED8"/>
+                    </Style>
+                </Button.Styles>
+                <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Width="20" Height="20"/>
+            </Button>
+            
+        </Grid>
+
+        <!-- ================= LAYER 2: EXPANDED ENTRY FORM OVERLAY ================= -->
+<Border IsVisible="{Binding ToolsService.IsAddingAlarm}"
+        Background="#1E293B" 
+        BorderBrush="#334155" 
+        BorderThickness="1" 
+        CornerRadius="10" 
+        Padding="14"
+        VerticalAlignment="Stretch"
+        HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="Auto,*" RowSpacing="16">
+        
+        <!-- Header Row: Title on Left, Action Circles on Top Right Corner -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" 
+                       Text="New Alarm" 
+                       FontSize="15" 
+                       FontWeight="Bold" 
+                       Foreground="#F8FAFC"
+                       VerticalAlignment="Center"/>
+
+            <!-- Circle Action Buttons Container -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <!-- Cancel Circle Button -->
+                <Button Command="{Binding ToolsService.CancelAddAlarmCommand}"
+                        Width="32" Height="32" CornerRadius="16"
+                        Background="#334155" Foreground="#94A3B8"
+                        Padding="0"
+                        HorizontalContentAlignment="Center" 
+                        VerticalContentAlignment="Center"
+                        ToolTip.Tip="Cancel">
+                    <Button.Styles>
+                        <Style Selector="Button:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#475569"/>
+                            <Setter Property="Foreground" Value="#F8FAFC"/>
+                        </Style>
+                    </Button.Styles>
+                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" Width="12" Height="12"/>
+                </Button>
+
+                <!-- Confirm/Save Circle Button -->
+                <Button Command="{Binding ToolsService.AddAlarmCommand}"
+                        Width="32" Height="32" CornerRadius="16"
+                        Background="#2563EB" Foreground="#FFFFFF"
+                        Padding="0"
+                        HorizontalContentAlignment="Center" 
+                        VerticalContentAlignment="Center"
+                        ToolTip.Tip="Save Alarm">
+                    <Button.Styles>
+                        <Style Selector="Button:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#1D4ED8"/>
+                        </Style>
+                    </Button.Styles>
+                    <PathIcon Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" Width="14" Height="14"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Form Controls -->
+        <StackPanel Grid.Row="1" Spacing="12" VerticalAlignment="Center">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Set Time" Foreground="#94A3B8" FontSize="11" FontWeight="SemiBold"/>
+                <TimePicker SelectedTime="{Binding ToolsService.NewAlarmTime}"
+                            ClockIdentifier="12HourClock"
+                            HorizontalAlignment="Stretch"
+                            Height="38"/>
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="Alarm Label" Foreground="#94A3B8" FontSize="11" FontWeight="SemiBold"/>
+                <TextBox Text="{Binding ToolsService.NewAlarmName}" 
+                         Watermark="e.g. Recess, End of Class..." 
+                         Height="36" 
+                         FontSize="12"
+                         VerticalContentAlignment="Center"
+                         Background="#0F172A" 
+                         BorderBrush="#334155" 
+                         Foreground="#F8FAFC"
+                         CornerRadius="6"/>
+            </StackPanel>
+        </StackPanel>
+
+    </Grid>
+</Border>
+
+    </Panel>
+</TabItem>
+
+        </TabControl>
+    </Border>
+</UserControl>

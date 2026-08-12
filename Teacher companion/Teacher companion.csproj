@@ -2,89 +2,28 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFrameworks>net8.0;net8.0-windows10.0.19041.0</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.19041.0</SupportedOSPlatformVersion>
+
+		<!-- Enable native Windows API support -->
+		<EnableCsWinRT Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">true</EnableCsWinRT>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-	  <IsPublishable>True</IsPublishable>
-	</PropertyGroup>
-
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-	  <IsPublishable>True</IsPublishable>
-	</PropertyGroup>
-
-	<!-- Avalonia resources -->
-	
+	<!-- Assets & Content Files -->
 	<ItemGroup>
-		<Content Include="Assets\ImportedBooks\**">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
-	
-	<ItemGroup>
-		<Content Include="Assets\PDFs\**">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
-
-	<ItemGroup>
-		<Content Include="Assets\Books\**">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
-
-	<ItemGroup>
-	  <AvaloniaXaml Remove="Data\**" />
-	  <AvaloniaXaml Remove="Migrations\**" />
-	  <AvaloniaXaml Remove="Models\**" />
-	  <AvaloniaXaml Remove="Views\Modules\Extras\**" />
-	  <Compile Remove="Data\**" />
-	  <Compile Remove="Migrations\**" />
-	  <Compile Remove="Models\**" />
-	  <Compile Remove="Views\Modules\Extras\**" />
-	  <EmbeddedResource Remove="Data\**" />
-	  <EmbeddedResource Remove="Migrations\**" />
-	  <EmbeddedResource Remove="Models\**" />
-	  <EmbeddedResource Remove="Views\Modules\Extras\**" />
-	  <None Remove="Data\**" />
-	  <None Remove="Migrations\**" />
-	  <None Remove="Models\**" />
-	  <None Remove="Views\Modules\Extras\**" />
-	</ItemGroup>
-	
-	<ItemGroup>
-	  <AvaloniaResource Remove="Assets\Books\3ap.pdf" />
-	  <AvaloniaResource Remove="Assets\Books\4ap.pdf" />
-	  <AvaloniaResource Remove="Assets\Books\5ap.pdf" />
-	  <AvaloniaResource Remove="Assets\PDFs\guide_3_4ap.pdf" />
-	  <AvaloniaResource Remove="Assets\PDFs\guide_5ap.pdf" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<None Remove="Assets\Models\qwen.gguf" />
-		<Compile Remove="Assets\Models\qwen.gguf" />
-		<EmbeddedResource Remove="Assets\Models\qwen.gguf" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Content Include="Assets\Books\3ap.pdf">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
-	  <Content Include="Assets\Books\4ap.pdf">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
-	  <Content Include="Assets\Books\5ap.pdf">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
-	  <Content Include="Assets\PDFs\guide_3_4ap.pdf">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
-	  <Content Include="Assets\PDFs\guide_5ap.pdf">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
+		<Content Include="Assets\ImportedBooks\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\PDFs\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Books\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
+		<None Update="mydatabase.db" CopyToOutputDirectory="PreserveNewest" />
+		<None Remove="Assets\Models\**" />
+		<Compile Remove="Assets\Models\**" />
+		<EmbeddedResource Remove="Assets\Models\**" />
+		<Compile Remove="Data\**;Migrations\**;Models\**;Views\Modules\Extras\**" />
 	</ItemGroup>
 
 	<!-- Avalonia UI -->
@@ -94,105 +33,63 @@
 		<PackageReference Include="Avalonia.Desktop" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.4" />
-		<PackageReference Include="Azure.Identity" Version="1.17.1" />
+	</ItemGroup>
+
+	<!-- Desktop Notifications (Windows package REMOVED) -->
+	<ItemGroup>
+		<PackageReference Include="DesktopNotifications" Version="1.3.1" />
+		<PackageReference Include="DesktopNotifications.Avalonia" Version="1.3.1" />
+		<PackageReference Include="DesktopNotifications.FreeDesktop" Version="1.3.1" />
+		<PackageReference Include="DesktopNotifications.Apple" Version="1.3.1" />
+	</ItemGroup>
+
+	<!-- Native .NET 8 Windows API Generator -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.0.7" PrivateAssets="all" />
+	</ItemGroup>
+
+	<!-- Media & Audio -->
+	<ItemGroup>
+		<PackageReference Include="LibVLCSharp" Version="3.10.1" />
+		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
+		<PackageReference Include="VideoLAN.LibVLC.Mac" Version="3.1.3.1" />
+		<PackageReference Include="NetCoreAudio" Version="2.0.1" />
+		<PackageReference Include="TagLibSharp" Version="2.3.0" />
+	</ItemGroup>
+
+	<!-- PDF & Documents -->
+	<ItemGroup>
 		<PackageReference Include="Docnet.Core" Version="2.6.0" />
 		<PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
-		<PackageReference Include="LibVLCSharp" Version="3.10.0" />
-		<PackageReference Include="LLamaSharp" Version="0.27.0" />
-		<PackageReference Include="LLamaSharp.Backend.Cpu" Version="0.27.0" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.0" />
-		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.22.0" />
-		<PackageReference Include="NetCoreAudio" Version="2.0.1" />
 		<PackageReference Include="PDFiumCore" Version="152.0.7961" />
 		<PackageReference Include="PdfiumViewer" Version="2.13.0" />
 		<PackageReference Include="PdfiumViewer.Native.x86_64.v8-xfa" Version="2018.4.8.256" />
 		<PackageReference Include="QuestPDF" Version="2026.7.1" />
-		<PackageReference Include="SkiaSharp" Version="4.151.1" />
-		<PackageReference Include="System.Drawing.Common" Version="10.0.10" />
-		<PackageReference Include="TagLibSharp" Version="2.3.0" />
-		<PackageReference Include="VideoLAN.LibVLC.Mac" Version="3.1.3.1" />
-		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
 	</ItemGroup>
 
-	<!-- MVVM -->
+	<!-- Local AI & Graphics -->
+	<ItemGroup>
+		<PackageReference Include="LLamaSharp" Version="0.27.0" />
+		<PackageReference Include="LLamaSharp.Backend.Cpu" Version="0.27.0" />
+		<PackageReference Include="SkiaSharp" Version="4.151.1" />
+	</ItemGroup>
+
+	<!-- Architecture & Database -->
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-	</ItemGroup>
-
-	<!-- Database (stable version aligned with .NET ecosystem) -->
-	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.0" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.0">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-	</ItemGroup>
-
-	<!-- Configuration (keep simple + stable) -->
-	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
 	</ItemGroup>
-	<ItemGroup>
-	  <Compile Update="Views\LaunchWindow.axaml.cs">
-	    <DependentUpon>LaunchWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Database Settings\ResourceSettingsWindow.axaml.cs">
-	    <DependentUpon>ResourceSettingsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Teacher Desk\Pupil Tab\SchoolTextBooks.axaml.cs">
-	    <DependentUpon>SchoolTextBooks.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Teacher Desk\Teacher Tab\DidacticGuide.axaml.cs">
-	    <DependentUpon>DidacticGuide.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Teacher Desk\Teacher Tab\TeachingCardsWindow.axaml.cs">
-	    <DependentUpon>TeachingCardsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Teacher Desk\TeacherDeskWindow.axaml.cs">
-	    <DependentUpon>TeacherDeskWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\SettingsHubWindow.axaml.cs">
-	    <DependentUpon>SettingsHubWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Database Settings\DatabaseSettingsWindow.axaml.cs">
-	    <DependentUpon>DatabaseSettingsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\General Settings\GeneralSettingsWindow.axaml.cs">
-	    <DependentUpon>GeneralSettingsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Security Settings\SecuritySettingsWindow.axaml.cs">
-	    <DependentUpon>SecuritySettingsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Account Settings\AccountSettingsWindow.axaml.cs">
-	    <DependentUpon>AccountSettingsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Storage Settings\StorageSettingsWindow.axaml.cs">
-	    <DependentUpon>StorageSettingsWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Database Settings\ClassSelectionWindow.axaml.cs">
-	    <DependentUpon>ClassSelectionWindow.axaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Views\Modules\Settings\Database Settings\PupilClassDataWindow.axaml.cs">
-	    <DependentUpon>PupilClassDataWindow.axaml</DependentUpon>
-	  </Compile>
-	</ItemGroup>
 
-	<!-- App settings -->
+	<!-- Project References -->
 	<ItemGroup>
-		<None Update="appsettings.json">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</None>
-		<None Update="mydatabase.db">
-		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
-	<ItemGroup>
-	  <Folder Include="Assets\Models\" />
-	  <Folder Include="Assets\ImportedBooks\" />
-	</ItemGroup>
-	<ItemGroup>
-	  <ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
+		<ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
 	</ItemGroup>
 
 </Project>
