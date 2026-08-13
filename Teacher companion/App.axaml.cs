@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Infrastructure;
 using System;
@@ -17,6 +18,8 @@ namespace Teacher_companion
 {
     public partial class App : Application
     {
+        public static bool IsAppUnlocked { get; set; } = false;
+        public static IAutoLockService AutoLockService { get; private set; } = null!;
         public static AccountDataService AccountService { get; private set; } = null!;
         public static IWizardService WizardService { get; private set; } = null!;
         public static AppDbContext DbContext { get; private set; } = null!;
@@ -24,11 +27,31 @@ namespace Teacher_companion
         public static TimerService timerService { get; private set; } = null!;
         public static NotificationService NotificationService { get; private set; } = null!;
         public static IActivityDataService ActivityDataService { get; private set; } = null!;
+        public static IWindowService WindowService { get; private set; } = null!;
 
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
             QuestPDF.Settings.License = LicenseType.Community;
+
+            AutoLockService = new AutoLockService();
+            AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
+            AutoLockService.Start();
+        }
+
+        private void OnAutoLockTriggered()
+        {
+            Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                // 1. Invalidate session
+                IsAppUnlocked = false;
+
+                // 2. Force navigate back to LaunchWindow which will boot up locked
+                if (WindowService != null)
+                {
+                    WindowService.OpenWindow<ViewModels.LaunchViewModel>();
+                }
+            });
         }
 
         public override async void OnFrameworkInitializationCompleted()
@@ -50,8 +73,8 @@ namespace Teacher_companion
 
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                IWindowService windowService = new WindowService();
-                windowService.OpenWindow<LaunchViewModel>();
+                WindowService = new WindowService();
+                WindowService.OpenWindow<LaunchViewModel>();
 
                 // Dispose NotificationService when the application exits
                 desktop.Exit += (sender, args) =>

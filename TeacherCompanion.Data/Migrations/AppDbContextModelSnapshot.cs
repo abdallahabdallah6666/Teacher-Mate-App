@@ -702,7 +702,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 12, 3, 31, 37, 875, DateTimeKind.Utc).AddTicks(821),
+                            DateAdded = new DateTime(2026, 8, 13, 3, 44, 4, 992, DateTimeKind.Utc).AddTicks(8020),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -712,7 +712,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 12, 3, 31, 37, 875, DateTimeKind.Utc).AddTicks(825),
+                            DateAdded = new DateTime(2026, 8, 13, 3, 44, 4, 992, DateTimeKind.Utc).AddTicks(8043),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -722,7 +722,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 12, 3, 31, 37, 875, DateTimeKind.Utc).AddTicks(826),
+                            DateAdded = new DateTime(2026, 8, 13, 3, 44, 4, 992, DateTimeKind.Utc).AddTicks(8044),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1323,7 +1323,7 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<int>("AutoLockDuration")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("EncryptedPassword")
+                    b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

@@ -21,7 +21,6 @@ namespace Teacher_companion.Data
         public DbSet<AcademicYearSetting> AcademicYearSettings { get; set; } = null!;
         public DbSet<VacationPeriod> VacationPeriods { get; set; } = null!;
         public DbSet<StorageSettingsModel> StorageSettings { get; set; } = null!;
-
         #endregion
 
             #region Data Management Domain DbSets

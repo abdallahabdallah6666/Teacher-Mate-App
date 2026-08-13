@@ -174,7 +174,7 @@ namespace Teacher_companion.ViewModels
             settings.Schools = Schools.ToList();
 
             db.SaveChanges();
-
+            App.AccountService.LoadFromDb();
             GoBackToSettingsHub();
         }
 
