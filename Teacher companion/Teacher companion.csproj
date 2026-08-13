@@ -100,5 +100,10 @@
 	<ItemGroup>
 		<ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+	  <Compile Update="Views\Modules\Settings\Data Management Settings\DataManagementSettingsWindow.axaml.cs">
+	    <DependentUpon>DataManagementSettingsWindow.axaml</DependentUpon>
+	  </Compile>
+	</ItemGroup>
 
 </Project>

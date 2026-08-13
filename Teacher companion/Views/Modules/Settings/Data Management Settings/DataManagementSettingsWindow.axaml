@@ -1,9 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
-        x:Class="Teacher_companion.DatabaseSettingsWindow"
-        x:DataType="vm:DatabaseSettingsViewModel"
-        Title="Database Settings"
+        x:Class="Teacher_companion.DataManagementSettingsWindow"
+        x:DataType="vm:DataManagementSettingsViewModel"
+        Title="Data Management Settings"
         Background="#0b0e14"
         Foreground="#E2E8F0"
         Width="1200"
@@ -74,13 +74,13 @@
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,30">
             <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
-                <TextBlock Text="DATABASE"
+                <TextBlock Text="DATA MANAGEMENT"
                            FontSize="12"
                            FontWeight="Bold"
                            Foreground="#38BDF8"
                            LetterSpacing="1"/>
             </Border>
-            <TextBlock Text="Database Management"
+            <TextBlock Text="Data Management"
                        FontSize="28"
                        FontWeight="Bold"
                        Margin="0,10,0,0"
@@ -143,21 +143,15 @@
                     <!-- Row 4: Backups -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Backups" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Create database recovery snapshots or schedule historical archiving" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                            <TextBlock Text="Academic Info" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Configure school details, academic year, term schedules, and grading scales" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="ActionBtn" Content="Run Backup" HorizontalAlignment="Right"/>
-                    </Grid>
-
-                    <Separator Background="#1F2937" Height="1"/>
-
-                    <!-- Row 5: Import -->
-                    <Grid ColumnDefinitions="*,250">
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Import Database" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Load structured master data records directly from an external schema file" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="ActionBtn" Content="Import File" HorizontalAlignment="Right"/>
+                        <!-- Wired up navigation to 3-Tab View -->
+                        <Button Grid.Column="1" 
+                                Command="{Binding OpenAcademicInfoManagementCommand}"
+                                Classes="ActionBtn" 
+                                Content="Manage Data" 
+                                HorizontalAlignment="Right"/>
                     </Grid>
 
                 </StackPanel>

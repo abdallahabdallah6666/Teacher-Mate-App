@@ -125,6 +125,7 @@ namespace TeacherCompanion.Models
         public int MasterAudioVolume { get; set; } = 80;
         public AppResolution Resolution { get; set; } = AppResolution.Res_1920x1080;
     }
+
     public class SecuritySettingsModel
     {
             [Key]

@@ -208,7 +208,7 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void GoBack()
 		{
-			_windowService.OpenWindow<DatabaseSettingsViewModel>();
+			_windowService.OpenWindow<DataManagementSettingsViewModel>();
 			_windowService.CloseCurrentWindow(this);
 		}
 	}

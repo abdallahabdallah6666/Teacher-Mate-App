@@ -3,11 +3,11 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class DatabaseSettingsViewModel : ViewModelBase
+	public partial class DataManagementSettingsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
 
-		public DatabaseSettingsViewModel(IWindowService windowService)
+		public DataManagementSettingsViewModel(IWindowService windowService)
 		{
 			_windowService = windowService;
 		}
@@ -41,5 +41,13 @@ namespace Teacher_companion.ViewModels
 			_windowService.OpenWindow<ResourceSettingsViewModel>();
 			_windowService.CloseCurrentWindow(this);
 		}
-	}
+
+		[RelayCommand]
+		private void OpenAcademicInfoManagement()
+		{
+            _windowService.OpenWindow<AcademicCalendarSetupViewModel>();
+            _windowService.CloseCurrentWindow(this);
+        }
+
+    }
 }

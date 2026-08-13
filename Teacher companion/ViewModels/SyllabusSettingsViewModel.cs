@@ -252,7 +252,7 @@ namespace Teacher_companion.ViewModels
 
 			if (_windowService != null)
 			{
-				_windowService.OpenWindow<DatabaseSettingsViewModel>();
+				_windowService.OpenWindow<DataManagementSettingsViewModel>();
 				_windowService.CloseCurrentWindow(this);
 			}
 

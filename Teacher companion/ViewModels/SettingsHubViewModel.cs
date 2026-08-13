@@ -51,16 +51,9 @@ namespace Teacher_companion.ViewModels
 		}
 
 		[RelayCommand]
-		private void OpenDatabaseSettings()
+		private void OpenDataManagementSettings()
 		{
-			_windowService.OpenWindow<DatabaseSettingsViewModel>();
-			_windowService.CloseCurrentWindow(this);
-		}
-
-		[RelayCommand]
-		private void OpenAcademicCalendarSetup()
-		{
-			_windowService.OpenWindow<AcademicCalendarSetupViewModel>();
+			_windowService.OpenWindow<DataManagementSettingsViewModel>();
 			_windowService.CloseCurrentWindow(this);
 		}
 	}

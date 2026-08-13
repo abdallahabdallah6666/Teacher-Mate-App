@@ -100,7 +100,7 @@ namespace Teacher_companion.ViewModels
 			// The only save call that exists now
 			await SaveCalendarAsync();
 
-			_windowService.OpenWindow<SettingsHubViewModel>();
+			_windowService.OpenWindow<DataManagementSettingsViewModel>();
 			_windowService.CloseCurrentWindow(this);
 		}
 

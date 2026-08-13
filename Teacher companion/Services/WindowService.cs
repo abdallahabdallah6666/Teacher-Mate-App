@@ -29,7 +29,7 @@ namespace Teacher_companion.Services
                 { typeof(PupilClassDataViewModel), () => new PupilClassDataWindow() },
                 { typeof(LaunchViewModel), () => new LaunchWindow() },
                 { typeof(GeneralSettingsViewModel), () => new GeneralSettingsWindow() },
-                { typeof(DatabaseSettingsViewModel), () => new DatabaseSettingsWindow() },
+                { typeof(DataManagementSettingsViewModel), () => new DataManagementSettingsWindow() },
                 { typeof(PlannerViewModel), () => new Planner() },
                 { typeof(DidacticGuideViewModel), () => new DidacticGuide() },
                 { typeof(SchoolTextBooksViewModel), () => new SchoolTextBooks() },

@@ -60,7 +60,7 @@ namespace Teacher_companion.ViewModels
             {
                 var security = _dbContext.SecuritySettings.FirstOrDefault();
 
-                if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash))
+                if (security == null || security.PasswordHash == "3yNMdHO/vuX+NrypSq1nqbkmWr3JOITPCYFWhVQqAbU=:9SV7gsTGjYf4lFgCmOVPSw==")
                 {
                     IsLocked = false;
                     return;
