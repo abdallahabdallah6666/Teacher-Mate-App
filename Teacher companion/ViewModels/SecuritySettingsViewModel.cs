@@ -170,11 +170,11 @@ namespace Teacher_companion.ViewModels
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(NewPasswordInput) || NewPasswordInput.Length < 4)
-            {
-                PasswordErrorMessage = "New password must be at least 4 characters long.";
-                return;
-            }
+            //if (string.IsNullOrWhiteSpace(NewPasswordInput) || NewPasswordInput.Length < 4)
+            //{
+            //    PasswordErrorMessage = "New password must be at least 4 characters long.";
+            //    return;
+            //}
 
             if (NewPasswordInput != ConfirmPasswordInput)
             {

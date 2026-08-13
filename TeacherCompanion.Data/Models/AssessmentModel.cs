@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using TeacherCompanion.Models;
 
-namespace TeacherCompanion.Data.Models
+namespace TeacherCompanion.Models
 {
     public class LessonPlan
     {

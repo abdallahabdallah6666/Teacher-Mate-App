@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using TeacherCompanion.Models;
 
-namespace TeacherCompanion.Data.Models
+namespace TeacherCompanion.Models
 {
     public enum MediaType
     {
