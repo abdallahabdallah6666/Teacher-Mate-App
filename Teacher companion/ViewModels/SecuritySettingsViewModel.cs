@@ -74,6 +74,13 @@ namespace Teacher_companion.ViewModels
                         PasswordPanelTitle = "Change Master Password";
                         PasswordPanelSubtitle = "Enter your current password and choose a new one.";
                     }
+                    else
+                    {
+                        HasExistingPassword = false;
+                        PasswordButtonText = "Add Password";
+                        PasswordPanelTitle = "Configure Password";
+                        PasswordPanelSubtitle = "Enter your new master credentials below.";
+                    }
 
                     // Map Enum back to ComboBox index
                     _selectedAutoLockIndex = security.AutoLockDuration switch
@@ -170,16 +177,22 @@ namespace Teacher_companion.ViewModels
                 return;
             }
 
-            //if (string.IsNullOrWhiteSpace(NewPasswordInput) || NewPasswordInput.Length < 4)
-            //{
-            //    PasswordErrorMessage = "New password must be at least 4 characters long.";
-            //    return;
-            //}
+            // Check if the user is trying to REMOVE the password (existing password present, but new password left empty)
+            bool isRemovingPassword = HasExistingPassword && string.IsNullOrWhiteSpace(NewPasswordInput);
 
-            if (NewPasswordInput != ConfirmPasswordInput)
+            if (!isRemovingPassword)
             {
-                PasswordErrorMessage = "New passwords do not match.";
-                return;
+                if (string.IsNullOrWhiteSpace(NewPasswordInput) || NewPasswordInput.Length < 4)
+                {
+                    PasswordErrorMessage = "New password must be at least 4 characters long.";
+                    return;
+                }
+
+                if (NewPasswordInput != ConfirmPasswordInput)
+                {
+                    PasswordErrorMessage = "New passwords do not match.";
+                    return;
+                }
             }
 
             try
@@ -207,24 +220,37 @@ namespace Teacher_companion.ViewModels
                     _ => AutoLockDuration.Minutes_5
                 };
 
-                // 4. Hash new password
-                string newHash = HashPassword(NewPasswordInput);
-
-                // 5. Save or Update in Database
-                if (security == null)
+                if (isRemovingPassword)
                 {
-                    security = new SecuritySettingsModel
+                    // 4a. Clear/Remove the password hash
+                    if (security != null)
                     {
-                        PasswordHash = newHash,
-                        AutoLockDuration = selectedDuration
-                    };
-                    _dbContext.SecuritySettings.Add(security);
+                        security.PasswordHash = string.Empty;
+                        security.AutoLockDuration = selectedDuration;
+                        _dbContext.SecuritySettings.Update(security);
+                    }
                 }
                 else
                 {
-                    security.PasswordHash = newHash;
-                    security.AutoLockDuration = selectedDuration;
-                    _dbContext.SecuritySettings.Update(security);
+                    // 4b. Hash new password
+                    string newHash = HashPassword(NewPasswordInput!);
+
+                    // 5. Save or Update in Database
+                    if (security == null)
+                    {
+                        security = new SecuritySettingsModel
+                        {
+                            PasswordHash = newHash,
+                            AutoLockDuration = selectedDuration
+                        };
+                        _dbContext.SecuritySettings.Add(security);
+                    }
+                    else
+                    {
+                        security.PasswordHash = newHash;
+                        security.AutoLockDuration = selectedDuration;
+                        _dbContext.SecuritySettings.Update(security);
+                    }
                 }
 
                 _dbContext.SaveChanges();
@@ -233,6 +259,7 @@ namespace Teacher_companion.ViewModels
                 LoadSecuritySettings();
                 IsPasswordPanelOpen = false;
                 App.AutoLockService.Start();
+                App.IsAppUnlocked = true;
             }
             catch
             {

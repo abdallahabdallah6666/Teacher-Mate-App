@@ -1,5 +1,4 @@
 ﻿using Avalonia.Media.Imaging;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
@@ -14,9 +13,6 @@ namespace Teacher_companion.ViewModels
     {
         private readonly IWindowService _windowService;
         private readonly AppDbContext _dbContext;
-        private readonly DispatcherTimer _inactivityTimer;
-        private DateTime _lastActivityTime;
-        private TimeSpan _autoLockDuration = TimeSpan.FromMinutes(5);
 
         [ObservableProperty]
         private string _fullName = string.Empty;
@@ -44,14 +40,6 @@ namespace Teacher_companion.ViewModels
 
             LoadUserData();
             CheckInitialLockState();
-
-            _lastActivityTime = DateTime.Now;
-            _inactivityTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(5)
-            };
-            _inactivityTimer.Tick += OnInactivityTick;
-            _inactivityTimer.Start();
         }
 
         private void CheckInitialLockState()
@@ -60,7 +48,7 @@ namespace Teacher_companion.ViewModels
             {
                 var security = _dbContext.SecuritySettings.FirstOrDefault();
 
-                if (security == null || security.PasswordHash == "3yNMdHO/vuX+NrypSq1nqbkmWr3JOITPCYFWhVQqAbU=:9SV7gsTGjYf4lFgCmOVPSw==")
+                if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash) || security.PasswordHash == "3yNMdHO/vuX+NrypSq1nqbkmWr3JOITPCYFWhVQqAbU=:9SV7gsTGjYf4lFgCmOVPSw==")
                 {
                     IsLocked = false;
                     return;
@@ -76,16 +64,6 @@ namespace Teacher_companion.ViewModels
                     // First start of the launch screen -> Lock it
                     IsLocked = true;
                 }
-
-                _autoLockDuration = security.AutoLockDuration switch
-                {
-                    AutoLockDuration.Minutes_1 => TimeSpan.FromMinutes(1),
-                    AutoLockDuration.Minutes_5 => TimeSpan.FromMinutes(5),
-                    AutoLockDuration.Minutes_15 => TimeSpan.FromMinutes(15),
-                    AutoLockDuration.Hour_1 => TimeSpan.FromHours(1),
-                    AutoLockDuration.Never => TimeSpan.Zero,
-                    _ => TimeSpan.FromMinutes(5)
-                };
             }
             catch
             {
@@ -101,24 +79,6 @@ namespace Teacher_companion.ViewModels
                 FullName = string.IsNullOrWhiteSpace(accountService.FullName) ? "Teacher" : accountService.FullName;
                 Wilaya = string.IsNullOrWhiteSpace(accountService.Wilaya) ? "Not Set" : accountService.Wilaya;
                 SelectedAvatarBitmap = accountService.SelectedAvatarBitmap;
-            }
-        }
-
-        public void RegisterUserActivity()
-        {
-            _lastActivityTime = DateTime.Now;
-        }
-
-        private void OnInactivityTick(object? sender, EventArgs e)
-        {
-            if (IsLocked || _autoLockDuration == TimeSpan.Zero) return;
-
-            if (DateTime.Now - _lastActivityTime > _autoLockDuration)
-            {
-                IsLocked = true;
-                App.IsAppUnlocked = false; // Invalidate session on inactivity
-                UnlockPasswordInput = string.Empty;
-                LockErrorMessage = "Session locked due to inactivity.";
             }
         }
 
@@ -144,8 +104,6 @@ namespace Teacher_companion.ViewModels
                     IsLocked = false;
                     App.IsAppUnlocked = true; // Mark session as unlocked for the rest of the run
                     UnlockPasswordInput = string.Empty;
-                    RegisterUserActivity();
-                    App.AutoLockService.Start();
                 }
                 else
                 {
