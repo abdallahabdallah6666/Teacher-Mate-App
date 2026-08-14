@@ -56,6 +56,12 @@ namespace Teacher_companion
 
         public override async void OnFrameworkInitializationCompleted()
         {
+            _ = Task.Run(async () =>
+            {
+                var autoBackupService = new AutoBackupService();
+                await autoBackupService.CheckAndRunAutoBackupAsync();
+            });
+
             DbContext = new AppDbContext();
             AccountService = new AccountDataService();
             AccountService.LoadFromDb();

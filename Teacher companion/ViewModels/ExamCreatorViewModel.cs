@@ -162,7 +162,7 @@ namespace Teacher_companion.ViewModels
 			// 1. Get active grade from App.ClassData singleton
 			string selectedGrade = App.ClassData?.SelectedGrade ?? "3AP";
 
-			using var dbContext = new AppDbContext();
+			using var dbContext = App.DbContext;
 
 			// 2. Query sequences ordered by Primary Key / natural sequence order
 			var allSequences = await dbContext.Sequences
@@ -529,7 +529,7 @@ namespace Teacher_companion.ViewModels
 				string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
 				string trimesterStr = draft.Trimester;
 
-				using var dbContext = new AppDbContext();
+				using var dbContext = App.DbContext;
 
 				var entities = await dbContext.ExamDrafts
 					.Where(d => d.SelectedClassroomId == classroomId &&
@@ -707,7 +707,7 @@ namespace Teacher_companion.ViewModels
 			string activeGrade = App.ClassData?.SelectedGrade ?? CurrentDraft.Grade.ToString();
 			string activeTrimester = CurrentDraft.Trimester;
 
-			using var dbContext = new AppDbContext();
+			using var dbContext = App.DbContext;
 
 			var entities = await dbContext.ExamDrafts
 				.Where(d => d.SelectedClassroomId == classroomId &&
@@ -750,7 +750,7 @@ namespace Teacher_companion.ViewModels
 
 			string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
 
-			using var dbContext = new AppDbContext();
+			using var dbContext = App.DbContext;
 
 			string jsonPayload = JsonSerializer.Serialize(draft);
 
@@ -786,7 +786,7 @@ namespace Teacher_companion.ViewModels
 
 		private async Task<ExamDraft> LoadOrCreateDraftForContextAsync(int classroomId, string grade, string trimester)
 		{
-			using var dbContext = new AppDbContext();
+			using var dbContext = App.DbContext;
 
 			var existingEntity = await dbContext.ExamDrafts
 				.Where(d => d.SelectedClassroomId == classroomId &&
@@ -1002,7 +1002,7 @@ namespace Teacher_companion.ViewModels
 		private async Task LoadSyllabusTreeForGradeAndTrimestreAsync(string gradeLevelStr, int activeTrimestre)
 		{
 			string initialGrade = NormalizeGradeToAP(gradeLevelStr);
-			using var dbContext = new AppDbContext();
+			using var dbContext = App.DbContext;
 
 			// 1. Query sequences from your database matching the active grade level
 			var dbSequences = await dbContext.Set<SequenceModel>()

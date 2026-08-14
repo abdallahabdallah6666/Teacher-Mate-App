@@ -667,70 +667,6 @@ namespace TeacherCompanion.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SchoolBookModel", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("DateAdded")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FilePath")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("GradeLevel")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsBundled")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("LastPageRead")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("SchoolBooks");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            DateAdded = new DateTime(2026, 8, 13, 3, 44, 4, 992, DateTimeKind.Utc).AddTicks(8020),
-                            FilePath = "assets\\books\\3ap.pdf",
-                            GradeLevel = "3AP",
-                            IsBundled = true,
-                            LastPageRead = 1,
-                            Title = "English 3AP Textbook"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            DateAdded = new DateTime(2026, 8, 13, 3, 44, 4, 992, DateTimeKind.Utc).AddTicks(8043),
-                            FilePath = "assets\\books\\4ap.pdf",
-                            GradeLevel = "4AP",
-                            IsBundled = true,
-                            LastPageRead = 1,
-                            Title = "English 4AP Textbook"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            DateAdded = new DateTime(2026, 8, 13, 3, 44, 4, 992, DateTimeKind.Utc).AddTicks(8044),
-                            FilePath = "assets\\books\\5ap.pdf",
-                            GradeLevel = "5AP",
-                            IsBundled = true,
-                            LastPageRead = 1,
-                            Title = "English 5AP Textbook"
-                        });
-                });
-
             modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -1270,6 +1206,70 @@ namespace TeacherCompanion.Data.Migrations
                     b.ToTable("Pupils");
                 });
 
+            modelBuilder.Entity("TeacherCompanion.Models.SchoolBookModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DateAdded")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GradeLevel")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsBundled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LastPageRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SchoolBooks");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DateAdded = new DateTime(2026, 8, 13, 23, 49, 53, 399, DateTimeKind.Utc).AddTicks(8360),
+                            FilePath = "assets\\books\\3ap.pdf",
+                            GradeLevel = "3AP",
+                            IsBundled = true,
+                            LastPageRead = 1,
+                            Title = "English 3AP Textbook"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DateAdded = new DateTime(2026, 8, 13, 23, 49, 53, 399, DateTimeKind.Utc).AddTicks(8364),
+                            FilePath = "assets\\books\\4ap.pdf",
+                            GradeLevel = "4AP",
+                            IsBundled = true,
+                            LastPageRead = 1,
+                            Title = "English 4AP Textbook"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DateAdded = new DateTime(2026, 8, 13, 23, 49, 53, 399, DateTimeKind.Utc).AddTicks(8366),
+                            FilePath = "assets\\books\\5ap.pdf",
+                            GradeLevel = "5AP",
+                            IsBundled = true,
+                            LastPageRead = 1,
+                            Title = "English 5AP Textbook"
+                        });
+                });
+
             modelBuilder.Entity("TeacherCompanion.Models.SeatingAssignment", b =>
                 {
                     b.Property<int>("PupilId")
@@ -1396,12 +1396,17 @@ namespace TeacherCompanion.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsAutoBackupEnabled")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("LastBackupDate")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("LocalAiModelsDirectory")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("LastBackupSizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxBackupRetentionCount")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("PdfOutputDirectory")
                         .IsRequired()

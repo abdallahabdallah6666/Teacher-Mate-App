@@ -64,14 +64,6 @@ namespace TeacherCompanion.Models
         Never
     }
 
-    public enum BackupFrequency
-    {
-        Disabled,
-        Daily,
-        Weekly,
-        Monthly
-    }
-
     public enum ResourceType
     {
         TeachingCard,
@@ -80,9 +72,29 @@ namespace TeacherCompanion.Models
         Audio
     }
 
+    public enum BackupFrequency
+    {
+        Disabled,
+        Daily,
+        Weekly,
+        Monthly
+    }
+
     #endregion
 
     #region Configuration Settings Models
+
+    public class GeneralSettingsModel
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public AppLanguage Language { get; set; } = AppLanguage.English;
+        public AppTheme Theme { get; set; } = AppTheme.System;
+        public ColorStyle ColorStyle { get; set; } = ColorStyle.Blue;
+        public int MasterAudioVolume { get; set; } = 80;
+        public AppResolution Resolution { get; set; } = AppResolution.Res_1920x1080;
+    }
 
     public class AccountSettingsModel
     {
@@ -114,18 +126,6 @@ namespace TeacherCompanion.Models
         }
     }
 
-    public class GeneralSettingsModel
-    {
-        [Key]
-        public int Id { get; set; }
-
-        public AppLanguage Language { get; set; } = AppLanguage.English;
-        public AppTheme Theme { get; set; } = AppTheme.System;
-        public ColorStyle ColorStyle { get; set; } = ColorStyle.Blue;
-        public int MasterAudioVolume { get; set; } = 80;
-        public AppResolution Resolution { get; set; } = AppResolution.Res_1920x1080;
-    }
-
     public class SecuritySettingsModel
     {
             [Key]
@@ -138,60 +138,55 @@ namespace TeacherCompanion.Models
             public AutoLockDuration AutoLockDuration { get; set; } = AutoLockDuration.Minutes_5;
     }
 
-    public class AcademicYearSetting
-    {
-        [Key]
-        public int Id { get; set; }
-
-        public DateTime SchoolStartDate { get; set; } = DateTime.Today;
-        public DateTime SchoolEndDate { get; set; } = DateTime.Today.AddYears(1);
-        public bool IsActive { get; set; } = true;
-
-        public List<VacationPeriod> VacationPeriods { get; set; } = new();
-    }
-
-    public class VacationPeriod
-    {
-        [Key]
-        public int Id { get; set; }
-
-        public string Name { get; set; } = "New Break";
-        public DateTime StartDate { get; set; } = DateTime.Today;
-        public DateTime EndDate { get; set; } = DateTime.Today;
-
-        public int AcademicYearSettingId { get; set; }
-
-        [NotMapped]
-        public DateTimeOffset? UiStartDate
-        {
-            get => new DateTimeOffset(StartDate);
-            set => StartDate = value?.DateTime ?? DateTime.Today;
-        }
-
-        [NotMapped]
-        public DateTimeOffset? UiEndDate
-        {
-            get => new DateTimeOffset(EndDate);
-            set => EndDate = value?.DateTime ?? DateTime.Today;
-        }
-    }
-
     public class StorageSettingsModel
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get; set; } = 1; // Single-row settings table
 
+        #region Directory Paths
+
+        /// <summary>
+        /// Central output directory for all exported PDFs, worksheets, schoolbooks, and teaching cards.
+        /// </summary>
         public string PdfOutputDirectory { get; set; } =
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TeacherCompanion", "Worksheets");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TeacherCompanion", "ExportedPDFs");
 
-        public string LocalAiModelsDirectory { get; set; } =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Models");
-
+        /// <summary>
+        /// Target folder where database backups and system archives are stored.
+        /// </summary>
         public string DatabaseBackupDirectory { get; set; } =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TeacherCompanion", "Backups");
 
+        #endregion
+
+        #region Backup & Restore Configuration
+
+        /// <summary>
+        /// Master toggle for automatic backups.
+        /// </summary>
+        public bool IsAutoBackupEnabled { get; set; } = true;
+
+        /// <summary>
+        /// Frequency schedule for automatic backups.
+        /// </summary>
         public BackupFrequency AutoBackupFrequency { get; set; } = BackupFrequency.Weekly;
+
+        /// <summary>
+        /// Maximum number of historical backup files to keep before deleting the oldest.
+        /// </summary>
+        public int MaxBackupRetentionCount { get; set; } = 5;
+
+        /// <summary>
+        /// Timestamp of the last successfully created backup.
+        /// </summary>
         public DateTime? LastBackupDate { get; set; }
+
+        /// <summary>
+        /// File size of the last backup in bytes (useful for quick UI status readouts).
+        /// </summary>
+        public long? LastBackupSizeBytes { get; set; }
+
+        #endregion
     }
 
     #endregion
@@ -295,6 +290,44 @@ namespace TeacherCompanion.Models
         public virtual ObservableCollection<SectionModel> Sections { get; set; } = new();
 
         public string SequenceIdText => $"Sequence {SequenceIndex + 1:D2}";
+    }
+
+    public class AcademicYearSetting
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public DateTime SchoolStartDate { get; set; } = DateTime.Today;
+        public DateTime SchoolEndDate { get; set; } = DateTime.Today.AddYears(1);
+        public bool IsActive { get; set; } = true;
+
+        public List<VacationPeriod> VacationPeriods { get; set; } = new();
+    }
+
+    public class VacationPeriod
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public string Name { get; set; } = "New Break";
+        public DateTime StartDate { get; set; } = DateTime.Today;
+        public DateTime EndDate { get; set; } = DateTime.Today;
+
+        public int AcademicYearSettingId { get; set; }
+
+        [NotMapped]
+        public DateTimeOffset? UiStartDate
+        {
+            get => new DateTimeOffset(StartDate);
+            set => StartDate = value?.DateTime ?? DateTime.Today;
+        }
+
+        [NotMapped]
+        public DateTimeOffset? UiEndDate
+        {
+            get => new DateTimeOffset(EndDate);
+            set => EndDate = value?.DateTime ?? DateTime.Today;
+        }
     }
 
     #endregion
