@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Infrastructure;
 using System;
@@ -56,13 +57,27 @@ namespace Teacher_companion
 
         public override async void OnFrameworkInitializationCompleted()
         {
+            // 1. Initialize DbContext instance
+            DbContext = new AppDbContext();
+
+            // 2. First-Run Guard: Ensure Database file, tables, and seed data exist
+            try
+            {
+                DbContext.Database.EnsureCreated();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Database initialization/creation failed: {ex.Message}");
+            }
+
+            // 3. Trigger Auto-Backup in background (now safe because DbContext is ready)
             _ = Task.Run(async () =>
             {
                 var autoBackupService = new AutoBackupService();
                 await autoBackupService.CheckAndRunAutoBackupAsync();
             });
 
-            DbContext = new AppDbContext();
+            // 4. Initialize Domain Services
             AccountService = new AccountDataService();
             AccountService.LoadFromDb();
 
@@ -72,7 +87,7 @@ namespace Teacher_companion
 
             timerService = new TimerService(notificationService);
 
-            // Initialize database and application state
+            // Initialize database dependent application state
             WizardService = new WizardService();
             ClassData = new GradeClassData();
             ActivityDataService = new ActivityDataService(DbContext);
