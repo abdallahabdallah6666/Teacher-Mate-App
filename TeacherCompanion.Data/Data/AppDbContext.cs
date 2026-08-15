@@ -747,7 +747,9 @@ namespace Teacher_companion.Data
 
         public List<string> GetAllGrades()
         {
-            return Classrooms
+            using var db = new AppDbContext();
+
+            return db.Classrooms
                 .Select(c => c.Grade)
                 .Distinct()
                 .OrderBy(g => g)
@@ -758,10 +760,18 @@ namespace Teacher_companion.Data
 
         public List<string> GetClassesByGrade(string gradeDisplayString)
         {
-            string numberPart = gradeDisplayString.Replace("Grade ", "").Trim();
-            if (int.TryParse(numberPart, out int targetGrade))
+            if (string.IsNullOrWhiteSpace(gradeDisplayString))
+                return new List<string>();
+
+            // 1. Fresh DbContext instance prevents ObjectDisposedException
+            using var db = new AppDbContext();
+
+            // 2. Extract digits only ("Grade 3AP" or "Grade 3" -> "3")
+            string digitPart = new string(gradeDisplayString.Where(char.IsDigit).ToArray());
+
+            if (int.TryParse(digitPart, out int targetGrade))
             {
-                return Classrooms
+                return db.Classrooms
                     .Where(c => c.Grade == targetGrade)
                     .Select(c => c.Name)
                     .OrderBy(n => n)

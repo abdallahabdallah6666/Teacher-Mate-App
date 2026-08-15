@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using System;
 using System.Linq;
+using Teacher_companion.Data;
 using Teacher_companion.ViewModels;
 using Teacher_companion.Views;
 using TeacherCompanion.Models;
@@ -23,11 +24,13 @@ namespace Teacher_companion.Services
         private DateTime _lastActivityTime;
         private TimeSpan _autoLockDuration = TimeSpan.FromMinutes(5);
         private bool _isEnabled;
+        private readonly AppDbContext _dbContext;
 
         public event Action? AutoLockTriggered;
 
         public AutoLockService()
         {
+            _dbContext = App.DbContext;
             _lastActivityTime = DateTime.Now;
             _timer = new DispatcherTimer
             {
@@ -57,9 +60,8 @@ namespace Teacher_companion.Services
         private void LoadDuration()
         {
             try
-            {
-                var db = App.DbContext;
-                var security = db.SecuritySettings.FirstOrDefault();
+            { 
+                var security = _dbContext.SecuritySettings.FirstOrDefault();
 
                 if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash) || security.AutoLockDuration == AutoLockDuration.Never)
                 {

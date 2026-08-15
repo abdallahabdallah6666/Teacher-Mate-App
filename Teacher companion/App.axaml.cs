@@ -20,10 +20,10 @@ namespace Teacher_companion
     public partial class App : Application
     {
         public static bool IsAppUnlocked { get; set; } = false;
-        public static IAutoLockService AutoLockService { get; private set; } = null!;
         public static AccountDataService AccountService { get; private set; } = null!;
         public static IWizardService WizardService { get; private set; } = null!;
         public static AppDbContext DbContext { get; private set; } = null!;
+        public static IAutoLockService AutoLockService { get; private set; } = null!;
         public static GradeClassData ClassData { get; private set; } = null!;
         public static TimerService timerService { get; private set; } = null!;
         public static NotificationService NotificationService { get; private set; } = null!;
@@ -34,10 +34,6 @@ namespace Teacher_companion
         {
             AvaloniaXamlLoader.Load(this);
             QuestPDF.Settings.License = LicenseType.Community;
-
-            AutoLockService = new AutoLockService();
-            AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
-            AutoLockService.Start();
         }
 
         private void OnAutoLockTriggered()
@@ -57,7 +53,7 @@ namespace Teacher_companion
 
         public override async void OnFrameworkInitializationCompleted()
         {
-            // 1. Initialize DbContext instance
+            // 1. Initialize DbContext instance FIRST
             DbContext = new AppDbContext();
 
             // 2. First-Run Guard: Ensure Database file, tables, and seed data exist
@@ -70,14 +66,19 @@ namespace Teacher_companion
                 Debug.WriteLine($"Database initialization/creation failed: {ex.Message}");
             }
 
-            // 3. Trigger Auto-Backup in background (now safe because DbContext is ready)
+            // 3. Initialize & Start AutoLockService (Safe now that DbContext is instantiated and created)
+            AutoLockService = new AutoLockService();
+            AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
+            AutoLockService.Start();
+
+            // 4. Trigger Auto-Backup in background (now safe because DbContext is ready)
             _ = Task.Run(async () =>
             {
                 var autoBackupService = new AutoBackupService();
                 await autoBackupService.CheckAndRunAutoBackupAsync();
             });
 
-            // 4. Initialize Domain Services
+            // 5. Initialize Domain Services
             AccountService = new AccountDataService();
             AccountService.LoadFromDb();
 
