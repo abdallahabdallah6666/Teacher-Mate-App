@@ -24,13 +24,11 @@ namespace Teacher_companion.Services
         private DateTime _lastActivityTime;
         private TimeSpan _autoLockDuration = TimeSpan.FromMinutes(5);
         private bool _isEnabled;
-        private readonly AppDbContext _dbContext;
 
         public event Action? AutoLockTriggered;
 
         public AutoLockService()
         {
-            _dbContext = App.DbContext;
             _lastActivityTime = DateTime.Now;
             _timer = new DispatcherTimer
             {
@@ -60,8 +58,10 @@ namespace Teacher_companion.Services
         private void LoadDuration()
         {
             try
-            { 
-                var security = _dbContext.SecuritySettings.FirstOrDefault();
+            {
+                // Fresh short-lived context for reading lock duration
+                using var dbContext = new AppDbContext();
+                var security = dbContext.SecuritySettings.FirstOrDefault();
 
                 if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash) || security.AutoLockDuration == AutoLockDuration.Never)
                 {

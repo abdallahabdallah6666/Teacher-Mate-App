@@ -24,24 +24,20 @@ namespace TeacherCompanion.Services
 
     public class ActivityDataService : IActivityDataService
     {
-        private readonly AppDbContext _context;
         private static readonly Random _random = new();
-
-        public ActivityDataService(AppDbContext context)
-        {
-            _context = context;
-        }
 
         #region --- MEDIA QUERIES (Images & Audio) ---
 
         /// <summary>
-        /// Fetches all media assets linked to a specific Section.
+        /// Fetches all media assets linked to a specific Section using a short-lived DbContext.
         /// </summary>
         public async Task<List<MediaSupportModel>> GetMediaForSectionAsync(int sectionId, MediaType? type = null)
         {
-            var query = _context.MediaSupports
-                                .AsNoTracking()
-                                .Where(m => m.SectionModelId == sectionId);
+            await using var db = new AppDbContext();
+
+            var query = db.MediaSupports
+                          .AsNoTracking()
+                          .Where(m => m.SectionModelId == sectionId);
 
             if (type.HasValue)
             {
@@ -73,10 +69,11 @@ namespace TeacherCompanion.Services
             if (images.Count < 2)
             {
                 // Fallback: If current section doesn't have 2 images, grab distractors from global pool
-                var globalImages = await _context.MediaSupports
-                                                 .AsNoTracking()
-                                                 .Where(m => m.Type == MediaType.Image)
-                                                 .ToListAsync();
+                await using var db = new AppDbContext();
+                var globalImages = await db.MediaSupports
+                                           .AsNoTracking()
+                                           .Where(m => m.Type == MediaType.Image)
+                                           .ToListAsync();
 
                 if (!images.Any() && !globalImages.Any()) return (null, null);
 
@@ -107,10 +104,12 @@ namespace TeacherCompanion.Services
         /// </summary>
         public async Task<List<WordDictionaryModel>> GetWordsForSectionAsync(int sectionId)
         {
-            return await _context.WordDictionaries
-                                 .AsNoTracking()
-                                 .Where(w => w.SectionModelId == sectionId)
-                                 .ToListAsync();
+            await using var db = new AppDbContext();
+
+            return await db.WordDictionaries
+                           .AsNoTracking()
+                           .Where(w => w.SectionModelId == sectionId)
+                           .ToListAsync();
         }
 
         /// <summary>
@@ -118,10 +117,12 @@ namespace TeacherCompanion.Services
         /// </summary>
         public async Task<List<WordDictionaryModel>> GetWordsForLevelAsync(string level)
         {
-            return await _context.WordDictionaries
-                                 .AsNoTracking()
-                                 .Where(w => w.Level == level)
-                                 .ToListAsync();
+            await using var db = new AppDbContext();
+
+            return await db.WordDictionaries
+                           .AsNoTracking()
+                           .Where(w => w.Level == level)
+                           .ToListAsync();
         }
 
         /// <summary>
@@ -145,7 +146,11 @@ namespace TeacherCompanion.Services
             // Fallback to level if section words are insufficient
             if (words.Count < count)
             {
-                words = await _context.WordDictionaries.AsNoTracking().Take(100).ToListAsync();
+                await using var db = new AppDbContext();
+                words = await db.WordDictionaries
+                                .AsNoTracking()
+                                .Take(100)
+                                .ToListAsync();
             }
 
             return words.OrderBy(_ => _random.Next()).Take(count).ToList();

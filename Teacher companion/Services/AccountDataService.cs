@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Teacher_companion.Data;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services
@@ -25,8 +26,9 @@ namespace Teacher_companion.Services
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(SelectedAvatarPath))]
-        [NotifyPropertyChangedFor(nameof(SelectedAvatarBitmap))]
         private AvatarType _selectedAvatar = AvatarType.Avatar4;
+
+        private Bitmap? _selectedAvatarBitmap;
 
         public string FullName => $"{FirstName} {LastName}".Trim();
 
@@ -43,52 +45,56 @@ namespace Teacher_companion.Services
             _ => "Assets/Avatars/female_1.png"
         };
 
-        public Bitmap? SelectedAvatarBitmap
+        public Bitmap? SelectedAvatarBitmap => _selectedAvatarBitmap ??= LoadAvatarBitmap();
+
+        partial void OnSelectedAvatarChanged(AvatarType value)
         {
-            get
+            _selectedAvatarBitmap?.Dispose();
+            _selectedAvatarBitmap = LoadAvatarBitmap();
+            OnPropertyChanged(nameof(SelectedAvatarBitmap));
+        }
+
+        private Bitmap? LoadAvatarBitmap()
+        {
+            try
             {
-                try
-                {
-                    string relativePath = SelectedAvatarPath.TrimStart('/');
-                    string? assemblyName = System.Reflection.Assembly.GetExecutingAssembly().GetName().Name;
-                    var resourceUri = new Uri($"avares://{assemblyName}/{relativePath}");
+                string relativePath = SelectedAvatarPath.TrimStart('/');
+                string? assemblyName = System.Reflection.Assembly.GetExecutingAssembly().GetName().Name;
+                var resourceUri = new Uri($"avares://{assemblyName}/{relativePath}");
 
-                    if (AssetLoader.Exists(resourceUri))
-                    {
-                        using var stream = AssetLoader.Open(resourceUri);
-                        return new Bitmap(stream);
-                    }
-
-                    string fullDiskPath = Path.Combine(AppContext.BaseDirectory, relativePath);
-                    if (File.Exists(fullDiskPath))
-                    {
-                        return new Bitmap(fullDiskPath);
-                    }
-                }
-                catch
+                if (AssetLoader.Exists(resourceUri))
                 {
-                    // Fallback to null if image loading fails
+                    using var stream = AssetLoader.Open(resourceUri);
+                    return new Bitmap(stream);
                 }
 
-                return null;
+                string fullDiskPath = Path.Combine(AppContext.BaseDirectory, relativePath);
+                if (File.Exists(fullDiskPath))
+                {
+                    return new Bitmap(fullDiskPath);
+                }
             }
+            catch
+            {
+                // Fallback to null if image loading fails
+            }
+
+            return null;
         }
 
         /// <summary>
-        /// Reads the account record from the database and loads values into memory fields.
-        /// Call this once on application startup.
+        /// Reads the account record from the database using a fresh short-lived DbContext.
         /// </summary>
         public void LoadFromDb()
         {
             try
             {
-                var db = App.DbContext;
-                if (db == null) return;
+                // Fresh short-lived instance prevents ObjectDisposedException
+                using var db = new AppDbContext();
 
                 var settings = db.AccountSettings.FirstOrDefault();
                 if (settings == null) return;
 
-                // Transfer database values directly into in-memory properties
                 FirstName = settings.FirstName ?? string.Empty;
                 LastName = settings.LastName ?? string.Empty;
                 Wilaya = settings.Wilaya ?? string.Empty;
@@ -108,7 +114,7 @@ namespace Teacher_companion.Services
             }
             catch
             {
-                // Fields remain initialized to their safe default values if DB access fails
+                // Fields remain initialized to default values if DB access fails
             }
         }
     }

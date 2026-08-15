@@ -1,5 +1,7 @@
 ﻿#if WINDOWS
 using System;
+using System.Diagnostics;
+using System.Security;
 using System.Threading.Tasks;
 using DesktopNotifications;
 using Windows.Data.Xml.Dom;
@@ -11,7 +13,6 @@ namespace Teacher_companion.Services
     {
         public string? LaunchActionId { get; set; }
 
-        // FIX: Return 0 (None). We handle everything natively anyway!
         public NotificationManagerCapabilities Capabilities => 0;
 
         public event EventHandler<NotificationActivatedEventArgs>? NotificationActivated;
@@ -37,7 +38,7 @@ namespace Teacher_companion.Services
                         <audio silent='true'/>
                     </toast>";
 
-                XmlDocument doc = new XmlDocument();
+                var doc = new XmlDocument();
                 doc.LoadXml(xml);
 
                 var toast = new ToastNotification(doc);
@@ -47,12 +48,12 @@ namespace Teacher_companion.Services
                     toast.ExpirationTime = expiration.Value.UtcDateTime;
                 }
 
-                string appId = LaunchActionId ?? System.Diagnostics.Process.GetCurrentProcess().ProcessName + ".exe";
+                string appId = LaunchActionId ?? Process.GetCurrentProcess().ProcessName + ".exe";
                 ToastNotificationManager.CreateToastNotifier(appId).Show(toast);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[WindowsNotification] Error: {ex.Message}");
+                Debug.WriteLine($"[WindowsNotification] Error: {ex.Message}");
             }
 
             return Task.CompletedTask;
@@ -69,7 +70,7 @@ namespace Teacher_companion.Services
         }
 
         private static string EscapeXml(string input) =>
-            string.IsNullOrEmpty(input) ? "" : System.Security.SecurityElement.Escape(input);
+            string.IsNullOrEmpty(input) ? string.Empty : SecurityElement.Escape(input);
 
         public void Dispose() { }
     }

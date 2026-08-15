@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Teacher_companion.Data;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services
@@ -17,8 +18,8 @@ namespace Teacher_companion.Services
         {
             try
             {
-                var dbContext = App.DbContext;
-                if (dbContext == null) return;
+                // Fresh, short-lived DbContext scope for this execution
+                await using var dbContext = new AppDbContext();
 
                 var settings = await dbContext.StorageSettings.FirstOrDefaultAsync();
 
@@ -31,7 +32,7 @@ namespace Teacher_companion.Services
                 // Check if backup schedule is due
                 if (IsBackupDue(settings))
                 {
-                    await ExecuteAutoBackupAsync(settings);
+                    await ExecuteAutoBackupAsync(dbContext, settings);
                 }
             }
             catch (Exception ex)
@@ -56,11 +57,8 @@ namespace Teacher_companion.Services
             };
         }
 
-        private async Task ExecuteAutoBackupAsync(StorageSettingsModel settings)
+        private async Task ExecuteAutoBackupAsync(AppDbContext dbContext, StorageSettingsModel settings)
         {
-            var dbContext = App.DbContext;
-            if (dbContext == null) return;
-
             // 1. Ensure backup directory exists
             string backupDir = string.IsNullOrWhiteSpace(settings.DatabaseBackupDirectory)
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TeacherCompanion", "Backups")
@@ -72,7 +70,7 @@ namespace Teacher_companion.Services
             string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string backupFilePath = Path.Combine(backupDir, $"TeacherCompanion_AutoBackup_{timestamp}.db");
 
-            // 3. Perform hot SQLite backup
+            // 3. Perform hot SQLite backup using the context's connection
             if (dbContext.Database.GetDbConnection() is SqliteConnection sourceConn)
             {
                 bool wasOpen = sourceConn.State == System.Data.ConnectionState.Open;

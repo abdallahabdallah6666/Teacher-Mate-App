@@ -3,16 +3,50 @@ using System.Threading.Tasks;
 
 namespace Teacher_companion.Services
 {
-	public class WizardService : IWizardService
-	{
-		// Changé en object? pour accepter 'IEnumerable<string>', 'bool' ou 'string'
-		public event Action<object?, TaskCompletionSource<string?>>? OnShowRequested;
+    /// <summary>
+    /// Event arguments containing options and completion state for wizard UI handlers.
+    /// </summary>
+    public class WizardRequestEventArgs : EventArgs
+    {
+        public object? Options { get; }
+        public TaskCompletionSource<string?> TaskCompletionSource { get; }
 
-		public Task<string?> ShowWizardAsync(object? options = null)
-		{
-			var tcs = new TaskCompletionSource<string?>();
-			OnShowRequested?.Invoke(options, tcs);
-			return tcs.Task;
-		}
-	}
+        public WizardRequestEventArgs(object? options, TaskCompletionSource<string?> taskCompletionSource)
+        {
+            Options = options;
+            TaskCompletionSource = taskCompletionSource;
+        }
+    }
+
+    public class WizardService : IWizardService
+    {
+        public event EventHandler<WizardRequestEventArgs>? OnShowRequested;
+
+        public Task<string?> ShowWizardAsync(object? options = null)
+        {
+            var handler = OnShowRequested;
+
+            // Prevent hanging await call if no UI subscriber is listening to the event
+            if (handler == null)
+            {
+                return Task.FromResult<string?>(null);
+            }
+
+            // RunContinuationsAsynchronously prevents thread/UI context deadlocks when resolving the task
+            var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var args = new WizardRequestEventArgs(options, tcs);
+
+            handler.Invoke(this, args);
+
+            return tcs.Task;
+        }
+
+        /// <summary>
+        /// Strongly-typed helper overload for typed wizard options.
+        /// </summary>
+        public Task<string?> ShowWizardAsync<TOptions>(TOptions options) where TOptions : notnull
+        {
+            return ShowWizardAsync((object?)options);
+        }
+    }
 }

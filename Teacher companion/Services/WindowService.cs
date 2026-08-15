@@ -2,22 +2,32 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using Teacher_companion.Data;
+using System.Threading.Tasks;
 using Teacher_companion.ViewModels;
 using Teacher_companion.Views;
 
 namespace Teacher_companion.Services
 {
+    /// <summary>
+    /// Optional interface for ViewModels requiring asynchronous startup logic upon window creation.
+    /// </summary>
+    public interface IAsyncInitializable
+    {
+        Task InitializeAsync();
+    }
+
     public class WindowService : IWindowService
     {
         private readonly Dictionary<Type, Func<Window>> _windowFactories;
+        private readonly IServiceProvider? _serviceProvider;
 
-        public WindowService()
+        public WindowService(IServiceProvider? serviceProvider = null)
         {
-            // Register your windows here
+            _serviceProvider = serviceProvider;
+
             _windowFactories = new Dictionary<Type, Func<Window>>
             {
                 { typeof(SettingsHubViewModel), () => new SettingsHubWindow() },
@@ -52,38 +62,27 @@ namespace Teacher_companion.Services
         {
             var viewModelType = typeof(T);
 
-            if (_windowFactories.TryGetValue(viewModelType, out var factory))
+            if (!_windowFactories.TryGetValue(viewModelType, out var factory))
             {
-                Window newWindow = factory();
-
-                // Create ViewModel instance dynamically
-                var viewModel = Activator.CreateInstance(viewModelType, this);
-
-                newWindow.DataContext = viewModel;
-
-                // === GLOBAL ACTIVITY HOOKS (Resets auto-lock on any mouse move or key press) ===
-                newWindow.AddHandler(InputElement.PointerMovedEvent, (sender, e) =>
-                {
-                    App.AutoLockService.ResetActivity();
-                }, Avalonia.Interactivity.RoutingStrategies.Bubble, true);
-
-                newWindow.AddHandler(InputElement.KeyDownEvent, (sender, e) =>
-                {
-                    App.AutoLockService.ResetActivity();
-                }, Avalonia.Interactivity.RoutingStrategies.Bubble, true);
-                // ==============================================================================
-
-                newWindow.Show();
-
-                // Specific initialization logic
-                if (viewModel is ClassSelectionViewModel classViewModel)
-                {
-                    _ = classViewModel.InitializeAsync();
-                }
+                throw new NotSupportedException($"Window for ViewModel type '{viewModelType.Name}' is not registered.");
             }
-            else
+
+            Window newWindow = factory();
+
+            // Instantiate ViewModel via DI if available, falling back to Activator
+            object? viewModel = _serviceProvider?.GetService(viewModelType)
+                ?? CreateViewModelInstance(viewModelType);
+
+            newWindow.DataContext = viewModel;
+
+            AttachActivityHooks(newWindow);
+
+            newWindow.Show();
+
+            // Polymorphic async initialization check (eliminates type-checking branches)
+            if (viewModel is IAsyncInitializable initializable)
             {
-                throw new NotSupportedException($"Window for {viewModelType.Name} is not registered.");
+                _ = initializable.InitializeAsync();
             }
         }
 
@@ -93,13 +92,36 @@ namespace Teacher_companion.Services
             {
                 foreach (var window in desktop.Windows)
                 {
-                    if (window.DataContext == currentViewModel)
+                    if (ReferenceEquals(window.DataContext, currentViewModel))
                     {
                         window.Close();
                         break;
                     }
                 }
             }
+        }
+
+        private object CreateViewModelInstance(Type viewModelType)
+        {
+            try
+            {
+                return Activator.CreateInstance(viewModelType, this)
+                    ?? throw new InvalidOperationException($"Failed to create an instance of {viewModelType.Name}.");
+            }
+            catch (MissingMethodException ex)
+            {
+                throw new InvalidOperationException(
+                    $"ViewModel '{viewModelType.Name}' does not have a constructor accepting '{nameof(IWindowService)}'.", ex);
+            }
+        }
+
+        private static void AttachActivityHooks(Window window)
+        {
+            window.AddHandler(InputElement.PointerMovedEvent,
+                (s, e) => App.AutoLockService.ResetActivity(), RoutingStrategies.Bubble, handledEventsToo: true);
+
+            window.AddHandler(InputElement.KeyDownEvent,
+                (s, e) => App.AutoLockService.ResetActivity(), RoutingStrategies.Bubble, handledEventsToo: true);
         }
     }
 }

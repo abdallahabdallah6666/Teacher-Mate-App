@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +12,7 @@ using LLama.Transformers;
 
 namespace Teacher_companion.Services
 {
-    public sealed class LocalQwenAiService
+    public sealed class LocalQwenAiService : IDisposable
     {
         // ============================================================
         // Singleton
@@ -34,51 +35,26 @@ namespace Teacher_companion.Services
 
         private LocalQwenAiService()
         {
+            _activeModelPath = GetDefaultModelPath();
         }
 
         // ============================================================
-        // Model
+        // Core State & Configuration
         // ============================================================
 
         private LLamaWeights? _model;
         private LLamaContext? _context;
         private InteractiveExecutor? _executor;
+        private ModelParams? _modelParams;
 
         private bool _isInitialized;
+        private string _activeModelPath;
 
-        // Prevent multiple generations from using the same
-        // llama.cpp context at the same time.
         private readonly SemaphoreSlim _generationSemaphore = new(1, 1);
 
-        // ============================================================
-        // Model configuration
-        // ============================================================
-
-        // DEVELOPMENT PATH
-        //
-        // Put the GGUF here:
-        //
-        // C:\TeacherCompanion\Models\
-        //     qwen3-0.6b-q4_k_m.gguf
-        //
-        // This prevents Visual Studio from copying the 400+ MB
-        // model into bin/Debug or bin/Release on every build.
-        //
-        // Change this later when publishing the application.
-        private const string DevelopmentModelPath =
-            @"C:\TeacherCompanion\Models\qwen3-0.6b-q4_k_m.gguf";
-
-        // Model filename, useful later when publishing.
-        private const string ModelFileName =
-            "qwen3-0.6b-q4_k_m.gguf";
-
-        // Small context because your application generates
-        // relatively short educational content.
+        private const string DevelopmentModelPath = @"C:\TeacherCompanion\Models\qwen3-0.6b-q4_k_m.gguf";
+        private const string ModelFileName = "qwen3-0.6b-q4_k_m.gguf";
         private const int ContextSize = 768;
-
-        // ============================================================
-        // System prompt
-        // ============================================================
 
         private const string SystemPrompt =
             """
@@ -103,194 +79,116 @@ namespace Teacher_companion.Services
             """;
 
         // ============================================================
-        // Initialize model
+        // Initialization
         // ============================================================
 
-        public void InitializeModel(string? modelPath = null)
+        public async Task InitializeModelAsync(string? modelPath = null, CancellationToken cancellationToken = default)
         {
-            // Don't load the model twice.
             if (_isInitialized)
                 return;
 
-            // During development, use the fixed C:\ path.
-            modelPath ??= DevelopmentModelPath;
+            await _generationSemaphore.WaitAsync(cancellationToken);
 
-            // --------------------------------------------------------
-            // Check model
-            // --------------------------------------------------------
-
-            if (!File.Exists(modelPath))
+            try
             {
-                throw new FileNotFoundException(
-                    "Qwen3 model was not found.\n\n" +
-                    $"Expected location:\n{modelPath}\n\n" +
-                    "Please make sure the model exists at:\n" +
-                    "C:\\TeacherCompanion\\Models\\qwen3-0.6b-q4_k_m.gguf");
+                if (_isInitialized)
+                    return;
+
+                _activeModelPath = modelPath ?? GetDefaultModelPath();
+
+                if (!File.Exists(_activeModelPath))
+                {
+                    throw new FileNotFoundException(
+                        "Qwen3 model file was not found.\n\n" +
+                        $"Checked Location:\n{_activeModelPath}\n\n" +
+                        "Ensure the model file exists before invoking AI features.");
+                }
+
+                _modelParams = new ModelParams(_activeModelPath)
+                {
+                    ContextSize = ContextSize,
+                    GpuLayerCount = 0, // CPU execution
+                    UseMemoryLock = false,
+                    FlashAttention = false,
+                    Threads = Math.Min(2, Math.Max(1, Environment.ProcessorCount))
+                };
+
+                // Offload native memory allocations off the UI thread
+                await Task.Run(() =>
+                {
+                    _model = LLamaWeights.LoadFromFile(_modelParams);
+                    _context = _model.CreateContext(_modelParams);
+                    _executor = new InteractiveExecutor(_context);
+                }, cancellationToken);
+
+                _isInitialized = true;
             }
-
-            // --------------------------------------------------------
-            // Low-end PC configuration
-            // --------------------------------------------------------
-
-            var parameters = new ModelParams(modelPath)
+            finally
             {
-                // Small context for lower memory usage.
-                ContextSize = ContextSize,
+                _generationSemaphore.Release();
+            }
+        }
 
-                // CPU only.
-                GpuLayerCount = 0,
-
-                // Don't lock model memory.
-                UseMemoryLock = false,
-
-                // Keep disabled for compatibility with weak CPUs.
-                FlashAttention = false,
-
-                // Limit CPU usage so the teacher's computer
-                // remains responsive while generating.
-                Threads = Math.Min(
-                    2,
-                    Math.Max(1, Environment.ProcessorCount))
-            };
-
-            // --------------------------------------------------------
-            // Load model
-            // --------------------------------------------------------
-
-            _model = LLamaWeights.LoadFromFile(parameters);
-
-            // Create inference context.
-            _context = _model.CreateContext(parameters);
-
-            // Create executor.
-            _executor = new InteractiveExecutor(_context);
-
-            _isInitialized = true;
+        public void InitializeModel(string? modelPath = null)
+        {
+            InitializeModelAsync(modelPath).GetAwaiter().GetResult();
         }
 
         // ============================================================
-        // Generate content - STREAMING
+        // Streaming Content Generation
         // ============================================================
 
         public async IAsyncEnumerable<string> GenerateContentStreamAsync(
-            string prompt)
+            string prompt,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(prompt))
                 yield break;
 
-            // --------------------------------------------------------
-            // Initialize model if necessary
-            // --------------------------------------------------------
-
-            if (!_isInitialized ||
-                _model == null ||
-                _context == null ||
-                _executor == null)
+            if (!_isInitialized)
             {
-                InitializeModel();
+                await InitializeModelAsync(cancellationToken: cancellationToken);
             }
 
-            if (_model == null ||
-                _executor == null)
+            if (_model == null || _modelParams == null)
             {
-                yield return "AI Error: Model failed to initialize.";
+                yield return "AI Error: Local model failed to initialize properly.";
                 yield break;
             }
 
-            // --------------------------------------------------------
-            // Prevent concurrent generation
-            // --------------------------------------------------------
-
-            await _generationSemaphore.WaitAsync();
+            await _generationSemaphore.WaitAsync(cancellationToken);
 
             try
             {
-                // ====================================================
-                // Qwen3 generation parameters
-                // ====================================================
+                // Recreate context and executor for a completely fresh context window (<1ms execution)
+                _context?.Dispose();
+                _context = _model.CreateContext(_modelParams);
+                _executor = new InteractiveExecutor(_context);
 
                 var inferenceParams = new InferenceParams
                 {
-                    // 40 words normally require only around
-                    // 50-70 tokens.
-                    //
-                    // 160 leaves room for slightly larger tasks.
                     MaxTokens = 160,
-
-                    // Stop when Qwen3 finishes its response.
-                    AntiPrompts = new[]
+                    AntiPrompts = new[] { "<|im_end|>", "<|endoftext|>" },
+                    SamplingPipeline = new DefaultSamplingPipeline
                     {
-                        "<|im_end|>"
-                    },
-
-                    SamplingPipeline =
-                        new DefaultSamplingPipeline
-                        {
-                            // Slightly conservative generation
-                            // gives more predictable educational text.
-                            Temperature = 0.6f,
-
-                            TopK = 20,
-
-                            TopP = 0.9f
-                        }
+                        Temperature = 0.6f,
+                        TopK = 20,
+                        TopP = 0.9f
+                    }
                 };
 
-                // ====================================================
-                // Create a NEW session for this request
-                // ====================================================
-                //
-                // This application is an educational content
-                // generator, not a permanent chatbot.
-                //
-                // Therefore each generation starts fresh.
-                // This prevents old requests from accumulating
-                // in the context and consuming memory.
-                // ====================================================
-
                 var session = new ChatSession(_executor);
+                session.WithHistoryTransform(new PromptTemplateTransformer(_model, withAssistant: true));
 
-                // Use the model's prompt template.
-                session.WithHistoryTransform(
-                    new PromptTemplateTransformer(
-                        _model,
-                        withAssistant: true));
+                session.History.AddMessage(AuthorRole.System, SystemPrompt);
 
-                // ----------------------------------------------------
-                // System instruction
-                // ----------------------------------------------------
+                var userPrompt = prompt.Trim() + "\n/no_think";
+                var userMessage = new ChatHistory.Message(AuthorRole.User, userPrompt);
 
-                session.History.AddMessage(
-                    AuthorRole.System,
-                    SystemPrompt);
-
-                // ----------------------------------------------------
-                // User prompt
-                // ----------------------------------------------------
-
-                // Qwen3 supports non-thinking mode.
-                //
-                // Your application doesn't need the model to spend
-                // tokens reasoning about a 40-word passage.
-                var userPrompt =
-                    prompt.Trim() +
-                    "\n/no_think";
-
-                var userMessage =
-                    new ChatHistory.Message(
-                        AuthorRole.User,
-                        userPrompt);
-
-                // Give Avalonia a chance to process pending UI work.
+                // Yield briefly to keep Avalonia UI responsive
                 await Task.Yield();
 
-                // ----------------------------------------------------
-                // Generate and stream the response
-                // ----------------------------------------------------
-
-                await foreach (var text in session.ChatAsync(
-                    userMessage,
-                    inferenceParams))
+                await foreach (var text in session.ChatAsync(userMessage, inferenceParams, cancellationToken))
                 {
                     if (!string.IsNullOrEmpty(text))
                     {
@@ -305,16 +203,14 @@ namespace Teacher_companion.Services
         }
 
         // ============================================================
-        // Generate content - NON STREAMING
+        // Non-Streaming Generation
         // ============================================================
 
-        public async Task<string> GenerateContentAsync(
-            string prompt)
+        public async Task<string> GenerateContentAsync(string prompt, CancellationToken cancellationToken = default)
         {
             var result = new StringBuilder();
 
-            await foreach (var text in
-                GenerateContentStreamAsync(prompt))
+            await foreach (var text in GenerateContentStreamAsync(prompt, cancellationToken))
             {
                 result.Append(text);
             }
@@ -323,47 +219,24 @@ namespace Teacher_companion.Services
         }
 
         // ============================================================
-        // Reset
+        // Resource Unloading & Reset
         // ============================================================
 
-        public void ResetSession()
+        public async Task UnloadModelAsync()
         {
-            // Every generation creates its own ChatSession.
-            //
-            // Therefore there is no permanent conversation history
-            // that needs to be cleared.
-
-            // Ask .NET to perform an optimized garbage collection.
-            //
-            // This does NOT unload the GGUF model.
-            GC.Collect(
-                GC.MaxGeneration,
-                GCCollectionMode.Optimized,
-                blocking: false,
-                compacting: false);
-        }
-
-        // ============================================================
-        // Unload model completely
-        // ============================================================
-
-        public void UnloadModel()
-        {
-            _generationSemaphore.Wait();
+            await _generationSemaphore.WaitAsync();
 
             try
             {
-                // Release executor.
                 _executor = null;
 
-                // Release inference context.
                 _context?.Dispose();
                 _context = null;
 
-                // Release model weights.
                 _model?.Dispose();
                 _model = null;
 
+                _modelParams = null;
                 _isInitialized = false;
             }
             finally
@@ -371,34 +244,47 @@ namespace Teacher_companion.Services
                 _generationSemaphore.Release();
             }
 
-            // Force cleanup after the native model has been disposed.
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
 
+        public void UnloadModel()
+        {
+            UnloadModelAsync().GetAwaiter().GetResult();
+        }
+
+        public void ResetSession()
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: false);
+        }
+
         // ============================================================
-        // Check whether the model is loaded
+        // Utilities
         // ============================================================
 
         public bool IsInitialized => _isInitialized;
 
-        // ============================================================
-        // Check whether the model file exists
-        // ============================================================
-
-        public bool ModelExists()
+        public bool ModelExists(string? customPath = null)
         {
-            return File.Exists(DevelopmentModelPath);
+            var path = customPath ?? _activeModelPath;
+            return File.Exists(path);
         }
 
-        // ============================================================
-        // Get current model path
-        // ============================================================
+        public string GetModelPath() => _activeModelPath;
 
-        public string GetModelPath()
+        private static string GetDefaultModelPath()
         {
-            return DevelopmentModelPath;
+            if (File.Exists(DevelopmentModelPath))
+                return DevelopmentModelPath;
+
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Models", ModelFileName);
+        }
+
+        public void Dispose()
+        {
+            UnloadModel();
+            _generationSemaphore.Dispose();
         }
     }
 }

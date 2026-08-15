@@ -6,66 +6,78 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Teacher_companion.Services
 {
-    public class NotificationService : IDisposable
+    public sealed class NotificationService : IDisposable
     {
         private INotificationManager? _notificationManager;
         private LibVLC? _libVlc;
         private MediaPlayer? _mediaPlayer;
         private Media? _currentMedia;
+
         private bool _isInitialized;
+        private readonly SemaphoreSlim _initLock = new(1, 1);
+        private readonly object _audioLock = new();
 
         public async Task InitializeAsync()
         {
             if (_isInitialized) return;
 
-            // 1. Initialize Desktop Toast Notifications
+            await _initLock.WaitAsync();
             try
             {
-                // WRAPPED THE WINDOWS BLOCK IN #if WINDOWS
+                if (_isInitialized) return;
+
+                // 1. Initialize Desktop Toast Notifications
+                try
+                {
 #if WINDOWS
-                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                {
-                    _notificationManager = new CustomWindowsNotificationManager();
-                }
-                else
+                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                    {
+                        _notificationManager = new CustomWindowsNotificationManager();
+                    }
+                    else
 #endif
+                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                    {
+                        _notificationManager = new FreeDesktopNotificationManager();
+                    }
+                    else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+                    {
+                        _notificationManager = new AppleNotificationManager();
+                    }
 
-                if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                {
-                    _notificationManager = new FreeDesktopNotificationManager();
+                    if (_notificationManager != null)
+                    {
+                        await _notificationManager.Initialize();
+                    }
                 }
-                else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+                catch (Exception ex)
                 {
-                    _notificationManager = new AppleNotificationManager();
+                    Debug.WriteLine($"[NotificationService] NotificationManager Error: {ex}");
                 }
 
-                if (_notificationManager != null)
+                // 2. Initialize LibVLC Audio Engine
+                try
                 {
-                    await _notificationManager.Initialize();
+                    Core.Initialize();
+                    _libVlc = new LibVLC("--no-video", "--quiet"); // Headless audio mode
+                    _mediaPlayer = new MediaPlayer(_libVlc);
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[NotificationService] NotificationManager Error: {ex}");
-            }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[NotificationService] LibVLC Core.Initialize Error: {ex.Message}");
+                }
 
-            // 2. Initialize LibVLC Audio Engine
-            try
-            {
-                Core.Initialize();
-                _libVlc = new LibVLC();
-                _mediaPlayer = new MediaPlayer(_libVlc);
+                _isInitialized = true;
             }
-            catch (Exception ex)
+            finally
             {
-                Debug.WriteLine($"[NotificationService] LibVLC Core.Initialize Error: {ex.Message}");
+                _initLock.Release();
             }
-
-            _isInitialized = true;
         }
 
         public async Task SendNotificationAsync(string title, string message, string? soundFilePath = null)
@@ -98,35 +110,61 @@ namespace Teacher_companion.Services
 
         private void PlayAlarmSound(string? soundFilePath)
         {
-            try
+            lock (_audioLock)
             {
-                string audioPath = soundFilePath ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "alarm.mp3");
-
-                if (_mediaPlayer != null && _libVlc != null && File.Exists(audioPath))
+                try
                 {
+                    string audioPath = soundFilePath ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "alarm.mp3");
+                    string fullPath = Path.GetFullPath(audioPath);
+
+                    if (_mediaPlayer == null || _libVlc == null || !File.Exists(fullPath))
+                    {
+                        return;
+                    }
+
                     if (_mediaPlayer.IsPlaying)
                     {
                         _mediaPlayer.Stop();
-                        _currentMedia?.Dispose();
                     }
 
-                    _currentMedia = new Media(_libVlc, new Uri(audioPath));
+                    // Dispose previous media instance before assigning new one
+                    _currentMedia?.Dispose();
+
+                    _currentMedia = new Media(_libVlc, new Uri(fullPath));
                     _mediaPlayer.Play(_currentMedia);
-                    return;
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[NotificationService] Audio playback error: {ex.Message}");
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[NotificationService] Audio playback error: {ex.Message}");
+                }
             }
         }
 
         public void Dispose()
         {
-            _currentMedia?.Dispose();
-            _notificationManager?.Dispose();
-            _mediaPlayer?.Dispose();
-            _libVlc?.Dispose();
+            lock (_audioLock)
+            {
+                if (_mediaPlayer != null)
+                {
+                    if (_mediaPlayer.IsPlaying)
+                    {
+                        _mediaPlayer.Stop();
+                    }
+                    _mediaPlayer.Dispose();
+                    _mediaPlayer = null;
+                }
+
+                _currentMedia?.Dispose();
+                _currentMedia = null;
+
+                _notificationManager?.Dispose();
+                _notificationManager = null;
+
+                _libVlc?.Dispose();
+                _libVlc = null;
+            }
+
+            _initLock.Dispose();
         }
     }
 }

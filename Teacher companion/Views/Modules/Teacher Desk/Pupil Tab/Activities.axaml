@@ -13,6 +13,7 @@
         <Window.Resources>
     <services:ModalTemplateSelector x:Key="ActivityModalSelector">
 
+        <!-- Activity Modals -->
         <DataTemplate x:Key="WhereIsTheSoundModal">
             <modals:WhereIsTheSoundModal />
         </DataTemplate>
