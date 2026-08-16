@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
@@ -7,7 +8,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
-using Teacher_companion.Data;
+using TeacherCompanion.Models;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
@@ -15,7 +16,6 @@ namespace Teacher_companion.ViewModels
     public partial class ActivitiesViewModel : ViewModelBase
     {
         private readonly IWindowService _windowService;
-        private readonly AppDbContext? _dbContext;
         private bool _isFiltering;
         private bool _isInitialized;
 
@@ -52,12 +52,9 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private bool _isModalOpen;
 
-        public ActivitiesViewModel(IWindowService windowService)
+        public ActivitiesViewModel(IWindowService? windowService = null)
         {
-            _windowService = windowService;
-
-            // Safe fallback if App.DbContext is null
-            _dbContext = App.DbContext;
+            _windowService = windowService ?? App.WindowService;
 
             // Load initial data after UI binding completes
             Dispatcher.UIThread.Post(async () =>
@@ -80,39 +77,46 @@ namespace Teacher_companion.ViewModels
 
         private async Task ApplyFiltersAsync()
         {
-            if (_isFiltering || _dbContext == null) return;
+            if (_isFiltering) return;
             _isFiltering = true;
 
             try
             {
-                // Safe null-check for ClassData
+                // Snapshot UI and session state variables before entering background DB execution
                 string selectedGradeStr = App.ClassData?.SelectedGrade ?? "3";
                 int gradeLevel = ParseGrade(selectedGradeStr);
+                string timingFilter = SelectedTimingFilter;
+                string taskTypeFilter = SelectedTaskTypeFilter;
+                string competencyFilter = SelectedCompetencyFilter;
 
-                var query = _dbContext.Activities
-                    .AsNoTracking()
-                    .Include(a => a.ActivityCompetencies)
-                    .ThenInclude(ac => ac.Competency)
-                    .Where(a => a.GradeLevel <= gradeLevel);
-
-                if (!string.IsNullOrEmpty(SelectedTimingFilter) && SelectedTimingFilter != "All Timings")
+                var result = await RunDbAsync(db =>
                 {
-                    query = query.Where(a => a.Timing == SelectedTimingFilter);
-                }
+                    var query = db.Activities
+                        .AsNoTracking()
+                        .Include(a => a.ActivityCompetencies)
+                        .ThenInclude(ac => ac.Competency)
+                        .Where(a => a.GradeLevel <= gradeLevel);
 
-                if (!string.IsNullOrEmpty(SelectedTaskTypeFilter) && SelectedTaskTypeFilter != "All Types")
-                {
-                    query = query.Where(a => a.TaskType == SelectedTaskTypeFilter);
-                }
+                    if (!string.IsNullOrEmpty(timingFilter) && timingFilter != "All Timings")
+                    {
+                        query = query.Where(a => a.Timing == timingFilter);
+                    }
 
-                if (!string.IsNullOrEmpty(SelectedCompetencyFilter) && SelectedCompetencyFilter != "All Competencies")
-                {
-                    query = query.Where(a => a.ActivityCompetencies.Any(ac => ac.Competency.Name == SelectedCompetencyFilter));
-                }
+                    if (!string.IsNullOrEmpty(taskTypeFilter) && taskTypeFilter != "All Types")
+                    {
+                        query = query.Where(a => a.TaskType == taskTypeFilter);
+                    }
 
-                var result = await query.ToListAsync();
+                    if (!string.IsNullOrEmpty(competencyFilter) && competencyFilter != "All Competencies")
+                    {
+                        query = query.Where(a => a.ActivityCompetencies.Any(ac => ac.Competency.Name == competencyFilter));
+                    }
 
-                // Update UI thread safely
+                    // Materialize synchronously inside the Task.Run wrapper
+                    return query.ToList();
+                });
+
+                // Update UI collection safely on the UI thread
                 FilteredActivities.Clear();
                 foreach (var activity in result)
                 {
@@ -121,7 +125,6 @@ namespace Teacher_companion.ViewModels
             }
             catch (Exception ex)
             {
-                // Prevent app crash and log exception to Visual Studio Output window
                 Debug.WriteLine($"[ActivitiesViewModel Error] {ex.Message}");
                 Debug.WriteLine(ex.StackTrace);
             }
@@ -134,7 +137,7 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private async Task ResetFiltersAsync()
         {
-            _isInitialized = false; // Pause trigger during reset
+            _isInitialized = false; // Pause triggers during reset
 
             SelectedTimingFilter = "All Timings";
             SelectedCompetencyFilter = "All Competencies";
@@ -163,7 +166,7 @@ namespace Teacher_companion.ViewModels
         /// Opens the overlay modal and binds the clicked activity data.
         /// </summary>
         [RelayCommand]
-        private void OpenActivityDetails(Activity activity)
+        private void OpenActivityDetails(Activity? activity)
         {
             if (activity == null) return;
             SelectedActivity = activity;
@@ -183,8 +186,8 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private void GoBack()
         {
-            _windowService.OpenWindow<TeacherDeskViewModel>();
-            _windowService.CloseCurrentWindow(this);
+            _windowService?.OpenWindow<TeacherDeskViewModel>();
+            _windowService?.CloseCurrentWindow(this);
         }
     }
 }

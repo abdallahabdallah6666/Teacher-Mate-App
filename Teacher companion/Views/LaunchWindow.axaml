@@ -241,7 +241,7 @@
                     <!-- Password Input -->
                     <StackPanel Spacing="6">
                         <TextBlock Text="Master Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                        <TextBox PasswordChar="•" Text="{Binding UnlockPasswordInput}" Watermark="Enter password" Height="42"/>
+                        <TextBox PasswordChar="•" Text="{Binding UnlockPasswordInput}" PlaceholderText="Enter password" Height="42"/>
                     </StackPanel>
 
                     <!-- Unlock Button -->

@@ -24,11 +24,15 @@ namespace Teacher_companion
 
             if (App.WizardService is WizardService service)
             {
-                service.OnShowRequested += (options, tcs) => {
-                    _tcs = tcs;
+                service.OnShowRequested += (sender, args) =>
+                {
+                    // Access properties from WizardRequestEventArgs
+                    _tcs = args.TaskCompletionSource;
 
-                    // Détecte automatiquement si le caller demande le mode "GradesOnly"
+                    // Detect if caller requested "GradesOnly" mode
                     bool gradesOnly = false;
+                    var options = args.Options;
+
                     if (options is bool b)
                     {
                         gradesOnly = b;
@@ -38,11 +42,12 @@ namespace Teacher_companion
                         gradesOnly = true;
                     }
 
-                    this.StartWizard(gradesOnly);
+                    Dispatcher.UIThread.Post(() => this.StartWizard(gradesOnly));
                 };
             }
 
-            VoidOverlay.PointerPressed += (s, e) => {
+            VoidOverlay.PointerPressed += (s, e) =>
+            {
                 if (e.Source == VoidOverlay)
                 {
                     _tcs?.TrySetResult(null);
@@ -69,16 +74,16 @@ namespace Teacher_companion
         {
             if (CardsGrid == null) return;
 
-            // Fetch data on a background thread using self-contained DbContext queries
+            // Fetch data on a background thread using self-contained DbContext instances
             var items = (_currentStep == 1)
                 ? await Task.Run(() =>
                 {
-                    var db = _databaseService ?? new AppDbContext();
+                    using var db = new AppDbContext();
                     return db.GetAllGrades();
                 })
                 : await Task.Run(() =>
                 {
-                    var db = _databaseService ?? new AppDbContext();
+                    using var db = new AppDbContext();
                     return db.GetClassesByGrade(_selectedGrade);
                 });
 
@@ -93,13 +98,13 @@ namespace Teacher_companion
                 {
                     _selectedGrade = selectedItem;
 
-                    // Sauvegarde le niveau sélectionné dans le singleton
+                    // Save selected grade in singleton state
                     if (App.ClassData != null)
                     {
                         App.ClassData.SelectedGrade = _selectedGrade;
                     }
 
-                    // Si c'est le mode "GradesOnly" (Lessons), on s'arrête à l'étape 1
+                    // If "GradesOnly" mode (e.g. Lessons), stop at Step 1
                     if (_isGradesOnly)
                     {
                         IsVisible = false;
@@ -107,7 +112,7 @@ namespace Teacher_companion
                         return;
                     }
 
-                    // Sinon, mode normal 2 étapes : passe à la sélection de la classe
+                    // Standard 2-step mode: proceed to class selection
                     _currentStep = 2;
                     LoadStepData();
                 }
@@ -120,7 +125,6 @@ namespace Teacher_companion
 
                         if (int.TryParse(digitPart, out int targetGradeInteger))
                         {
-                            // Use short-lived context instance to prevent ObjectDisposedException
                             using var db = new AppDbContext();
                             var classroom = db.Classrooms
                                 .FirstOrDefault(c => c.Grade == targetGradeInteger && c.Name == selectedItem);

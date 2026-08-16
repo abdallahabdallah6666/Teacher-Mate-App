@@ -971,8 +971,12 @@ namespace Teacher_companion.ViewModels
                 Directory.CreateDirectory(targetDir);
                 string pdfPath = Path.Combine(targetDir, $"Session_{SelectedSessionId}_Sheet_{ActiveWorksheet.Id}.pdf");
 
-                var pdfDoc = new WorksheetPdfDocument(ActiveWorksheet, "Primary School");
-                pdfDoc.GeneratePdf(pdfPath);
+                // Offload CPU-bound PDF generation to background thread
+                await Task.Run(() =>
+                {
+                    var pdfDoc = new WorksheetPdfDocument(ActiveWorksheet, "Primary School");
+                    pdfDoc.GeneratePdf(pdfPath);
+                });
 
                 await RefreshLibraryListOnlyAsync(SelectedSessionId);
 
@@ -1020,10 +1024,8 @@ namespace Teacher_companion.ViewModels
                 ActiveWorksheet.TargetGrade = CurrentGrade;
                 ActiveWorksheet.Tasks = ActiveWorksheetTasks.ToList();
 
-                var pdfDoc = new WorksheetPdfDocument(ActiveWorksheet, "Primary School");
-                byte[] pdfBytes = pdfDoc.GeneratePdf();
-
-                _renderedPagePdfImages = RenderPdfToImages(pdfBytes);
+                // Offload PDF generation and image rendering to background thread via Task.Run
+                _renderedPagePdfImages = await Task.Run(() => RenderPdfToImages());
                 TotalPreviewPages = Math.Max(1, _renderedPagePdfImages.Count);
                 CurrentPreviewPage = 1;
 
@@ -1074,7 +1076,7 @@ namespace Teacher_companion.ViewModels
             PreviewPageBitmap = null;
         }
 
-        private List<byte[]> RenderPdfToImages(byte[] pdfBytes)
+        private List<byte[]> RenderPdfToImages()
         {
             var imageList = new List<byte[]>();
             try
@@ -1090,7 +1092,10 @@ namespace Teacher_companion.ViewModels
                     imageList.Add(img);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Rendering Error: {ex.Message}";
+            }
             return imageList;
         }
     }

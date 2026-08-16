@@ -193,17 +193,17 @@
                     <!-- Old Password Field (Visible only if user already has a password set) -->
                     <StackPanel Spacing="6" IsVisible="{Binding HasExistingPassword}">
                         <TextBlock Text="Current Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                        <TextBox PasswordChar="•" Text="{Binding CurrentPasswordInput}" Watermark="Enter current password"/>
+                        <TextBox PasswordChar="•" Text="{Binding CurrentPasswordInput}" PlaceholderText="Enter current password"/>
                     </StackPanel>
 
                     <StackPanel Spacing="6">
                         <TextBlock Text="New Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                        <TextBox PasswordChar="•" Text="{Binding NewPasswordInput}" Watermark="Enter new password"/>
+                        <TextBox PasswordChar="•" Text="{Binding NewPasswordInput}" PlaceholderText="Enter new password"/>
                     </StackPanel>
 
                     <StackPanel Spacing="6">
                         <TextBlock Text="Confirm New Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                        <TextBox PasswordChar="•" Text="{Binding ConfirmPasswordInput}" Watermark="Re-enter new password"/>
+                        <TextBox PasswordChar="•" Text="{Binding ConfirmPasswordInput}" PlaceholderText="Re-enter new password"/>
                     </StackPanel>
 
                     <!-- Action Buttons -->
@@ -237,7 +237,7 @@
                     <!-- Confirmation text box requirement -->
                     <StackPanel Spacing="6">
                         <TextBlock Text="Type 'WIPE' to confirm this action:" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                        <TextBox Text="{Binding WipeConfirmationInput}" Watermark="Type WIPE here" />
+                        <TextBox Text="{Binding WipeConfirmationInput}" PlaceholderText="Type WIPE here" />
                     </StackPanel>
 
                     <!-- Action Buttons -->

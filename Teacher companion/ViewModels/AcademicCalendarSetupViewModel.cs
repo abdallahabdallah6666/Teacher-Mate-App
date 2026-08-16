@@ -1,150 +1,176 @@
-﻿using System;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
-using Teacher_companion.Data;
-using TeacherCompanion.Models;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
 using Teacher_companion.Services;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class AcademicCalendarSetupViewModel : ViewModelBase
-	{
-		private readonly IWindowService _windowService;
-		private readonly AppDbContext _context;
+    public partial class AcademicCalendarSetupViewModel : ViewModelBase
+    {
+        private readonly IWindowService _windowService;
 
-		// Inside AcademicCalendarSetupViewModel.cs
+        [ObservableProperty]
+        private DateTime _schoolStartDate;
 
-		// 1. Keep your existing _schoolStartDate (the actual data field)
-		[ObservableProperty]
-		private DateTime _schoolStartDate;
+        // Sync DatePicker bridge property when SchoolStartDate updates from DB
+        partial void OnSchoolStartDateChanged(DateTime value)
+        {
+            OnPropertyChanged(nameof(SelectedStartDate));
+        }
 
-		// 2. Add this bridge property to bind to the UI
-		public DateTimeOffset? SelectedStartDate
-		{
-			get => new DateTimeOffset(SchoolStartDate);
-			set
-			{
-				if (value.HasValue)
-				{
-					SchoolStartDate = value.Value.DateTime;
-					OnPropertyChanged(nameof(SchoolStartDate));
-				}
-			}
-		}
+        public DateTimeOffset? SelectedStartDate
+        {
+            get => new DateTimeOffset(SchoolStartDate);
+            set
+            {
+                if (value.HasValue)
+                {
+                    SchoolStartDate = value.Value.DateTime;
+                }
+            }
+        }
 
-		// 3. Repeat for SchoolEndDate
-		[ObservableProperty]
-		private DateTime _schoolEndDate;
+        [ObservableProperty]
+        private DateTime _schoolEndDate;
 
-		public DateTimeOffset? SelectedEndDate
-		{
-			get => new DateTimeOffset(SchoolEndDate);
-			set
-			{
-				if (value.HasValue)
-				{
-					SchoolEndDate = value.Value.DateTime;
-					OnPropertyChanged(nameof(SchoolEndDate));
-				}
-			}
-		}
+        // Sync DatePicker bridge property when SchoolEndDate updates from DB
+        partial void OnSchoolEndDateChanged(DateTime value)
+        {
+            OnPropertyChanged(nameof(SelectedEndDate));
+        }
 
-		public ObservableCollection<VacationPeriod> Vacations { get; } = new();
+        public DateTimeOffset? SelectedEndDate
+        {
+            get => new DateTimeOffset(SchoolEndDate);
+            set
+            {
+                if (value.HasValue)
+                {
+                    SchoolEndDate = value.Value.DateTime;
+                }
+            }
+        }
 
-		public AcademicCalendarSetupViewModel(IWindowService windowService)
-		{
-			_windowService = windowService;
-			_context = App.DbContext;
-			LoadData();
-		}
+        public ObservableCollection<VacationPeriod> Vacations { get; } = new();
 
-		private void LoadData()
-		{
-			var settings = _context.AcademicYearSettings.FirstOrDefault();
-			if (settings != null)
-			{
-				SchoolStartDate = settings.SchoolStartDate;
-				SchoolEndDate = settings.SchoolEndDate;
-			}
-			else
-			{
-				SchoolStartDate = DateTime.Today;
-				SchoolEndDate = DateTime.Today.AddMonths(9);
-			}
+        public AcademicCalendarSetupViewModel(IWindowService? windowService = null)
+        {
+            _windowService = windowService ?? App.WindowService;
+            _ = LoadDataAsync();
+        }
 
-			var vacations = _context.VacationPeriods.ToList();
-			Vacations.Clear();
-			foreach (var v in vacations) Vacations.Add(v);
-		}
+        private async Task LoadDataAsync()
+        {
+            var (startDate, endDate, vacationList) = await RunDbAsync(db =>
+            {
+                var settings = db.AcademicYearSettings.AsNoTracking().FirstOrDefault();
+                DateTime start = settings?.SchoolStartDate ?? DateTime.Today;
+                DateTime end = settings?.SchoolEndDate ?? DateTime.Today.AddMonths(9);
 
-		[RelayCommand]
-		private void AddVacation()
-		{
-			Vacations.Add(new VacationPeriod { Name = "New Break", StartDate = DateTime.Today, EndDate = DateTime.Today });
-		}
+                var vacations = db.VacationPeriods.AsNoTracking().ToList();
 
-		[RelayCommand]
-		private void RemoveVacation(VacationPeriod v)
-		{
-			if (Vacations.Contains(v)) Vacations.Remove(v);
-		}
+                return (start, end, vacations);
+            });
 
-		// --- Back Navigation & Auto-Save Command ---
-		[RelayCommand]
-		private async Task GoBackToSettingsHubAsync()
-		{
-			// The only save call that exists now
-			await SaveCalendarAsync();
+            SchoolStartDate = startDate;
+            SchoolEndDate = endDate;
 
-			_windowService.OpenWindow<DataManagementSettingsViewModel>();
-			_windowService.CloseCurrentWindow(this);
-		}
+            Vacations.Clear();
+            foreach (var vacation in vacationList)
+            {
+                Vacations.Add(vacation);
+            }
+        }
 
-		// Primary save method
-		private async Task SaveCalendarAsync()
-		{
-			try
-			{
-				// 1. Ensure the parent setting is tracked
-				var settings = await _context.AcademicYearSettings.FirstOrDefaultAsync()
-							   ?? new AcademicYearSetting();
+        [RelayCommand]
+        private void AddVacation()
+        {
+            Vacations.Add(new VacationPeriod
+            {
+                Name = "New Break",
+                StartDate = DateTime.Today,
+                EndDate = DateTime.Today
+            });
+        }
 
-				settings.SchoolStartDate = SchoolStartDate;
-				settings.SchoolEndDate = SchoolEndDate;
-				settings.IsActive = true;
+        [RelayCommand]
+        private void RemoveVacation(VacationPeriod v)
+        {
+            if (Vacations.Contains(v))
+            {
+                Vacations.Remove(v);
+            }
+        }
 
-				if (settings.Id == 0) _context.AcademicYearSettings.Add(settings);
-				else _context.AcademicYearSettings.Update(settings);
+        [RelayCommand]
+        private async Task GoBackToSettingsHubAsync()
+        {
+            await SaveCalendarAsync();
 
-				// 2. IMPORTANT: Force EF to clear ONLY the vacation records linked to this setting
-				// We use .AsNoTracking() for the old data to avoid state conflicts
-				var oldVacations = await _context.VacationPeriods
-												 .Where(v => v.AcademicYearSettingId == settings.Id)
-												 .ToListAsync();
+            _windowService?.OpenWindow<DataManagementSettingsViewModel>();
+            _windowService?.CloseCurrentWindow(this);
+        }
 
-				_context.VacationPeriods.RemoveRange(oldVacations);
-				await _context.SaveChangesAsync(); // Save the deletion first
+        private async Task SaveCalendarAsync()
+        {
+            try
+            {
+                // Snapshot UI items before entering background DB task
+                var vacationSnapshots = Vacations.Select(v => new VacationPeriod
+                {
+                    Name = v.Name,
+                    StartDate = v.StartDate,
+                    EndDate = v.EndDate
+                }).ToList();
 
-				// 3. Now add the fresh ones
-				foreach (var v in Vacations)
-				{
-					// Reset the ID to 0 so EF treats them as NEW inserts
-					v.Id = 0;
-					v.AcademicYearSettingId = settings.Id;
-					_context.VacationPeriods.Add(v);
-				}
+                DateTime start = SchoolStartDate;
+                DateTime end = SchoolEndDate;
 
-				// 4. Final Commit
-				await _context.SaveChangesAsync();
-			}
-			catch (Exception ex)
-			{
-				Console.WriteLine($"Save error: {ex.Message}");
-			}
-		}
-	}
+                await RunDbAsync(db =>
+                {
+                    // 1. Fetch or create AcademicYearSetting instance
+                    var settings = db.AcademicYearSettings.FirstOrDefault();
+                    if (settings == null)
+                    {
+                        settings = new AcademicYearSetting();
+                        db.AcademicYearSettings.Add(settings);
+                    }
+
+                    settings.SchoolStartDate = start;
+                    settings.SchoolEndDate = end;
+                    settings.IsActive = true;
+
+                    db.SaveChanges();
+
+                    // 2. Clear old linked vacation records
+                    var oldVacations = db.VacationPeriods
+                        .Where(v => v.AcademicYearSettingId == settings.Id)
+                        .ToList();
+
+                    db.VacationPeriods.RemoveRange(oldVacations);
+
+                    // 3. Insert fresh vacation records
+                    foreach (var vacation in vacationSnapshots)
+                    {
+                        vacation.Id = 0;
+                        vacation.AcademicYearSettingId = settings.Id;
+                        db.VacationPeriods.Add(vacation);
+                    }
+
+                    db.SaveChanges();
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Save calendar error: {ex.Message}");
+            }
+        }
+    }
 }

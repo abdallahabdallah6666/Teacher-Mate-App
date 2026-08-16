@@ -14,8 +14,8 @@ using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class ExamCreatorViewModel : ObservableObject
-	{
+    public partial class ExamCreatorViewModel : ObservableObject
+    {
         private readonly IWindowService _windowService;
 
         [ObservableProperty]
@@ -144,16 +144,14 @@ namespace Teacher_companion.ViewModels
         {
             if (CurrentDraft == null) return;
 
-            // Update backing field _selectedSemesterIndex directly to avoid triggering OnSelectedSemesterIndexChanged loop
-            _selectedSemesterIndex = CurrentDraft.Trimester switch
+            // Update through the generated property to avoid direct backing field warnings
+            SelectedSemesterIndex = CurrentDraft.Trimester switch
             {
                 "1st Term" or "1" => 0,
                 "2nd Term" or "2" => 1,
                 "3rd Term" or "3" => 2,
                 _ => 0
             };
-
-            OnPropertyChanged(nameof(SelectedSemesterIndex));
         }
 
         public async Task<string[]> GetTrimesterSequencesAndSectionsAsync(int trimesterNumber)
@@ -466,899 +464,897 @@ namespace Teacher_companion.ViewModels
         // =========================================================================
 
         public void LoadDraftToCanvas(ExamDraft? draft, bool closeOverlay = true)
-		{
-			if (draft == null) return;
+        {
+            if (draft == null) return;
 
-			CurrentDraft = draft;
-			OnPropertyChanged(nameof(CurrentDraft));
-			OnPropertyChanged(nameof(IsPassageVisible));
-			OnPropertyChanged(nameof(IsWrittenProductionVisible));
+            CurrentDraft = draft;
+            OnPropertyChanged(nameof(CurrentDraft));
+            OnPropertyChanged(nameof(IsPassageVisible));
+            OnPropertyChanged(nameof(IsWrittenProductionVisible));
 
-			if (closeOverlay)
-			{
-				// 1. Close specific modal flags
-				IsDraftsLibraryOpen = false;
+            if (closeOverlay)
+            {
+                // 1. Close specific modal flags
+                IsDraftsLibraryOpen = false;
 
-				// 2. Master reset to dismiss the dark backdrop grid immediately
-				CloseModals();
-			}
-		}
+                // 2. Master reset to dismiss the dark backdrop grid immediately
+                CloseModals();
+            }
+        }
 
-		[RelayCommand]
-		private void SelectAndLoadDraft(ExamDraft? draft)
-		{
-			LoadDraftToCanvas(draft, closeOverlay: true);
-		}
+        [RelayCommand]
+        private void SelectAndLoadDraft(ExamDraft? draft)
+        {
+            LoadDraftToCanvas(draft, closeOverlay: true);
+        }
 
-		[RelayCommand]
-		private async Task OpenDraftsLibraryAsync()
-		{
-			CloseModals();
-			await LoadDraftsLibraryAsync();
-			IsDraftsLibraryOpen = true;
-			OnPropertyChanged(nameof(IsAnyModalOpen));
-		}
+        [RelayCommand]
+        private async Task OpenDraftsLibraryAsync()
+        {
+            CloseModals();
+            await LoadDraftsLibraryAsync();
+            IsDraftsLibraryOpen = true;
+            OnPropertyChanged(nameof(IsAnyModalOpen));
+        }
 
-		// =========================================================================
-		// 2. LIBRARY MUTATION COMMANDS (CRUD)
-		// =========================================================================
+        // =========================================================================
+        // 2. LIBRARY MUTATION COMMANDS (CRUD)
+        // =========================================================================
 
-		[RelayCommand]
-		private async Task CreateNewDraftAsync()
-		{
-			int classroomId = App.ClassData?.SelectedClassroomId ?? 0;
-			string activeGradeStr = App.ClassData?.SelectedGrade ?? "3AP";
+        [RelayCommand]
+        private async Task CreateNewDraftAsync()
+        {
+            int classroomId = App.ClassData?.SelectedClassroomId ?? 0;
+            string activeGradeStr = App.ClassData?.SelectedGrade ?? "3AP";
 
-			GradeLevel parsedGrade = ParseGradeLevel(activeGradeStr);
+            GradeLevel parsedGrade = ParseGradeLevel(activeGradeStr);
 
-			var newDraft = new ExamDraft
-			{
-				Id = Guid.NewGuid().ToString(),
-				Title = $"Exam Draft {SavedDraftsLibrary.Count + 1}",
-				SelectedClassroomId = classroomId,
-				Grade = parsedGrade,
-				Trimester = CurrentDraft.Trimester,
-				SchoolName = CurrentDraft.SchoolName,
-				AcademicYear = CurrentDraft.AcademicYear,
-				Duration = "1 Hour",
-				IsDefault = false
-			};
+            var newDraft = new ExamDraft
+            {
+                Id = Guid.NewGuid().ToString(),
+                Title = $"Exam Draft {SavedDraftsLibrary.Count + 1}",
+                SelectedClassroomId = classroomId,
+                Grade = parsedGrade,
+                Trimester = CurrentDraft.Trimester,
+                SchoolName = CurrentDraft.SchoolName,
+                AcademicYear = CurrentDraft.AcademicYear,
+                Duration = "1 Hour",
+                IsDefault = false
+            };
 
-			await SaveDraftToDbAsync(newDraft);
-			SavedDraftsLibrary.Add(newDraft);
+            await SaveDraftToDbAsync(newDraft);
+            SavedDraftsLibrary.Add(newDraft);
 
-			LoadDraftToCanvas(newDraft, closeOverlay: true);
-		}
+            LoadDraftToCanvas(newDraft, closeOverlay: true);
+        }
 
-		[RelayCommand]
-		private async Task SetActiveStarDraftAsync(ExamDraft? draft)
-		{
-			if (draft == null) return;
+        [RelayCommand]
+        private async Task SetActiveStarDraftAsync(ExamDraft? draft)
+        {
+            if (draft == null) return;
 
-			try
-			{
-				int classroomId = draft.SelectedClassroomId != 0
-					? draft.SelectedClassroomId
-					: (App.ClassData?.SelectedClassroomId ?? 0);
+            try
+            {
+                int classroomId = draft.SelectedClassroomId != 0
+                    ? draft.SelectedClassroomId
+                    : (App.ClassData?.SelectedClassroomId ?? 0);
 
-				string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
-				string trimesterStr = draft.Trimester;
+                string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
+                string trimesterStr = draft.Trimester;
 
-				using var dbContext = App.DbContext;
+                var dbContext = App.DbContext;
 
-				var entities = await dbContext.ExamDrafts
-					.Where(d => d.SelectedClassroomId == classroomId &&
-								d.Grade == gradeStr &&
-								d.Trimester == trimesterStr)
-					.ToListAsync();
+                var entities = await dbContext.ExamDrafts
+                    .Where(d => d.SelectedClassroomId == classroomId &&
+                                d.Grade == gradeStr &&
+                                d.Trimester == trimesterStr)
+                    .ToListAsync();
 
-				foreach (var entity in entities)
-				{
-					entity.IsDefault = (entity.Id == draft.Id);
-				}
+                foreach (var entity in entities)
+                {
+                    entity.IsDefault = (entity.Id == draft.Id);
+                }
 
-				await dbContext.SaveChangesAsync();
+                await dbContext.SaveChangesAsync();
 
-				foreach (var d in SavedDraftsLibrary)
-				{
-					d.IsDefault = (d.Id == draft.Id);
-				}
-			}
-			catch (Exception ex)
-			{
-				// Fail-safe handler
-			}
-		}
+                foreach (var d in SavedDraftsLibrary)
+                {
+                    d.IsDefault = (d.Id == draft.Id);
+                }
+            }
+            catch
+            {
+                // Fail-safe handler
+            }
+        }
 
-		[RelayCommand]
-		private async Task DuplicateDraftAsync(ExamDraft? draft)
-		{
-			if (draft == null) return;
+        [RelayCommand]
+        private async Task DuplicateDraftAsync(ExamDraft? draft)
+        {
+            if (draft == null) return;
 
-			try
-			{
-				int classroomId = draft.SelectedClassroomId != 0
-					? draft.SelectedClassroomId
-					: (App.ClassData?.SelectedClassroomId ?? 0);
+            try
+            {
+                int classroomId = draft.SelectedClassroomId != 0
+                    ? draft.SelectedClassroomId
+                    : (App.ClassData?.SelectedClassroomId ?? 0);
 
-				var duplicatedDraft = new ExamDraft
-				{
-					Id = Guid.NewGuid().ToString(),
-					Title = $"{draft.Title} (Copy)",
-					SelectedClassroomId = classroomId,
-					Grade = draft.Grade,
-					ClassGroup = draft.ClassGroup,
-					SchoolName = draft.SchoolName,
-					AcademicYear = draft.AcademicYear,
-					Trimester = draft.Trimester,
-					Duration = draft.Duration,
-					MaxScore = draft.MaxScore,
-					IsDefault = false,
-					Passage = draft.Passage != null ? new ReadingPassage
-					{
-						Title = draft.Passage.Title,
-						TextContent = draft.Passage.TextContent,
-						ImagePath = draft.Passage.ImagePath
-					} : null,
-					WrittenProduction = draft.WrittenProduction != null ? new WrittenProductionTask
-					{
-						Instruction = draft.WrittenProduction.Instruction,
-						Points = draft.WrittenProduction.Points,
-						ParagraphTemplate = draft.WrittenProduction.ParagraphTemplate,
-						ToolboxColumns = draft.WrittenProduction.ToolboxColumns
-					} : null
-				};
+                var duplicatedDraft = new ExamDraft
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = $"{draft.Title} (Copy)",
+                    SelectedClassroomId = classroomId,
+                    Grade = draft.Grade,
+                    ClassGroup = draft.ClassGroup,
+                    SchoolName = draft.SchoolName,
+                    AcademicYear = draft.AcademicYear,
+                    Trimester = draft.Trimester,
+                    Duration = draft.Duration,
+                    MaxScore = draft.MaxScore,
+                    IsDefault = false,
+                    Passage = draft.Passage != null ? new ReadingPassage
+                    {
+                        Title = draft.Passage.Title,
+                        TextContent = draft.Passage.TextContent,
+                        ImagePath = draft.Passage.ImagePath
+                    } : null,
+                    WrittenProduction = draft.WrittenProduction != null ? new WrittenProductionTask
+                    {
+                        Instruction = draft.WrittenProduction.Instruction,
+                        Points = draft.WrittenProduction.Points,
+                        ParagraphTemplate = draft.WrittenProduction.ParagraphTemplate,
+                        ToolboxColumns = draft.WrittenProduction.ToolboxColumns
+                    } : null
+                };
 
-				foreach (var t in draft.Tasks)
-				{
-					duplicatedDraft.Tasks.Add(new ExamTask
-					{
-						Id = Guid.NewGuid().ToString(),
-						TaskNumber = t.TaskNumber,
-						Type = t.Type,
-						Instruction = t.Instruction,
-						Points = t.Points,
-						Data = t.Data
-					});
-				}
+                foreach (var t in draft.Tasks)
+                {
+                    duplicatedDraft.Tasks.Add(new ExamTask
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        TaskNumber = t.TaskNumber,
+                        Type = t.Type,
+                        Instruction = t.Instruction,
+                        Points = t.Points,
+                        Data = t.Data
+                    });
+                }
 
-				await SaveDraftToDbAsync(duplicatedDraft);
-				SavedDraftsLibrary.Add(duplicatedDraft);
-			}
-			catch (Exception ex)
-			{
-				// Fail-safe handler
-			}
-		}
+                await SaveDraftToDbAsync(duplicatedDraft);
+                SavedDraftsLibrary.Add(duplicatedDraft);
+            }
+            catch
+            {
+                // Fail-safe handler
+            }
+        }
 
-		[RelayCommand]
-		private void OpenRenameDialog(ExamDraft? draft)
-		{
-			if (draft == null) return;
+        [RelayCommand]
+        private void OpenRenameDialog(ExamDraft? draft)
+        {
+            if (draft == null) return;
 
-			TargetRenamingDraft = draft;
-			RenameInputText = draft.Title;
-			IsRenameDialogOpen = true;
-		}
+            TargetRenamingDraft = draft;
+            RenameInputText = draft.Title;
+            IsRenameDialogOpen = true;
+        }
 
-		[RelayCommand]
-		private async Task ConfirmRenameAsync()
-		{
-			if (TargetRenamingDraft != null && !string.IsNullOrWhiteSpace(RenameInputText))
-			{
-				string newTitle = RenameInputText.Trim();
+        [RelayCommand]
+        private async Task ConfirmRenameAsync()
+        {
+            if (TargetRenamingDraft != null && !string.IsNullOrWhiteSpace(RenameInputText))
+            {
+                string newTitle = RenameInputText.Trim();
 
-				// Avoid exact duplicate titles in the active library view
-				if (SavedDraftsLibrary.Any(d => d != TargetRenamingDraft && d.Title.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
-				{
-					return;
-				}
+                // Avoid exact duplicate titles in the active library view
+                if (SavedDraftsLibrary.Any(d => d != TargetRenamingDraft && d.Title.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return;
+                }
 
-				TargetRenamingDraft.Title = newTitle;
+                TargetRenamingDraft.Title = newTitle;
 
-				// If the draft being renamed is currently loaded on canvas, sync its header title too
-				if (CurrentDraft?.Id == TargetRenamingDraft.Id)
-				{
-					CurrentDraft.Title = newTitle;
-					OnPropertyChanged(nameof(CurrentDraft));
-				}
+                // If the draft being renamed is currently loaded on canvas, sync its header title too
+                if (CurrentDraft?.Id == TargetRenamingDraft.Id)
+                {
+                    CurrentDraft.Title = newTitle;
+                    OnPropertyChanged(nameof(CurrentDraft));
+                }
 
-				await SaveDraftToDbAsync(TargetRenamingDraft);
-			}
+                await SaveDraftToDbAsync(TargetRenamingDraft);
+            }
 
-			IsRenameDialogOpen = false;
-			TargetRenamingDraft = null;
-		}
+            IsRenameDialogOpen = false;
+            TargetRenamingDraft = null;
+        }
 
-		[RelayCommand]
-		private async Task DeleteDraftFromLibraryAsync(ExamDraft? draft)
-		{
-			if (draft == null) return;
+        [RelayCommand]
+        private async Task DeleteDraftFromLibraryAsync(ExamDraft? draft)
+        {
+            if (draft == null) return;
 
-			try
-			{
-				bool wasActiveOnCanvas = (CurrentDraft != null && (CurrentDraft.Id == draft.Id || CurrentDraft == draft));
+            try
+            {
+                bool wasActiveOnCanvas = (CurrentDraft != null && (CurrentDraft.Id == draft.Id || CurrentDraft == draft));
 
-				using (var dbContext = new AppDbContext())
-				{
-					var trackedEntity = await dbContext.ExamDrafts
-						.FirstOrDefaultAsync(d => d.Id == draft.Id);
+                var dbContext = App.DbContext;
+                var trackedEntity = await dbContext.ExamDrafts
+                    .FirstOrDefaultAsync(d => d.Id == draft.Id);
 
-					if (trackedEntity != null)
-					{
-						dbContext.ExamDrafts.Remove(trackedEntity);
-						await dbContext.SaveChangesAsync();
-					}
-				}
+                if (trackedEntity != null)
+                {
+                    dbContext.ExamDrafts.Remove(trackedEntity);
+                    await dbContext.SaveChangesAsync();
+                }
 
-				SavedDraftsLibrary.Remove(draft);
+                SavedDraftsLibrary.Remove(draft);
 
-				if (wasActiveOnCanvas)
-				{
-					var fallback = SavedDraftsLibrary.FirstOrDefault(d => d.IsDefault) ?? SavedDraftsLibrary.FirstOrDefault();
-					if (fallback != null)
-					{
-						LoadDraftToCanvas(fallback, closeOverlay: false);
-					}
-					else
-					{
-						await CreateNewDraftAsync();
-					}
-				}
-			}
-			catch (Exception ex)
-			{
-				// Fail-safe handler
-			}
-		}
+                if (wasActiveOnCanvas)
+                {
+                    var fallback = SavedDraftsLibrary.FirstOrDefault(d => d.IsDefault) ?? SavedDraftsLibrary.FirstOrDefault();
+                    if (fallback != null)
+                    {
+                        LoadDraftToCanvas(fallback, closeOverlay: false);
+                    }
+                    else
+                    {
+                        await CreateNewDraftAsync();
+                    }
+                }
+            }
+            catch
+            {
+                // Fail-safe handler
+            }
+        }
 
-		// =========================================================================
-		// 3. DATABASE PERSISTENCE HELPERS
-		// =========================================================================
+        // =========================================================================
+        // 3. DATABASE PERSISTENCE HELPERS
+        // =========================================================================
 
-		private async Task LoadDraftsLibraryAsync()
-		{
-			int classroomId = App.ClassData?.SelectedClassroomId ?? 0;
-			string activeGrade = App.ClassData?.SelectedGrade ?? CurrentDraft.Grade.ToString();
-			string activeTrimester = CurrentDraft.Trimester;
+        private async Task LoadDraftsLibraryAsync()
+        {
+            int classroomId = App.ClassData?.SelectedClassroomId ?? 0;
+            string activeGrade = App.ClassData?.SelectedGrade ?? CurrentDraft.Grade.ToString();
+            string activeTrimester = CurrentDraft.Trimester;
 
-			using var dbContext = App.DbContext;
+            var dbContext = App.DbContext;
 
-			var entities = await dbContext.ExamDrafts
-				.Where(d => d.SelectedClassroomId == classroomId &&
-							d.Grade == activeGrade &&
-							d.Trimester == activeTrimester)
-				.OrderByDescending(d => d.LastModified)
-				.ToListAsync();
+            var entities = await dbContext.ExamDrafts
+                .Where(d => d.SelectedClassroomId == classroomId &&
+                            d.Grade == activeGrade &&
+                            d.Trimester == activeTrimester)
+                .OrderByDescending(d => d.LastModified)
+                .ToListAsync();
 
-			SavedDraftsLibrary.Clear();
+            SavedDraftsLibrary.Clear();
 
-			foreach (var entity in entities)
-			{
-				if (!string.IsNullOrEmpty(entity.DraftJsonData))
-				{
-					try
-					{
-						var draft = JsonSerializer.Deserialize<ExamDraft>(entity.DraftJsonData);
-						if (draft != null)
-						{
-							draft.Id = entity.Id;
-							draft.IsDefault = entity.IsDefault;
-							SavedDraftsLibrary.Add(draft);
-						}
-					}
-					catch
-					{
-						// Ignored corrupt record deserialization
-					}
-				}
-			}
-		}
+            foreach (var entity in entities)
+            {
+                if (!string.IsNullOrEmpty(entity.DraftJsonData))
+                {
+                    try
+                    {
+                        var draft = JsonSerializer.Deserialize<ExamDraft>(entity.DraftJsonData);
+                        if (draft != null)
+                        {
+                            draft.Id = entity.Id;
+                            draft.IsDefault = entity.IsDefault;
+                            SavedDraftsLibrary.Add(draft);
+                        }
+                    }
+                    catch
+                    {
+                        // Ignored corrupt record deserialization
+                    }
+                }
+            }
+        }
 
-		private async Task SaveDraftToDbAsync(ExamDraft draft)
-		{
-			if (draft == null) return;
+        private async Task SaveDraftToDbAsync(ExamDraft draft)
+        {
+            if (draft == null) return;
 
-			int classroomId = draft.SelectedClassroomId != 0
-				? draft.SelectedClassroomId
-				: (App.ClassData?.SelectedClassroomId ?? 0);
+            int classroomId = draft.SelectedClassroomId != 0
+                ? draft.SelectedClassroomId
+                : (App.ClassData?.SelectedClassroomId ?? 0);
 
-			string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
+            string gradeStr = App.ClassData?.SelectedGrade ?? draft.Grade.ToString();
 
-			using var dbContext = App.DbContext;
+            var dbContext = App.DbContext;
 
-			string jsonPayload = JsonSerializer.Serialize(draft);
+            string jsonPayload = JsonSerializer.Serialize(draft);
 
-			var existingEntity = await dbContext.ExamDrafts
-				.FirstOrDefaultAsync(d => d.Id == draft.Id);
+            var existingEntity = await dbContext.ExamDrafts
+                .FirstOrDefaultAsync(d => d.Id == draft.Id);
 
-			if (existingEntity != null)
-			{
-				existingEntity.Title = draft.Title;
-				existingEntity.Trimester = draft.Trimester;
-				existingEntity.IsDefault = draft.IsDefault;
-				existingEntity.LastModified = DateTime.Now;
-				existingEntity.DraftJsonData = jsonPayload;
-			}
-			else
-			{
-				var newEntity = new ExamDraftEntity
-				{
-					Id = draft.Id,
-					SelectedClassroomId = classroomId,
-					Grade = gradeStr,
-					Trimester = draft.Trimester,
-					Title = draft.Title,
-					IsDefault = draft.IsDefault,
-					LastModified = DateTime.Now,
-					DraftJsonData = jsonPayload
-				};
-				dbContext.ExamDrafts.Add(newEntity);
-			}
+            if (existingEntity != null)
+            {
+                existingEntity.Title = draft.Title;
+                existingEntity.Trimester = draft.Trimester;
+                existingEntity.IsDefault = draft.IsDefault;
+                existingEntity.LastModified = DateTime.Now;
+                existingEntity.DraftJsonData = jsonPayload;
+            }
+            else
+            {
+                var newEntity = new ExamDraftEntity
+                {
+                    Id = draft.Id,
+                    SelectedClassroomId = classroomId,
+                    Grade = gradeStr,
+                    Trimester = draft.Trimester,
+                    Title = draft.Title,
+                    IsDefault = draft.IsDefault,
+                    LastModified = DateTime.Now,
+                    DraftJsonData = jsonPayload
+                };
+                dbContext.ExamDrafts.Add(newEntity);
+            }
 
-			await dbContext.SaveChangesAsync();
-		}
+            await dbContext.SaveChangesAsync();
+        }
 
-		private async Task<ExamDraft> LoadOrCreateDraftForContextAsync(int classroomId, string grade, string trimester)
-		{
-			using var dbContext = App.DbContext;
+        private async Task<ExamDraft> LoadOrCreateDraftForContextAsync(int classroomId, string grade, string trimester)
+        {
+            var dbContext = App.DbContext;
 
-			var existingEntity = await dbContext.ExamDrafts
-				.Where(d => d.SelectedClassroomId == classroomId &&
-							d.Grade == grade &&
-							d.Trimester == trimester)
-				.OrderByDescending(d => d.LastModified)
-				.FirstOrDefaultAsync();
+            var existingEntity = await dbContext.ExamDrafts
+                .Where(d => d.SelectedClassroomId == classroomId &&
+                            d.Grade == grade &&
+                            d.Trimester == trimester)
+                .OrderByDescending(d => d.LastModified)
+                .FirstOrDefaultAsync();
 
-			if (existingEntity != null && !string.IsNullOrEmpty(existingEntity.DraftJsonData))
-			{
-				try
-				{
-					var restoredDraft = JsonSerializer.Deserialize<ExamDraft>(existingEntity.DraftJsonData);
-					if (restoredDraft != null)
-					{
-						restoredDraft.Id = existingEntity.Id;
-						restoredDraft.IsDefault = existingEntity.IsDefault;
-						return restoredDraft;
-					}
-				}
-				catch
-				{
-					// Fallback on corrupt JSON
-				}
-			}
+            if (existingEntity != null && !string.IsNullOrEmpty(existingEntity.DraftJsonData))
+            {
+                try
+                {
+                    var restoredDraft = JsonSerializer.Deserialize<ExamDraft>(existingEntity.DraftJsonData);
+                    if (restoredDraft != null)
+                    {
+                        restoredDraft.Id = existingEntity.Id;
+                        restoredDraft.IsDefault = existingEntity.IsDefault;
+                        return restoredDraft;
+                    }
+                }
+                catch
+                {
+                    // Fallback on corrupt JSON
+                }
+            }
 
-			Enum.TryParse<GradeLevel>(grade, true, out var parsedGrade);
+            Enum.TryParse<GradeLevel>(grade, true, out var parsedGrade);
 
-			return new ExamDraft
-			{
-				Id = Guid.NewGuid().ToString(),
-				Title = $"{grade} - {trimester} Exam",
-				SelectedClassroomId = classroomId,
-				Grade = parsedGrade,
-				Trimester = trimester,
-				SchoolName = "PRIMARY SCHOOL NAME",
-				AcademicYear = "2025/2026",
-				Duration = "1 Hour"
-			};
-		}
+            return new ExamDraft
+            {
+                Id = Guid.NewGuid().ToString(),
+                Title = $"{grade} - {trimester} Exam",
+                SelectedClassroomId = classroomId,
+                Grade = parsedGrade,
+                Trimester = trimester,
+                SchoolName = "PRIMARY SCHOOL NAME",
+                AcademicYear = "2025/2026",
+                Duration = "1 Hour"
+            };
+        }
 
-		private GradeLevel ParseGradeLevel(string? rawGrade)
-		{
-			if (string.IsNullOrWhiteSpace(rawGrade))
-				return GradeLevel.AP3;
+        private GradeLevel ParseGradeLevel(string? rawGrade)
+        {
+            if (string.IsNullOrWhiteSpace(rawGrade))
+                return GradeLevel.AP3;
 
-			string cleaned = rawGrade.Trim().ToUpper();
+            string cleaned = rawGrade.Trim().ToUpper();
 
-			// Map common string representations (4AP, 4PS, Grade4, 4) to Enum
-			if (cleaned.Contains("3")) return GradeLevel.AP3;
-			if (cleaned.Contains("4")) return GradeLevel.AP4;
-			if (cleaned.Contains("5")) return GradeLevel.AP5;
+            // Map common string representations (4AP, 4PS, Grade4, 4) to Enum
+            if (cleaned.Contains("3")) return GradeLevel.AP3;
+            if (cleaned.Contains("4")) return GradeLevel.AP4;
+            if (cleaned.Contains("5")) return GradeLevel.AP5;
 
-			// Direct Enum TryParse fallback
-			if (Enum.TryParse<GradeLevel>(cleaned, true, out var result))
-				return result;
+            // Direct Enum TryParse fallback
+            if (Enum.TryParse<GradeLevel>(cleaned, true, out var result))
+                return result;
 
-			return GradeLevel.AP3;
-		}
+            return GradeLevel.AP3;
+        }
 
         #endregion
 
         #region Text Passage
-			#region AI
-				[RelayCommand]
-				private async Task GenerateAiPassage()
-				{
-					// ============================================================
-					// 1. Get current draft information
-					// ============================================================
-
-					string gradeStr = CurrentDraft.Grade.ToString();
-					string trimesterStr = CurrentDraft.Trimester ?? string.Empty;
-
-					// ============================================================
-					// 2. Extract trimester number
-					// ============================================================
-
-					int trimesterNum = 1;
-
-					if (!string.IsNullOrWhiteSpace(trimesterStr))
-					{
-						var digits = new string(
-							trimesterStr.Where(char.IsDigit).ToArray());
-
-						if (int.TryParse(digits, out int parsedNum))
-						{
-							trimesterNum = parsedNum;
-						}
-					}
-
-					// ============================================================
-					// 3. Get syllabus information from database
-					// ============================================================
-
-					string[] syllabusItems =
-						await GetTrimesterSequencesAndSectionsAsync(trimesterNum);
-
-					string syllabusContext;
-
-					if (syllabusItems.Length > 0)
-					{
-						syllabusContext = string.Join(
-							"\n",
-							syllabusItems);
-					}
-					else
-					{
-						syllabusContext =
-							$"General Grade {gradeStr} English curriculum topics.";
-					}
-
-					// ============================================================
-					// 4. Build AI prompt
-					// ============================================================
-					//
-					// Keep the prompt compact because Qwen3-0.6B has much less
-					// capacity than the old 1.5B model.
-					//
-					// ============================================================
-
-					string prompt =
-						$"Create a short English reading passage for Algerian " +
-						$"primary school pupils.\n\n" +
-
-						$"GRADE: {gradeStr}\n" +
-						$"TERM: {trimesterStr}\n\n" +
-
-						$"SYLLABUS TOPICS:\n" +
-						$"{syllabusContext}\n\n" +
-
-						$"REQUIREMENTS:\n" +
-						$"- The passage must be relevant to the syllabus topics.\n" +
-						$"- Write exactly 3 complete sentences.\n" +
-						$"- Write approximately 40 words.\n" +
-						$"- Use simple English appropriate for {gradeStr} pupils.\n" +
-						$"- Use age-appropriate vocabulary.\n" +
-						$"- Do not introduce unrelated topics.\n" +
-						$"- Do not use bullet points.\n" +
-						$"- Do not number the sentences.\n" +
-						$"- Return only the title and the passage.\n\n" +
-
-						$"FORMAT:\n" +
-						$"TITLE: My School\n" +
-						$"My name is Amina and I am nine years old. " +
-						$"I study at Primary School in Setif. " +
-						$"I love my school and my friends.";
-
-					// ============================================================
-					// 5. Prepare passage UI
-					// ============================================================
-
-					CurrentDraft.Passage ??= new ReadingPassage();
-
-					CurrentDraft.Passage.Title = "Generating...";
-					CurrentDraft.Passage.TextContent = "Generating passage...";
-
-					// ============================================================
-					// 6. Generate AI response
-					// ============================================================
-
-					var responseBuilder = new System.Text.StringBuilder();
-
-					int tokenCounter = 0;
-					bool hasReceivedFirstToken = false;
-
-					await foreach (
-						var token in LocalQwenAiService.Instance
-							.GenerateContentStreamAsync(prompt))
-					{
-						if (string.IsNullOrEmpty(token))
-							continue;
-
-						responseBuilder.Append(token);
-
-						tokenCounter++;
-
-						if (!hasReceivedFirstToken &&
-							!string.IsNullOrWhiteSpace(token))
-						{
-							hasReceivedFirstToken = true;
-						}
-
-						// --------------------------------------------------------
-						// Update UI periodically instead of every token.
-						// This keeps Avalonia responsive.
-						// --------------------------------------------------------
-
-						if (hasReceivedFirstToken &&
-							tokenCounter % 5 == 0)
-						{
-							string snapshot = responseBuilder.ToString();
-
-							Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-							{
-								string liveTitle = ExtractTitle(snapshot);
-
-								if (!string.IsNullOrWhiteSpace(liveTitle))
-								{
-									CurrentDraft.Passage.Title = liveTitle;
-								}
-
-								CurrentDraft.Passage.TextContent =
-									CleanPassageBody(snapshot);
-							});
-						}
-					}
-
-					// ============================================================
-					// 7. Finalize AI response
-					// ============================================================
-
-					string fullAiResponse =
-						responseBuilder.ToString().Trim();
-
-					if (!string.IsNullOrWhiteSpace(fullAiResponse))
-					{
-						string finalTitle =
-							ExtractTitle(fullAiResponse);
-
-						CurrentDraft.Passage.Title =
-							!string.IsNullOrWhiteSpace(finalTitle)
-								? finalTitle
-								: $"Reading Passage ({gradeStr})";
-
-						CurrentDraft.Passage.TextContent =
-							CleanPassageBody(fullAiResponse);
-					}
-					else
-					{
-						CurrentDraft.Passage.Title =
-							$"Reading Passage ({gradeStr})";
-
-						CurrentDraft.Passage.TextContent =
-							"The AI could not generate a passage.";
-					}
-
-					// ============================================================
-					// 8. Update dependent UI states
-					// ============================================================
-
-					UpdateDerivedStates();
-				}
-
-
-				// ================================================================
-				// Extract TITLE from AI response
-				// ================================================================
-
-				private static string ExtractTitle(string rawText)
-				{
-					if (string.IsNullOrWhiteSpace(rawText))
-						return string.Empty;
-
-					var lines = rawText.Split(
-						new[] { "\r\n", "\r", "\n" },
-						StringSplitOptions.None);
-
-					foreach (var line in lines)
-					{
-						string cleanLine = line
-							.Replace("*", "")
-							.Replace("#", "")
-							.Trim();
-
-						if (cleanLine.StartsWith(
-							"TITLE:",
-							StringComparison.OrdinalIgnoreCase))
-						{
-							return cleanLine
-								.Substring("TITLE:".Length)
-								.Trim();
-						}
-					}
-
-					return string.Empty;
-				}
-
-
-				// ================================================================
-				// Clean AI passage body
-				// ================================================================
-
-				private static string CleanPassageBody(string rawText)
-				{
-					if (string.IsNullOrWhiteSpace(rawText))
-						return string.Empty;
-
-					var lines = rawText.Split(
-						new[] { "\r\n", "\r", "\n" },
-						StringSplitOptions.None);
-
-					var bodyLines = new List<string>();
-
-					foreach (var line in lines)
-					{
-						string cleanLine = line
-							.Replace("*", "")
-							.Replace("#", "")
-							.Trim();
-
-						if (string.IsNullOrWhiteSpace(cleanLine))
-							continue;
-
-						// Remove TITLE line.
-						if (cleanLine.StartsWith(
-							"TITLE:",
-							StringComparison.OrdinalIgnoreCase))
-						{
-							continue;
-						}
-
-						// Remove optional PASSAGE label.
-						if (cleanLine.StartsWith(
-							"PASSAGE:",
-							StringComparison.OrdinalIgnoreCase))
-						{
-							cleanLine = cleanLine
-								.Substring("PASSAGE:".Length)
-								.Trim();
-						}
-
-						if (!string.IsNullOrWhiteSpace(cleanLine))
-						{
-							bodyLines.Add(cleanLine);
-						}
-					}
-
-					return string.Join(" ", bodyLines).Trim();
-				}
-
-					#endregion
-
+        #region AI
         [RelayCommand]
-		private void ImportPassageImage() { }
+        private async Task GenerateAiPassage()
+        {
+            // ============================================================
+            // 1. Get current draft information
+            // ============================================================
+
+            string gradeStr = CurrentDraft.Grade.ToString();
+            string trimesterStr = CurrentDraft.Trimester ?? string.Empty;
+
+            // ============================================================
+            // 2. Extract trimester number
+            // ============================================================
+
+            int trimesterNum = 1;
+
+            if (!string.IsNullOrWhiteSpace(trimesterStr))
+            {
+                var digits = new string(
+                    trimesterStr.Where(char.IsDigit).ToArray());
+
+                if (int.TryParse(digits, out int parsedNum))
+                {
+                    trimesterNum = parsedNum;
+                }
+            }
+
+            // ============================================================
+            // 3. Get syllabus information from database
+            // ============================================================
+
+            string[] syllabusItems =
+                await GetTrimesterSequencesAndSectionsAsync(trimesterNum);
+
+            string syllabusContext;
+
+            if (syllabusItems.Length > 0)
+            {
+                syllabusContext = string.Join(
+                    "\n",
+                    syllabusItems);
+            }
+            else
+            {
+                syllabusContext =
+                    $"General Grade {gradeStr} English curriculum topics.";
+            }
+
+            // ============================================================
+            // 4. Build AI prompt
+            // ============================================================
+            //
+            // Keep the prompt compact because Qwen3-0.6B has much less
+            // capacity than the old 1.5B model.
+            //
+            // ============================================================
+
+            string prompt =
+                $"Create a short English reading passage for Algerian " +
+                $"primary school pupils.\n\n" +
+
+                $"GRADE: {gradeStr}\n" +
+                $"TERM: {trimesterStr}\n\n" +
+
+                $"SYLLABUS TOPICS:\n" +
+                $"{syllabusContext}\n\n" +
+
+                $"REQUIREMENTS:\n" +
+                $"- The passage must be relevant to the syllabus topics.\n" +
+                $"- Write exactly 3 complete sentences.\n" +
+                $"- Write approximately 40 words.\n" +
+                $"- Use simple English appropriate for {gradeStr} pupils.\n" +
+                $"- Use age-appropriate vocabulary.\n" +
+                $"- Do not introduce unrelated topics.\n" +
+                $"- Do not use bullet points.\n" +
+                $"- Do not number the sentences.\n" +
+                $"- Return only the title and the passage.\n\n" +
+
+                $"FORMAT:\n" +
+                $"TITLE: My School\n" +
+                $"My name is Amina and I am nine years old. " +
+                $"I study at Primary School in Setif. " +
+                $"I love my school and my friends.";
+
+            // ============================================================
+            // 5. Prepare passage UI
+            // ============================================================
+
+            CurrentDraft.Passage ??= new ReadingPassage();
+
+            CurrentDraft.Passage.Title = "Generating...";
+            CurrentDraft.Passage.TextContent = "Generating passage...";
+
+            // ============================================================
+            // 6. Generate AI response
+            // ============================================================
+
+            var responseBuilder = new System.Text.StringBuilder();
+
+            int tokenCounter = 0;
+            bool hasReceivedFirstToken = false;
+
+            await foreach (
+                var token in LocalQwenAiService.Instance
+                    .GenerateContentStreamAsync(prompt))
+            {
+                if (string.IsNullOrEmpty(token))
+                    continue;
+
+                responseBuilder.Append(token);
+
+                tokenCounter++;
+
+                if (!hasReceivedFirstToken &&
+                    !string.IsNullOrWhiteSpace(token))
+                {
+                    hasReceivedFirstToken = true;
+                }
+
+                // --------------------------------------------------------
+                // Update UI periodically instead of every token.
+                // This keeps Avalonia responsive.
+                // --------------------------------------------------------
+
+                if (hasReceivedFirstToken &&
+                    tokenCounter % 5 == 0)
+                {
+                    string snapshot = responseBuilder.ToString();
+
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    {
+                        string liveTitle = ExtractTitle(snapshot);
+
+                        if (!string.IsNullOrWhiteSpace(liveTitle))
+                        {
+                            CurrentDraft.Passage.Title = liveTitle;
+                        }
+
+                        CurrentDraft.Passage.TextContent =
+                            CleanPassageBody(snapshot);
+                    });
+                }
+            }
+
+            // ============================================================
+            // 7. Finalize AI response
+            // ============================================================
+
+            string fullAiResponse =
+                responseBuilder.ToString().Trim();
+
+            if (!string.IsNullOrWhiteSpace(fullAiResponse))
+            {
+                string finalTitle =
+                    ExtractTitle(fullAiResponse);
+
+                CurrentDraft.Passage.Title =
+                    !string.IsNullOrWhiteSpace(finalTitle)
+                        ? finalTitle
+                        : $"Reading Passage ({gradeStr})";
+
+                CurrentDraft.Passage.TextContent =
+                    CleanPassageBody(fullAiResponse);
+            }
+            else
+            {
+                CurrentDraft.Passage.Title =
+                    $"Reading Passage ({gradeStr})";
+
+                CurrentDraft.Passage.TextContent =
+                    "The AI could not generate a passage.";
+            }
+
+            // ============================================================
+            // 8. Update dependent UI states
+            // ============================================================
+
+            UpdateDerivedStates();
+        }
+
+
+        // ================================================================
+        // Extract TITLE from AI response
+        // ================================================================
+
+        private static string ExtractTitle(string rawText)
+        {
+            if (string.IsNullOrWhiteSpace(rawText))
+                return string.Empty;
+
+            var lines = rawText.Split(
+                new[] { "\r\n", "\r", "\n" },
+                StringSplitOptions.None);
+
+            foreach (var line in lines)
+            {
+                string cleanLine = line
+                    .Replace("*", "")
+                    .Replace("#", "")
+                    .Trim();
+
+                if (cleanLine.StartsWith(
+                    "TITLE:",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return cleanLine
+                        .Substring("TITLE:".Length)
+                        .Trim();
+                }
+            }
+
+            return string.Empty;
+        }
+
+
+        // ================================================================
+        // Clean AI passage body
+        // ================================================================
+
+        private static string CleanPassageBody(string rawText)
+        {
+            if (string.IsNullOrWhiteSpace(rawText))
+                return string.Empty;
+
+            var lines = rawText.Split(
+                new[] { "\r\n", "\r", "\n" },
+                StringSplitOptions.None);
+
+            var bodyLines = new List<string>();
+
+            foreach (var line in lines)
+            {
+                string cleanLine = line
+                    .Replace("*", "")
+                    .Replace("#", "")
+                    .Trim();
+
+                if (string.IsNullOrWhiteSpace(cleanLine))
+                    continue;
+
+                // Remove TITLE line.
+                if (cleanLine.StartsWith(
+                    "TITLE:",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Remove optional PASSAGE label.
+                if (cleanLine.StartsWith(
+                    "PASSAGE:",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    cleanLine = cleanLine
+                        .Substring("PASSAGE:".Length)
+                        .Trim();
+                }
+
+                if (!string.IsNullOrWhiteSpace(cleanLine))
+                {
+                    bodyLines.Add(cleanLine);
+                }
+            }
+
+            return string.Join(" ", bodyLines).Trim();
+        }
 
         #endregion
 
-		#region Syllabus
-		private async Task LoadSyllabusTreeForGradeAndTrimestreAsync(string gradeLevelStr, int activeTrimestre)
-		{
-			string initialGrade = NormalizeGradeToAP(gradeLevelStr);
-			using var dbContext = App.DbContext;
+        [RelayCommand]
+        private void ImportPassageImage() { }
 
-			// 1. Query sequences from your database matching the active grade level
-			var dbSequences = await dbContext.Set<SequenceModel>()
-				.Include(s => s.Sections)
-					.ThenInclude(sec => sec.Sessions)
-				.Where(s => s.Level == initialGrade)
-				.OrderBy(s => s.SequenceIndex)
-				.ToListAsync();
+        #endregion
 
-			SyllabusScopeTree.Clear();
+        #region Syllabus
+        private async Task LoadSyllabusTreeForGradeAndTrimestreAsync(string gradeLevelStr, int activeTrimestre)
+        {
+            string initialGrade = NormalizeGradeToAP(gradeLevelStr);
+            var dbContext = App.DbContext;
 
-			// 2. Wrap database models into our SyllabusNodeViewModel tree structure
-			foreach (var dbSeq in dbSequences)
-			{
-				var seqNode = new SyllabusNodeViewModel
-				{
-					Title = $"{dbSeq.SequenceIdText}: {dbSeq.SequenceTitle}",
-					OriginalId = dbSeq.Id,
-					Type = NodeType.Sequence
-				};
+            // 1. Query sequences from your database matching the active grade level
+            var dbSequences = await dbContext.Set<SequenceModel>()
+                .Include(s => s.Sections)
+                    .ThenInclude(sec => sec.Sessions)
+                .Where(s => s.Level == initialGrade)
+                .OrderBy(s => s.SequenceIndex)
+                .ToListAsync();
 
-				foreach (var dbSec in dbSeq.Sections)
-				{
-					var secNode = new SyllabusNodeViewModel
-					{
-						Title = dbSec.SectionTitle,
-						OriginalId = dbSec.Id,
-						Type = NodeType.Section,
-						Parent = seqNode
-					};
+            SyllabusScopeTree.Clear();
 
-					// Calculate if this sequence/section theoretically belongs to the active trimester
-					int assignedTrimestre = (dbSeq.SequenceIndex / 2) + 1;
-					bool isTheoreticallyInTrim = (assignedTrimestre == activeTrimestre);
+            // 2. Wrap database models into our SyllabusNodeViewModel tree structure
+            foreach (var dbSeq in dbSequences)
+            {
+                var seqNode = new SyllabusNodeViewModel
+                {
+                    Title = $"{dbSeq.SequenceIdText}: {dbSeq.SequenceTitle}",
+                    OriginalId = dbSeq.Id,
+                    Type = NodeType.Sequence
+                };
 
-					foreach (var dbSession in dbSec.Sessions)
-					{
-						var sessionNode = new SyllabusNodeViewModel
-						{
-							Title = $"{dbSession.SessionTypeName} - {dbSession.SectionTitle}",
-							OriginalId = dbSession.Id,
-							Type = NodeType.Session,
-							Parent = secNode,
-							IsStandardForTrimestre = isTheoreticallyInTrim,
-							IsSelected = isTheoreticallyInTrim // Auto-check if taught in this trim!
-						};
+                foreach (var dbSec in dbSeq.Sections)
+                {
+                    var secNode = new SyllabusNodeViewModel
+                    {
+                        Title = dbSec.SectionTitle,
+                        OriginalId = dbSec.Id,
+                        Type = NodeType.Section,
+                        Parent = seqNode
+                    };
 
-						secNode.Children.Add(sessionNode);
-					}
+                    // Calculate if this sequence/section theoretically belongs to the active trimester
+                    int assignedTrimestre = (dbSeq.SequenceIndex / 2) + 1;
+                    bool isTheoreticallyInTrim = (assignedTrimestre == activeTrimestre);
 
-					secNode.IsSelected = secNode.Children.Any(c => c.IsSelected);
-					seqNode.Children.Add(secNode);
-				}
+                    foreach (var dbSession in dbSec.Sessions)
+                    {
+                        var sessionNode = new SyllabusNodeViewModel
+                        {
+                            Title = $"{dbSession.SessionTypeName} - {dbSession.SectionTitle}",
+                            OriginalId = dbSession.Id,
+                            Type = NodeType.Session,
+                            Parent = secNode,
+                            IsStandardForTrimestre = isTheoreticallyInTrim,
+                            IsSelected = isTheoreticallyInTrim // Auto-check if taught in this trim!
+                        };
 
-				seqNode.IsSelected = seqNode.Children.Any(c => c.IsSelected);
-				SyllabusScopeTree.Add(seqNode);
-			}
-		}
+                        secNode.Children.Add(sessionNode);
+                    }
 
-		public void RefreshSelectedSyllabusTitles()
-		{
-			SelectedSyllabusTitles.Clear();
+                    secNode.IsSelected = secNode.Children.Any(c => c.IsSelected);
+                    seqNode.Children.Add(secNode);
+                }
 
-			if (SyllabusScopeTree == null) return;
+                seqNode.IsSelected = seqNode.Children.Any(c => c.IsSelected);
+                SyllabusScopeTree.Add(seqNode);
+            }
+        }
 
-			foreach (var node in SyllabusScopeTree)
-			{
-				CollectCheckedNodesRecursive(node);
-			}
-		}
+        public void RefreshSelectedSyllabusTitles()
+        {
+            SelectedSyllabusTitles.Clear();
 
-		private void CollectCheckedNodesRecursive(SyllabusNodeViewModel node)
-		{
-			if (node == null) return;
+            if (SyllabusScopeTree == null) return;
 
-			// Check if this node itself is a leaf/session or if you only collect items with no further children
-			// (If sessions are leaves, adjust this condition to match your model, e.g., node.IsSession or node.Children.Count == 0)
-			if (node.IsSelected)
-			{
-				// Add only if it's a target item (or add all checked nodes depending on your preference)
-				SelectedSyllabusTitles.Add(node.Title);
-			}
+            foreach (var node in SyllabusScopeTree)
+            {
+                CollectCheckedNodesRecursive(node);
+            }
+        }
 
-			// Traverse children if your property is named 'Children' or 'SubNodes' 
-			// (Change 'Children' to whatever property holds your sub-items if it's different)
-			if (node.Children != null)
-			{
-				foreach (var child in node.Children)
-				{
-					CollectCheckedNodesRecursive(child);
-				}
-			}
-		}
+        private void CollectCheckedNodesRecursive(SyllabusNodeViewModel node)
+        {
+            if (node == null) return;
 
-		private string NormalizeGradeToAP(string rawGrade)
-		{
-			if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
+            // Check if this node itself is a leaf/session or if you only collect items with no further children
+            // (If sessions are leaves, adjust this condition to match your model, e.g., node.IsSession or node.Children.Count == 0)
+            if (node.IsSelected)
+            {
+                // Add only if it's a target item (or add all checked nodes depending on your preference)
+                SelectedSyllabusTitles.Add(node.Title);
+            }
 
-			// Convert to upper for easy comparison
-			string clean = rawGrade.ToUpperInvariant();
+            // Traverse children if your property is named 'Children' or 'SubNodes' 
+            // (Change 'Children' to whatever property holds your sub-items if it's different)
+            if (node.Children != null)
+            {
+                foreach (var child in node.Children)
+                {
+                    CollectCheckedNodesRecursive(child);
+                }
+            }
+        }
 
-			// If it already ends with AP (e.g. "4AP"), return as is
-			if (clean.Contains("AP"))
-			{
-				// Extracts just the number and AP if there's extra text like "GRADE 4AP"
-				if (clean.Contains("3")) return "3AP";
-				if (clean.Contains("4")) return "4AP";
-				if (clean.Contains("5")) return "5AP";
-			}
+        private string NormalizeGradeToAP(string rawGrade)
+        {
+            if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
 
-			// Otherwise, parse out numbers from strings like "Grade 4", "4th Year", etc.
-			if (clean.Contains("3")) return "3AP";
-			if (clean.Contains("5")) return "5AP";
+            // Convert to upper for easy comparison
+            string clean = rawGrade.ToUpperInvariant();
 
-			// Default fallback to 4AP or 3AP depending on your preference
-			return "4AP";
-		}
-		#endregion
+            // If it already ends with AP (e.g. "4AP"), return as is
+            if (clean.Contains("AP"))
+            {
+                // Extracts just the number and AP if there's extra text like "GRADE 4AP"
+                if (clean.Contains("3")) return "3AP";
+                if (clean.Contains("4")) return "4AP";
+                if (clean.Contains("5")) return "5AP";
+            }
 
-		#region Match
-		[RelayCommand]
-		private void AddMatchPair()
-		{
-			if (EditingTask != null)
-			{
-				EditingTask.Data ??= new TeacherCompanion.Models.Exam.TaskDataContent();
+            // Otherwise, parse out numbers from strings like "Grade 4", "4th Year", etc.
+            if (clean.Contains("3")) return "3AP";
+            if (clean.Contains("5")) return "5AP";
 
-				// Ensure collection is initialized (it's already an ObservableCollection now)
-				EditingTask.Data.MatchPairs ??= new ObservableCollection<TeacherCompanion.Models.Exam.MatchPair>();
+            // Default fallback to 4AP or 3AP depending on your preference
+            return "4AP";
+        }
+        #endregion
 
-				EditingTask.Data.MatchPairs.Add(new TeacherCompanion.Models.Exam.MatchPair
-				{
-					ItemLeft = string.Empty,
-					ItemRight = string.Empty
-				});
+        #region Match
+        [RelayCommand]
+        private void AddMatchPair()
+        {
+            if (EditingTask != null)
+            {
+                EditingTask.Data ??= new TeacherCompanion.Models.Exam.TaskDataContent();
 
-				OnPropertyChanged(nameof(EditingTask));
-			}
-		}
+                // Ensure collection is initialized (it's already an ObservableCollection now)
+                EditingTask.Data.MatchPairs ??= new ObservableCollection<TeacherCompanion.Models.Exam.MatchPair>();
 
-		[RelayCommand]
-		private void RemoveMatchPair(TeacherCompanion.Models.Exam.MatchPair pair)
-		{
-			if (EditingTask?.Data?.MatchPairs != null && pair != null)
-			{
-				EditingTask.Data.MatchPairs.Remove(pair);
-				OnPropertyChanged(nameof(EditingTask));
-			}
-		}
+                EditingTask.Data.MatchPairs.Add(new TeacherCompanion.Models.Exam.MatchPair
+                {
+                    ItemLeft = string.Empty,
+                    ItemRight = string.Empty
+                });
 
-		[RelayCommand]
-		private async Task PickImageLeft(TeacherCompanion.Models.Exam.MatchPair pair)
-		{
-			if (pair == null) return;
+                OnPropertyChanged(nameof(EditingTask));
+            }
+        }
 
-			// Get the active window storage provider directly from Avalonia app lifetime
-			if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
-				&& desktop.MainWindow?.StorageProvider is { } provider)
-			{
-				var files = await provider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
-				{
-					Title = "Select Column A Picture",
-					AllowMultiple = false,
-					FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll }
-				});
+        [RelayCommand]
+        private void RemoveMatchPair(TeacherCompanion.Models.Exam.MatchPair pair)
+        {
+            if (EditingTask?.Data?.MatchPairs != null && pair != null)
+            {
+                EditingTask.Data.MatchPairs.Remove(pair);
+                OnPropertyChanged(nameof(EditingTask));
+            }
+        }
 
-				if (files != null && files.Count > 0)
-				{
-					pair.ImagePathLeft = files[0].Path.LocalPath;
-					OnPropertyChanged(nameof(EditingTask));
-				}
-			}
-		}
+        [RelayCommand]
+        private async Task PickImageLeft(TeacherCompanion.Models.Exam.MatchPair pair)
+        {
+            if (pair == null) return;
 
-		[RelayCommand]
-		private async Task PickImageRight(TeacherCompanion.Models.Exam.MatchPair pair)
-		{
-			if (pair == null) return;
+            // Get the active window storage provider directly from Avalonia app lifetime
+            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                && desktop.MainWindow?.StorageProvider is { } provider)
+            {
+                var files = await provider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "Select Column A Picture",
+                    AllowMultiple = false,
+                    FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll }
+                });
 
-			if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
-				&& desktop.MainWindow?.StorageProvider is { } provider)
-			{
-				var files = await provider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
-				{
-					Title = "Select Column B Picture",
-					AllowMultiple = false,
-					FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll }
-				});
+                if (files != null && files.Count > 0)
+                {
+                    pair.ImagePathLeft = files[0].Path.LocalPath;
+                    OnPropertyChanged(nameof(EditingTask));
+                }
+            }
+        }
 
-				if (files != null && files.Count > 0)
-				{
-					pair.ImagePathRight = files[0].Path.LocalPath;
-					OnPropertyChanged(nameof(EditingTask));
-				}
-			}
-		}
+        [RelayCommand]
+        private async Task PickImageRight(TeacherCompanion.Models.Exam.MatchPair pair)
+        {
+            if (pair == null) return;
 
-		[RelayCommand]
-		private void ShuffleMatchPairs()
-		{
-			if (EditingTask?.Data?.MatchPairs == null || EditingTask.Data.MatchPairs.Count <= 1) return;
+            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                && desktop.MainWindow?.StorageProvider is { } provider)
+            {
+                var files = await provider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "Select Column B Picture",
+                    AllowMultiple = false,
+                    FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll }
+                });
 
-			var rnd = new Random();
-			var shuffledRights = EditingTask.Data.MatchPairs.Select(p => p.ItemRight).OrderBy(_ => rnd.Next()).ToList();
-			var shuffledImagesRight = EditingTask.Data.MatchPairs.Select(p => p.ImagePathRight).OrderBy(_ => rnd.Next()).ToList();
+                if (files != null && files.Count > 0)
+                {
+                    pair.ImagePathRight = files[0].Path.LocalPath;
+                    OnPropertyChanged(nameof(EditingTask));
+                }
+            }
+        }
 
-			for (int i = 0; i < EditingTask.Data.MatchPairs.Count; i++)
-			{
-				EditingTask.Data.MatchPairs[i].ItemRight = shuffledRights[i];
-				EditingTask.Data.MatchPairs[i].ImagePathRight = shuffledImagesRight[i];
-			}
+        [RelayCommand]
+        private void ShuffleMatchPairs()
+        {
+            if (EditingTask?.Data?.MatchPairs == null || EditingTask.Data.MatchPairs.Count <= 1) return;
 
-			OnPropertyChanged(nameof(EditingTask));
-		}
-		#endregion
-	}
+            var rnd = new Random();
+            var shuffledRights = EditingTask.Data.MatchPairs.Select(p => p.ItemRight).OrderBy(_ => rnd.Next()).ToList();
+            var shuffledImagesRight = EditingTask.Data.MatchPairs.Select(p => p.ImagePathRight).OrderBy(_ => rnd.Next()).ToList();
+
+            for (int i = 0; i < EditingTask.Data.MatchPairs.Count; i++)
+            {
+                EditingTask.Data.MatchPairs[i].ItemRight = shuffledRights[i];
+                EditingTask.Data.MatchPairs[i].ImagePathRight = shuffledImagesRight[i];
+            }
+
+            OnPropertyChanged(nameof(EditingTask));
+        }
+        #endregion
+    }
 }

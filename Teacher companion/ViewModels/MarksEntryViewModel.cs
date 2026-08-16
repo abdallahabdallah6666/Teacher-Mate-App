@@ -10,348 +10,358 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class MarksEntryViewModel : ObservableObject
-	{
-		private readonly IWindowService _windowService;
-		private readonly AppDbContext _db;
-		private readonly int _classroomId;
-		private bool _isSuppressingCacheTriggers = false;
+    public partial class MarksEntryViewModel : ViewModelBase
+    {
+        private readonly IWindowService _windowService;
+        private readonly AppDbContext _db;
+        private readonly int _classroomId;
+        private bool _isSuppressingCacheTriggers = false;
 
-		// --- In-Memory Scratchpad "Ghost Save" Cache Dictionary ---
-		// Key: Tuple of (PupilId, TermIndex) -> Value: Temporary state data holding uncommitted changes
-		private readonly Dictionary<(int PupilId, int TermIndex), GhostMarkEntryState> _ghostCache = new();
+        // --- In-Memory Scratchpad "Ghost Save" Cache Dictionary ---
+        // Key: Tuple of (PupilId, TermIndex) -> Value: Temporary state data holding uncommitted changes
+        private readonly Dictionary<(int PupilId, int TermIndex), GhostMarkEntryState> _ghostCache = new();
 
-		// --- Class Roster Collection & Selection Trackers ---
-		public ObservableCollection<PupilModel> PupilRoster { get; } = new();
+        // --- Class Roster Collection & Selection Trackers ---
+        public ObservableCollection<PupilModel> PupilRoster { get; } = new();
 
-		[ObservableProperty]
-		private PupilModel? _selectedPupil;
+        [ObservableProperty]
+        private PupilModel? _selectedPupil;
 
-		// --- Exit Dialog & Validation State Flags ---
-		[ObservableProperty] private bool _isExitPromptVisible = false;
-		[ObservableProperty] private bool _hasErrors = false;
+        // --- Exit Dialog & Validation State Flags ---
+        [ObservableProperty]
+        private bool _isExitPromptVisible = false;
 
-		// --- Tab Indicator System (0 = Trim 1, 1 = Trim 2, 2 = Trim 3) ---
-		[ObservableProperty] private int _selectedSemesterIndex = 0;
+        [ObservableProperty]
+        private bool _hasErrors = false;
 
-		// --- Continuous Evaluation Mark Fields (Scores bound to your view textboxes) ---
-		[ObservableProperty] private string _readingAndSongsMark = string.Empty;
-		[ObservableProperty] private string _writtenExpressionMark = string.Empty;
-		[ObservableProperty] private string _oralInteractionMark = string.Empty;
+        // --- Tab Indicator System (0 = Trim 1, 1 = Trim 2, 2 = Trim 3) ---
+        [ObservableProperty]
+        private int _selectedSemesterIndex = 0;
 
-		// --- Exams & Tests Mark Fields ---
-		[ObservableProperty] private string _examMark = string.Empty;
+        // --- Continuous Evaluation Mark Fields (Scores bound to your view textboxes) ---
+        [ObservableProperty]
+        private string _readingAndSongsMark = string.Empty;
 
-		// --- Criteria Checklist Collections & Item Properties ---
-		public List<string> CriteriaGrades { get; } = new() { "Excellent", "Good", "Fair", "Needs Improvement" };
+        [ObservableProperty]
+        private string _writtenExpressionMark = string.Empty;
 
-		[ObservableProperty] private string? _selectedParticipationGrade;
-		[ObservableProperty] private string? _selectedAttendanceGrade;
-		[ObservableProperty] private string? _selectedEffortGrade;
-		[ObservableProperty] private string? _selectedHomeworkGrade;
-		[ObservableProperty] private string? _selectedBehaviorGrade;
-		[ObservableProperty] private string? _selectedRespectGrade;
+        [ObservableProperty]
+        private string _oralInteractionMark = string.Empty;
 
-		// --- Constructor ---
-		public MarksEntryViewModel(IWindowService windowService)
-		{
-			_windowService = windowService;
-			_db = App.DbContext;
-			_classroomId = App.ClassData.SelectedClassroomId;
+        // --- Exams & Tests Mark Fields ---
+        [ObservableProperty]
+        private string _examMark = string.Empty;
 
-			// 1. Fetch Class Roster from DB
-			LoadClassRosterFromDb();
+        // --- Criteria Checklist Collections & Item Properties ---
+        public List<string> CriteriaGrades { get; } = new() { "Excellent", "Good", "Fair", "Needs Improvement" };
 
-			// 2. Auto-Select the first pupil in line right away
-			if (PupilRoster.Count > 0)
-			{
-				SelectedPupil = PupilRoster[0];
-			}
-		}
+        [ObservableProperty] private string? _selectedParticipationGrade;
+        [ObservableProperty] private string? _selectedAttendanceGrade;
+        [ObservableProperty] private string? _selectedEffortGrade;
+        [ObservableProperty] private string? _selectedHomeworkGrade;
+        [ObservableProperty] private string? _selectedBehaviorGrade;
+        [ObservableProperty] private string? _selectedRespectGrade;
 
-		private void LoadClassRosterFromDb()
-		{
-			PupilRoster.Clear();
-			var pupils = _db.Pupils
-				.Where(p => p.ClassId == _classroomId)
-				.OrderBy(p => p.LastName)
-				.ThenBy(p => p.FirstName)
-				.ToList();
+        // --- Constructor ---
+        public MarksEntryViewModel(IWindowService windowService)
+        {
+            _windowService = windowService;
+            _db = App.DbContext;
+            _classroomId = App.ClassData.SelectedClassroomId;
 
-			foreach (var pupil in pupils)
-			{
-				PupilRoster.Add(pupil);
-			}
-		}
+            // 1. Fetch Class Roster from DB
+            LoadClassRosterFromDb();
 
-		// --- Lifecycle Interceptors (Swapping selections seamlessly) ---
+            // 2. Auto-Select the first pupil in line right away
+            if (PupilRoster.Count > 0)
+            {
+                SelectedPupil = PupilRoster[0];
+            }
+        }
 
-		partial void OnSelectedPupilChanging(PupilModel? oldValue, PupilModel? newValue)
-		{
-			// Ghost save active textboxes values state into memory array before shifting the student pointer
-			if (oldValue != null) SaveActiveFieldsToGhostCache(oldValue.Id, SelectedSemesterIndex);
-		}
+        private void LoadClassRosterFromDb()
+        {
+            PupilRoster.Clear();
+            var pupils = _db.Pupils
+                .Where(p => p.ClassId == _classroomId)
+                .OrderBy(p => p.LastName)
+                .ThenBy(p => p.FirstName)
+                .ToList();
 
-		partial void OnSelectedPupilChanged(PupilModel? oldValue, PupilModel? newValue)
-		{
-			if (newValue != null) LoadTargetEntryFromGhostOrDb(newValue.Id, SelectedSemesterIndex);
-		}
+            foreach (var pupil in pupils)
+            {
+                PupilRoster.Add(pupil);
+            }
+        }
 
-		partial void OnSelectedSemesterIndexChanging(int oldValue, int newValue)
-		{
-			// Ghost save matching active term index selection bounds before tab switch execution completes
-			if (SelectedPupil != null) SaveActiveFieldsToGhostCache(SelectedPupil.Id, oldValue);
-		}
+        // --- Lifecycle Interceptors (Swapping selections seamlessly) ---
 
-		partial void OnSelectedSemesterIndexChanged(int oldValue, int newValue)
-		{
-			// Pull evaluation records matching the target active trim index selection
-			if (SelectedPupil != null) LoadTargetEntryFromGhostOrDb(SelectedPupil.Id, newValue);
-		}
+        partial void OnSelectedPupilChanging(PupilModel? oldValue, PupilModel? newValue)
+        {
+            // Ghost save active textboxes values state into memory array before shifting the student pointer
+            if (oldValue != null) SaveActiveFieldsToGhostCache(oldValue.Id, SelectedSemesterIndex);
+        }
 
-		// --- Input Monitoring Event Triggers (Real-Time Validations) ---
+        partial void OnSelectedPupilChanged(PupilModel? oldValue, PupilModel? newValue)
+        {
+            if (newValue != null) LoadTargetEntryFromGhostOrDb(newValue.Id, SelectedSemesterIndex);
+        }
 
-		protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
-		{
-			base.OnPropertyChanged(e);
+        partial void OnSelectedSemesterIndexChanging(int oldValue, int newValue)
+        {
+            // Ghost save matching active term index selection bounds before tab switch execution completes
+            if (SelectedPupil != null) SaveActiveFieldsToGhostCache(SelectedPupil.Id, oldValue);
+        }
 
-			if (!_isSuppressingCacheTriggers &&
-				(e.PropertyName == nameof(ReadingAndSongsMark) ||
-				 e.PropertyName == nameof(WrittenExpressionMark) ||
-				 e.PropertyName == nameof(OralInteractionMark) ||
-				 e.PropertyName == nameof(ExamMark)))
-			{
-				RunInputFieldsValidationChecks();
-			}
-		}
+        partial void OnSelectedSemesterIndexChanged(int oldValue, int newValue)
+        {
+            // Pull evaluation records matching the target active trim index selection
+            if (SelectedPupil != null) LoadTargetEntryFromGhostOrDb(SelectedPupil.Id, newValue);
+        }
 
-		// --- In-Memory Ghost Cache Operations Framework ---
+        // --- Input Monitoring Event Triggers (Real-Time Validations) ---
 
-		private void SaveActiveFieldsToGhostCache(int pupilId, int termIndex)
-		{
-			var state = new GhostMarkEntryState
-			{
-				ReadingMark = ReadingAndSongsMark,
-				WrittenMark = WrittenExpressionMark,
-				OralMark = OralInteractionMark,
-				ExamMark = ExamMark,
-				Participation = SelectedParticipationGrade,
-				Attendance = SelectedAttendanceGrade,
-				Effort = SelectedEffortGrade,
-				Homework = SelectedHomeworkGrade,
-				Behavior = SelectedBehaviorGrade,
-				Respect = SelectedRespectGrade
-			};
+        protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
 
-			_ghostCache[(pupilId, termIndex)] = state;
-		}
+            if (!_isSuppressingCacheTriggers &&
+                (e.PropertyName == nameof(ReadingAndSongsMark) ||
+                 e.PropertyName == nameof(WrittenExpressionMark) ||
+                 e.PropertyName == nameof(OralInteractionMark) ||
+                 e.PropertyName == nameof(ExamMark)))
+            {
+                RunInputFieldsValidationChecks();
+            }
+        }
 
-		private void LoadTargetEntryFromGhostOrDb(int pupilId, int termIndex)
-		{
-			_isSuppressingCacheTriggers = true;
+        // --- In-Memory Ghost Cache Operations Framework ---
 
-			// Step A: Check if there's an active edited state in the in-memory scratchpad first
-			if (_ghostCache.TryGetValue((pupilId, termIndex), out var cachedState))
-			{
-				ReadingAndSongsMark = cachedState.ReadingMark;
-				WrittenExpressionMark = cachedState.WrittenMark;
-				OralInteractionMark = cachedState.OralMark;
-				ExamMark = cachedState.ExamMark;
-				SelectedParticipationGrade = cachedState.Participation;
-				SelectedAttendanceGrade = cachedState.Attendance;
-				SelectedEffortGrade = cachedState.Effort;
-				SelectedHomeworkGrade = cachedState.Homework;
-				SelectedBehaviorGrade = cachedState.Behavior;
-				SelectedRespectGrade = cachedState.Respect;
-			}
-			else
-			{
-				// Step B: REAL SQL SERVER LOAD OPERATION ✅
-				// Semester maps to database property (Index 0 = Semester 1, 1 = Semester 2, 2 = Semester 3)
-				int databaseSemester = termIndex + 1;
+        private void SaveActiveFieldsToGhostCache(int pupilId, int termIndex)
+        {
+            var state = new GhostMarkEntryState
+            {
+                ReadingMark = ReadingAndSongsMark,
+                WrittenMark = WrittenExpressionMark,
+                OralMark = OralInteractionMark,
+                ExamMark = ExamMark,
+                Participation = SelectedParticipationGrade,
+                Attendance = SelectedAttendanceGrade,
+                Effort = SelectedEffortGrade,
+                Homework = SelectedHomeworkGrade,
+                Behavior = SelectedBehaviorGrade,
+                Respect = SelectedRespectGrade
+            };
 
-				var existingDbMark = _db.StudentMarks
-					.FirstOrDefault(m => m.PupilID == pupilId && m.Semester == databaseSemester);
+            _ghostCache[(pupilId, termIndex)] = state;
+        }
 
-				if (existingDbMark != null)
-				{
-					ReadingAndSongsMark = existingDbMark.ReadingAndSongsMark?.ToString() ?? string.Empty;
-					WrittenExpressionMark = existingDbMark.WrittenExpressionMark?.ToString() ?? string.Empty;
-					OralInteractionMark = existingDbMark.OralInteractionMark?.ToString() ?? string.Empty;
-					ExamMark = existingDbMark.ExamMark?.ToString() ?? string.Empty;
+        private void LoadTargetEntryFromGhostOrDb(int pupilId, int termIndex)
+        {
+            _isSuppressingCacheTriggers = true;
 
-					// Reverse Mapping: DB Chars ("A","B","C","D") mapped back to UI display strings
-					SelectedParticipationGrade = MapCharToGradeString(existingDbMark.SelectedParticipationGrade);
-					SelectedAttendanceGrade = MapCharToGradeString(existingDbMark.SelectedAttendanceGrade);
-					SelectedEffortGrade = MapCharToGradeString(existingDbMark.SelectedEffortGrade);
-					SelectedHomeworkGrade = MapCharToGradeString(existingDbMark.SelectedHomeworkGrade);
-					SelectedBehaviorGrade = MapCharToGradeString(existingDbMark.SelectedBehaviorGrade);
-					SelectedRespectGrade = MapCharToGradeString(existingDbMark.SelectedRespectGrade);
-				}
-				else
-				{
-					// Safe empty default initialization if student has zero database records for this term yet
-					ReadingAndSongsMark = string.Empty;
-					WrittenExpressionMark = string.Empty;
-					OralInteractionMark = string.Empty;
-					ExamMark = string.Empty;
+            // Step A: Check if there's an active edited state in the in-memory scratchpad first
+            if (_ghostCache.TryGetValue((pupilId, termIndex), out var cachedState))
+            {
+                ReadingAndSongsMark = cachedState.ReadingMark;
+                WrittenExpressionMark = cachedState.WrittenMark;
+                OralInteractionMark = cachedState.OralMark;
+                ExamMark = cachedState.ExamMark;
+                SelectedParticipationGrade = cachedState.Participation;
+                SelectedAttendanceGrade = cachedState.Attendance;
+                SelectedEffortGrade = cachedState.Effort;
+                SelectedHomeworkGrade = cachedState.Homework;
+                SelectedBehaviorGrade = cachedState.Behavior;
+                SelectedRespectGrade = cachedState.Respect;
+            }
+            else
+            {
+                // Step B: REAL SQL SERVER LOAD OPERATION ✅
+                // Semester maps to database property (Index 0 = Semester 1, 1 = Semester 2, 2 = Semester 3)
+                int databaseSemester = termIndex + 1;
 
-					SelectedParticipationGrade = CriteriaGrades[1]; // Defaults to "Good"
-					SelectedAttendanceGrade = CriteriaGrades[1];
-					SelectedEffortGrade = CriteriaGrades[1];
-					SelectedHomeworkGrade = CriteriaGrades[1];
-					SelectedBehaviorGrade = CriteriaGrades[1];
-					SelectedRespectGrade = CriteriaGrades[1];
-				}
-			}
+                var existingDbMark = _db.StudentMarks
+                    .FirstOrDefault(m => m.PupilID == pupilId && m.Semester == databaseSemester);
 
-			_isSuppressingCacheTriggers = false;
-			RunInputFieldsValidationChecks();
-		}
+                if (existingDbMark != null)
+                {
+                    ReadingAndSongsMark = existingDbMark.ReadingAndSongsMark?.ToString() ?? string.Empty;
+                    WrittenExpressionMark = existingDbMark.WrittenExpressionMark?.ToString() ?? string.Empty;
+                    OralInteractionMark = existingDbMark.OralInteractionMark?.ToString() ?? string.Empty;
+                    ExamMark = existingDbMark.ExamMark?.ToString() ?? string.Empty;
 
-		private void RunInputFieldsValidationChecks()
-		{
-			HasErrors = IsInvalidScore(ReadingAndSongsMark) ||
-						IsInvalidScore(WrittenExpressionMark) ||
-						IsInvalidScore(OralInteractionMark) ||
-						IsInvalidScore(ExamMark);
-		}
+                    // Reverse Mapping: DB Chars ("A","B","C","D") mapped back to UI display strings
+                    SelectedParticipationGrade = MapCharToGradeString(existingDbMark.SelectedParticipationGrade);
+                    SelectedAttendanceGrade = MapCharToGradeString(existingDbMark.SelectedAttendanceGrade);
+                    SelectedEffortGrade = MapCharToGradeString(existingDbMark.SelectedEffortGrade);
+                    SelectedHomeworkGrade = MapCharToGradeString(existingDbMark.SelectedHomeworkGrade);
+                    SelectedBehaviorGrade = MapCharToGradeString(existingDbMark.SelectedBehaviorGrade);
+                    SelectedRespectGrade = MapCharToGradeString(existingDbMark.SelectedRespectGrade);
+                }
+                else
+                {
+                    // Safe empty default initialization if student has zero database records for this term yet
+                    ReadingAndSongsMark = string.Empty;
+                    WrittenExpressionMark = string.Empty;
+                    OralInteractionMark = string.Empty;
+                    ExamMark = string.Empty;
 
-		private bool IsInvalidScore(string markText)
-		{
-			if (string.IsNullOrWhiteSpace(markText)) return false;
-			string sanitized = markText.Replace(',', '.').Trim();
-			if (double.TryParse(sanitized, out double val))
-			{
-				return val < 0.0 || val > 20.0;
-			}
-			return true;
-		}
+                    SelectedParticipationGrade = CriteriaGrades[1]; // Defaults to "Good"
+                    SelectedAttendanceGrade = CriteriaGrades[1];
+                    SelectedEffortGrade = CriteriaGrades[1];
+                    SelectedHomeworkGrade = CriteriaGrades[1];
+                    SelectedBehaviorGrade = CriteriaGrades[1];
+                    SelectedRespectGrade = CriteriaGrades[1];
+                }
+            }
 
-		// --- MAPPING UTILITIES FOR SQL SERVER CHAR COLUMNS ---
-		private string MapCharToGradeString(string? dbChar)
-		{
-			return dbChar?.Trim().ToUpper() switch
-			{
-				"A" => "Excellent",
-				"B" => "Good",
-				"C" => "Fair",
-				"D" => "Needs Improvement",
-				_ => "Good" // Fallback to your Good default
-			};
-		}
+            _isSuppressingCacheTriggers = false;
+            RunInputFieldsValidationChecks();
+        }
 
-		private string MapGradeStringToChar(string? gradeString)
-		{
-			return gradeString switch
-			{
-				"Excellent" => "A",
-				"Good" => "B",
-				"Fair" => "C",
-				"Needs Improvement" => "D",
-				_ => "B" // Fallback to B (Good)
-			};
-		}
+        private void RunInputFieldsValidationChecks()
+        {
+            HasErrors = IsInvalidScore(ReadingAndSongsMark) ||
+                        IsInvalidScore(WrittenExpressionMark) ||
+                        IsInvalidScore(OralInteractionMark) ||
+                        IsInvalidScore(ExamMark);
+        }
 
-		// --- Unified Interactive Exit Confirmation Dialog Triggers ---
+        private bool IsInvalidScore(string markText)
+        {
+            if (string.IsNullOrWhiteSpace(markText)) return false;
+            string sanitized = markText.Replace(',', '.').Trim();
+            if (double.TryParse(sanitized, out double val))
+            {
+                return val < 0.0 || val > 20.0;
+            }
+            return true;
+        }
 
-		[RelayCommand]
-		private void GoBack()
-		{
-			IsExitPromptVisible = true;
-		}
+        // --- MAPPING UTILITIES FOR SQL SERVER CHAR COLUMNS ---
+        private string MapCharToGradeString(string? dbChar)
+        {
+            return dbChar?.Trim().ToUpper() switch
+            {
+                "A" => "Excellent",
+                "B" => "Good",
+                "C" => "Fair",
+                "D" => "Needs Improvement",
+                _ => "Good" // Fallback to your Good default
+            };
+        }
 
-		[RelayCommand]
-		private void ConfirmSaveAndQuit()
-		{
-			if (SelectedPupil != null) SaveActiveFieldsToGhostCache(SelectedPupil.Id, SelectedSemesterIndex);
+        private string MapGradeStringToChar(string? gradeString)
+        {
+            return gradeString switch
+            {
+                "Excellent" => "A",
+                "Good" => "B",
+                "Fair" => "C",
+                "Needs Improvement" => "D",
+                _ => "B" // Fallback to B (Good)
+            };
+        }
 
-			try
-			{
-				// Determine the active academic cycle year safely
-				string currentAcademicYear = $"{DateTime.Now.Year}-{DateTime.Now.Year + 1}";
+        // --- Unified Interactive Exit Confirmation Dialog Triggers ---
 
-				// 2. REAL SQL SERVER BULK TRANSACTION WRITE BACK ✅
-				foreach (var entry in _ghostCache)
-				{
-					int pupilId = entry.Key.PupilId;
-					int databaseSemester = entry.Key.TermIndex + 1; // 1, 2, or 3
-					GhostMarkEntryState cachedRecord = entry.Value;
+        [RelayCommand]
+        private void GoBack()
+        {
+            IsExitPromptVisible = true;
+        }
 
-					// Query using your model properties layout rules
-					var dbMarkRecord = _db.StudentMarks
-						.FirstOrDefault(m => m.PupilID == pupilId && m.Semester == databaseSemester);
+        [RelayCommand]
+        private void ConfirmSaveAndQuit()
+        {
+            if (SelectedPupil != null) SaveActiveFieldsToGhostCache(SelectedPupil.Id, SelectedSemesterIndex);
 
-					if (dbMarkRecord == null)
-					{
-						dbMarkRecord = new StudentMarks
-						{
-							PupilID = pupilId,
-							Semester = databaseSemester,
-							AcademicYear = currentAcademicYear
-						};
-						_db.StudentMarks.Add(dbMarkRecord);
-					}
+            try
+            {
+                // Determine the active academic cycle year safely
+                string currentAcademicYear = $"{DateTime.Now.Year}-{DateTime.Now.Year + 1}";
 
-					// Convert and parse numeric inputs
-					dbMarkRecord.ReadingAndSongsMark = double.TryParse(cachedRecord.ReadingMark?.Replace(',', '.'), out var rm) ? rm : (double?)null;
-					dbMarkRecord.WrittenExpressionMark = double.TryParse(cachedRecord.WrittenMark?.Replace(',', '.'), out var wm) ? wm : (double?)null;
-					dbMarkRecord.OralInteractionMark = double.TryParse(cachedRecord.OralMark?.Replace(',', '.'), out var om) ? om : (double?)null;
-					dbMarkRecord.ExamMark = double.TryParse(cachedRecord.ExamMark?.Replace(',', '.'), out var em) ? em : (double?)null;
+                // 2. REAL SQL SERVER BULK TRANSACTION WRITE BACK ✅
+                foreach (var entry in _ghostCache)
+                {
+                    int pupilId = entry.Key.PupilId;
+                    int databaseSemester = entry.Key.TermIndex + 1; // 1, 2, or 3
+                    GhostMarkEntryState cachedRecord = entry.Value;
 
-					// Forward Mapping: Save UI Dropdown values as single character tags ("A", "B", "C", "D")
-					dbMarkRecord.SelectedParticipationGrade = MapGradeStringToChar(cachedRecord.Participation);
-					dbMarkRecord.SelectedAttendanceGrade = MapGradeStringToChar(cachedRecord.Attendance);
-					dbMarkRecord.SelectedEffortGrade = MapGradeStringToChar(cachedRecord.Effort);
-					dbMarkRecord.SelectedHomeworkGrade = MapGradeStringToChar(cachedRecord.Homework);
-					dbMarkRecord.SelectedBehaviorGrade = MapGradeStringToChar(cachedRecord.Behavior);
-					dbMarkRecord.SelectedRespectGrade = MapGradeStringToChar(cachedRecord.Respect);
-				}
+                    // Query using your model properties layout rules
+                    var dbMarkRecord = _db.StudentMarks
+                        .FirstOrDefault(m => m.PupilID == pupilId && m.Semester == databaseSemester);
 
-				// Push tracking entries to SQL Server Context
-				_db.SaveChanges();
+                    if (dbMarkRecord == null)
+                    {
+                        dbMarkRecord = new StudentMarks
+                        {
+                            PupilID = pupilId,
+                            Semester = databaseSemester,
+                            AcademicYear = currentAcademicYear
+                        };
+                        _db.StudentMarks.Add(dbMarkRecord);
+                    }
 
-				IsExitPromptVisible = false;
-				TerminateView();
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"[SQL SERVER TRANSACTION ERROR] Commit phase failed: {ex.Message}");
-			}
-		}
+                    // Convert and parse numeric inputs
+                    dbMarkRecord.ReadingAndSongsMark = double.TryParse(cachedRecord.ReadingMark?.Replace(',', '.'), out var rm) ? rm : (double?)null;
+                    dbMarkRecord.WrittenExpressionMark = double.TryParse(cachedRecord.WrittenMark?.Replace(',', '.'), out var wm) ? wm : (double?)null;
+                    dbMarkRecord.OralInteractionMark = double.TryParse(cachedRecord.OralMark?.Replace(',', '.'), out var om) ? om : (double?)null;
+                    dbMarkRecord.ExamMark = double.TryParse(cachedRecord.ExamMark?.Replace(',', '.'), out var em) ? em : (double?)null;
 
-		[RelayCommand]
-		private void DiscardChangesAndQuit()
-		{
-			_ghostCache.Clear();
-			IsExitPromptVisible = false;
-			TerminateView();
-		}
+                    // Forward Mapping: Save UI Dropdown values as single character tags ("A", "B", "C", "D")
+                    dbMarkRecord.SelectedParticipationGrade = MapGradeStringToChar(cachedRecord.Participation);
+                    dbMarkRecord.SelectedAttendanceGrade = MapGradeStringToChar(cachedRecord.Attendance);
+                    dbMarkRecord.SelectedEffortGrade = MapGradeStringToChar(cachedRecord.Effort);
+                    dbMarkRecord.SelectedHomeworkGrade = MapGradeStringToChar(cachedRecord.Homework);
+                    dbMarkRecord.SelectedBehaviorGrade = MapGradeStringToChar(cachedRecord.Behavior);
+                    dbMarkRecord.SelectedRespectGrade = MapGradeStringToChar(cachedRecord.Respect);
+                }
 
-		[RelayCommand]
-		private void CancelExitPrompt()
-		{
-			IsExitPromptVisible = false;
-		}
+                // Push tracking entries to SQL Server Context
+                _db.SaveChanges();
 
-		private void TerminateView()
-		{
-			_windowService.OpenWindow<TeacherDeskViewModel>();
-			_windowService.CloseCurrentWindow(this);
-		}
-	}
+                IsExitPromptVisible = false;
+                TerminateView();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SQL SERVER TRANSACTION ERROR] Commit phase failed: {ex.Message}");
+            }
+        }
 
-	public class GhostMarkEntryState
-	{
-		public string ReadingMark { get; set; } = string.Empty;
-		public string WrittenMark { get; set; } = string.Empty;
-		public string OralMark { get; set; } = string.Empty;
-		public string ExamMark { get; set; } = string.Empty;
-		public string? Participation { get; set; }
-		public string? Attendance { get; set; }
-		public string? Effort { get; set; }
-		public string? Homework { get; set; }
-		public string? Behavior { get; set; }
-		public string? Respect { get; set; }
-	}
+        [RelayCommand]
+        private void DiscardChangesAndQuit()
+        {
+            _ghostCache.Clear();
+            IsExitPromptVisible = false;
+            TerminateView();
+        }
+
+        [RelayCommand]
+        private void CancelExitPrompt()
+        {
+            IsExitPromptVisible = false;
+        }
+
+        private void TerminateView()
+        {
+            _windowService.OpenWindow<TeacherDeskViewModel>();
+            _windowService.CloseCurrentWindow(this);
+        }
+    }
+
+    public class GhostMarkEntryState
+    {
+        public string ReadingMark { get; set; } = string.Empty;
+        public string WrittenMark { get; set; } = string.Empty;
+        public string OralMark { get; set; } = string.Empty;
+        public string ExamMark { get; set; } = string.Empty;
+        public string? Participation { get; set; }
+        public string? Attendance { get; set; }
+        public string? Effort { get; set; }
+        public string? Homework { get; set; }
+        public string? Behavior { get; set; }
+        public string? Respect { get; set; }
+    }
 }

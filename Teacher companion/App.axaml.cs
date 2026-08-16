@@ -83,15 +83,15 @@ namespace Teacher_companion
             AccountService.LoadFromDb();
 
             // Initialize notification & timer services
-            var notificationService = new NotificationService();
-            await notificationService.InitializeAsync();
+            NotificationService = new NotificationService();
+            await NotificationService.InitializeAsync();
 
-            timerService = new TimerService(notificationService);
+            timerService = new TimerService(NotificationService);
 
             // Initialize database dependent application state
             WizardService = new WizardService();
             ClassData = new GradeClassData();
-            ActivityDataService = new ActivityDataService(DbContext);
+            ActivityDataService = new ActivityDataService();
 
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
@@ -110,14 +110,15 @@ namespace Teacher_companion
             // ====================================================================
             _ = Task.Run(() =>
             {
-                // A. Database Pre-Heating
+                // A. Database Pre-Heating (Using a short-lived thread-safe context instance)
                 try
                 {
-                    if (DbContext.Database.CanConnect())
+                    using var tempContext = new AppDbContext();
+                    if (tempContext.Database.CanConnect())
                     {
-                        _ = DbContext.Classrooms.Any();
-                        _ = DbContext.MediaSupports.FirstOrDefault();
-                        _ = DbContext.WordDictionaries.FirstOrDefault();
+                        _ = tempContext.Classrooms.Any();
+                        _ = tempContext.MediaSupports.FirstOrDefault();
+                        _ = tempContext.WordDictionaries.FirstOrDefault();
                     }
                     Debug.WriteLine("Database pre-heating complete. Cold start eliminated safely.");
                 }

@@ -78,7 +78,7 @@
                     <TextBox Text="{Binding NoteText, Mode=TwoWay}"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
-                             Watermark="Type quick notes here..."
+                             PlaceholderText="Type quick notes here..."
                              Background="Transparent"
                              BorderThickness="0"
                              Foreground="#0F172A"

@@ -764,7 +764,7 @@
 
                     <StackPanel Grid.Row="1" Spacing="6">
                         <TextBlock Text="Enter New Title:" Foreground="#9CA3AF" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" Watermark="e.g., 1st Term Exam - Group A"/>
+                        <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" PlaceholderText="e.g., 1st Term Exam - Group A"/>
                     </StackPanel>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,15,0,0">

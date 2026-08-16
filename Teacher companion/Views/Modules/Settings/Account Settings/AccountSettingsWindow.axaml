@@ -186,18 +186,18 @@
                     <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="First Name" Foreground="#94A3B8" FontSize="12" FontWeight="Medium"/>
-                            <TextBox Text="{Binding FirstName, Mode=TwoWay}" Watermark="Enter first name..."/>
+                            <TextBox Text="{Binding FirstName, Mode=TwoWay}" PlaceholderText="Enter first name..."/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Spacing="6">
                             <TextBlock Text="Last Name" Foreground="#94A3B8" FontSize="12" FontWeight="Medium"/>
-                            <TextBox Text="{Binding LastName, Mode=TwoWay}" Watermark="Enter last name..."/>
+                            <TextBox Text="{Binding LastName, Mode=TwoWay}" PlaceholderText="Enter last name..."/>
                         </StackPanel>
                     </Grid>
 
                     <StackPanel Spacing="6">
                         <TextBlock Text="Wilaya" Foreground="#94A3B8" FontSize="12" FontWeight="Medium"/>
-                        <TextBox Text="{Binding Wilaya, Mode=TwoWay}" Watermark="State / Wilaya..."/>
+                        <TextBox Text="{Binding Wilaya, Mode=TwoWay}" PlaceholderText="State / Wilaya..."/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -227,7 +227,7 @@
                     <Grid ColumnDefinitions="*,12,Auto">
                         <TextBox Grid.Column="0" 
                                  Text="{Binding NewSchoolName, Mode=TwoWay}" 
-                                 Watermark="Type school name to register..."/>
+                                 PlaceholderText="Type school name to register..."/>
                         
                         <Button Grid.Column="2" 
                                 Command="{Binding AddSchoolCommand}" 

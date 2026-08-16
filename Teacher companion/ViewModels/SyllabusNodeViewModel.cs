@@ -1,40 +1,42 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 
-namespace Teacher_companion.ViewModels
+namespace Teacher_companion.ViewModels;
+
+public partial class SyllabusNodeViewModel : ObservableObject
 {
-	public partial class SyllabusNodeViewModel : ObservableObject
-	{
-		public string Title { get; set; } = string.Empty;
-		public int OriginalId { get; set; }
-		public NodeType Type { get; set; } // <--- This fixes the 'Type' error
+    public string Title { get; set; } = string.Empty;
 
-		[ObservableProperty]
-		private bool _isSelected = true;
+    public int OriginalId { get; set; }
 
-		[ObservableProperty]
-		private bool _isStandardForTrimestre = true;
+    public NodeType Type { get; set; }
 
-		public ObservableCollection<SyllabusNodeViewModel> Children { get; set; } = new();
+    [ObservableProperty]
+    private bool _isSelected = true;
 
-		public SyllabusNodeViewModel? Parent { get; set; }
+    [ObservableProperty]
+    private bool _isStandardForTrimestre = true;
 
-		partial void OnIsSelectedChanged(bool value)
-		{
-			foreach (var child in Children)
-			{
-				if (child.IsSelected != value)
-				{
-					child.IsSelected = value;
-				}
-			}
-		}
-	}
+    public ObservableCollection<SyllabusNodeViewModel> Children { get; set; } = new();
 
-	public enum NodeType // <--- This fixes the 'NodeType' error
-	{
-		Sequence,
-		Section,
-		Session
-	}
+    public SyllabusNodeViewModel? Parent { get; set; }
+
+    // Automatically propagate selection changes down to child nodes
+    partial void OnIsSelectedChanged(bool value)
+    {
+        foreach (var child in Children)
+        {
+            if (child.IsSelected != value)
+            {
+                child.IsSelected = value;
+            }
+        }
+    }
+}
+
+public enum NodeType
+{
+    Sequence,
+    Section,
+    Session
 }

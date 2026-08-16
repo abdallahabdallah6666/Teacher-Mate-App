@@ -16,6 +16,7 @@ namespace Teacher_companion.ViewModels
     {
         private readonly IWindowService _windowService;
         private readonly AppDbContext _dbContext;
+        private readonly PdfPrinterService _pdfService = new();
 
         // --- Auto-Filled Header Metadata ---
         [ObservableProperty]
@@ -120,6 +121,7 @@ namespace Teacher_companion.ViewModels
 
         [ObservableProperty]
         private int _selectedSessionId = -1;
+
         // --- Rename Modal State ---
         [ObservableProperty]
         private bool _isRenameModalOpen = false;
@@ -132,6 +134,22 @@ namespace Teacher_companion.ViewModels
 
         private TeachingCardModel? _cardToRename;
 
+        public TeachingCardsViewModel(IWindowService windowService)
+        {
+            _windowService = windowService;
+            _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
+
+            // 1. Fetch Teacher/School/Grade from App Singleton Context
+            TeacherName = "Teacher";
+            SchoolName = "Primary School";
+
+            string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
+            SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
+
+            // 2. Populate Syllabus Tree using Grade
+            _ = LoadSyllabusTreeAsync();
+        }
+
         // --- COMMAND: SET ACTIVE / DEFAULT CARD (⭐) ---
 
         [RelayCommand]
@@ -141,7 +159,6 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                // Unset previous active cards for this session
                 var allSessionCards = await _dbContext.Set<TeachingCardModel>()
                     .Where(c => c.SessionModelId == SelectedSessionId)
                     .ToListAsync();
@@ -187,7 +204,8 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private async Task ConfirmRenameAsync()
         {
-            if (_cardToRename == null) return;
+            var cardToRename = _cardToRename;
+            if (cardToRename == null) return;
 
             string cleanName = RenameInputText.Trim();
 
@@ -197,9 +215,8 @@ namespace Teacher_companion.ViewModels
                 return;
             }
 
-            // Strict Uniqueness Check inside the same lesson
-            bool exists = AvailableCards.Any(c => c.Id != _cardToRename.Id &&
-                                                   c.CardTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+            bool exists = AvailableCards.Any(c => c.Id != cardToRename.Id &&
+                                                  c.CardTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
             if (exists)
             {
                 RenameErrorMessage = "A card with this title already exists in this lesson!";
@@ -208,19 +225,20 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                var dbCard = await _dbContext.Set<TeachingCardModel>().FindAsync(_cardToRename.Id);
+                var dbCard = await _dbContext.Set<TeachingCardModel>().FindAsync(cardToRename.Id);
                 if (dbCard != null)
                 {
                     dbCard.CardTitle = cleanName;
                     await _dbContext.SaveChangesAsync();
                 }
 
-                if (ActiveCard?.Id == _cardToRename.Id)
+                if (ActiveCard?.Id == cardToRename.Id)
                 {
                     ActiveCard.CardTitle = cleanName;
                 }
 
                 IsRenameModalOpen = false;
+                _cardToRename = null;
                 await FetchCardsForCurrentSessionAsync();
                 StatusMessage = $"Renamed card to '{cleanName}'";
             }
@@ -228,23 +246,6 @@ namespace Teacher_companion.ViewModels
             {
                 RenameErrorMessage = $"Rename error: {ex.Message}";
             }
-        }
-
-
-        public TeachingCardsViewModel(IWindowService windowService)
-        {
-            _windowService = windowService;
-            _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
-
-            // 1. Fetch Teacher/School/Grade from App Singleton Context
-            TeacherName = "Teacher";
-            SchoolName = "Primary School";
-
-            string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
-            SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
-
-            // 2. Populate Syllabus Tree using Grade
-            _ = LoadSyllabusTreeAsync();
         }
 
         private string NormalizeGradeToDbLevel(string? rawGrade)
@@ -313,24 +314,21 @@ namespace Teacher_companion.ViewModels
         {
             try
             {
-                // Load Header Sequence, Section, and Session titles from DB
                 var sessionEntity = await _dbContext.Set<SessionModel>()
                     .AsNoTracking()
-                    .Include(s => s.Section)
-                        .ThenInclude(sec => sec.Sequence)
+                    .Include(s => s.Section!)
+                        .ThenInclude(sec => sec!.Sequence)
                     .FirstOrDefaultAsync(s => s.Id == sessionId);
 
-                if (sessionEntity != null && sessionEntity.Section?.Sequence != null)
+                if (sessionEntity?.Section?.Sequence != null)
                 {
                     ActiveSequenceTitle = sessionEntity.Section.Sequence.SequenceTitle;
                     ActiveSectionTitle = sessionEntity.Section.SectionTitle;
                     ActiveSessionTitle = sessionEntity.SessionTypeName;
                 }
 
-                // Fetch cards for this session
                 await FetchCardsForCurrentSessionAsync();
 
-                // Select the active/default card if available, or clear workspace
                 var defaultCard = AvailableCards.FirstOrDefault(c => c.IsActiveCard) ?? AvailableCards.FirstOrDefault();
                 if (defaultCard != null)
                 {
@@ -369,14 +367,21 @@ namespace Teacher_companion.ViewModels
 
         private async Task FetchCardsForCurrentSessionAsync()
         {
-            AvailableCards.Clear();
-            var cards = await _dbContext.Set<TeachingCardModel>()
-                .Where(c => c.SessionModelId == SelectedSessionId)
-                .ToListAsync();
-
-            foreach (var card in cards)
+            try
             {
-                AvailableCards.Add(card);
+                AvailableCards.Clear();
+                var cards = await _dbContext.Set<TeachingCardModel>()
+                    .Where(c => c.SessionModelId == SelectedSessionId)
+                    .ToListAsync();
+
+                foreach (var card in cards)
+                {
+                    AvailableCards.Add(card);
+                }
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Error fetching cards: {ex.Message}";
             }
         }
 
@@ -387,34 +392,32 @@ namespace Teacher_companion.ViewModels
 
             ActiveCard = card;
 
-            // Map DB entity fields to View Properties
             Domains = string.IsNullOrEmpty(card.Domains) ? "Oral Comprehension / Oral Production" : card.Domains;
             Materials = string.IsNullOrEmpty(card.Materials) ? "Flashcards - White Board - Audio Speakers" : card.Materials;
-            TargetCompetence = card.TargetCompetence;
-            SessionObjective = card.SessionObjective;
-            SubsidiaryObjective = card.SubsidiaryObjective;
-            AnticipatedProblems = card.AnticipatedProblems;
-            Solutions = card.Solutions;
+            TargetCompetence = card.TargetCompetence ?? string.Empty;
+            SessionObjective = card.SessionObjective ?? string.Empty;
+            SubsidiaryObjective = card.SubsidiaryObjective ?? string.Empty;
+            AnticipatedProblems = card.AnticipatedProblems ?? string.Empty;
+            Solutions = card.Solutions ?? string.Empty;
 
-            IntellectualCompetency = card.IntellectualCompetency;
-            MethodologicalCompetency = card.MethodologicalCompetency;
-            CommunicativeCompetency = card.CommunicativeCompetency;
-            PersonalSocialCompetency = card.PersonalSocialCompetency;
+            IntellectualCompetency = card.IntellectualCompetency ?? string.Empty;
+            MethodologicalCompetency = card.MethodologicalCompetency ?? string.Empty;
+            CommunicativeCompetency = card.CommunicativeCompetency ?? string.Empty;
+            PersonalSocialCompetency = card.PersonalSocialCompetency ?? string.Empty;
 
-            // 45-Min Procedure Steps
             WarmerTiming = string.IsNullOrEmpty(card.WarmerTiming) ? "10 mn" : card.WarmerTiming;
-            WarmerActivities = card.WarmerActivities;
+            WarmerActivities = card.WarmerActivities ?? string.Empty;
             WarmerInteraction = string.IsNullOrEmpty(card.WarmerInteraction) ? "T-L" : card.WarmerInteraction;
 
             InstallTiming = string.IsNullOrEmpty(card.InstallTiming) ? "25 mn" : card.InstallTiming;
-            InstallActivities = card.InstallActivities;
+            InstallActivities = card.InstallActivities ?? string.Empty;
             InstallInteraction = string.IsNullOrEmpty(card.InstallInteraction) ? "T-L / L-L" : card.InstallInteraction;
 
             AssessmentTiming = string.IsNullOrEmpty(card.AssessmentTiming) ? "10 mn" : card.AssessmentTiming;
-            AssessmentActivities = card.AssessmentActivities;
+            AssessmentActivities = card.AssessmentActivities ?? string.Empty;
             AssessmentInteraction = string.IsNullOrEmpty(card.AssessmentInteraction) ? "T-L" : card.AssessmentInteraction;
 
-            IsLibraryOverlayOpen = false; // Close overlay and return to canvas
+            IsLibraryOverlayOpen = false;
             StatusMessage = $"Loaded Card: '{card.CardTitle}'";
         }
 
@@ -423,7 +426,6 @@ namespace Teacher_companion.ViewModels
         {
             if (SelectedSessionId <= 0) return;
 
-            // Generate unique title inside the same lesson
             string baseTitle = "Card Version";
             int count = AvailableCards.Count + 1;
             string newTitle = $"{baseTitle} {count}";
@@ -438,7 +440,7 @@ namespace Teacher_companion.ViewModels
             {
                 SessionModelId = SelectedSessionId,
                 CardTitle = newTitle,
-                IsActiveCard = AvailableCards.Count == 0, // Set default if first card
+                IsActiveCard = AvailableCards.Count == 0,
                 Domains = "Oral Comprehension / Oral Production",
                 Materials = "Flashcards - White Board - Audio Speakers",
                 WarmerTiming = "10 mn",
@@ -534,8 +536,6 @@ namespace Teacher_companion.ViewModels
         private async Task RenameCardAsync(TeachingCardModel? card)
         {
             if (card == null) return;
-
-            // Toggle / Prompt for rename
             StatusMessage = $"Rename active for '{card.CardTitle}'";
             await Task.CompletedTask;
         }
@@ -567,6 +567,36 @@ namespace Teacher_companion.ViewModels
             AssessmentInteraction = "T-L";
         }
 
+        private void SyncCanvasToActiveCard()
+        {
+            if (ActiveCard == null) return;
+
+            ActiveCard.Domains = Domains;
+            ActiveCard.Materials = Materials;
+            ActiveCard.TargetCompetence = TargetCompetence;
+            ActiveCard.SessionObjective = SessionObjective;
+            ActiveCard.SubsidiaryObjective = SubsidiaryObjective;
+            ActiveCard.AnticipatedProblems = AnticipatedProblems;
+            ActiveCard.Solutions = Solutions;
+
+            ActiveCard.IntellectualCompetency = IntellectualCompetency;
+            ActiveCard.MethodologicalCompetency = MethodologicalCompetency;
+            ActiveCard.CommunicativeCompetency = CommunicativeCompetency;
+            ActiveCard.PersonalSocialCompetency = PersonalSocialCompetency;
+
+            ActiveCard.WarmerTiming = WarmerTiming;
+            ActiveCard.WarmerActivities = WarmerActivities;
+            ActiveCard.WarmerInteraction = WarmerInteraction;
+
+            ActiveCard.InstallTiming = InstallTiming;
+            ActiveCard.InstallActivities = InstallActivities;
+            ActiveCard.InstallInteraction = InstallInteraction;
+
+            ActiveCard.AssessmentTiming = AssessmentTiming;
+            ActiveCard.AssessmentActivities = AssessmentActivities;
+            ActiveCard.AssessmentInteraction = AssessmentInteraction;
+        }
+
         [RelayCommand]
         private void Edit()
         {
@@ -584,7 +614,6 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                // 1. If no active card exists for this session, create one on save
                 if (ActiveCard == null)
                 {
                     ActiveCard = new TeachingCardModel
@@ -596,36 +625,9 @@ namespace Teacher_companion.ViewModels
                     _dbContext.Set<TeachingCardModel>().Add(ActiveCard);
                 }
 
-                // 2. Update properties from canvas textboxes
-                ActiveCard.Domains = Domains;
-                ActiveCard.Materials = Materials;
-                ActiveCard.TargetCompetence = TargetCompetence;
-                ActiveCard.SessionObjective = SessionObjective;
-                ActiveCard.SubsidiaryObjective = SubsidiaryObjective;
-                ActiveCard.AnticipatedProblems = AnticipatedProblems;
-                ActiveCard.Solutions = Solutions;
-
-                ActiveCard.IntellectualCompetency = IntellectualCompetency;
-                ActiveCard.MethodologicalCompetency = MethodologicalCompetency;
-                ActiveCard.CommunicativeCompetency = CommunicativeCompetency;
-                ActiveCard.PersonalSocialCompetency = PersonalSocialCompetency;
-
-                ActiveCard.WarmerTiming = WarmerTiming;
-                ActiveCard.WarmerActivities = WarmerActivities;
-                ActiveCard.WarmerInteraction = WarmerInteraction;
-
-                ActiveCard.InstallTiming = InstallTiming;
-                ActiveCard.InstallActivities = InstallActivities;
-                ActiveCard.InstallInteraction = InstallInteraction;
-
-                ActiveCard.AssessmentTiming = AssessmentTiming;
-                ActiveCard.AssessmentActivities = AssessmentActivities;
-                ActiveCard.AssessmentInteraction = AssessmentInteraction;
-
-                // 3. Persist to Database
+                SyncCanvasToActiveCard();
                 await _dbContext.SaveChangesAsync();
 
-                // 4. SILENT BACKGROUND PDF COMPILATION TO RESOURCES
                 string cachedPdfPath = _pdfService.GeneratePdfSilent(
                     ActiveCard,
                     TeacherName,
@@ -651,8 +653,6 @@ namespace Teacher_companion.ViewModels
             _windowService.CloseCurrentWindow(this);
         }
 
-        private readonly PdfPrinterService _pdfService = new();
-
         [RelayCommand]
         private async Task ExportAndPrintPdfAsync()
         {
@@ -664,7 +664,6 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                // First ensure current canvas entries are synchronized with ActiveCard
                 if (ActiveCard == null)
                 {
                     ActiveCard = new TeachingCardModel
@@ -676,34 +675,9 @@ namespace Teacher_companion.ViewModels
                     _dbContext.Set<TeachingCardModel>().Add(ActiveCard);
                 }
 
-                ActiveCard.Domains = Domains;
-                ActiveCard.Materials = Materials;
-                ActiveCard.TargetCompetence = TargetCompetence;
-                ActiveCard.SessionObjective = SessionObjective;
-                ActiveCard.SubsidiaryObjective = SubsidiaryObjective;
-                ActiveCard.AnticipatedProblems = AnticipatedProblems;
-                ActiveCard.Solutions = Solutions;
-
-                ActiveCard.IntellectualCompetency = IntellectualCompetency;
-                ActiveCard.MethodologicalCompetency = MethodologicalCompetency;
-                ActiveCard.CommunicativeCompetency = CommunicativeCompetency;
-                ActiveCard.PersonalSocialCompetency = PersonalSocialCompetency;
-
-                ActiveCard.WarmerTiming = WarmerTiming;
-                ActiveCard.WarmerActivities = WarmerActivities;
-                ActiveCard.WarmerInteraction = WarmerInteraction;
-
-                ActiveCard.InstallTiming = InstallTiming;
-                ActiveCard.InstallActivities = InstallActivities;
-                ActiveCard.InstallInteraction = InstallInteraction;
-
-                ActiveCard.AssessmentTiming = AssessmentTiming;
-                ActiveCard.AssessmentActivities = AssessmentActivities;
-                ActiveCard.AssessmentInteraction = AssessmentInteraction;
-
+                SyncCanvasToActiveCard();
                 await _dbContext.SaveChangesAsync();
 
-                // Generate PDF
                 string filePath = _pdfService.GeneratePdfSilent(
                     ActiveCard,
                     TeacherName,
@@ -714,8 +688,6 @@ namespace Teacher_companion.ViewModels
                     ActiveSessionTitle);
 
                 StatusMessage = $"PDF Generated: {Path.GetFileName(filePath)}";
-
-                // Open in default PDF printer/viewer
                 _pdfService.OpenPdf(filePath);
             }
             catch (Exception ex)

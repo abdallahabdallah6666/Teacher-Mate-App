@@ -1,16 +1,16 @@
-﻿using Avalonia.Media.Imaging;
+﻿using System;
+using System.IO;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PDFiumCore;
 using SkiaSharp;
-using System;
-using System.IO;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-    public partial class DidacticGuideViewModel : ObservableObject
+    public partial class DidacticGuideViewModel : ViewModelBase
     {
         private readonly IWindowService _windowService;
         private FpdfDocumentT? _pdfDocument;
@@ -54,15 +54,12 @@ namespace Teacher_companion.ViewModels
 
         private string GetPdfFilenameForGrade(string grade)
         {
-            // Clean/parse the grade string (e.g., "Grade 3", "Grade 4", "Grade 5")
             if (grade.Contains("5"))
             {
-                // File for 5th Grade (3rd year primary English guide)
                 return "guide_5ap.pdf";
             }
             else
             {
-                // File shared for 3rd and 4th Grades (1st & 2nd year primary English guide)
                 return "guide_3_4ap.pdf";
             }
         }
@@ -116,8 +113,9 @@ namespace Teacher_companion.ViewModels
                 double width = fpdfview.FPDF_GetPageWidth(page);
                 double height = fpdfview.FPDF_GetPageHeight(page);
 
-                int renderWidth = (int)(width * 2);
-                int renderHeight = (int)(height * 2);
+                // Incorporate ZoomFactor into rendering resolution
+                int renderWidth = (int)(width * 2 * ZoomFactor);
+                int renderHeight = (int)(height * 2 * ZoomFactor);
 
                 using var bitmap = new SKBitmap(new SKImageInfo(renderWidth, renderHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
 
@@ -154,6 +152,11 @@ namespace Teacher_companion.ViewModels
         partial void OnCurrentPageChanged(int value)
         {
             RenderPage(value);
+        }
+
+        partial void OnZoomFactorChanged(double value)
+        {
+            RenderPage(CurrentPage);
         }
 
         [RelayCommand]

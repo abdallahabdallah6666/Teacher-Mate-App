@@ -1,13 +1,15 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using DocumentFormat.OpenXml.Wordprocessing;
-using System;
+using Teacher_companion.Data;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-    public partial class NotesPopupViewModel : ObservableObject
+    public partial class NotesPopupViewModel : ViewModelBase
     {
+        private readonly AppDbContext _db;
+
         [ObservableProperty]
         private string _noteText = string.Empty;
 
@@ -19,6 +21,7 @@ namespace Teacher_companion.ViewModels
 
         public NotesPopupViewModel()
         {
+            _db = App.DbContext;
             LoadSavedNote();
         }
 
@@ -30,8 +33,7 @@ namespace Teacher_companion.ViewModels
 
         private void LoadSavedNote()
         {
-            // Load saved note content on initialization
-            // Example fallback / initial state:
+            // TODO: Load saved note content from database or local settings
             NoteText = string.Empty;
             HasUnsavedChanges = false;
             StatusText = "Ready";
@@ -42,7 +44,7 @@ namespace Teacher_companion.ViewModels
         {
             if (!HasUnsavedChanges) return;
 
-            // TODO: Persist NoteText to App.DbContext or local settings
+            // TODO: Persist NoteText to App.DbContext
 
             HasUnsavedChanges = false;
             StatusText = $"Saved at {DateTime.Now:hh:mm tt}";

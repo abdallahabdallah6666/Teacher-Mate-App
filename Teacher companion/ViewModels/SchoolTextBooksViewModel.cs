@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace Teacher_companion.ViewModels
 {
-    public partial class SchoolTextBooksViewModel : ObservableObject
+    public partial class SchoolTextBooksViewModel : ObservableObject, IDisposable
     {
         private readonly IWindowService _windowService;
         private readonly AppDbContext _dbContext;
@@ -22,6 +22,7 @@ namespace Teacher_companion.ViewModels
         private FpdfDocumentT? _pdfDocument;
         private byte[]? _pdfBytes;
         private string? _tempPdfPath;
+        private bool _disposed;
 
         [ObservableProperty]
         private ObservableCollection<SchoolBookModel> _booksList = new();
@@ -44,11 +45,12 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private double _zoomFactor = 1.0;
 
+        public Action? PageChangedCallback { get; set; }
+
         public SchoolTextBooksViewModel(IWindowService windowService)
         {
             _windowService = windowService;
-            _dbContext = new AppDbContext();
-            _dbContext.Database.EnsureCreated();
+            _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
             try
             {
@@ -68,7 +70,7 @@ namespace Teacher_companion.ViewModels
 
             var allBooks = _dbContext.SchoolBooks.ToList();
 
-            // Filter books (both bundled and imported custom books) to match the active grade level
+            // Filter books to match the active grade level
             var filtered = allBooks.Where(b =>
             {
                 if (selectedGrade.Contains("3") && (b.GradeLevel?.Contains("3") == true || b.GradeLevel == "3AP")) return true;
@@ -107,16 +109,11 @@ namespace Teacher_companion.ViewModels
             IsLoading = true;
             try
             {
-                if (_pdfDocument != null)
-                {
-                    fpdfview.FPDF_CloseDocument(_pdfDocument);
-                    _pdfDocument = null;
-                }
+                CloseCurrentPdfDocument();
 
                 _pdfBytes = null;
                 string targetPath = book.FilePath;
 
-                // Ensure the path is fully qualified if it's relative
                 if (!string.IsNullOrEmpty(targetPath))
                 {
                     if (!Path.IsPathRooted(targetPath))
@@ -161,6 +158,29 @@ namespace Teacher_companion.ViewModels
             }
         }
 
+        private void CloseCurrentPdfDocument()
+        {
+            if (_pdfDocument != null)
+            {
+                try
+                {
+                    fpdfview.FPDF_CloseDocument(_pdfDocument);
+                }
+                catch { }
+                _pdfDocument = null;
+            }
+
+            if (!string.IsNullOrEmpty(_tempPdfPath) && File.Exists(_tempPdfPath))
+            {
+                try
+                {
+                    File.Delete(_tempPdfPath);
+                }
+                catch { }
+                _tempPdfPath = null;
+            }
+        }
+
         private void RenderPage(int pageNumber)
         {
             if (_pdfDocument == null || pageNumber < 1 || pageNumber > TotalPages) return;
@@ -174,8 +194,8 @@ namespace Teacher_companion.ViewModels
                 double width = fpdfview.FPDF_GetPageWidth(page);
                 double height = fpdfview.FPDF_GetPageHeight(page);
 
-                int renderWidth = (int)(width * 2);
-                int renderHeight = (int)(height * 2);
+                int renderWidth = (int)(width * 2 * ZoomFactor);
+                int renderHeight = (int)(height * 2 * ZoomFactor);
 
                 using var bitmap = new SKBitmap(new SKImageInfo(renderWidth, renderHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
 
@@ -209,6 +229,17 @@ namespace Teacher_companion.ViewModels
             }
         }
 
+        partial void OnCurrentPageChanged(int value)
+        {
+            RenderPage(value);
+            PageChangedCallback?.Invoke();
+        }
+
+        partial void OnZoomFactorChanged(double value)
+        {
+            RenderPage(CurrentPage);
+        }
+
         [RelayCommand]
         private void PreviousPage()
         {
@@ -238,10 +269,8 @@ namespace Teacher_companion.ViewModels
         {
             try
             {
-                // Force the execution context onto the UI Dispatcher thread
                 await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    // Find the active top-level window context reliably
                     Avalonia.Controls.Window? mainWindow = null;
 
                     if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
@@ -255,7 +284,6 @@ namespace Teacher_companion.ViewModels
                         return;
                     }
 
-                    // If the window is maximized, sometimes dialogs hide. Temporarily ensuring it's focused helps.
                     mainWindow.Activate();
 
                     var files = await storageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
@@ -264,11 +292,11 @@ namespace Teacher_companion.ViewModels
                         AllowMultiple = false,
                         FileTypeFilter = new[]
                         {
-                    new Avalonia.Platform.Storage.FilePickerFileType("PDF Files")
-                    {
-                        Patterns = new[] { "*.pdf" }
-                    }
-                }
+                            new Avalonia.Platform.Storage.FilePickerFileType("PDF Files")
+                            {
+                                Patterns = new[] { "*.pdf" }
+                            }
+                        }
                     });
 
                     if (files != null && files.Count > 0)
@@ -357,17 +385,6 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        // Add this action property to your view model properties list
-        public Action? PageChangedCallback { get; set; }
-
-        // Update your OnCurrentPageChanged method
-        partial void OnCurrentPageChanged(int value)
-        {
-            RenderPage(value);
-            PageChangedCallback?.Invoke(); // Resets the scroll viewer to top-left
-        }
-
-        // Add the Delete command
         [RelayCommand]
         private void DeleteBook()
         {
@@ -375,18 +392,17 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                // Prevent deleting bundled books if needed, or handle custom files
                 if (SelectedBook.IsBundled)
                 {
                     System.Diagnostics.Debug.WriteLine("Cannot delete bundled default books.");
                     return;
                 }
 
-                // Remove from database
+                CloseCurrentPdfDocument();
+
                 _dbContext.SchoolBooks.Remove(SelectedBook);
                 _dbContext.SaveChanges();
 
-                // Optionally delete the physical imported file
                 if (!string.IsNullOrEmpty(SelectedBook.FilePath))
                 {
                     string fullPath = SelectedBook.FilePath;
@@ -399,7 +415,6 @@ namespace Teacher_companion.ViewModels
                     }
                 }
 
-                // Refresh book list
                 LoadBooks();
             }
             catch (Exception ex)
@@ -411,8 +426,18 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private void GoBack()
         {
+            Dispose();
             _windowService.OpenWindow<TeacherDeskViewModel>();
             _windowService.CloseCurrentWindow(this);
+        }
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                CloseCurrentPdfDocument();
+                _disposed = true;
+            }
         }
     }
 }

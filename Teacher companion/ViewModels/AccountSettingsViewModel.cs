@@ -1,11 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using Avalonia.Media.Imaging;
+﻿using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
@@ -35,9 +38,6 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private string _newSchoolName = string.Empty;
 
-        /// <summary>
-        /// Absolute Avalonia resource URI for the selected avatar.
-        /// </summary>
         /// <summary>
         /// Relative path to the asset folder.
         /// </summary>
@@ -80,9 +80,9 @@ namespace Teacher_companion.ViewModels
                         return new Bitmap(fullDiskPath);
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Logging can be attached here if needed
+                    Debug.WriteLine($"Error loading avatar bitmap: {ex.Message}");
                 }
 
                 return null;
@@ -91,36 +91,48 @@ namespace Teacher_companion.ViewModels
 
         public ObservableCollection<string> Schools { get; } = new();
 
-        public AccountSettingsViewModel(IWindowService windowService)
+        public AccountSettingsViewModel(IWindowService? windowService = null)
         {
-            _windowService = windowService;
-            LoadAccountSettings();
+            _windowService = windowService ?? App.WindowService;
+            _ = LoadAccountSettingsAsync();
         }
 
-        private void LoadAccountSettings()
+        private async Task LoadAccountSettingsAsync()
         {
-            var db = App.DbContext;
-            if (db == null) return;
-
-            var settings = db.AccountSettings.FirstOrDefault();
-            if (settings != null)
+            try
             {
-                FirstName = settings.FirstName ?? string.Empty;
-                LastName = settings.LastName ?? string.Empty;
-                Wilaya = settings.Wilaya ?? string.Empty;
-                SelectedAvatar = settings.Avatar;
-
-                Schools.Clear();
-                if (settings.Schools != null)
+                var settingsData = await RunDbAsync(db =>
                 {
-                    foreach (var school in settings.Schools)
+                    var settings = db.AccountSettings.AsNoTracking().FirstOrDefault();
+                    if (settings == null) return null;
+
+                    return new
                     {
-                        if (!string.IsNullOrWhiteSpace(school))
-                        {
-                            Schools.Add(school);
-                        }
+                        FirstName = settings.FirstName ?? string.Empty,
+                        LastName = settings.LastName ?? string.Empty,
+                        Wilaya = settings.Wilaya ?? string.Empty,
+                        Avatar = settings.Avatar,
+                        Schools = settings.Schools?.Where(s => !string.IsNullOrWhiteSpace(s)).ToList() ?? new List<string>()
+                    };
+                });
+
+                if (settingsData != null)
+                {
+                    FirstName = settingsData.FirstName;
+                    LastName = settingsData.LastName;
+                    Wilaya = settingsData.Wilaya;
+                    SelectedAvatar = settingsData.Avatar;
+
+                    Schools.Clear();
+                    foreach (var school in settingsData.Schools)
+                    {
+                        Schools.Add(school);
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error loading account settings: {ex.Message}");
             }
         }
 
@@ -155,34 +167,49 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
-        private void SaveAccountSettings()
+        private async Task SaveAccountSettingsAsync()
         {
-            var db = App.DbContext;
-            if (db == null) return;
-
-            var settings = db.AccountSettings.FirstOrDefault();
-            if (settings == null)
+            try
             {
-                settings = new AccountSettingsModel();
-                db.AccountSettings.Add(settings);
+                // Snapshot UI properties on the UI thread before background DB execution
+                string firstName = FirstName.Trim();
+                string lastName = LastName.Trim();
+                string wilaya = Wilaya.Trim();
+                AvatarType avatar = SelectedAvatar;
+                List<string> schoolList = Schools.ToList();
+
+                await RunDbAsync(db =>
+                {
+                    var settings = db.AccountSettings.FirstOrDefault();
+                    if (settings == null)
+                    {
+                        settings = new AccountSettingsModel();
+                        db.AccountSettings.Add(settings);
+                    }
+
+                    settings.FirstName = firstName;
+                    settings.LastName = lastName;
+                    settings.Wilaya = wilaya;
+                    settings.Avatar = avatar;
+                    settings.Schools = schoolList;
+
+                    db.SaveChanges();
+                });
+
+                App.AccountService?.LoadFromDb();
+                GoBackToSettingsHub();
             }
-
-            settings.FirstName = FirstName.Trim();
-            settings.LastName = LastName.Trim();
-            settings.Wilaya = Wilaya.Trim();
-            settings.Avatar = SelectedAvatar;
-            settings.Schools = Schools.ToList();
-
-            db.SaveChanges();
-            App.AccountService.LoadFromDb();
-            GoBackToSettingsHub();
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error saving account settings: {ex.Message}");
+            }
         }
 
         [RelayCommand]
         private void GoBackToSettingsHub()
         {
-            _windowService.OpenWindow<SettingsHubViewModel>();
-            _windowService.CloseCurrentWindow(this);
+            _windowService?.OpenWindow<SettingsHubViewModel>();
+            _windowService?.CloseCurrentWindow(this);
         }
     }
 }

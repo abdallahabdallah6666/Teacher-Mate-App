@@ -1,16 +1,17 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Teacher_companion.ViewModels
 {
     // =========================================================================
     // BASE MODAL VIEWMODEL
     // =========================================================================
-    public abstract partial class BaseActivityModalViewModel : ObservableObject
+    public abstract partial class BaseActivityModalViewModel : ViewModelBase
     {
         [ObservableProperty]
         private string _title = string.Empty;
@@ -240,7 +241,7 @@ namespace Teacher_companion.ViewModels
     }
 
     // =========================================================================
-    // LEGACY & GENERIC MODAL VIEWMODELS (FOR BACKWARD COMPATIBILITY)
+    // LEGACY & GENERIC MODAL VIEWMODELS
     // =========================================================================
 
     public partial class ListeningModalViewModel : BaseActivityModalViewModel
@@ -346,7 +347,7 @@ namespace Teacher_companion.ViewModels
 
     public partial class GameTimerModalViewModel : BaseActivityModalViewModel
     {
-        private System.Timers.Timer? _timer;
+        private DispatcherTimer? _timer;
 
         [ObservableProperty] private int _timeRemainingSeconds = 60;
         [ObservableProperty] private string _timerDisplay = "01:00";
@@ -366,8 +367,12 @@ namespace Teacher_companion.ViewModels
         {
             if (IsRunning) return;
 
-            _timer = new System.Timers.Timer(1000);
-            _timer.Elapsed += (s, e) =>
+            _timer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+
+            _timer.Tick += (s, e) =>
             {
                 if (TimeRemainingSeconds > 0)
                 {
@@ -379,6 +384,7 @@ namespace Teacher_companion.ViewModels
                     StopTimer();
                 }
             };
+
             _timer.Start();
             IsRunning = true;
         }
@@ -386,9 +392,11 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         public void StopTimer()
         {
-            _timer?.Stop();
-            _timer?.Dispose();
-            _timer = null;
+            if (_timer != null)
+            {
+                _timer.Stop();
+                _timer = null;
+            }
             IsRunning = false;
         }
 
@@ -409,6 +417,12 @@ namespace Teacher_companion.ViewModels
         {
             TimeSpan ts = TimeSpan.FromSeconds(TimeRemainingSeconds);
             TimerDisplay = ts.ToString(@"mm\:ss");
+        }
+
+        protected override void CloseModal()
+        {
+            StopTimer();
+            base.CloseModal();
         }
     }
 
