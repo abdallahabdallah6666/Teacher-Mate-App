@@ -1,11 +1,7 @@
-﻿using DesktopNotifications;
-using DesktopNotifications.Apple;
-using DesktopNotifications.FreeDesktop;
-using LibVLCSharp.Shared;
+﻿using LibVLCSharp.Shared;
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,7 +9,6 @@ namespace Teacher_companion.Services
 {
     public sealed class NotificationService : IDisposable
     {
-        private INotificationManager? _notificationManager;
         private LibVLC? _libVlc;
         private MediaPlayer? _mediaPlayer;
         private Media? _currentMedia;
@@ -31,36 +26,7 @@ namespace Teacher_companion.Services
             {
                 if (_isInitialized) return;
 
-                // 1. Initialize Desktop Toast Notifications
-                try
-                {
-#if WINDOWS
-                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                    {
-                        _notificationManager = new CustomWindowsNotificationManager();
-                    }
-                    else
-#endif
-                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                    {
-                        _notificationManager = new FreeDesktopNotificationManager();
-                    }
-                    else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-                    {
-                        _notificationManager = new AppleNotificationManager();
-                    }
-
-                    if (_notificationManager != null)
-                    {
-                        await _notificationManager.Initialize();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[NotificationService] NotificationManager Error: {ex}");
-                }
-
-                // 2. Initialize LibVLC Audio Engine
+                // Initialize LibVLC Audio Engine for Alarms
                 try
                 {
                     Core.Initialize();
@@ -87,25 +53,11 @@ namespace Teacher_companion.Services
                 await InitializeAsync();
             }
 
+            // Trigger the audio alarm directly
             PlayAlarmSound(soundFilePath);
 
-            if (_notificationManager != null)
-            {
-                try
-                {
-                    var notification = new Notification
-                    {
-                        Title = title,
-                        Body = message
-                    };
-
-                    await _notificationManager.ShowNotification(notification, null);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[NotificationService] ShowNotification Error: {ex.Message}");
-                }
-            }
+            // Optional: Log or handle notification intent internally if needed
+            Debug.WriteLine($"[Alarm Triggered] Title: {title} | Message: {message}");
         }
 
         private void PlayAlarmSound(string? soundFilePath)
@@ -156,9 +108,6 @@ namespace Teacher_companion.Services
 
                 _currentMedia?.Dispose();
                 _currentMedia = null;
-
-                _notificationManager?.Dispose();
-                _notificationManager = null;
 
                 _libVlc?.Dispose();
                 _libVlc = null;

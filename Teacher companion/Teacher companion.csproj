@@ -2,14 +2,10 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFrameworks>net8.0;net8.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFramework>net8.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.19041.0</SupportedOSPlatformVersion>
-
-		<!-- Enable native Windows API support -->
-		<EnableCsWinRT Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">true</EnableCsWinRT>
 	</PropertyGroup>
 
 	<!-- Assets & Content Files -->
@@ -20,19 +16,13 @@
 		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
 		<AvaloniaResource Include="Assets\Avatars\*" />
 		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
-		<None Update="DataBase\mydatabase.db"><CopyToOutputDirectory>Never</CopyToOutputDirectory></None>
+		<None Update="DataBase\mydatabase.db">
+			<CopyToOutputDirectory>Never</CopyToOutputDirectory>
+		</None>
 		<None Remove="Assets\Models\**" />
 		<Compile Remove="Assets\Models\**" />
 		<EmbeddedResource Remove="Assets\Models\**" />
 		<Compile Remove="Data\**;Migrations\**;Models\**;Views\Modules\Extras\**" />
-	</ItemGroup>
-	<ItemGroup>
-	  <None Remove="Assets\Avatars\female_1.png" />
-	  <None Remove="Assets\Avatars\female_2.png" />
-	  <None Remove="Assets\Avatars\female_3.png" />
-	  <None Remove="Assets\Avatars\male_1.png" />
-	  <None Remove="Assets\Avatars\male_2.png" />
-	  <None Remove="Assets\Avatars\male_3.png" />
 	</ItemGroup>
 
 	<!-- Avalonia UI -->
@@ -42,29 +32,21 @@
 		<PackageReference Include="Avalonia.Desktop" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.4" />
-		<PackageReference Include="System.Speech" Version="10.0.11" />
-	</ItemGroup>
-
-	<!-- Desktop Notifications (Windows package REMOVED) -->
-	<ItemGroup>
-		<PackageReference Include="DesktopNotifications" Version="1.3.1" />
-		<PackageReference Include="DesktopNotifications.Avalonia" Version="1.3.1" />
-		<PackageReference Include="DesktopNotifications.FreeDesktop" Version="1.3.1" />
-		<PackageReference Include="DesktopNotifications.Apple" Version="1.3.1" />
-	</ItemGroup>
-
-	<!-- Native .NET 8 Windows API Generator -->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-		<PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.0.7" PrivateAssets="all" />
 	</ItemGroup>
 
 	<!-- Media & Audio -->
 	<ItemGroup>
 		<PackageReference Include="LibVLCSharp" Version="3.10.1" />
-		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
-		<PackageReference Include="VideoLAN.LibVLC.Mac" Version="3.1.3.1" />
 		<PackageReference Include="NetCoreAudio" Version="2.0.1" />
 		<PackageReference Include="TagLibSharp" Version="2.3.0" />
+	</ItemGroup>
+
+	<!-- Platform-Specific Native Media Binaries -->
+	<ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+		<PackageReference Include="VideoLAN.LibVLC.Mac" Version="3.1.3.1" />
 	</ItemGroup>
 
 	<!-- PDF & Documents -->
@@ -102,9 +84,9 @@
 		<ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
 	</ItemGroup>
 	<ItemGroup>
-	  <Compile Update="Views\Modules\Settings\Data Management Settings\DataManagementSettingsWindow.axaml.cs">
-	    <DependentUpon>DataManagementSettingsWindow.axaml</DependentUpon>
-	  </Compile>
+		<Compile Update="Views\Modules\Settings\Data Management Settings\DataManagementSettingsWindow.axaml.cs">
+			<DependentUpon>DataManagementSettingsWindow.axaml</DependentUpon>
+		</Compile>
 	</ItemGroup>
 
 </Project>
