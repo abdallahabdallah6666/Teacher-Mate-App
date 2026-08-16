@@ -220,7 +220,7 @@
         </StackPanel>
 
         <!-- ================================================================= -->
-        <!-- LOCK SCREEN OVERLAY                                               -->
+        <!-- LOCK SCREEN OVERLAY                                              -->
         <!-- ================================================================= -->
         <Grid Background="#E60B0E14" IsVisible="{Binding IsLocked}" ZIndex="100">
             <Border Background="#111827" BorderBrush="#374151" BorderThickness="1" CornerRadius="20" 

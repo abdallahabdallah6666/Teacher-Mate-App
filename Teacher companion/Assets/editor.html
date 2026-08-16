@@ -1,0 +1,1705 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="tinymce/tinymce.min.js"></script>
+
+    <style>
+
+        /* ============================================================
+           PAGE
+           ============================================================ */
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #111827;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+
+        /* ============================================================
+           TABS
+           ============================================================ */
+
+        #tabs {
+            height: 40px;
+
+            display: flex;
+            align-items: center;
+
+            gap: 4px;
+
+            padding: 0 10px;
+
+            background: #111827;
+
+            border-bottom: 1px solid #374151;
+
+            box-sizing: border-box;
+        }
+
+
+        .tab {
+            height: 32px;
+
+            padding: 0 18px;
+
+            border: none;
+
+            border-radius: 6px 6px 0 0;
+
+            background: transparent;
+
+            color: #9ca3af;
+
+            font-size: 13px;
+
+            cursor: pointer;
+
+            transition:
+                background 0.12s ease,
+                color 0.12s ease;
+        }
+
+
+        .tab:hover {
+            background: #1f2937;
+            color: white;
+        }
+
+
+        .tab.active {
+            background: #1f2937;
+
+            color: white;
+
+            font-weight: 600;
+
+            border-bottom: 2px solid #3b82f6;
+        }
+
+
+        /* ============================================================
+           EDITOR CONTAINER
+           ============================================================ */
+
+        #editor-container {
+            position: absolute;
+
+            top: 40px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+
+        #word-editor {
+            width: 100%;
+            height: 100%;
+        }
+
+
+        /* ============================================================
+           TINYMCE MAIN CONTAINER
+           ============================================================ */
+
+        .tox-tinymce {
+            width: 100% !important;
+            height: 100% !important;
+
+            border: none !important;
+
+            border-radius: 0 !important;
+        }
+
+
+        /* ============================================================
+           EDITOR HEADER
+           ============================================================ */
+
+        .tox .tox-editor-header {
+            background: #1f2937 !important;
+
+            border-bottom: 1px solid #374151 !important;
+
+            box-shadow: none !important;
+        }
+
+
+        .tox .tox-toolbar,
+        .tox .tox-toolbar__primary {
+            background: #1f2937 !important;
+        }
+
+
+        /* ============================================================
+           SPACIOUS REAL TINYMCE BUTTONS
+           ============================================================ */
+
+        .tox .tox-tbtn {
+
+            min-width: 34px !important;
+
+            height: 34px !important;
+
+            margin: 0 2px !important;
+
+            padding: 0 7px !important;
+
+            color: #d1d5db !important;
+
+            border-radius: 5px !important;
+
+            transition:
+                background 0.12s ease,
+                color 0.12s ease;
+        }
+
+
+        .tox .tox-tbtn svg {
+            fill: #d1d5db !important;
+        }
+
+
+        .tox .tox-tbtn:hover {
+            background: #374151 !important;
+        }
+
+
+        .tox .tox-tbtn--enabled,
+        .tox .tox-tbtn--enabled:hover {
+            background: #4b5563 !important;
+        }
+
+
+        /* ============================================================
+           DROPDOWN BUTTONS
+           ============================================================ */
+
+        .tox .tox-tbtn--select {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+        }
+
+
+        /* ============================================================
+           TOOLBAR GROUP SPACING
+           ============================================================ */
+
+        .tox .tox-toolbar__group {
+
+            padding: 0 6px !important;
+
+            margin-right: 4px !important;
+
+            border-right: 1px solid #374151 !important;
+        }
+
+
+        .tox .tox-toolbar__group:last-child {
+            border-right: none !important;
+        }
+
+
+        /* ============================================================
+           STATUS BAR
+           ============================================================ */
+
+        .tox .tox-statusbar {
+
+            background: #1f2937 !important;
+
+            border-top: 1px solid #374151 !important;
+
+            color: #9ca3af !important;
+        }
+
+
+        .tox .tox-statusbar__path-item,
+        .tox .tox-statusbar__wordcount {
+            color: #9ca3af !important;
+        }
+
+
+        /* ============================================================
+           EDITOR AREA
+           ============================================================ */
+
+        .tox .tox-edit-area__iframe {
+            background: white !important;
+        }
+
+
+        /* ============================================================
+           TAB TOOLBAR VISIBILITY
+           ============================================================ */
+
+        .tox-toolbar.tab-toolbar-hidden {
+            display: none !important;
+        }
+
+
+        /* ============================================================
+           TINYMCE POPUPS / MENUS
+           ============================================================ */
+
+        .tox .tox-menu {
+            border-color: #374151 !important;
+        }
+
+        .tox .tox-collection__item {
+            min-height: 34px !important;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- ============================================================
+         CUSTOM TAB BAR
+         ============================================================ -->
+
+    <div id="tabs">
+
+        <button class="tab active"
+                data-tab="home"
+                onclick="switchTab('home', this)">
+            Home
+        </button>
+
+        <button class="tab"
+                data-tab="insert"
+                onclick="switchTab('insert', this)">
+            Insert
+        </button>
+
+        <button class="tab"
+                data-tab="format"
+                onclick="switchTab('format', this)">
+            Format
+        </button>
+
+        <button class="tab"
+                data-tab="view"
+                onclick="switchTab('view', this)">
+            View
+        </button>
+
+        <button class="tab"
+                data-tab="table"
+                onclick="switchTab('table', this)">
+            Table
+        </button>
+
+    </div>
+
+
+    <!-- ============================================================
+         MAIN EDITOR
+         ============================================================ -->
+
+    <div id="editor-container">
+
+        <textarea id="word-editor"></textarea>
+
+    </div>
+
+
+    <script>
+
+
+        /* ============================================================
+           TOOLBAR DEFINITIONS
+           ============================================================ */
+
+        const toolbars = {
+
+
+            /* ========================================================
+               HOME
+               ======================================================== */
+
+            home:
+
+                'undo redo | ' +
+
+                'cut copy paste | ' +
+
+                'selectall | ' +
+
+                'blocks fontfamily fontsize | ' +
+
+                'bold italic underline strikethrough | ' +
+
+                'superscript subscript | ' +
+
+                'forecolor backcolor | ' +
+
+                'alignleft aligncenter alignright alignjustify | ' +
+
+                'lineheight | ' +
+
+                'bullist numlist | ' +
+
+                'outdent indent',
+
+
+            /* ========================================================
+               INSERT
+               ======================================================== */
+
+            insert:
+
+                'link image | ' +
+
+                'table | ' +
+
+                'charmap emoticons | ' +
+
+                'hr pagebreak | ' +
+
+                'anchor nonbreaking | ' +
+
+                'insertdatetime',
+
+
+            /* ========================================================
+               FORMAT
+               ======================================================== */
+
+            format:
+
+                'blocks fontfamily fontsize | ' +
+
+                'bold italic underline strikethrough | ' +
+
+                'superscript subscript | ' +
+
+                'forecolor backcolor | ' +
+
+                'alignleft aligncenter alignright alignjustify | ' +
+
+                'lineheight | ' +
+
+                'copyformat pasteformat | ' +
+
+                'removeformat | ' +
+
+                'blockquote',
+
+
+            /* ========================================================
+               VIEW
+               ======================================================== */
+
+            view:
+
+                'searchreplace | ' +
+
+                'visualblocks visualchars | ' +
+
+                'wordcount | ' +
+
+                'fullscreen',
+
+
+            /* ========================================================
+               TABLE
+               ======================================================== */
+
+            table:
+
+                'table | ' +
+
+                'tableprops tablerowprops tablecellprops | ' +
+
+                'tableinsertrowbefore tableinsertrowafter | ' +
+
+                'tabledeleterow | ' +
+
+                'tableinsertcolbefore tableinsertcolafter | ' +
+
+                'tabledeletecol | ' +
+
+                'tablemergecells tablesplitcells | ' +
+
+                'tabledelete | ' +
+
+                'tableborders tablebackground'
+
+        };
+
+
+        /* ============================================================
+           TINYMCE
+           ============================================================ */
+
+        tinymce.init({
+
+            selector: '#word-editor',
+
+            license_key: 'gpl',
+
+            height: '100%',
+
+            menubar: false,
+
+
+            /*
+             * IMPORTANT:
+             *
+             * All five REAL TinyMCE toolbars are created once.
+             *
+             * Our tabs only hide/show the real toolbars.
+             *
+             * The editor is NEVER recreated.
+             */
+
+            toolbar: [
+
+                toolbars.home,
+
+                toolbars.insert,
+
+                toolbars.format,
+
+                toolbars.view,
+
+                toolbars.table
+
+            ],
+
+
+            toolbar_mode: 'wrap',
+
+
+            branding: false,
+
+            promotion: false,
+
+            resize: false,
+
+            statusbar: true,
+
+
+            /* ========================================================
+               OFFLINE NATIVE SPELL CHECKING
+               ======================================================== */
+
+            browser_spellcheck: true,
+
+
+            skin: 'oxide-dark',
+
+            content_css: 'dark',
+
+
+            /* ========================================================
+               PLUGINS
+               ======================================================== */
+
+            plugins: [
+
+                'advlist',
+
+                'autolink',
+
+                'lists',
+
+                'link',
+
+                'image',
+
+                'table',
+
+                'charmap',
+
+                'emoticons',
+
+                'hr',
+
+                'pagebreak',
+
+                'anchor',
+
+                'nonbreaking',
+
+                'insertdatetime',
+
+                'searchreplace',
+
+                'wordcount',
+
+                'fullscreen',
+
+                'visualblocks',
+
+                'visualchars'
+
+            ],
+
+
+            /* ========================================================
+               BLOCK FORMATS
+               ======================================================== */
+
+            block_formats:
+
+                'Paragraph=p;' +
+
+                'Heading 1=h1;' +
+
+                'Heading 2=h2;' +
+
+                'Heading 3=h3;' +
+
+                'Heading 4=h4;' +
+
+                'Heading 5=h5;' +
+
+                'Heading 6=h6;' +
+
+                'Quote=blockquote;' +
+
+                'Preformatted=pre',
+
+
+            /* ========================================================
+               FONT FAMILIES
+               ======================================================== */
+
+            font_family_formats:
+
+                'Arial=arial,helvetica,sans-serif;' +
+
+                'Calibri=calibri,sans-serif;' +
+
+                'Cambria=cambria,serif;' +
+
+                'Georgia=georgia,serif;' +
+
+                'Times New Roman=times new roman,times,serif;' +
+
+                'Verdana=verdana,sans-serif;' +
+
+                'Tahoma=tahoma,sans-serif;' +
+
+                'Trebuchet MS=trebuchet ms,sans-serif;' +
+
+                'Courier New=courier new,courier,monospace',
+
+
+            /* ========================================================
+               FONT SIZES
+               ======================================================== */
+
+            font_size_formats:
+
+                '8pt ' +
+
+                '9pt ' +
+
+                '10pt ' +
+
+                '11pt ' +
+
+                '12pt ' +
+
+                '14pt ' +
+
+                '16pt ' +
+
+                '18pt ' +
+
+                '20pt ' +
+
+                '24pt ' +
+
+                '28pt ' +
+
+                '32pt ' +
+
+                '36pt ' +
+
+                '48pt ' +
+
+                '60pt ' +
+
+                '72pt',
+
+
+            /* ========================================================
+               TABLE SETTINGS
+               ======================================================== */
+
+            table_default_attributes: {
+
+                border: '1'
+
+            },
+
+
+            table_default_styles: {
+
+                'border-collapse': 'collapse',
+
+                'width': '100%'
+
+            },
+
+
+            table_sizing_mode: 'relative',
+
+
+            image_advtab: true,
+
+
+            /* ========================================================
+               CONTEXT MENU
+               ======================================================== */
+
+            contextmenu:
+
+                'link image table | ' +
+
+                'cut copy paste | ' +
+
+                'selectall',
+
+
+            /* ========================================================
+               CONTENT STYLE
+               ======================================================== */
+
+            content_style: `
+
+                body {
+
+                    margin: 24px;
+
+                    font-family:
+                        Arial,
+                        Helvetica,
+                        sans-serif;
+
+                    font-size: 14pt;
+
+                    line-height: 1.6;
+
+                    color: #111827;
+
+                    background: #ffffff;
+
+                }
+
+
+                p {
+
+                    margin: 0 0 10px 0;
+
+                }
+
+
+                h1 {
+
+                    font-size: 28pt;
+
+                    margin: 20px 0 12px;
+
+                }
+
+
+                h2 {
+
+                    font-size: 22pt;
+
+                    margin: 18px 0 10px;
+
+                }
+
+
+                h3 {
+
+                    font-size: 18pt;
+
+                    margin: 16px 0 8px;
+
+                }
+
+
+                h4 {
+
+                    font-size: 16pt;
+
+                    margin: 14px 0 8px;
+
+                }
+
+
+                h5 {
+
+                    font-size: 14pt;
+
+                    margin: 12px 0 6px;
+
+                }
+
+
+                h6 {
+
+                    font-size: 12pt;
+
+                    margin: 10px 0 6px;
+
+                }
+
+
+                blockquote {
+
+                    border-left: 4px solid #2563eb;
+
+                    margin: 16px 0;
+
+                    padding-left: 16px;
+
+                    color: #4b5563;
+
+                }
+
+
+                hr {
+
+                    border: 0;
+
+                    border-top: 1px solid #9ca3af;
+
+                    margin: 20px 0;
+
+                }
+
+
+                table {
+
+                    border-collapse: collapse;
+
+                    width: 100%;
+
+                }
+
+
+                table td,
+                table th {
+
+                    border: 1px solid #9ca3af;
+
+                    padding: 8px;
+
+                }
+
+
+                img {
+
+                    max-width: 100%;
+
+                    height: auto;
+
+                }
+
+
+                ul,
+                ol {
+
+                    margin-top: 8px;
+
+                    margin-bottom: 12px;
+
+                }
+
+            `,
+
+
+            /* ========================================================
+               SETUP
+               ======================================================== */
+
+            setup: function (editor) {
+
+
+                /* ====================================================
+                   COPY STYLE STORAGE
+                   ==================================================== */
+
+                let copiedStyle = null;
+
+
+                /* ====================================================
+                   CUSTOM COPY STYLE BUTTON
+                   ==================================================== */
+
+                editor.ui.registry.addButton('copyformat', {
+
+                    text: 'Copy Style',
+
+                    icon: 'copy',
+
+                    tooltip: 'Copy Style',
+
+                    onAction: function () {
+
+                        const selection = editor.selection;
+
+                        const node = selection.getNode();
+
+                        if (!node) {
+
+                            return;
+
+                        }
+
+
+                        let source = node;
+
+
+                        if (
+                            source.nodeType === 3
+                        ) {
+
+                            source = source.parentElement;
+
+                        }
+
+
+                        if (!source) {
+
+                            return;
+
+                        }
+
+
+                        const computed =
+                            window.getComputedStyle(source);
+
+
+                        copiedStyle = {
+
+                            'font-family':
+                                computed.fontFamily,
+
+                            'font-size':
+                                computed.fontSize,
+
+                            'font-weight':
+                                computed.fontWeight,
+
+                            'font-style':
+                                computed.fontStyle,
+
+                            'text-decoration':
+                                computed.textDecoration,
+
+                            'color':
+                                computed.color,
+
+                            'background-color':
+                                computed.backgroundColor,
+
+                            'vertical-align':
+                                computed.verticalAlign,
+
+                            'letter-spacing':
+                                computed.letterSpacing,
+
+                            'line-height':
+                                computed.lineHeight
+
+                        };
+
+                    }
+
+                });
+
+
+                /* ====================================================
+                   CUSTOM PASTE STYLE BUTTON
+                   ==================================================== */
+
+                editor.ui.registry.addButton('pasteformat', {
+
+                    text: 'Paste Style',
+
+                    icon: 'paste',
+
+                    tooltip: 'Paste Style',
+
+                    onAction: function () {
+
+                        if (!copiedStyle) {
+
+                            return;
+
+                        }
+
+
+                        const formatName =
+                            'copied-style-format';
+
+
+                        editor.formatter.register(
+
+                            formatName,
+
+                            {
+
+                                inline: 'span',
+
+                                styles: copiedStyle
+
+                            }
+
+                        );
+
+
+                        editor.formatter.apply(
+                            formatName
+                        );
+
+                    }
+
+                });
+
+
+                /* ====================================================
+                   TABLE BORDER MENU
+                   ==================================================== */
+
+                editor.ui.registry.addMenuButton(
+                    'tableborders',
+                    {
+
+                        text: 'Borders',
+
+                        tooltip: 'Table Borders',
+
+                        fetch: function (callback) {
+
+                            callback([
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Thin Solid',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '1px',
+                                            'solid',
+                                            '#9ca3af'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Medium Solid',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '2px',
+                                            'solid',
+                                            '#6b7280'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Thick Solid',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '3px',
+                                            'solid',
+                                            '#374151'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Dashed',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '1px',
+                                            'dashed',
+                                            '#6b7280'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Dotted',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '1px',
+                                            'dotted',
+                                            '#6b7280'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Blue Border',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '1px',
+                                            'solid',
+                                            '#2563eb'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Black Border',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '1px',
+                                            'solid',
+                                            '#111827'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Remove Borders',
+
+                                    onAction: function () {
+
+                                        applyTableBorder(
+                                            editor,
+                                            '0px',
+                                            'solid',
+                                            ''
+                                        );
+
+                                    }
+
+                                }
+
+                            ]);
+
+                        }
+
+                    }
+                );
+
+
+                /* ====================================================
+                   TABLE CELL BACKGROUND MENU
+                   ==================================================== */
+
+                editor.ui.registry.addMenuButton(
+                    'tablebackground',
+                    {
+
+                        text: 'Cell Color',
+
+                        tooltip: 'Cell Background Color',
+
+                        fetch: function (callback) {
+
+                            callback([
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'White',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            '#ffffff'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Light Gray',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            '#f3f4f6'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Light Blue',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            '#dbeafe'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Light Green',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            '#dcfce7'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Light Yellow',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            '#fef9c3'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Light Red',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            '#fee2e2'
+                                        );
+
+                                    }
+
+                                },
+
+                                {
+                                    type: 'menuitem',
+
+                                    text: 'Remove Color',
+
+                                    onAction: function () {
+
+                                        applyTableCellBackground(
+                                            editor,
+                                            ''
+                                        );
+
+                                    }
+
+                                }
+
+                            ]);
+
+                        }
+
+                    }
+                );
+
+
+                /* ====================================================
+                   SEND CHANGES TO AVALONIA
+                   ==================================================== */
+
+                editor.on(
+
+                    'input change keyup undo redo',
+
+                    function () {
+
+                        sendContentToCSharp();
+
+                    }
+
+                );
+
+
+                /* ====================================================
+                   INITIALIZATION
+                   ==================================================== */
+
+                editor.on('init', function () {
+
+                    setTimeout(function () {
+
+                        setupToolbarTabs();
+
+                        showToolbar('home');
+
+                    }, 150);
+
+
+                    sendContentToCSharp();
+
+                });
+
+            }
+
+        });
+
+
+        /* ============================================================
+           APPLY TABLE BORDER
+           ============================================================ */
+
+        function applyTableBorder(
+            editor,
+            width,
+            style,
+            color
+        ) {
+
+            if (!editor) {
+                return;
+            }
+
+
+            editor.execCommand(
+
+                'mceTableApplyCellStyle',
+
+                false,
+
+                {
+
+                    'border-width': width,
+
+                    'border-style': style,
+
+                    'border-color': color
+
+                }
+
+            );
+
+
+            editor.focus();
+
+        }
+
+
+        /* ============================================================
+           APPLY TABLE CELL BACKGROUND
+           ============================================================ */
+
+        function applyTableCellBackground(
+            editor,
+            color
+        ) {
+
+            if (!editor) {
+                return;
+            }
+
+
+            editor.execCommand(
+
+                'mceTableApplyCellStyle',
+
+                false,
+
+                {
+
+                    'background-color': color
+
+                }
+
+            );
+
+
+            editor.focus();
+
+        }
+
+
+        /* ============================================================
+           FIND THE FIVE REAL TINYMCE TOOLBARS
+           ============================================================ */
+
+        function setupToolbarTabs() {
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (!editor) {
+                return;
+            }
+
+
+            var toolbars =
+                editor
+                    .getContainer()
+                    .querySelectorAll(
+                        '.tox-toolbar'
+                    );
+
+
+            /*
+             * TinyMCE creates them in the same
+             * order as the toolbar array:
+             *
+             * 0 = Home
+             * 1 = Insert
+             * 2 = Format
+             * 3 = View
+             * 4 = Table
+             */
+
+            toolbars.forEach(
+
+                function (toolbar, index) {
+
+                    toolbar.setAttribute(
+
+                        'data-toolbar-index',
+
+                        index
+
+                    );
+
+                }
+
+            );
+
+        }
+
+
+        /* ============================================================
+           SHOW ONLY ONE REAL TOOLBAR
+           ============================================================ */
+
+        function showToolbar(tabName) {
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (!editor) {
+                return;
+            }
+
+
+            var indexMap = {
+
+                home: 0,
+
+                insert: 1,
+
+                format: 2,
+
+                view: 3,
+
+                table: 4
+
+            };
+
+
+            var selectedIndex =
+                indexMap[tabName];
+
+
+            if (
+                selectedIndex === undefined
+            ) {
+
+                return;
+
+            }
+
+
+            var toolbars =
+
+                editor
+                    .getContainer()
+                    .querySelectorAll(
+                        '.tox-toolbar'
+                    );
+
+
+            toolbars.forEach(
+
+                function (toolbar, index) {
+
+                    if (
+                        index === selectedIndex
+                    ) {
+
+                        toolbar.classList.remove(
+                            'tab-toolbar-hidden'
+                        );
+
+                    }
+
+                    else {
+
+                        toolbar.classList.add(
+                            'tab-toolbar-hidden'
+                        );
+
+                    }
+
+                }
+
+            );
+
+        }
+
+
+        /* ============================================================
+           SWITCH TAB
+           ============================================================ */
+
+        function switchTab(
+            tabName,
+            button
+        ) {
+
+            /*
+             * Update active tab
+             */
+
+            document
+                .querySelectorAll('.tab')
+                .forEach(
+
+                    function (tab) {
+
+                        tab.classList.remove(
+                            'active'
+                        );
+
+                    }
+
+                );
+
+
+            button.classList.add(
+                'active'
+            );
+
+
+            /*
+             * Show corresponding
+             * REAL TinyMCE toolbar.
+             */
+
+            showToolbar(
+                tabName
+            );
+
+
+            /*
+             * Keep editor focused.
+             */
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (editor) {
+
+                editor.focus();
+
+            }
+
+        }
+
+
+        /* ============================================================
+           SEND CONTENT TO AVALONIA
+           ============================================================ */
+
+        function sendContentToCSharp() {
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (!editor) {
+                return;
+            }
+
+
+            var content =
+                editor.getContent();
+
+
+            if (
+                typeof invokeCSharpAction ===
+                'function'
+            ) {
+
+                invokeCSharpAction(
+                    content
+                );
+
+            }
+
+        }
+
+
+        /* ============================================================
+           SET CONTENT FROM AVALONIA
+           ============================================================ */
+
+        function setContent(html) {
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (!editor) {
+                return;
+            }
+
+
+            editor.setContent(
+                html || ''
+            );
+
+
+            editor.undoManager.clear();
+
+
+            editor.setDirty(
+                false
+            );
+
+        }
+
+
+        /* ============================================================
+           GET CONTENT
+           ============================================================ */
+
+        function getContent() {
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (!editor) {
+
+                return '';
+
+            }
+
+
+            return editor.getContent();
+
+        }
+
+
+        /* ============================================================
+           FOCUS EDITOR
+           ============================================================ */
+
+        function focusEditor() {
+
+            var editor =
+                tinymce.get('word-editor');
+
+
+            if (editor) {
+
+                editor.focus();
+
+            }
+
+        }
+
+    </script>
+
+</body>
+</html>

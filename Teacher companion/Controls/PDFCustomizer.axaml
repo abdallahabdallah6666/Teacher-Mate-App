@@ -1,0 +1,90 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Teacher_companion.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="1200"
+             d:DesignHeight="800"
+             x:Class="Teacher_companion.PDFCustomizer"
+             x:DataType="vm:PDFCustomizerViewModel">
+
+    <!-- Outer border fills the parent container completely -->
+    <Border Background="#111827"
+            BorderBrush="#374151"
+            BorderThickness="0"
+            CornerRadius="0"
+            Padding="20"
+            VerticalAlignment="Stretch"
+            HorizontalAlignment="Stretch">
+
+        <!-- Inner Grid stretches across all available space -->
+        <Grid RowDefinitions="Auto,*,Auto"
+              VerticalAlignment="Stretch"
+              HorizontalAlignment="Stretch">
+
+            <!-- HEADER -->
+            <StackPanel Grid.Row="0"
+                        Margin="0,0,0,16">
+
+                <TextBlock Text="PDF Customizer"
+                           FontSize="24"
+                           FontWeight="SemiBold"
+                           Foreground="White"/>
+
+                <TextBlock Text="Format your document before generating the PDF"
+                           FontSize="13"
+                           Foreground="#9CA3AF"
+                           Margin="0,4,0,0"/>
+
+            </StackPanel>
+
+
+            <!-- RICH TEXT EDITOR (Expands to fill all remaining height) -->
+            <Border Grid.Row="1"
+                    Background="White"
+                    BorderBrush="#374151"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    ClipToBounds="True"
+                    VerticalAlignment="Stretch"
+                    HorizontalAlignment="Stretch">
+
+                <NativeWebView x:Name="EditorWebView"
+                               NavigationCompleted="EditorWebView_NavigationCompleted"
+                               WebMessageReceived="EditorWebView_WebMessageReceived"/>
+
+            </Border>
+
+
+            <!-- FOOTER -->
+            <Grid Grid.Row="2"
+                  ColumnDefinitions="*,Auto,Auto"
+                  Margin="0,16,0,0">
+
+                <TextBlock Grid.Column="0"
+                           Text="Ready"
+                           Foreground="#9CA3AF"
+                           FontSize="13"
+                           VerticalAlignment="Center"/>
+
+                <Button Grid.Column="1"
+                        Content="Cancel"
+                        Padding="18,9"
+                        Margin="0,0,8,0"
+                        Click="Cancel_Click"/>
+
+                <Button Grid.Column="2"
+                        Content="Generate PDF"
+                        Padding="18,9"
+                        Background="#2563EB"
+                        Foreground="White"
+                        Click="GeneratePdf_Click"/>
+
+            </Grid>
+
+        </Grid>
+
+    </Border>
+
+</UserControl>

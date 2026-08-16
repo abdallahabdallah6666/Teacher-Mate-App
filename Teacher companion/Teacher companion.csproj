@@ -10,6 +10,10 @@
 
 	<!-- Assets & Content Files -->
 	<ItemGroup>
+		<Content Include="Assets\tinymce\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\editor.html" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+	<ItemGroup>
 		<Content Include="Assets\ImportedBooks\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\PDFs\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\Books\**" CopyToOutputDirectory="PreserveNewest" />
@@ -28,6 +32,8 @@
 	<!-- Avalonia UI -->
 	<ItemGroup>
 		<PackageReference Include="Avalonia" Version="12.0.5" />
+		<PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+		<PackageReference Include="Avalonia.Controls.WebView" Version="12.0.0" />
 		<PackageReference Include="Avalonia.Controls.DataGrid" Version="12.0.1" />
 		<PackageReference Include="Avalonia.Desktop" Version="12.0.5" />
 		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.5" />
@@ -38,6 +44,7 @@
 	<ItemGroup>
 		<PackageReference Include="LibVLCSharp" Version="3.10.1" />
 		<PackageReference Include="NetCoreAudio" Version="2.0.1" />
+		<PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
 		<PackageReference Include="TagLibSharp" Version="2.3.0" />
 	</ItemGroup>
 
@@ -86,6 +93,9 @@
 		<Compile Update="Views\Modules\Settings\Data Management Settings\DataManagementSettingsWindow.axaml.cs">
 			<DependentUpon>DataManagementSettingsWindow.axaml</DependentUpon>
 		</Compile>
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Assets\tinymce\" />
 	</ItemGroup>
 
 </Project>
