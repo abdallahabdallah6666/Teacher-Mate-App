@@ -90,7 +90,7 @@
             </TabControl.ItemsPanel>
     
             <TabItem Header="Teacher">
-                <ScrollViewer Padding="25 40 100 25">
+                <ScrollViewer Padding="25 40 70 25">
                     <Grid RowDefinitions="*, *" ColumnDefinitions="*, *, *" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MinHeight="460">
                         <Button Grid.Row="0" Grid.Column="0" Classes="DashboardCard" Margin="10" Command="{Binding OpenWizardCommand}" CommandParameter="RollCall">
                             <StackPanel Spacing="12" VerticalAlignment="Center">
@@ -139,7 +139,7 @@
             </TabItem>
 
             <TabItem Header="Pupil">
-                <ScrollViewer Padding="25 40 100 25">
+                <ScrollViewer Padding="25 40 70 25">
                     <Grid RowDefinitions="*, *" ColumnDefinitions="*, *, *" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MinHeight="460">
                         <Button Grid.Row="0" Grid.Column="0" Classes="DashboardCard" Margin="10" Command="{Binding OpenWizardCommand}" CommandParameter="Lessons">
                             <StackPanel Spacing="12" VerticalAlignment="Center">
@@ -243,10 +243,6 @@
                              Grid.Column="0" 
                              Grid.ColumnSpan="2" 
                              IsVisible="False" />
-
-        <!-- ============================================================ -->
-        <!-- CLASSROOM TOOLS POPUP OVERLAY                                -->
-        <!-- ============================================================ -->
 
         <Grid Grid.Row="0"
                 Grid.RowSpan="2"
