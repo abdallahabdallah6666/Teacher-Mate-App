@@ -139,6 +139,14 @@ public partial class TeacherDeskViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void LockApp()
+    {
+        App.IsAppUnlocked = false; // Force lock on return
+        _windowService.OpenWindow<LaunchViewModel>();
+        _windowService.CloseCurrentWindow(this);
+    }
+
+    [RelayCommand]
     private void TogglePopup()
     {
         IsPopupOpen = !IsPopupOpen;

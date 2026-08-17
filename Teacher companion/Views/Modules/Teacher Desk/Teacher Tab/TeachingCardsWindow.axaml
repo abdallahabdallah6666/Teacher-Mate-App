@@ -320,120 +320,125 @@
             BorderThickness="1.5" 
             CornerRadius="20" 
             Margin="50" 
-            BoxShadow="0 10 30 0 #000000">
+            BoxShadow="0 10 30 0 #000000"
+            Width="720" Height="540" 
+            HorizontalAlignment="Center" VerticalAlignment="Center">
         
         <Grid RowDefinitions="60, *, Auto">
 
+            <!-- Header -->
             <Border Grid.Row="0" Background="#1E293B" CornerRadius="18 18 0 0" Padding="20 0">
                 <Grid ColumnDefinitions="*, Auto">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="🗂️ Teaching Cards Library" FontSize="18" FontWeight="Bold" Foreground="#38BDF8"/>
-                        <TextBlock Text="|" Foreground="#475569" FontSize="18"/>
-                        <TextBlock Text="{Binding ActiveSessionTitle}" FontSize="14" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                    </StackPanel>
+                    <TextBlock Grid.Column="0" Text="Teaching Cards Library" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
 
                     <Button Grid.Column="1" 
                             Command="{Binding CloseLibraryCommand}" 
                             Background="Transparent" 
                             Foreground="#94A3B8" 
-                            FontSize="18" 
-                            FontWeight="Bold"
-                            Width="36" Height="36" CornerRadius="18">
+                            FontSize="16" 
+                            Width="36" Height="36" CornerRadius="18"
+                            ToolTip.Tip="Close">
                         <TextBlock Text="✕" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Row="1" Padding="24">
-                <WrapPanel Orientation="Horizontal">
-                    
-                    <Button Command="{Binding CreateNewCardCommand}" 
-                            Width="240" Height="180" 
-                            Margin="10"
-                            Background="#1E293B" 
-                            BorderBrush="#38BDF8" 
-                            BorderThickness="2" 
-                            CornerRadius="16">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
-                            <Viewbox Width="36" Height="36">
-                                <Path Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Fill="#38BDF8"/>
-                            </Viewbox>
-                            <TextBlock Text="Create Fresh Card" Foreground="#38BDF8" FontWeight="Bold" FontSize="14"/>
-                        </StackPanel>
-                    </Button>
-
-                    <ItemsControl ItemsSource="{Binding AvailableCards}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Classes="CardItem" Width="240" Height="180" Margin="10" Padding="14">
-                                    <Grid RowDefinitions="Auto, *, Auto">
-                                        
-                                        <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
-                                            <TextBlock Grid.Column="0" 
-                                                       Text="{Binding CardTitle}" 
-                                                       FontWeight="Bold" 
-                                                       Foreground="White" 
-                                                       VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis"/>
-
-                                            <Button Grid.Column="1"
-                                                    Command="{Binding $parent[Window].DataContext.ToggleSetActiveCardCommand}" 
-                                                    CommandParameter="{Binding}"
-                                                    Background="Transparent"
-                                                    Padding="4 2"
-                                                    ToolTip.Tip="Set as Default Live Teaching Card">
-                                                <TextBlock Text="{Binding IsActiveCard, Converter={StaticResource BoolToStarConverter}, FallbackValue='☆'}" 
-                                                           FontSize="16" 
-                                                           Foreground="#F59E0B"/>
-                                            </Button>
-                                        </Grid>
-
-                                        <Button Grid.Row="1" 
-                                                Command="{Binding $parent[Window].DataContext.SelectCardCommand}" 
-                                                CommandParameter="{Binding}"
-                                                Background="Transparent" 
-                                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                                            <TextBlock Text="Tap to Open &amp; Edit" Foreground="#94A3B8" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Button>
-
-                                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
-                                            <Button Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" 
-                                                    CommandParameter="{Binding}" Padding="6 4" Background="#334155" CornerRadius="6" ToolTip.Tip="Rename">
-                                                <PathIcon Data="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" Width="12" Height="12"/>
-                                            </Button>
+            <!-- Cards List View -->
+            <ScrollViewer Grid.Row="1" Padding="24" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding AvailableCards}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#1E293B" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="#334155" BorderThickness="1">
+                                <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
+                                    
+                                    <!-- Star / Active Card Toggle Button (Empty Path container when not starred, filled Path when starred) -->
+                                    <Button Grid.Column="0" 
+                                            Command="{Binding $parent[Window].DataContext.ToggleSetActiveCardCommand}" 
+                                            CommandParameter="{Binding}" 
+                                            Background="Transparent" 
+                                            Padding="4" VerticalAlignment="Center"
+                                            ToolTip.Tip="Set as Default Live Teaching Card">
+                                        <Panel Width="16" Height="16">
+                                            <!-- Empty Star Outline (Shown when IsActiveCard is False) -->
+                                            <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" 
+                                                  Stroke="#64748B" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform"
+                                                  IsVisible="{Binding !IsActiveCard}"/>
                                             
-                                            <Button Command="{Binding $parent[Window].DataContext.DuplicateCardCommand}" 
-                                                    CommandParameter="{Binding}" Padding="6 4" Background="#334155" CornerRadius="6" ToolTip.Tip="Duplicate">
-                                                <PathIcon Data="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z" Width="12" Height="12"/>
-                                            </Button>
+                                            <!-- Solid Colored Star (Shown when IsActiveCard is True) -->
+                                            <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" 
+                                                  Fill="#F59E0B" Stretch="Uniform"
+                                                  IsVisible="{Binding IsActiveCard}"/>
+                                        </Panel>
+                                    </Button>
 
-                                            <Button Command="{Binding $parent[Window].DataContext.RemoveCardCommand}" 
-                                                    CommandParameter="{Binding}" Padding="6 4" Background="#7F1D1D" Foreground="#EF4444" CornerRadius="6" ToolTip.Tip="Delete">
-                                                <PathIcon Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" Width="12" Height="12"/>
-                                            </Button>
+                                    <!-- Select & Open Card Button -->
+                                    <Button Grid.Column="1" 
+                                            Command="{Binding $parent[Window].DataContext.SelectCardCommand}" 
+                                            CommandParameter="{Binding}"
+                                            Background="Transparent" 
+                                            HorizontalAlignment="Stretch" 
+                                            HorizontalContentAlignment="Left"
+                                            Margin="8,0" Padding="4">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding CardTitle}" Foreground="White" FontWeight="Bold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="Tap to Open &amp; Edit" Foreground="#64748B" FontSize="11"/>
                                         </StackPanel>
+                                    </Button>
 
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                    <!-- Rename Button -->
+                                    <Button Grid.Column="2" 
+                                            Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" 
+                                            CommandParameter="{Binding}" 
+                                            Background="Transparent" 
+                                            Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                            ToolTip.Tip="Rename">
+                                        <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z" 
+                                              Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                    </Button>
 
-                </WrapPanel>
+                                    <!-- Duplicate Button -->
+                                    <Button Grid.Column="3" 
+                                            Command="{Binding $parent[Window].DataContext.DuplicateCardCommand}" 
+                                            CommandParameter="{Binding}" 
+                                            Background="Transparent" 
+                                            Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                            ToolTip.Tip="Duplicate">
+                                        <Path Data="M4,2 H16 A2,2 0 0,1 18,4 V16 A2,2 0 0,1 16,18 H4 A2,2 0 0,1 2,16 V4 A2,2 0 0,1 4,2 Z M6,6 V14 H14 V6 H6 Z M1,6 H0 V18 A2,2 0 0,0 2,20 H14 V19 H2 A1,1 0 0,1 1,18 V6 Z" 
+                                              Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                    </Button>
+
+                                    <!-- Delete Button -->
+                                    <Button Grid.Column="4" 
+                                            Command="{Binding $parent[Window].DataContext.RemoveCardCommand}" 
+                                            CommandParameter="{Binding}" 
+                                            Background="Transparent" 
+                                            Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                            ToolTip.Tip="Delete">
+                                        <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z" 
+                                              Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
+                                    </Button>
+                                    
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </ScrollViewer>
 
-            <Border Grid.Row="2" Background="#1E293B" CornerRadius="0 0 18 18" Padding="16 10">
-                <TextBlock Text="💡 Click ⭐ to set the default card projected during live class. Card titles must be unique per session." Foreground="#64748B" FontSize="12"/>
+            <!-- Footer Action Bar -->
+            <Border Grid.Row="2" Background="#1E293B" CornerRadius="0 0 18 18" Padding="16,12">
+                <Grid ColumnDefinitions="*, Auto">
+                    <TextBlock Grid.Column="0" Text="" Foreground="#64748B" FontSize="11" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="➕ Create new teaching card" 
+                            Command="{Binding CreateNewCardCommand}"
+                            Background="#38BDF8" Foreground="Black" FontWeight="Bold" Padding="14,6" CornerRadius="6"/>
+                </Grid>
             </Border>
 
         </Grid>
     </Border>
 
+    <!-- Rename Dialog Overlay -->
     <Grid Background="#DD000000" IsVisible="{Binding IsRenameModalOpen}">
         <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="16" Width="380" Padding="20" HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="14">

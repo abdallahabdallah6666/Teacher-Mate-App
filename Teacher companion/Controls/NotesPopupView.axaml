@@ -1,121 +1,168 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="380"
-             x:Class="Teacher_companion.NotesPopupView">
+             xmlns:vm="using:Teacher_companion.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="340" d:DesignHeight="360"
+             x:Class="Teacher_companion.NotesPopupView"
+             x:DataType="vm:NotesPopupViewModel"
+             d:DataContext="{d:DesignInstance Type=vm:NotesPopupViewModel, IsDesignTimeCreatable=False}">
 
-    <Grid Width="340" Height="360">
-        
-        <!-- Back Yellow Paper Layer 1 (Bottom) -->
-        <Border Width="300" Height="320"
-                Background="#FFA726"
-                CornerRadius="8"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-            <Border.RenderTransform>
-                <RotateTransform Angle="6"/>
-            </Border.RenderTransform>
-        </Border>
+    <UserControl.Styles>
+        <!-- Global TextBox Theme Overrides for Dark Mode Readability & White Text -->
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="SelectionBrush" Value="#0284C7"/>
+            <Setter Property="BorderBrush" Value="#334155"/>
+        </Style>
 
-        <!-- Back Yellow Paper Layer 2 (Middle) -->
-        <Border Width="300" Height="320"
-                Background="#FFEE58"
-                CornerRadius="8"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-            <Border.RenderTransform>
-                <RotateTransform Angle="-3"/>
-            </Border.RenderTransform>
-        </Border>
+        <!-- Pointer Over State -->
+        <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="BorderBrush" Value="#475569"/>
+        </Style>
 
-        <!-- Main Green Note Sheet -->
-        <Border Width="300" Height="320"
-                Background="#92D050"
-                CornerRadius="10"
-                Padding="18,24,18,16"
-                BoxShadow="0 8 20 0 #30000000"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-            <Border.RenderTransform>
-                <RotateTransform Angle="-1"/>
-            </Border.RenderTransform>
+        <!-- Focus State: Keep Background Dark and Border Blue -->
+        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </UserControl.Styles>
 
-            <Grid RowDefinitions="Auto, *">
-                
-                <!-- Header / Close Bar -->
-                <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,6">
-                    <TextBlock Text="Classroom Notes"
-                               FontWeight="Bold"
-                               FontSize="15"
-                               Foreground="#1E293B"
-                               VerticalAlignment="Center"/>
+    <UserControl.Resources>
+        <!-- Override Avalonia's internal Theme Brushes for TextBox Text Color on Focus/Selection -->
+        <SolidColorBrush x:Key="TextControlForeground" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0F172A"/>
+    </UserControl.Resources>
 
-                    <Button Grid.Column="1"
-                            Command="{Binding $parent[UserControl].DataContext.CloseNotesCommand}"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Padding="2"
-                            Cursor="Hand"
-                            ToolTip.Tip="Close Note">
-                        <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12Z"
-                                  Foreground="#334155" Width="14" Height="14"/>
-                    </Button>
-                </Grid>
+    <Border Background="#111827" CornerRadius="12" Width="340" Height="360" 
+            HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16" 
+            BorderBrush="#475569" BorderThickness="1" BoxShadow="0 8 20 0 #50000000">
+        <Grid RowDefinitions="Auto, *, Auto">
+            
+            <!-- Global Popup Header / Close Bar -->
+            <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,12">
+                <TextBlock Text="Classroom Notes" FontSize="15" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+            </Grid>
 
-                <!-- Ruled Writing Surface -->
-                <Grid Grid.Row="1">
-                    <Border CornerRadius="4">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,28" SpreadMethod="Repeat">
-                                <GradientStop Color="Transparent" Offset="0.92"/>
-                                <GradientStop Color="#80FFFFFF" Offset="0.94"/>
-                                <GradientStop Color="#80FFFFFF" Offset="1.0"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
+            <!-- Layer Container (Switches between Editor and List) -->
+            <Panel Grid.Row="1">
+
+                <!-- ========================================== -->
+                <!-- LAYER 1: TEXT TYPING & EDITING VIEW        -->
+                <!-- ========================================== -->
+                <Grid RowDefinitions="Auto, *, Auto" IsVisible="{Binding !IsShowingNotesList}">
+                    
+                    <!-- Top Row: List Button + Title TextBox -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto, *" Margin="0,0,0,10">
+                        <!-- List Toggle Button -->
+                        <Button Grid.Column="0" Command="{Binding ToggleNotesListCommand}"
+                                Background="#1F2937" BorderBrush="#475569" BorderThickness="1"
+                                CornerRadius="6" Padding="8" VerticalAlignment="Center" Margin="0,0,8,0"
+                                ToolTip.Tip="View Notes List">
+                            <PathIcon Data="M3,4H21V6H3V4M3,11H21V13H3V11M3,18H21V20H3V18Z" 
+                                      Foreground="White" Width="13" Height="13"/>
+                        </Button>
+
+                        <!-- Long Note Title TextBox -->
+                        <TextBox Grid.Column="1" Text="{Binding CurrentNoteTitle, Mode=TwoWay}"
+                                 PlaceholderText="Note Title..."
+                                 FontSize="13" FontWeight="Bold"
+                                 Padding="8,6" VerticalContentAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Big Content Field -->
+                    <Border Grid.Row="1" Background="#0F172A" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="4">
+                        <TextBox Text="{Binding CurrentNoteContent, Mode=TwoWay}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 PlaceholderText="Type note content..."
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 FontSize="13"
+                                 Padding="8"
+                                 VerticalContentAlignment="Top"/>
                     </Border>
 
-                    <TextBox Text="{Binding NoteText, Mode=TwoWay}"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             PlaceholderText="Type quick notes here..."
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Foreground="#0F172A"
-                             FontSize="14"
-                             LineHeight="28"
-                             Padding="2,0,2,0"
-                             VerticalContentAlignment="Top"/>
+                    <!-- Bottom Row: Add New Note Button (Left) & Enhanced Creation Date Label (Right) -->
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto, *" Margin="0,10,0,0" VerticalAlignment="Center">
+                        <Button Grid.Column="0" Command="{Binding CreateNewNoteCommand}"
+                                Background="#38BDF8" Foreground="Black" FontWeight="Bold" Width="32" Height="32" CornerRadius="6"
+                                Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                ToolTip.Tip="New Note">
+                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Foreground="Black" Width="14" Height="14"/>
+                        </Button>
+
+                        <TextBlock Grid.Column="1" Text="{Binding CurrentNoteDate}" 
+                                   Foreground="#94A3B8" FontSize="11" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Margin="8,0,0,0"/>
+                    </Grid>
                 </Grid>
-            </Grid>
-        </Border>
 
-        <!-- Flower Vector (Top Left) -->
-        <Canvas Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="42,32,0,0" IsHitTestVisible="False">
-            <Path Data="M 18,4 C 21,4 23,8 21,11 C 24,9 28,11 27,14 C 30,16 29,20 26,21 C 28,24 25,27 22,26 C 21,29 17,29 16,26 C 13,27 10,24 12,21 C 9,20 8,16 11,14 C 10,11 14,9 17,11 C 15,8 15,4 18,4 Z" 
-                  Fill="#F472B6" Stroke="#C084FC" StrokeThickness="1"/>
-            <Ellipse Width="8" Height="8" Fill="#FFFFFF" Canvas.Left="14" Canvas.Top="14"/>
-        </Canvas>
 
-        <!-- Flower Vector (Bottom Right) -->
-        <Canvas Width="64" Height="64" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,32,24" IsHitTestVisible="False">
-            <Path Data="M 32,6 C 38,6 42,14 38,20 C 44,16 52,20 50,26 C 56,30 54,38 48,40 C 52,46 46,52 40,48 C 38,54 30,54 28,48 C 22,50 16,44 20,38 C 14,36 12,28 18,24 C 16,18 24,14 28,20 C 26,12 26,6 32,6 Z" 
-                  Fill="#F472B6" Stroke="#C084FC" StrokeThickness="1.5"/>
-            <Ellipse Width="14" Height="14" Fill="#FFFFFF" Canvas.Left="25" Canvas.Top="25"/>
-        </Canvas>
+                <!-- ========================================== -->
+                <!-- LAYER 2: SAVED NOTES LIST VIEW             -->
+                <!-- ========================================== -->
+                <Grid RowDefinitions="Auto, *" IsVisible="{Binding IsShowingNotesList}">
+                    
+                    <!-- List Header / Back Action -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto, *" Margin="0,0,0,10">
+                        <Button Grid.Column="0" Command="{Binding ToggleNotesListCommand}"
+                                Background="#1F2937" BorderBrush="#475569" BorderThickness="1"
+                                CornerRadius="6" Padding="8,6" VerticalAlignment="Center" Margin="0,0,8,0"
+                                Foreground="White" ToolTip.Tip="Return to Editor">
+                            <Path Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"
+                                  Fill="White"
+                                  Width="14"
+                                  Height="14"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                        </Button>
+                        <TextBlock Grid.Column="1" Text="Saved Notes" FontSize="14" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Grid>
 
-        <!-- Paperclip Graphic Overlay -->
-        <PathIcon Data="M7.5 18A5.5 5.5 0 0 1 2 12.5V5.5A3.5 3.5 0 0 1 5.5 2A3.5 3.5 0 0 1 9 5.5V13A1.5 1.5 0 0 1 7.5 14.5A1.5 1.5 0 0 1 6 13V6H7.5V13A.5.5 0 0 0 8 12.5V5.5A2 2 0 0 0 6 3.5A2 2 0 0 0 4 5.5V12.5A4 4 0 0 0 8 16.5A4 4 0 0 0 12 12.5V5H13.5V12.5A5.5 5.5 0 0 1 8 18Z"
-                  Width="26" 
-                  Height="50" 
-                  Foreground="#71717A" 
-                  HorizontalAlignment="Center" 
-                  VerticalAlignment="Top" 
-                  Margin="0,8,70,0"
-                  IsHitTestVisible="False">
-            <PathIcon.RenderTransform>
-                <RotateTransform Angle="-8"/>
-            </PathIcon.RenderTransform>
-        </PathIcon>
-    </Grid>
+                    <!-- Notes Items Scrollable List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding SavedNotesList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1F2937" CornerRadius="6" Padding="10,6" Margin="0,3" BorderBrush="#475569" BorderThickness="1">
+                                        <Grid ColumnDefinitions="*, Auto">
+                                            <!-- Select Note Row Button -->
+                                            <Button Grid.Column="0" Command="{Binding $parent[UserControl].DataContext.SelectNoteCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent" 
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Left"
+                                                    Padding="2">
+                                                <TextBlock Text="{Binding NoteTitle}" Foreground="White" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                            </Button>
+
+                                            <!-- Delete Note Button -->
+                                            <Button Grid.Column="1" Command="{Binding $parent[UserControl].DataContext.DeleteNoteCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Padding="6" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Delete Note">
+                                                <PathIcon Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" 
+                                                          Foreground="#EF4444" Width="13" Height="13"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+
+            </Panel>
+
+        </Grid>
+    </Border>
 </UserControl>

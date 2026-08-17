@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace TeacherCompanion.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class updateactivitiestable3 : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -26,6 +26,25 @@ namespace TeacherCompanion.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AcademicYearSettings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "AccountSettings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    Avatar = table.Column<int>(type: "INTEGER", nullable: false),
+                    FirstName = table.Column<string>(type: "TEXT", nullable: false),
+                    LastName = table.Column<string>(type: "TEXT", nullable: false),
+                    Wilaya = table.Column<string>(type: "TEXT", nullable: false),
+                    SelectedGrade = table.Column<string>(type: "TEXT", nullable: false),
+                    EncryptedApiToken = table.Column<string>(type: "TEXT", nullable: false),
+                    SchoolsJson = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AccountSettings", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -92,6 +111,23 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "GeneralSettings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    Language = table.Column<int>(type: "INTEGER", nullable: false),
+                    Theme = table.Column<int>(type: "INTEGER", nullable: false),
+                    ColorStyle = table.Column<int>(type: "INTEGER", nullable: false),
+                    MasterAudioVolume = table.Column<int>(type: "INTEGER", nullable: false),
+                    Resolution = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GeneralSettings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "lessonPlans",
                 columns: table => new
                 {
@@ -104,6 +140,20 @@ namespace TeacherCompanion.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_lessonPlans", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Notes",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    NoteTitle = table.Column<string>(type: "TEXT", nullable: false),
+                    NoteContent = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Notes", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -125,6 +175,20 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SecuritySettings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    PasswordHash = table.Column<string>(type: "TEXT", nullable: false),
+                    AutoLockDuration = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SecuritySettings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Sequences",
                 columns: table => new
                 {
@@ -140,19 +204,22 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "VacationPeriods",
+                name: "StorageSettings",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    StartDate = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    EndDate = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    AcademicYearSettingId = table.Column<int>(type: "INTEGER", nullable: false)
+                    PdfOutputDirectory = table.Column<string>(type: "TEXT", nullable: false),
+                    DatabaseBackupDirectory = table.Column<string>(type: "TEXT", nullable: false),
+                    IsAutoBackupEnabled = table.Column<bool>(type: "INTEGER", nullable: false),
+                    AutoBackupFrequency = table.Column<int>(type: "INTEGER", nullable: false),
+                    MaxBackupRetentionCount = table.Column<int>(type: "INTEGER", nullable: false),
+                    LastBackupDate = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    LastBackupSizeBytes = table.Column<long>(type: "INTEGER", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_VacationPeriods", x => x.Id);
+                    table.PrimaryKey("PK_StorageSettings", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -175,6 +242,28 @@ namespace TeacherCompanion.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Worksheets", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "VacationPeriods",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    StartDate = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    EndDate = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    AcademicYearSettingId = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_VacationPeriods", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_VacationPeriods_AcademicYearSettings_AcademicYearSettingId",
+                        column: x => x.AcademicYearSettingId,
+                        principalTable: "AcademicYearSettings",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -644,9 +733,9 @@ namespace TeacherCompanion.Data.Migrations
                 columns: new[] { "Id", "DateAdded", "FilePath", "GradeLevel", "IsBundled", "LastPageRead", "Title" },
                 values: new object[,]
                 {
-                    { 1, new DateTime(2026, 8, 11, 2, 31, 49, 385, DateTimeKind.Utc).AddTicks(695), "assets/books/3ap.pdf", "3AP", true, 1, "English 3AP Textbook" },
-                    { 2, new DateTime(2026, 8, 11, 2, 31, 49, 385, DateTimeKind.Utc).AddTicks(701), "assets/books/4ap.pdf", "4AP", true, 1, "English 4AP Textbook" },
-                    { 3, new DateTime(2026, 8, 11, 2, 31, 49, 385, DateTimeKind.Utc).AddTicks(703), "assets/books/5ap.pdf", "5AP", true, 1, "English 5AP Textbook" }
+                    { 1, new DateTime(2026, 8, 17, 3, 12, 5, 249, DateTimeKind.Utc).AddTicks(5752), "assets\\books\\3ap.pdf", "3AP", true, 1, "English 3AP Textbook" },
+                    { 2, new DateTime(2026, 8, 17, 3, 12, 5, 249, DateTimeKind.Utc).AddTicks(5755), "assets\\books\\4ap.pdf", "4AP", true, 1, "English 4AP Textbook" },
+                    { 3, new DateTime(2026, 8, 17, 3, 12, 5, 249, DateTimeKind.Utc).AddTicks(5757), "assets\\books\\5ap.pdf", "5AP", true, 1, "English 5AP Textbook" }
                 });
 
             migrationBuilder.InsertData(
@@ -796,6 +885,11 @@ namespace TeacherCompanion.Data.Migrations
                 column: "SessionModelId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_VacationPeriods_AcademicYearSettingId",
+                table: "VacationPeriods",
+                column: "AcademicYearSettingId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_WordDictionaries_Level",
                 table: "WordDictionaries",
                 column: "Level");
@@ -810,7 +904,7 @@ namespace TeacherCompanion.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "AcademicYearSettings");
+                name: "AccountSettings");
 
             migrationBuilder.DropTable(
                 name: "ActivityCompetencies");
@@ -822,10 +916,16 @@ namespace TeacherCompanion.Data.Migrations
                 name: "ExamDrafts");
 
             migrationBuilder.DropTable(
+                name: "GeneralSettings");
+
+            migrationBuilder.DropTable(
                 name: "LessonResources");
 
             migrationBuilder.DropTable(
                 name: "MediaSupports");
+
+            migrationBuilder.DropTable(
+                name: "Notes");
 
             migrationBuilder.DropTable(
                 name: "PupilAbsences");
@@ -838,6 +938,12 @@ namespace TeacherCompanion.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "SeatingAssignments");
+
+            migrationBuilder.DropTable(
+                name: "SecuritySettings");
+
+            migrationBuilder.DropTable(
+                name: "StorageSettings");
 
             migrationBuilder.DropTable(
                 name: "StudentMarks");
@@ -871,6 +977,9 @@ namespace TeacherCompanion.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "Sessions");
+
+            migrationBuilder.DropTable(
+                name: "AcademicYearSettings");
 
             migrationBuilder.DropTable(
                 name: "lessonPlans");

@@ -3,6 +3,8 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Text;
 using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.Services.Pdf
@@ -13,7 +15,7 @@ namespace Teacher_companion.Services.Pdf
 
         public ExamPdfDocument(ExamDraft draft)
         {
-            _draft = draft;
+            _draft = draft ?? new ExamDraft();
         }
 
         public DocumentMetadata GetMetadata() => new DocumentMetadata
@@ -49,7 +51,6 @@ namespace Teacher_companion.Services.Pdf
                     // Dynamic Tasks List
                     foreach (var task in _draft.Tasks.OrderBy(t => t.TaskNumber))
                     {
-                        // .ShowEntire() prevents a single task card from awkwardly breaking across pages
                         column.Item().ShowEntire().Element(c => ComposeExamTask(c, task));
                     }
 
@@ -215,5 +216,99 @@ namespace Teacher_companion.Services.Pdf
         }
 
         #endregion
+
+        // =========================================================================
+        // HTML CONVERTER HELPER METHOD FOR EXAM DRAFTS
+        // =========================================================================
+        public static string ConvertExamToHtml(ExamDraft draft)
+        {
+            var html = new StringBuilder();
+            draft ??= new ExamDraft();
+
+            string tableStyle = "width: 100%; border-collapse: collapse; border: 1.5px solid #000; font-family: Arial; font-size: 13px; margin-bottom: 15px;";
+            string cellStyle = "border: 1px solid #000; padding: 6px;";
+            string headerCellStyle = "border: 1px solid #000; background-color: #f0f0f0; padding: 6px; text-align: center; font-weight: bold;";
+
+            // 1. Official Header Table
+            html.Append($"<table style=\"{tableStyle}\">");
+            html.Append("<tbody>");
+            html.Append("<tr>");
+            html.Append($"<td style=\"{cellStyle}\"><strong>{WebUtility.HtmlEncode(draft.SchoolName)}</strong></td>");
+            html.Append($"<td style=\"{cellStyle}; text-align: center;\"><strong>{WebUtility.HtmlEncode(draft.Trimester)}</strong></td>");
+            html.Append($"<td style=\"{cellStyle}; text-align: right;\">Academic Year: {WebUtility.HtmlEncode(draft.AcademicYear)}</td>");
+            html.Append("</tr>");
+            html.Append("<tr>");
+            html.Append($"<td style=\"{cellStyle}\"><strong>Level:</strong> {draft.Grade} - {WebUtility.HtmlEncode(draft.ClassGroup)}</td>");
+            html.Append($"<td style=\"{cellStyle}; text-align: center;\"><strong>Duration:</strong> {WebUtility.HtmlEncode(draft.Duration)}</td>");
+            html.Append($"<td style=\"{cellStyle}; text-align: right;\"><strong>Mark:</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / {draft.MaxScore:0.##}</td>");
+            html.Append("</tr>");
+            html.Append("</tbody>");
+            html.Append("</table>");
+
+            // 2. Reading Passage (If 4AP or 5AP)
+            if (draft.Grade != GradeLevel.AP3 && draft.Passage != null)
+            {
+                html.Append("<div style=\"border: 1px solid #ccc; background-color: #f9f9f9; padding: 10px; margin-bottom: 15px;\">");
+                if (!string.IsNullOrWhiteSpace(draft.Passage.Title))
+                {
+                    html.Append($"<p style=\"text-align: center;\"><u><strong>{WebUtility.HtmlEncode(draft.Passage.Title)}</strong></u></p>");
+                }
+                if (!string.IsNullOrWhiteSpace(draft.Passage.TextContent))
+                {
+                    html.Append($"<p style=\"line-height: 1.3;\">{WebUtility.HtmlEncode(draft.Passage.TextContent)}</p>");
+                }
+                html.Append("</div>");
+            }
+
+            // 3. Dynamic Tasks
+            foreach (var task in draft.Tasks.OrderBy(t => t.TaskNumber))
+            {
+                html.Append($"<div style=\"border: 1px solid #ddd; padding: 8px; margin-bottom: 10px;\">");
+                html.Append($"<p><strong><span style=\"color: #0056b3;\">Task {task.TaskNumber}:</span> {WebUtility.HtmlEncode(task.Instruction)}</strong>");
+                html.Append($"<span style=\"float: right; color: #004085;\"><strong>({task.Points:0.##} pts)</strong></span></p>");
+                html.Append("<p style=\"padding-left: 10px; font-style: italic; color: #666;\">[ Task Exercise Content ]</p>");
+                html.Append("</div>");
+            }
+
+            // 4. Written Production (5AP Only)
+            if (draft.Grade == GradeLevel.AP5 && draft.WrittenProduction != null)
+            {
+                var prod = draft.WrittenProduction;
+                html.Append("<div style=\"border: 1.5px solid #0056b3; padding: 10px; margin-bottom: 15px;\">");
+                html.Append($"<p><strong><span style=\"color: #0056b3;\">Situation of Integration / Written Production</span></strong>");
+                html.Append($"<span style=\"float: right; color: #004085;\"><strong>({prod.Points:0.##} pts)</strong></span></p>");
+
+                if (!string.IsNullOrWhiteSpace(prod.Instruction))
+                {
+                    html.Append($"<p><strong>{WebUtility.HtmlEncode(prod.Instruction)}</strong></p>");
+                }
+                if (!string.IsNullOrWhiteSpace(prod.ParagraphTemplate))
+                {
+                    html.Append($"<p style=\"line-height: 1.3;\">{WebUtility.HtmlEncode(prod.ParagraphTemplate)}</p>");
+                }
+
+                // Toolbox Table
+                if (prod.ToolboxColumns != null && prod.ToolboxColumns.Any())
+                {
+                    html.Append($"<table style=\"width: 100%; border-collapse: collapse; border: 1px solid #999; margin-top: 8px;\">");
+                    html.Append("<thead><tr>");
+                    foreach (var col in prod.ToolboxColumns)
+                    {
+                        html.Append($"<th style=\"{headerCellStyle}\">{WebUtility.HtmlEncode(col.CategoryHeader)}</th>");
+                    }
+                    html.Append("</tr></thead><tbody><tr>");
+                    foreach (var col in prod.ToolboxColumns)
+                    {
+                        string wordsText = col.Words != null ? string.Join(", ", col.Words) : string.Empty;
+                        html.Append($"<td style=\"{cellStyle}; text-align: center;\">{WebUtility.HtmlEncode(wordsText)}</td>");
+                    }
+                    html.Append("</tr></tbody>");
+                    html.Append("</table>");
+                }
+                html.Append("</div>");
+            }
+
+            return html.ToString();
+        }
     }
 }

@@ -707,53 +707,99 @@
             </Border>
 
             <Border IsVisible="{Binding IsDraftsLibraryOpen}" 
-                    Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"
-                    Width="700" Height="500" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="25">
-                <Grid RowDefinitions="Auto,Auto,*,Auto" PointerPressed="OnModalContentClicked">
+        Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="12"
+        Width="720" Height="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+    <Grid RowDefinitions="Auto, *, Auto" PointerPressed="OnModalContentClicked">
         
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
-                        <TextBlock Grid.Column="0" Text="📚 Exam Drafts Library" FontSize="18" FontWeight="Bold" Foreground="White"/>
-                        <Button Grid.Column="1" Content="✕" Command="{Binding CloseModalsCommand}" Classes="ToolBtn" Width="36" Height="36" Padding="0"/>
-                    </Grid>
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+            <TextBlock Text="📚 Exam Drafts Library" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="✕" Command="{Binding CloseModalsCommand}" 
+                    Background="Transparent" Foreground="#94A3B8" FontSize="16" Padding="6" 
+                    ToolTip.Tip="Close"/>
+        </Grid>
 
-                    <Button Grid.Row="1" Content="➕ Create New Draft" Command="{Binding CreateNewDraftCommand}" Classes="ActionBtn" Margin="0,0,0,15"/>
-
-                    <ScrollViewer Grid.Row="2" Margin="0,0,0,15">
-                        <ItemsControl ItemsSource="{Binding SavedDraftsLibrary}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="#1F2937" BorderBrush="#374151" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
-                                        <Grid ColumnDefinitions="*,Auto">
+        <!-- Drafts List -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding SavedDraftsLibrary}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#0F172A" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="#334155" BorderThickness="1">
+                            <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
                                 
-                                            <Button Grid.Column="0" 
-                                                    Command="{Binding $parent[Window].DataContext.SelectAndLoadDraftCommand}" 
-                                                    CommandParameter="{Binding}"
-                                                    Background="Transparent" BorderThickness="0" Padding="0" 
-                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                                                <StackPanel Spacing="2">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="White" FontSize="14"/>
-                                                        <TextBlock Text="⭐" IsVisible="{Binding IsDefault}" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                    <TextBlock Text="{Binding Grade, StringFormat='Level: {0}'}" Foreground="#9CA3AF" FontSize="12"/>
-                                                </StackPanel>
-                                            </Button>
+                                <!-- Star / Default Toggle Button -->
+                                <Button Grid.Column="0" 
+                                        Command="{Binding $parent[Window].DataContext.SetActiveStarDraftCommand}" 
+                                        CommandParameter="{Binding}" 
+                                        Background="Transparent" 
+                                        Padding="4" VerticalAlignment="Center"
+                                        ToolTip.Tip="Toggle Default Status">
+                                    <Panel>
+                                        <TextBlock Text="⭐" FontSize="16" Foreground="#FBBF24" IsVisible="{Binding IsDefault}"/>
+                                        <TextBlock Text="☆" FontSize="16" Foreground="#64748B" IsVisible="{Binding !IsDefault}"/>
+                                    </Panel>
+                                </Button>
 
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <Button Content="⭐" Command="{Binding $parent[Window].DataContext.SetActiveStarDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="✏️" Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="📋" Command="{Binding $parent[Window].DataContext.DuplicateDraftCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                                <Button Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteDraftFromLibraryCommand}" CommandParameter="{Binding}" Classes="ToolBtn" Height="30" Width="30" Padding="0"/>
-                                            </StackPanel>
+                                <!-- Select & Load Draft Button -->
+                                <Button Grid.Column="1" 
+                                        Command="{Binding $parent[Window].DataContext.SelectAndLoadDraftCommand}" 
+                                        CommandParameter="{Binding}"
+                                        Background="Transparent" 
+                                        HorizontalAlignment="Stretch" 
+                                        HorizontalContentAlignment="Left"
+                                        Margin="8,0" Padding="4">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="14"/>
+                                        <TextBlock Text="{Binding Grade, StringFormat='Level: {0} • Click to load draft'}" Foreground="#64748B" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Duplicate Button -->
+                                <Button Grid.Column="2" 
+                                        Command="{Binding $parent[Window].DataContext.DuplicateDraftCommand}" 
+                                        CommandParameter="{Binding}" 
+                                        Background="Transparent" 
+                                        Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                        ToolTip.Tip="Duplicate Draft">
+                                    <Path Data="M4,2 H16 A2,2 0 0,1 18,4 V16 A2,2 0 0,1 16,18 H4 A2,2 0 0,1 2,16 V4 A2,2 0 0,1 4,2 Z M6,6 V14 H14 V6 H6 Z M1,6 H0 V18 A2,2 0 0,0 2,20 H14 V19 H2 A1,1 0 0,1 1,18 V6 Z" 
+                                          Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                </Button>
+
+                                <!-- Rename Button -->
+                                <Button Grid.Column="3" 
+                                        Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" 
+                                        CommandParameter="{Binding}" 
+                                        Background="Transparent" 
+                                        Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                        ToolTip.Tip="Rename Draft">
+                                    <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z" 
+                                          Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                </Button>
+
+                                <!-- Delete Button -->
+                                <Button Grid.Column="4" 
+                                        Command="{Binding $parent[Window].DataContext.DeleteDraftFromLibraryCommand}" 
+                                        CommandParameter="{Binding}" 
+                                        Background="Transparent" 
+                                        Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                        ToolTip.Tip="Delete Draft">
+                                    <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z" 
+                                          Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
+                                </Button>
                                 
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Footer Action Button -->
+        <Button Grid.Row="2" Content="➕ Create New Draft" 
+                Command="{Binding CreateNewDraftCommand}"
+                HorizontalAlignment="Right" Background="#38BDF8" Foreground="Black" FontWeight="Bold" Padding="16,8" CornerRadius="6" Margin="0,16,0,0"/>
+    </Grid>
+</Border>
 
             <Border IsVisible="{Binding IsRenameDialogOpen}" 
                     Background="#111827" BorderBrush="#374151" BorderThickness="1.5" CornerRadius="16"

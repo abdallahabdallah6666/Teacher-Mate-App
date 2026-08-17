@@ -3,6 +3,7 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TeacherCompanion.Models;
 
@@ -280,6 +281,92 @@ namespace Teacher_companion.Pdf
             {
                 item.Text(block.ContentText ?? string.Empty).FontSize(10);
             }
+        }
+
+        private string ConvertWorksheetToHtml(WorksheetModel worksheet, string schoolName)
+        {
+            var html = new System.Text.StringBuilder();
+
+            // Header Info
+            html.Append($"<p><strong>{schoolName}</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>Level:</strong> {worksheet.TargetGrade}</p>");
+
+            if (worksheet.ShowPupilNameField || worksheet.ShowDateField)
+            {
+                html.Append("<p>");
+                if (worksheet.ShowPupilNameField) html.Append("Name: ....................................... &nbsp;&nbsp;&nbsp;&nbsp;");
+                if (worksheet.ShowDateField) html.Append("Date: .../.../20...");
+                html.Append("</p>");
+            }
+
+            html.Append("<hr />");
+
+            // Worksheet Title Banner
+            if (!string.IsNullOrWhiteSpace(worksheet.WorksheetTitle))
+            {
+                html.Append($"<h2 style=\"text-align: center;\"><u>{System.Net.WebUtility.HtmlEncode(worksheet.WorksheetTitle)}</u></h2>");
+            }
+
+            // Tasks
+            if (worksheet.Tasks != null)
+            {
+                foreach (var task in worksheet.Tasks)
+                {
+                    html.Append($"<p><strong>Task {task.TaskNumber}: {System.Net.WebUtility.HtmlEncode(task.InstructionText)}</strong> <em>({task.Points} pts)</em></p>");
+
+                    switch (task)
+                    {
+                        case MatchTaskBlock matchBlock:
+                            if (matchBlock.Pairs != null)
+                            {
+                                html.Append("<ul>");
+                                foreach (var pair in matchBlock.Pairs)
+                                {
+                                    html.Append($"<li>{System.Net.WebUtility.HtmlEncode(pair.LeftText)} &mdash; {System.Net.WebUtility.HtmlEncode(pair.RightText)}</li>");
+                                }
+                                html.Append("</ul>");
+                            }
+                            break;
+
+                        case FillGapsTaskBlock gapBlock:
+                            string passage = gapBlock.RawPassage ?? string.Empty;
+                            // Replace [word] brackets with clean underline blanks for editing
+                            string formattedPassage = System.Text.RegularExpressions.Regex.Replace(passage, @"\[(.*?)\]", " ____________ ");
+                            html.Append($"<p>{System.Net.WebUtility.HtmlEncode(formattedPassage)}</p>");
+                            break;
+
+                        case CircleOddBlock circleBlock:
+                            if (circleBlock.Items != null)
+                            {
+                                foreach (var group in circleBlock.Items)
+                                {
+                                    if (group.Options != null)
+                                    {
+                                        html.Append($"<p>{string.Join(" &nbsp;&nbsp;|&nbsp;&nbsp; ", group.Options.Select(System.Net.WebUtility.HtmlEncode))}</p>");
+                                    }
+                                }
+                            }
+                            break;
+
+                        case HandwritingBlock writeBlock:
+                            if (writeBlock.TargetWords != null)
+                            {
+                                foreach (var word in writeBlock.TargetWords)
+                                {
+                                    html.Append($"<p><strong>{System.Net.WebUtility.HtmlEncode(word)}</strong> &nbsp;&nbsp;&nbsp; . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .</p>");
+                                }
+                            }
+                            break;
+
+                        case FreeCustomBlock customBlock:
+                            html.Append($"<p>{System.Net.WebUtility.HtmlEncode(customBlock.ContentText ?? string.Empty)}</p>");
+                            break;
+                    }
+
+                    html.Append("<br />");
+                }
+            }
+
+            return html.ToString();
         }
     }
 }

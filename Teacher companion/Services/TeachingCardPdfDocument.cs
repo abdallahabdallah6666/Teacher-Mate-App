@@ -2,6 +2,8 @@
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
+using System.Net;
+using System.Text;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services.Pdf
@@ -163,8 +165,8 @@ namespace Teacher_companion.Services.Pdf
                     {
                         procedureTable.ColumnsDefinition(columns =>
                         {
-                            columns.ConstantColumn(50);  // Timing
-                            columns.ConstantColumn(100); // Procedure Phase
+                            columns.ConstantColumn(55);  // Timing
+                            columns.ConstantColumn(110); // Procedure Phase
                             columns.RelativeColumn();    // Teacher / Learner Activities
                             columns.ConstantColumn(65);  // Interaction
                         });
@@ -214,6 +216,115 @@ namespace Teacher_companion.Services.Pdf
             return container
                 .Border(1)
                 .BorderColor(RedBorderColor);
+        }
+
+        // =========================================================================
+        // HTML CONVERTER HELPER METHOD FOR TEXT EDITOR
+        // =========================================================================
+        public static string ConvertCardToHtml(
+    TeachingCardModel card,
+    string teacherName,
+    string schoolName,
+    string gradeLevel,
+    string sequenceTitle,
+    string sectionTitle,
+    string sessionTitle)
+        {
+            var html = new StringBuilder();
+
+            card ??= new TeachingCardModel();
+
+            // Table Styles for Clean Red Border Matching QuestPDF Theme
+            string tableStyle = "width: 100%; border-collapse: collapse; border: 1px solid #e53935; font-family: Arial; font-size: 13px; margin-bottom: 15px;";
+            string cellStyle = "border: 1px solid #e53935; padding: 6px;";
+            string headerCellStyle = "border: 1px solid #e53935; background-color: #f5f5f5; padding: 6px; text-align: center; font-weight: bold;";
+
+            // Metadata & Information Table (Table 1)
+            html.Append($"<table style=\"{tableStyle}\">");
+            html.Append("<tbody>");
+
+            // Row 1
+            html.Append("<tr>");
+            html.Append($"<td style=\"{cellStyle}\"><strong>Teacher:</strong> {WebUtility.HtmlEncode(teacherName)}</td>");
+            html.Append($"<td style=\"{cellStyle}\"><strong>School:</strong> {WebUtility.HtmlEncode(schoolName)}</td>");
+            html.Append($"<td style=\"{cellStyle}; text-align: right;\"><strong>Level:</strong> {WebUtility.HtmlEncode(gradeLevel)}</td>");
+            html.Append("</tr>");
+
+            // Row 2
+            html.Append("<tr>");
+            html.Append($"<td colspan=\"2\" style=\"{cellStyle}\"><strong>Sequence:</strong> {WebUtility.HtmlEncode(sequenceTitle)}</td>");
+            html.Append($"<td style=\"{cellStyle}\"><strong>Section:</strong> {WebUtility.HtmlEncode(sectionTitle)}</td>");
+            html.Append("</tr>");
+
+            // Row 3
+            html.Append("<tr>");
+            html.Append($"<td colspan=\"2\" style=\"{cellStyle}\"><strong>Session:</strong> {WebUtility.HtmlEncode(sessionTitle)}</td>");
+            html.Append($"<td style=\"{cellStyle}\"><strong>Domains:</strong> {WebUtility.HtmlEncode(card.Domains)}</td>");
+            html.Append("</tr>");
+
+            // Row 4-9: Single cell rows for objectives and notes
+            string[] objectiveRows = {
+        $"<strong>Target Competence:</strong> {WebUtility.HtmlEncode(card.TargetCompetence)}",
+        $"<strong>Session Objective:</strong> {WebUtility.HtmlEncode(card.SessionObjective)}",
+        $"<strong>Subsidiary Objective:</strong> {WebUtility.HtmlEncode(card.SubsidiaryObjective)}",
+        $"<strong>Anticipated Problems:</strong> {WebUtility.HtmlEncode(card.AnticipatedProblems)}",
+        $"<strong>Solutions:</strong> {WebUtility.HtmlEncode(card.Solutions)}",
+        $"<strong>Materials:</strong> {WebUtility.HtmlEncode(card.Materials)}"
+    };
+
+            foreach (var rowText in objectiveRows)
+            {
+                html.Append($"<tr><td colspan=\"3\" style=\"{cellStyle}\">{rowText}</td></tr>");
+            }
+
+            // Row 10: Cross Curricular Competences
+            html.Append("<tr>");
+            html.Append($"<td style=\"{cellStyle}; text-align: center; font-weight: bold; background-color: #fcfcfc; width: 35px;\">C<br/>r<br/>o<br/>s<br/>s</td>");
+            html.Append($"<td colspan=\"2\" style=\"{cellStyle}\">");
+            html.Append("<strong>Cross curricular competences:</strong><br/>");
+            html.Append($"&bull; <strong>Intellectual competency:</strong> {WebUtility.HtmlEncode(card.IntellectualCompetency)}<br/>");
+            html.Append($"&bull; <strong>Methodological competency:</strong> {WebUtility.HtmlEncode(card.MethodologicalCompetency)}<br/>");
+            html.Append($"&bull; <strong>Communicative competency:</strong> {WebUtility.HtmlEncode(card.CommunicativeCompetency)}<br/>");
+            html.Append($"&bull; <strong>Personal and social competency:</strong> {WebUtility.HtmlEncode(card.PersonalSocialCompetency)}");
+            html.Append("</td>");
+            html.Append("</tr>");
+
+            html.Append("</tbody>");
+            html.Append("</table>");
+
+            html.Append("<br/><h3>Procedure Timeline</h3>");
+
+            // Procedure Timeline Table (Table 2)
+            html.Append($"<table style=\"{tableStyle}\">");
+            html.Append("<thead>");
+            html.Append("<tr>");
+            html.Append($"<th style=\"{headerCellStyle}; width: 60px;\">Timing</th>");
+            html.Append($"<th style=\"{headerCellStyle}; width: 110px;\">Procedure</th>");
+            html.Append($"<th style=\"{headerCellStyle}\">Teacher / Learner Activities</th>");
+            html.Append($"<th style=\"{headerCellStyle}; width: 70px;\">Interaction</th>");
+            html.Append("</tr>");
+            html.Append("</thead>");
+            html.Append("<tbody>");
+
+            // Helper Action row builder
+            void AddProcedureRow(string timing, string procedure, string activities, string interaction)
+            {
+                html.Append("<tr>");
+                html.Append($"<td style=\"{cellStyle}; text-align: center;\">{WebUtility.HtmlEncode(timing)}</td>");
+                html.Append($"<td style=\"{cellStyle}; font-weight: bold;\">{WebUtility.HtmlEncode(procedure)}</td>");
+                html.Append($"<td style=\"{cellStyle}\">{WebUtility.HtmlEncode(activities)}</td>");
+                html.Append($"<td style=\"{cellStyle}; text-align: center;\">{WebUtility.HtmlEncode(interaction)}</td>");
+                html.Append("</tr>");
+            }
+
+            AddProcedureRow(card.WarmerTiming, "Warmer", card.WarmerActivities, card.WarmerInteraction);
+            AddProcedureRow(card.InstallTiming, "Install Resources", card.InstallActivities, card.InstallInteraction);
+            AddProcedureRow(card.AssessmentTiming, "Assessment", card.AssessmentActivities, card.AssessmentInteraction);
+
+            html.Append("</tbody>");
+            html.Append("</table>");
+
+            return html.ToString();
         }
     }
 }

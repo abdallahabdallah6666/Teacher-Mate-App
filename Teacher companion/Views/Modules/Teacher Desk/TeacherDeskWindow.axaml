@@ -200,19 +200,31 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="1" Grid.Column="1" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" Width="56" Height="190" CornerRadius="28" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0 0 8 0" BoxShadow="0 4 10 0 #000000">
+        <Border Grid.Row="1" Grid.Column="1" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" Width="56" Height="230" CornerRadius="28" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0 0 8 0" BoxShadow="0 4 10 0 #000000">
             <Grid RowDefinitions="*, Auto">
                 <StackPanel Grid.Row="0" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0 10 0 0">
-                <Button Classes="UtilityButton" Command="{Binding TogglePopupCommand}">
-                    <PathIcon Data="M12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C14.07 4 15.96 4.78 17.41 6.07L18.83 4.65C17.07 3 14.66 2 12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12H20C20 16.42 16.42 20 12 20M11 7V13L16.25 16.15L17 14.92L12.5 12.25V7H11M13 1H11V3H13V1Z"/>
-                </Button>                    
-                <Button Classes="UtilityButton" Command="{Binding ToggleNotesCommand}">
-                    <PathIcon Data="M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z"/>
-                </Button>                
-            </StackPanel>
+            
+                    <!-- Timer Button (Stopwatch Icon matching reference) -->
+                    <Button Classes="UtilityButton" Command="{Binding TogglePopupCommand}" ToolTip.Tip="Timer">
+                        <PathIcon Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V13H16.5V11.5H12.5V7H11M16,1C17.1,1 18,1.9 18,3V4H14V3C14,1.9 14.9,1 16,1M21.2,5.5C21.8,6.1 21.8,7.1 21.2,7.7L19.8,9.1L18.4,7.7L19.8,6.3C20.4,5.7 20.6,5.7 21.2,5.5Z"/>
+                    </Button>            
+            
+                    <!-- Notes Button (Note Calendar with Pencil matching reference) -->
+                    <!-- Notes Button (Note/Document with text lines) -->
+                    <Button Classes="UtilityButton" Command="{Binding ToggleNotesCommand}" ToolTip.Tip="Notes">
+                        <PathIcon Data="M14,10H19.5L14,4.5V10M5,3H15L21,9V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3M5,12V14H14V12H5M5,16V18H11V16H5Z"/>
+                    </Button>         
+
+                    <!-- Lock App Button (Solid Padlock matching reference) -->
+                    <Button Classes="UtilityButton" Command="{Binding LockAppCommand}" ToolTip.Tip="Lock App">
+                        <PathIcon Data="M18,8H17V6A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M12,3A3,3 0 0,1 15,6V8H9V6A3,3 0 0,1 12,3M12,17A2,2 0 0,1 10,15A2,2 0 0,1 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17Z"/>
+                    </Button>
+
+                </StackPanel>
+
                 <StackPanel Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0 0 0 10">
                     <Border Height="1" Width="30" Background="#1E293B" Margin="0 0 0 6"/>
-                    <Button Classes="UtilityButton" Command="{Binding GoBackToLaunchCommand}">
+                    <Button Classes="UtilityButton" Command="{Binding GoBackToLaunchCommand}" ToolTip.Tip="Home">
                         <PathIcon Data="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
                     </Button>
                 </StackPanel>
@@ -230,7 +242,7 @@
                              Grid.RowSpan="2" 
                              Grid.Column="0" 
                              Grid.ColumnSpan="2" 
-                             IsVisible="True" />
+                             IsVisible="False" />
 
         <!-- ============================================================ -->
         <!-- CLASSROOM TOOLS POPUP OVERLAY                                -->

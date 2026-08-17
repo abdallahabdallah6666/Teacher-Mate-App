@@ -36,6 +36,7 @@ namespace Teacher_companion.Data
 
         #endregion
 
+        public DbSet<NoteItem> Notes { get; set; } = null!;
         public DbSet<SchoolBookModel> SchoolBooks => Set<SchoolBookModel>();
         public DbSet<MediaSupportModel> MediaSupports { get; set; }
         public DbSet<WordDictionaryModel> WordDictionaries { get; set; }

@@ -20,9 +20,6 @@
 		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
 		<AvaloniaResource Include="Assets\Avatars\*" />
 		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
-		<None Update="DataBase\mydatabase.db">
-			<CopyToOutputDirectory>Never</CopyToOutputDirectory>
-		</None>
 		<None Remove="Assets\Models\**" />
 		<Compile Remove="Assets\Models\**" />
 		<EmbeddedResource Remove="Assets\Models\**" />

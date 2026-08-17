@@ -213,6 +213,38 @@
 
 
         /* ============================================================
+           TABLE / PAGE TOOLBAR STYLING
+           ============================================================ */
+
+        .tox .tox-toolbar.table-toolbar .tox-tbtn,
+        .tox .tox-toolbar.page-toolbar .tox-tbtn {
+            min-width: 44px !important;
+            padding: 0 9px !important;
+            font-size: 12px !important;
+            margin: 0 3px !important;
+        }
+
+        .tox .tox-toolbar.page-toolbar .tox-tbtn {
+            background: #263244 !important;
+            border: 1px solid #374151 !important;
+        }
+
+        .tox .tox-toolbar.page-toolbar .tox-tbtn:hover {
+            background: #374151 !important;
+            border-color: #4b5563 !important;
+        }
+
+        .tox .tox-toolbar.page-toolbar .tox-tbtn--select {
+            min-width: 78px !important;
+        }
+
+        .tox .tox-toolbar.table-toolbar .tox-toolbar__group,
+        .tox .tox-toolbar.page-toolbar .tox-toolbar__group {
+            padding: 0 8px !important;
+            margin-right: 5px !important;
+        }
+
+        /* ============================================================
            STATUS BAR
            ============================================================ */
 
@@ -262,6 +294,242 @@
             min-height: 34px !important;
         }
 
+
+
+        /* ============================================================
+           WORD-LIKE PAGE BORDER DIALOG
+           ============================================================ */
+
+        #page-border-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .58);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        #page-border-modal.open { display: flex; }
+
+        .page-border-dialog {
+            width: min(920px, calc(100vw - 36px));
+            max-height: calc(100vh - 36px);
+            overflow: auto;
+            background: #1f2937;
+            color: #e5e7eb;
+            border: 1px solid #4b5563;
+            border-radius: 10px;
+            box-shadow: 0 24px 70px rgba(0,0,0,.55);
+        }
+
+        .pbd-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid #374151;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .pbd-close {
+            border: 0;
+            background: transparent;
+            color: #9ca3af;
+            font-size: 22px;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .pbd-close:hover { background: #374151; color: #fff; }
+
+        .pbd-body {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 18px;
+            padding: 18px;
+        }
+
+        .pbd-preview-panel,
+        .pbd-settings-panel {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 8px;
+        }
+
+        .pbd-panel-title {
+            padding: 11px 13px;
+            border-bottom: 1px solid #374151;
+            font-size: 12px;
+            font-weight: 700;
+            color: #d1d5db;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        .pbd-preview-wrap {
+            min-height: 420px;
+            padding: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pbd-page {
+            position: relative;
+            box-sizing: border-box;
+            width: 185px;
+            height: 255px;
+            background: #fff;
+            box-shadow: 0 8px 22px rgba(0,0,0,.35);
+            overflow: hidden;
+        }
+
+        .pbd-page-content {
+            position: absolute;
+            left: 25px;
+            right: 25px;
+            top: 25px;
+            bottom: 25px;
+            color: #9ca3af;
+            font-size: 7px;
+            line-height: 1.7;
+        }
+        .pbd-page-content span {
+            display: block;
+            height: 5px;
+            margin-bottom: 5px;
+            background: #e5e7eb;
+            border-radius: 2px;
+        }
+        .pbd-page-content span:nth-child(1) { width: 72%; height: 9px; background: #d1d5db; }
+        .pbd-page-content span:nth-child(2) { width: 94%; }
+        .pbd-page-content span:nth-child(3) { width: 88%; }
+        .pbd-page-content span:nth-child(4) { width: 91%; }
+        .pbd-page-content span:nth-child(5) { width: 67%; }
+
+        .pbd-frame {
+            position: absolute;
+            box-sizing: border-box;
+            pointer-events: none;
+            box-sizing: border-box;
+        }
+        .pbd-side {
+            position: absolute;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+        .pbd-side.top { left: 0; right: 0; top: 0; }
+        .pbd-side.right { top: 0; bottom: 0; right: 0; }
+        .pbd-side.bottom { left: 0; right: 0; bottom: 0; }
+        .pbd-side.left { top: 0; bottom: 0; left: 0; }
+
+        .pbd-controls { padding: 14px; }
+        .pbd-section { margin-bottom: 16px; }
+        .pbd-section:last-child { margin-bottom: 0; }
+        .pbd-label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        .pbd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .pbd-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+
+        .pbd-btn,
+        .pbd-select,
+        .pbd-input {
+            box-sizing: border-box;
+            min-height: 34px;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            background: #1f2937;
+            color: #e5e7eb;
+            font-size: 12px;
+        }
+        .pbd-btn { padding: 0 10px; cursor: pointer; }
+        .pbd-btn:hover { background: #374151; }
+        .pbd-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+        .pbd-select, .pbd-input { width: 100%; padding: 0 9px; }
+
+        .pbd-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding: 0 9px;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            background: #1f2937;
+            font-size: 12px;
+        }
+        .pbd-check input { accent-color: #3b82f6; }
+
+        .pbd-types {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .pbd-type {
+            min-height: 62px;
+            padding: 7px 5px;
+            border: 1px solid #4b5563;
+            border-radius: 7px;
+            background: #1f2937;
+            color: #d1d5db;
+            cursor: pointer;
+            text-align: center;
+            font-size: 10px;
+        }
+        .pbd-type:hover { background: #374151; }
+        .pbd-type.active { border-color: #3b82f6; background: #1e3a8a; color: #fff; }
+        .pbd-sample {
+            display: block;
+            height: 25px;
+            margin-bottom: 4px;
+            position: relative;
+        }
+        .sample-solid::after { content: ''; position: absolute; left: 8px; right: 8px; top: 11px; border-top: 3px solid #e5e7eb; }
+        .sample-double::after { content: ''; position: absolute; left: 8px; right: 8px; top: 8px; height: 7px; border-top: 2px solid #e5e7eb; border-bottom: 2px solid #e5e7eb; }
+        .sample-dashed::after { content: ''; position: absolute; left: 8px; right: 8px; top: 11px; border-top: 3px dashed #e5e7eb; }
+        .sample-dotted::after { content: ''; position: absolute; left: 8px; right: 8px; top: 11px; border-top: 4px dotted #e5e7eb; }
+        .sample-groove::after { content: ''; position: absolute; left: 8px; right: 8px; top: 9px; height: 5px; border-top: 2px solid #9ca3af; border-bottom: 2px solid #374151; }
+        .sample-ridge::after { content: ''; position: absolute; left: 8px; right: 8px; top: 9px; height: 5px; border-top: 2px solid #374151; border-bottom: 2px solid #9ca3af; }
+        .sample-floral::after { content: '✿ ✿ ✿ ✿'; position: absolute; left: 4px; right: 4px; top: 2px; color: #e5e7eb; font-size: 16px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
+        .sample-vine::after { content: '❧ ❦ ❧ ❦'; position: absolute; left: 3px; right: 3px; top: 2px; color: #e5e7eb; font-size: 15px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
+        .sample-stars::after { content: '✦ ★ ✦ ★'; position: absolute; left: 3px; right: 3px; top: 2px; color: #e5e7eb; font-size: 15px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
+        .sample-hearts::after { content: '♥ ♡ ♥ ♡'; position: absolute; left: 3px; right: 3px; top: 2px; color: #e5e7eb; font-size: 15px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
+
+        .pbd-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 18px;
+            border-top: 1px solid #374151;
+        }
+        .pbd-footer .pbd-btn { min-width: 88px; }
+        .pbd-apply { background: #2563eb; border-color: #2563eb; color: white; }
+        .pbd-apply:hover { background: #1d4ed8; }
+
+        .pbd-note {
+            margin-top: 7px;
+            color: #6b7280;
+            font-size: 10px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 760px) {
+            .pbd-body { grid-template-columns: 1fr; }
+            .pbd-preview-wrap { min-height: 300px; }
+        }
+
     </style>
 
 </head>
@@ -306,6 +574,12 @@
             Table
         </button>
 
+
+        <button class="tab"
+                data-tab="page"
+                onclick="switchTab('page', this)">
+            Page
+        </button>
     </div>
 
 
@@ -426,21 +700,29 @@
 
                 'table | ' +
 
-                'tableprops tablerowprops tablecellprops | ' +
+                'tablepropslabel tablerowpropslabel tablecellpropslabel | ' +
 
-                'tableinsertrowbefore tableinsertrowafter | ' +
+                'insertrowbefore insertrowafter | ' +
 
-                'tabledeleterow | ' +
+                'deleterow | ' +
 
-                'tableinsertcolbefore tableinsertcolafter | ' +
+                'insertcolbefore insertcolafter | ' +
 
-                'tabledeletecol | ' +
+                'deletecol | ' +
 
-                'tablemergecells tablesplitcells | ' +
+                'mergecells splitcells | ' +
 
-                'tabledelete | ' +
+                'deletetable | ' +
 
-                'tableborders tablebackground'
+                'tableborders tablebackground',
+
+            page:
+
+                'pagesetup | ' +
+                'pageportrait pagelandscape | ' +
+                'pagesize pagemargins | ' +
+                'pagebackground | ' +
+                'pageborder'
 
         };
 
@@ -463,7 +745,7 @@
             /*
              * IMPORTANT:
              *
-             * All five REAL TinyMCE toolbars are created once.
+             * All six REAL TinyMCE toolbars are created once.
              *
              * Our tabs only hide/show the real toolbars.
              *
@@ -480,7 +762,9 @@
 
                 toolbars.view,
 
-                toolbars.table
+                toolbars.table,
+
+                toolbars.page
 
             ],
 
@@ -688,6 +972,11 @@
 
             content_style: `
 
+                html {
+                    min-height: 100%;
+                    background: #e5e7eb;
+                }
+
                 body {
 
                     margin: 24px;
@@ -704,6 +993,7 @@
                     color: #111827;
 
                     background: #ffffff;
+                    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
 
                 }
 
@@ -846,142 +1136,159 @@
 
                 let copiedStyle = null;
 
+                function getStyleSource() {
+                    const node = editor.selection.getNode();
+                    if (!node) return null;
+                    return node.nodeType === 3 ? node.parentElement : node;
+                }
 
                 /* ====================================================
-                   CUSTOM COPY STYLE BUTTON
+                   COPY STYLE
                    ==================================================== */
 
                 editor.ui.registry.addButton('copyformat', {
-
                     text: 'Copy Style',
-
                     icon: 'copy',
-
-                    tooltip: 'Copy Style',
-
+                    tooltip: 'Copy Style — formatting only',
                     onAction: function () {
+                        const source = getStyleSource();
+                        if (!source) return;
 
-                        const selection = editor.selection;
-
-                        const node = selection.getNode();
-
-                        if (!node) {
-
-                            return;
-
-                        }
-
-
-                        let source = node;
-
-
-                        if (
-                            source.nodeType === 3
-                        ) {
-
-                            source = source.parentElement;
-
-                        }
-
-
-                        if (!source) {
-
-                            return;
-
-                        }
-
-
-                        const computed =
-                            window.getComputedStyle(source);
-
-
+                        const computed = window.getComputedStyle(source);
                         copiedStyle = {
-
-                            'font-family':
-                                computed.fontFamily,
-
-                            'font-size':
-                                computed.fontSize,
-
-                            'font-weight':
-                                computed.fontWeight,
-
-                            'font-style':
-                                computed.fontStyle,
-
-                            'text-decoration':
-                                computed.textDecoration,
-
-                            'color':
-                                computed.color,
-
-                            'background-color':
-                                computed.backgroundColor,
-
-                            'vertical-align':
-                                computed.verticalAlign,
-
-                            'letter-spacing':
-                                computed.letterSpacing,
-
-                            'line-height':
-                                computed.lineHeight
-
+                            'font-family': computed.fontFamily,
+                            'font-size': computed.fontSize,
+                            'font-weight': computed.fontWeight,
+                            'font-style': computed.fontStyle,
+                            'text-decoration': computed.textDecoration,
+                            'color': computed.color,
+                            'background-color': computed.backgroundColor,
+                            'vertical-align': computed.verticalAlign,
+                            'letter-spacing': computed.letterSpacing,
+                            'line-height': computed.lineHeight,
+                            'text-align': computed.textAlign
                         };
 
+                        editor.notificationManager.open({
+                            text: 'Style copied. Select text, then click Paste Style.',
+                            type: 'info',
+                            timeout: 1800
+                        });
                     }
-
                 });
 
-
                 /* ====================================================
-                   CUSTOM PASTE STYLE BUTTON
+                   PASTE STYLE
                    ==================================================== */
 
                 editor.ui.registry.addButton('pasteformat', {
-
                     text: 'Paste Style',
-
                     icon: 'paste',
-
-                    tooltip: 'Paste Style',
-
+                    tooltip: 'Paste Style — apply copied formatting',
                     onAction: function () {
-
                         if (!copiedStyle) {
-
+                            editor.notificationManager.open({
+                                text: 'Copy a style first.',
+                                type: 'warning',
+                                timeout: 1800
+                            });
                             return;
-
                         }
 
+                        const formatName = 'copied-style-format';
+                        editor.formatter.register(formatName, {
+                            inline: 'span',
+                            styles: copiedStyle
+                        });
 
-                        const formatName =
-                            'copied-style-format';
+                        editor.undoManager.transact(function () {
+                            editor.formatter.apply(formatName);
+                        });
 
-
-                        editor.formatter.register(
-
-                            formatName,
-
-                            {
-
-                                inline: 'span',
-
-                                styles: copiedStyle
-
-                            }
-
-                        );
-
-
-                        editor.formatter.apply(
-                            formatName
-                        );
-
+                        editor.nodeChanged();
+                        editor.focus();
                     }
-
                 });
 
+                /* ====================================================
+                   CLEAR TABLE TOOL LABELS
+                   ==================================================== */
+
+                editor.ui.registry.addButton('tablepropslabel', {
+                    text: 'Table',
+                    tooltip: 'Table properties — size, alignment and borders',
+                    onAction: function () { editor.execCommand('mceTableProps'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('tablerowpropslabel', {
+                    text: 'Row',
+                    tooltip: 'Row properties — height and alignment',
+                    onAction: function () { editor.execCommand('mceTableRowProps'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('tablecellpropslabel', {
+                    text: 'Cell',
+                    tooltip: 'Cell properties — padding, alignment and background',
+                    onAction: function () { editor.execCommand('mceTableCellProps'); editor.focus(); }
+                });
+
+                /* ====================================================
+                   TABLE EDITING BUTTONS
+                   ==================================================== */
+
+                editor.ui.registry.addButton('insertrowbefore', {
+                    text: 'Row ↑',
+                    tooltip: 'Insert row above',
+                    onAction: function () { editor.execCommand('mceTableInsertRowBefore'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('insertrowafter', {
+                    text: 'Row ↓',
+                    tooltip: 'Insert row below',
+                    onAction: function () { editor.execCommand('mceTableInsertRowAfter'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('deleterow', {
+                    text: 'Delete Row',
+                    tooltip: 'Delete current row',
+                    onAction: function () { editor.execCommand('mceTableDeleteRow'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('insertcolbefore', {
+                    text: 'Col ←',
+                    tooltip: 'Insert column to the left',
+                    onAction: function () { editor.execCommand('mceTableInsertColBefore'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('insertcolafter', {
+                    text: 'Col →',
+                    tooltip: 'Insert column to the right',
+                    onAction: function () { editor.execCommand('mceTableInsertColAfter'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('deletecol', {
+                    text: 'Delete Col',
+                    tooltip: 'Delete current column',
+                    onAction: function () { editor.execCommand('mceTableDeleteCol'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('mergecells', {
+                    text: 'Merge',
+                    tooltip: 'Merge selected cells',
+                    onAction: function () { editor.execCommand('mceTableMergeCells'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('splitcells', {
+                    text: 'Split',
+                    tooltip: 'Split merged cell',
+                    onAction: function () { editor.execCommand('mceTableSplitCells'); editor.focus(); }
+                });
+
+                editor.ui.registry.addButton('deletetable', {
+                    text: 'Delete Table',
+                    tooltip: 'Delete current table',
+                    onAction: function () { editor.execCommand('mceTableDelete'); editor.focus(); }
+                });
 
                 /* ====================================================
                    TABLE BORDER MENU
@@ -1288,6 +1595,63 @@
 
 
                 /* ====================================================
+                   PAGE TOOLBAR CONTROLS
+                   ==================================================== */
+
+                editor.ui.registry.addButton('pagesetup', {
+                    text: 'Page Setup', icon: 'settings', tooltip: 'Page Setup — paper size, orientation and page background',
+                    onAction: function () { openPageSetupDialog(editor); }
+                });
+
+                editor.ui.registry.addButton('pageportrait', {
+                    text: 'Portrait', icon: 'rotate-left', tooltip: 'Set page to Portrait orientation',
+                    onAction: function () { applyPageOrientation(editor, 'portrait'); }
+                });
+
+                editor.ui.registry.addButton('pagelandscape', {
+                    text: 'Landscape', icon: 'rotate-right', tooltip: 'Set page to Landscape orientation',
+                    onAction: function () { applyPageOrientation(editor, 'landscape'); }
+                });
+
+                editor.ui.registry.addMenuButton('pagesize', {
+                    text: 'Paper Size', tooltip: 'Choose the paper size',
+                    fetch: function (callback) { callback([
+                        { type: 'menuitem', text: 'A4', onAction: function () { applyPageSize(editor, 'A4'); } },
+                        { type: 'menuitem', text: 'A3', onAction: function () { applyPageSize(editor, 'A3'); } },
+                        { type: 'menuitem', text: 'A5', onAction: function () { applyPageSize(editor, 'A5'); } },
+                        { type: 'menuitem', text: 'Letter', onAction: function () { applyPageSize(editor, 'Letter'); } },
+                        { type: 'menuitem', text: 'Legal', onAction: function () { applyPageSize(editor, 'Legal'); } },
+                        { type: 'menuitem', text: 'Custom...', onAction: function () { openPageSetupDialog(editor); } }
+                    ]); }
+                });
+
+                editor.ui.registry.addMenuButton('pagemargins', {
+                    text: 'Page Margins', tooltip: 'Set the space between page edge and document content',
+                    fetch: function (callback) { callback([
+                        { type: 'menuitem', text: 'Normal — 20 mm', onAction: function () { applyPageMargins(editor, 20); } },
+                        { type: 'menuitem', text: 'Narrow — 10 mm', onAction: function () { applyPageMargins(editor, 10); } },
+                        { type: 'menuitem', text: 'Moderate — 15 mm', onAction: function () { applyPageMargins(editor, 15); } },
+                        { type: 'menuitem', text: 'Wide — 30 mm', onAction: function () { applyPageMargins(editor, 30); } },
+                        { type: 'menuitem', text: 'Custom...', onAction: function () { openPageSetupDialog(editor); } }
+                    ]); }
+                });
+
+                editor.ui.registry.addMenuButton('pagebackground', {
+                    text: 'Page Color', tooltip: 'Change the page background color',
+                    fetch: function (callback) { callback([
+                        { type: 'menuitem', text: 'White', onAction: function () { applyPageBackground(editor, '#ffffff'); } },
+                        { type: 'menuitem', text: 'Very Light Gray', onAction: function () { applyPageBackground(editor, '#f9fafb'); } },
+                        { type: 'menuitem', text: 'Light Blue', onAction: function () { applyPageBackground(editor, '#eff6ff'); } },
+                        { type: 'menuitem', text: 'Custom...', onAction: function () { openPageSetupDialog(editor); } }
+                    ]); }
+                });
+
+                editor.ui.registry.addButton('pageborder', {
+                    text: 'Page Border', icon: 'border-style', tooltip: 'Page Border — style, sides, color and distance from page edges',
+                    onAction: function () { openPageBorderDialog(editor); }
+                });
+
+                /* ====================================================
                    SEND CHANGES TO AVALONIA
                    ==================================================== */
 
@@ -1314,6 +1678,8 @@
 
                         setupToolbarTabs();
 
+                        restorePageSettings(editor);
+
                         showToolbar('home');
 
                     }, 150);
@@ -1327,6 +1693,608 @@
 
         });
 
+
+        /* ============================================================
+           PAGE SETTINGS
+           ============================================================ */
+
+        const PAGE_SIZES = {
+            A4: { width: 210, height: 297 },
+            A3: { width: 297, height: 420 },
+            A5: { width: 148, height: 210 },
+            Letter: { width: 216, height: 279 },
+            Legal: { width: 216, height: 356 }
+        };
+
+        function getPageSettings(editor) {
+            const body = editor.getBody();
+            return {
+                size: body.getAttribute('data-page-size') || 'A4',
+                orientation: body.getAttribute('data-page-orientation') || 'portrait',
+                margin: body.getAttribute('data-page-margin') || '20',
+                marginTop: body.getAttribute('data-page-margin-top') || body.getAttribute('data-page-margin') || '20',
+                marginRight: body.getAttribute('data-page-margin-right') || body.getAttribute('data-page-margin') || '20',
+                marginBottom: body.getAttribute('data-page-margin-bottom') || body.getAttribute('data-page-margin') || '20',
+                marginLeft: body.getAttribute('data-page-margin-left') || body.getAttribute('data-page-margin') || '20',
+                background: body.getAttribute('data-page-background') || '#ffffff',
+                borderEnabled: body.getAttribute('data-page-border-enabled') !== 'false',
+                borderWidth: body.getAttribute('data-page-border-width') || '1px',
+                borderStyle: body.getAttribute('data-page-border-style') || 'solid',
+                borderType: body.getAttribute('data-page-border-type') || 'solid',
+                borderColor: body.getAttribute('data-page-border-color') || '#111827',
+                borderSide: body.getAttribute('data-page-border-side') || 'all',
+                borderMarginTop: body.getAttribute('data-page-border-margin-top') || '0',
+                borderMarginRight: body.getAttribute('data-page-border-margin-right') || '0',
+                borderMarginBottom: body.getAttribute('data-page-border-margin-bottom') || '0',
+                borderMarginLeft: body.getAttribute('data-page-border-margin-left') || '0'
+            };
+        }
+
+        function applyPageOrientation(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), { orientation: value })); }
+        function applyPageSize(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), { size: value })); }
+        function applyPageMargins(editor, value) {
+            const margin = String(value);
+            applyPageSettings(editor, Object.assign({}, getPageSettings(editor), {
+                margin: margin,
+                marginTop: margin,
+                marginRight: margin,
+                marginBottom: margin,
+                marginLeft: margin
+            }));
+        }
+        function applyPageBackground(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), { background: value })); }
+        function applyPageBorder(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), value)); }
+
+        function applyPageSettings(editor, settings) {
+            if (!editor) return;
+            const body = editor.getBody();
+            const size = PAGE_SIZES[settings.size] || PAGE_SIZES.A4;
+            const orientation = settings.orientation || 'portrait';
+            const width = orientation === 'landscape' ? size.height : size.width;
+            const height = orientation === 'landscape' ? size.width : size.height;
+            const legacyMargin = Math.max(0, Number(settings.margin || 20));
+            const marginTop = Math.max(0, Number(settings.marginTop ?? legacyMargin));
+            const marginRight = Math.max(0, Number(settings.marginRight ?? legacyMargin));
+            const marginBottom = Math.max(0, Number(settings.marginBottom ?? legacyMargin));
+            const marginLeft = Math.max(0, Number(settings.marginLeft ?? legacyMargin));
+
+            body.setAttribute('data-page-size', settings.size || 'A4');
+            body.setAttribute('data-page-orientation', orientation);
+            body.setAttribute('data-page-margin', String(legacyMargin));
+            body.setAttribute('data-page-margin-top', String(marginTop));
+            body.setAttribute('data-page-margin-right', String(marginRight));
+            body.setAttribute('data-page-margin-bottom', String(marginBottom));
+            body.setAttribute('data-page-margin-left', String(marginLeft));
+            body.setAttribute('data-page-background', settings.background || '#ffffff');
+            body.setAttribute('data-page-border-enabled', settings.borderEnabled === false ? 'false' : 'true');
+            body.setAttribute('data-page-border-width', settings.borderWidth || '1px');
+            body.setAttribute('data-page-border-style', settings.borderStyle || 'solid');
+            body.setAttribute('data-page-border-type', settings.borderType || 'solid');
+            body.setAttribute('data-page-border-color', settings.borderColor || '#111827');
+            body.setAttribute('data-page-border-side', settings.borderSide || 'all');
+            body.setAttribute('data-page-border-margin-top', String(Math.max(0, Number(settings.borderMarginTop ?? 0))));
+            body.setAttribute('data-page-border-margin-right', String(Math.max(0, Number(settings.borderMarginRight ?? 0))));
+            body.setAttribute('data-page-border-margin-bottom', String(Math.max(0, Number(settings.borderMarginBottom ?? 0))));
+            body.setAttribute('data-page-border-margin-left', String(Math.max(0, Number(settings.borderMarginLeft ?? 0))));
+
+            body.style.width = width + 'mm';
+            body.style.minHeight = height + 'mm';
+            body.style.boxSizing = 'border-box';
+            body.style.padding = marginTop + 'mm ' + marginRight + 'mm ' + marginBottom + 'mm ' + marginLeft + 'mm';
+            body.style.margin = '20px auto';
+            body.style.backgroundColor = settings.background || '#ffffff';
+            body.style.border = 'none';
+
+            renderPageBorder(editor, settings);
+
+            updatePrintPageStyle(editor, width, height, marginTop, marginRight, marginBottom, marginLeft, settings);
+            persistPageSettings(editor);
+            editor.nodeChanged();
+            sendContentToCSharp();
+            editor.focus();
+        }
+
+        function updatePrintPageStyle(editor, width, height, marginTop, marginRight, marginBottom, marginLeft, settings) {
+            const doc = editor.getDoc();
+            let style = doc.getElementById('offline-page-print-settings');
+
+            if (!style) {
+                style = doc.createElement('style');
+                style.id = 'offline-page-print-settings';
+                doc.head.appendChild(style);
+            }
+
+            const bmt = Math.max(0, Number(settings?.borderMarginTop ?? 0));
+            const bmr = Math.max(0, Number(settings?.borderMarginRight ?? 0));
+            const bmb = Math.max(0, Number(settings?.borderMarginBottom ?? 0));
+            const bml = Math.max(0, Number(settings?.borderMarginLeft ?? 0));
+
+            const borderDisplay = settings?.borderEnabled === false ? 'none' : 'block';
+
+            style.textContent =
+                '@page { size: ' + width + 'mm ' + height + 'mm; margin: 0; }' +
+                '@media print {' +
+                'html { background: white !important; }' +
+                'body {' +
+                    'width: ' + width + 'mm !important;' +
+                    'min-height: ' + height + 'mm !important;' +
+                    'padding: ' + marginTop + 'mm ' + marginRight + 'mm ' + marginBottom + 'mm ' + marginLeft + 'mm !important;' +
+                    'margin: 0 !important;' +
+                    'position: relative !important;' +
+                    'box-sizing: border-box !important;' +
+                '}' +
+                '.offline-page-border-frame {' +
+                    'display: ' + borderDisplay + ' !important;' +
+                    'position: absolute !important;' +
+                    'top: ' + bmt + 'mm !important;' +
+                    'right: ' + bmr + 'mm !important;' +
+                    'bottom: ' + bmb + 'mm !important;' +
+                    'left: ' + bml + 'mm !important;' +
+                    'margin: 0 !important;' +
+                    'padding: 0 !important;' +
+                    'z-index: 0 !important;' +
+                    'pointer-events: none !important;' +
+                '}' +
+                '}' ;
+        }
+
+        function getBorderCss(settings) {
+            const type = settings.borderType || 'solid';
+            const width = settings.borderWidth || '1px';
+            const style = settings.borderStyle || 'solid';
+            const color = settings.borderColor || '#111827';
+            if (type === 'solid' || type === 'double' || type === 'dashed' || type === 'dotted' || type === 'groove' || type === 'ridge') {
+                return 'border: none;';
+            }
+            return 'border: none;';
+        }
+
+        function getDecorativeBackground(type, color) {
+            const c = color || '#111827';
+            if (type === 'floral') return 'radial-gradient(circle at 4px 50%, ' + c + ' 0 2px, transparent 2.6px), radial-gradient(circle at 8px 50%, ' + c + ' 0 2px, transparent 2.6px), radial-gradient(circle at 6px 43%, ' + c + ' 0 2px, transparent 2.6px), radial-gradient(circle at 6px 57%, ' + c + ' 0 2px, transparent 2.6px)';
+            if (type === 'vine') return 'radial-gradient(ellipse at 30% 30%, ' + c + ' 0 2px, transparent 2.5px), radial-gradient(ellipse at 70% 70%, ' + c + ' 0 2px, transparent 2.5px)';
+            if (type === 'stars') return 'radial-gradient(circle, ' + c + ' 0 1.8px, transparent 2px)';
+            if (type === 'hearts') return 'radial-gradient(circle at 35% 35%, ' + c + ' 0 2px, transparent 2.4px), radial-gradient(circle at 65% 35%, ' + c + ' 0 2px, transparent 2.4px)';
+            return 'none';
+        }
+
+        function getClassicBorderStyle(type, selectedStyle) {
+            const classic = ['solid','double','dashed','dotted','groove','ridge'];
+            return classic.indexOf(type) >= 0 ? type : (selectedStyle || 'solid');
+        }
+
+        function getPrintDecorativeCss(type, settings) {
+            const c = settings.borderColor || '#111827';
+            const w = settings.borderWidth || '1px';
+            const st = settings.borderStyle || 'solid';
+            const common = 'box-sizing: border-box;';
+            if (type === 'solid' || type === 'double' || type === 'dashed' || type === 'dotted' || type === 'groove' || type === 'ridge') {
+                let out = '.offline-page-border-frame { ' + common;
+                out += 'border: ' + w + ' ' + getClassicBorderStyle(type, st) + ' ' + c + '; }';
+                return out;
+            }
+            return '.offline-page-border-frame { ' + common + 'background-image: ' + getDecorativeBackground(type, c) + '; background-size: 14px 14px; background-repeat: repeat; }';
+        }
+
+        function renderPageBorder(editor, settings) {
+            if (!editor) return;
+
+            const body = editor.getBody();
+            const doc = editor.getDoc();
+            if (!body || !doc) return;
+
+            /*
+             * The document BODY is the physical page.
+             * The border is therefore drawn INSIDE that page, never on
+             * TinyMCE's outer editor/iframe area.
+             */
+            body.style.position = 'relative';
+            body.style.overflow = 'visible';
+
+            let frame = body.querySelector('.offline-page-border-frame');
+            if (!frame) {
+                frame = doc.createElement('div');
+                frame.className = 'offline-page-border-frame';
+                frame.setAttribute('aria-hidden', 'true');
+
+                /* Put it before the document content so it cannot cover text. */
+                body.insertBefore(frame, body.firstChild);
+            }
+
+            frame.innerHTML =
+                '<div class="pbd-side top"></div>' +
+                '<div class="pbd-side right"></div>' +
+                '<div class="pbd-side bottom"></div>' +
+                '<div class="pbd-side left"></div>';
+
+            const top = Math.max(0, Number(settings.borderMarginTop ?? 0));
+            const right = Math.max(0, Number(settings.borderMarginRight ?? 0));
+            const bottom = Math.max(0, Number(settings.borderMarginBottom ?? 0));
+            const left = Math.max(0, Number(settings.borderMarginLeft ?? 0));
+
+            frame.style.position = 'absolute';
+            frame.style.top = top + 'mm';
+            frame.style.right = right + 'mm';
+            frame.style.bottom = bottom + 'mm';
+            frame.style.left = left + 'mm';
+            frame.style.margin = '0';
+            frame.style.padding = '0';
+            frame.style.boxSizing = 'border-box';
+            frame.style.pointerEvents = 'none';
+            frame.style.zIndex = '0';
+            frame.style.display = settings.borderEnabled === false ? 'none' : 'block';
+
+            const type = settings.borderType || 'solid';
+            const color = settings.borderColor || '#111827';
+            const width = settings.borderWidth || '1px';
+            const lineStyle = getClassicBorderStyle(type, settings.borderStyle || 'solid');
+            const side = settings.borderSide || 'all';
+
+            const classicTypes = ['solid', 'double', 'dashed', 'dotted', 'groove', 'ridge'];
+            const sides = frame.querySelectorAll('.pbd-side');
+
+            sides.forEach(function(sideEl) {
+                const name = ['top', 'right', 'bottom', 'left'].find(function(n) {
+                    return sideEl.classList.contains(n);
+                });
+
+                const enabled = side === 'all' || side === name;
+
+                sideEl.style.position = 'absolute';
+                sideEl.style.boxSizing = 'border-box';
+                sideEl.style.margin = '0';
+                sideEl.style.padding = '0';
+                sideEl.style.display = enabled ? 'block' : 'none';
+                sideEl.style.border = 'none';
+                sideEl.style.background = 'none';
+                sideEl.style.backgroundImage = '';
+
+                if (!enabled) return;
+
+                if (classicTypes.indexOf(type) >= 0) {
+                    if (name === 'top') {
+                        sideEl.style.left = '0';
+                        sideEl.style.right = '0';
+                        sideEl.style.top = '0';
+                        sideEl.style.height = width;
+                        sideEl.style.borderTop = width + ' ' + lineStyle + ' ' + color;
+                    }
+
+                    if (name === 'right') {
+                        sideEl.style.top = '0';
+                        sideEl.style.bottom = '0';
+                        sideEl.style.right = '0';
+                        sideEl.style.width = width;
+                        sideEl.style.borderRight = width + ' ' + lineStyle + ' ' + color;
+                    }
+
+                    if (name === 'bottom') {
+                        sideEl.style.left = '0';
+                        sideEl.style.right = '0';
+                        sideEl.style.bottom = '0';
+                        sideEl.style.height = width;
+                        sideEl.style.borderBottom = width + ' ' + lineStyle + ' ' + color;
+                    }
+
+                    if (name === 'left') {
+                        sideEl.style.top = '0';
+                        sideEl.style.bottom = '0';
+                        sideEl.style.left = '0';
+                        sideEl.style.width = width;
+                        sideEl.style.borderLeft = width + ' ' + lineStyle + ' ' + color;
+                    }
+                } else {
+                    const px = Math.max(3, Number.parseFloat(width) || 3);
+                    const decorative = getDecorativeBackground(type, color);
+
+                    if (name === 'top' || name === 'bottom') {
+                        sideEl.style.left = '0';
+                        sideEl.style.right = '0';
+                        sideEl.style[name] = '0';
+                        sideEl.style.height = px + 'px';
+                    } else {
+                        sideEl.style.top = '0';
+                        sideEl.style.bottom = '0';
+                        sideEl.style[name] = '0';
+                        sideEl.style.width = px + 'px';
+                    }
+
+                    sideEl.style.backgroundImage = decorative;
+                    sideEl.style.backgroundSize = '14px 14px';
+                    sideEl.style.backgroundRepeat = 'repeat';
+                }
+            });
+        }
+
+        function persistPageSettings(editor) {
+            const body = editor.getBody();
+            const settings = getPageSettings(editor);
+            let marker = body.querySelector('meta[data-page-settings]');
+            if (!marker) { marker = editor.getDoc().createElement('meta'); marker.setAttribute('data-page-settings', 'true'); marker.style.display = 'none'; body.insertBefore(marker, body.firstChild); }
+            marker.setAttribute('content', JSON.stringify(settings));
+        }
+
+        function restorePageSettings(editor) {
+            const marker = editor.getBody().querySelector('meta[data-page-settings]');
+            if (!marker) { applyPageSettings(editor, getPageSettings(editor)); return; }
+            try { applyPageSettings(editor, JSON.parse(marker.getAttribute('content') || '{}')); }
+            catch (e) { applyPageSettings(editor, getPageSettings(editor)); }
+        }
+
+        function openPageSetupDialog(editor) {
+            const current = getPageSettings(editor);
+            editor.windowManager.open({
+                title: 'Page Setup',
+                size: 'normal',
+                body: { type: 'panel', items: [
+                    { type: 'selectbox', name: 'size', label: 'Paper size', items: [
+                        { text: 'A4', value: 'A4' }, { text: 'A3', value: 'A3' }, { text: 'A5', value: 'A5' }, { text: 'Letter', value: 'Letter' }, { text: 'Legal', value: 'Legal' }
+                    ]},
+                    { type: 'selectbox', name: 'orientation', label: 'Orientation', items: [
+                        { text: 'Portrait', value: 'portrait' }, { text: 'Landscape', value: 'landscape' }
+                    ]},
+                    { type: 'input', name: 'marginTop', label: 'Top page margin (mm)', inputMode: 'numeric' },
+                    { type: 'input', name: 'marginRight', label: 'Right page margin (mm)', inputMode: 'numeric' },
+                    { type: 'input', name: 'marginBottom', label: 'Bottom page margin (mm)', inputMode: 'numeric' },
+                    { type: 'input', name: 'marginLeft', label: 'Left page margin (mm)', inputMode: 'numeric' },
+                    { type: 'colorinput', name: 'background', label: 'Page background' }
+                ]},
+                initialData: current,
+                buttons: [ { type: 'cancel', text: 'Cancel' }, { type: 'submit', text: 'Apply', primary: true } ],
+                onSubmit: function (api) { applyPageSettings(editor, Object.assign({}, current, api.getData())); api.close(); }
+            });
+        }
+
+        function openPageBorderDialog(editor) {
+            const current = getPageSettings(editor);
+            let modal = document.getElementById('page-border-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'page-border-modal';
+                modal.innerHTML = `
+                    <div class="page-border-dialog" role="dialog" aria-modal="true" aria-label="Page Border">
+                        <div class="pbd-header">
+                            <span>Page Border</span>
+                            <button class="pbd-close" type="button" data-pbd-close>×</button>
+                        </div>
+                        <div class="pbd-body">
+                            <div class="pbd-preview-panel">
+                                <div class="pbd-panel-title">Preview</div>
+                                <div class="pbd-preview-wrap">
+                                    <div class="pbd-page" id="pbd-preview-page">
+                                        <div class="pbd-page-content"><span></span><span></span><span></span><span></span><span></span></div>
+                                        <div class="pbd-frame" id="pbd-preview-frame">
+                                            <div class="pbd-side top"></div><div class="pbd-side right"></div><div class="pbd-side bottom"></div><div class="pbd-side left"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pbd-settings-panel">
+                                <div class="pbd-panel-title">Border settings</div>
+                                <div class="pbd-controls">
+                                    <div class="pbd-section">
+                                        <label class="pbd-check"><input id="pbd-enabled" type="checkbox"> Show page border</label>
+                                    </div>
+                                    <div class="pbd-section">
+                                        <span class="pbd-label">Border type</span>
+                                        <div class="pbd-types">
+                                            <button class="pbd-type" data-type="solid"><span class="pbd-sample sample-solid"></span>Solid</button>
+                                            <button class="pbd-type" data-type="double"><span class="pbd-sample sample-double"></span>Double</button>
+                                            <button class="pbd-type" data-type="dashed"><span class="pbd-sample sample-dashed"></span>Dashed</button>
+                                            <button class="pbd-type" data-type="dotted"><span class="pbd-sample sample-dotted"></span>Dotted</button>
+                                            <button class="pbd-type" data-type="groove"><span class="pbd-sample sample-groove"></span>Groove</button>
+                                            <button class="pbd-type" data-type="ridge"><span class="pbd-sample sample-ridge"></span>Ridge</button>
+                                            <button class="pbd-type" data-type="floral"><span class="pbd-sample sample-floral"></span>Floral</button>
+                                            <button class="pbd-type" data-type="vine"><span class="pbd-sample sample-vine"></span>Vines</button>
+                                            <button class="pbd-type" data-type="stars"><span class="pbd-sample sample-stars"></span>Stars</button>
+                                            <button class="pbd-type" data-type="hearts"><span class="pbd-sample sample-hearts"></span>Hearts</button>
+                                        </div>
+                                    </div>
+                                    <div class="pbd-section">
+                                        <span class="pbd-label">Apply to</span>
+                                        <div class="pbd-grid-2">
+                                            <select class="pbd-select" id="pbd-side">
+                                                <option value="all">All four sides</option>
+                                                <option value="top">Top only</option>
+                                                <option value="right">Right only</option>
+                                                <option value="bottom">Bottom only</option>
+                                                <option value="left">Left only</option>
+                                            </select>
+                                            <input class="pbd-input" id="pbd-color" type="color" title="Border color">
+                                        </div>
+                                    </div>
+                                    <div class="pbd-section">
+                                        <span class="pbd-label">Line options</span>
+                                        <div class="pbd-grid-2">
+                                            <select class="pbd-select" id="pbd-width">
+                                                <option value="1px">1 px</option><option value="2px">2 px</option><option value="3px">3 px</option><option value="4px">4 px</option><option value="6px">6 px</option>
+                                            </select>
+                                            <select class="pbd-select" id="pbd-style">
+                                                <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="double">Double</option><option value="groove">Groove</option><option value="ridge">Ridge</option>
+                                            </select>
+                                        </div>
+                                        <div class="pbd-note">Line style and width apply to classic line borders. Decorative borders use the selected motif.</div>
+                                    </div>
+                                    <div class="pbd-section">
+                                        <span class="pbd-label">Distance from page edge</span>
+                                        <div class="pbd-grid-4">
+                                            <input class="pbd-input" id="pbd-top" type="number" min="0" step="1" placeholder="Top" title="Top distance in mm">
+                                            <input class="pbd-input" id="pbd-right" type="number" min="0" step="1" placeholder="Right" title="Right distance in mm">
+                                            <input class="pbd-input" id="pbd-bottom" type="number" min="0" step="1" placeholder="Bottom" title="Bottom distance in mm">
+                                            <input class="pbd-input" id="pbd-left" type="number" min="0" step="1" placeholder="Left" title="Left distance in mm">
+                                        </div>
+                                        <div class="pbd-note">These distances control the border itself. They are independent from the document's text margins.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pbd-footer">
+                            <button class="pbd-btn" type="button" data-pbd-cancel>Cancel</button>
+                            <button class="pbd-btn pbd-apply" type="button" data-pbd-apply>Apply Border</button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+
+                modal.querySelector('[data-pbd-close]').onclick = function(){ closePageBorderModal(); };
+                modal.querySelector('[data-pbd-cancel]').onclick = function(){ closePageBorderModal(); };
+                modal.querySelector('[data-pbd-apply]').onclick = function(){
+                    const settings = readPageBorderModal(current);
+                    applyPageSettings(editor, Object.assign({}, current, settings));
+                    closePageBorderModal();
+                };
+
+                modal.querySelectorAll('.pbd-type').forEach(function(btn){
+                    btn.onclick = function(){
+                        modal.querySelectorAll('.pbd-type').forEach(function(b){ b.classList.remove('active'); });
+                        btn.classList.add('active');
+                        const selectedType = btn.getAttribute('data-type');
+                        const classic = ['solid','double','dashed','dotted','groove','ridge'];
+                        if (classic.indexOf(selectedType) >= 0) {
+                            modal.querySelector('#pbd-style').value = selectedType;
+                        }
+                        updatePageBorderPreview(readPageBorderModal(current));
+                    };
+                });
+                ['pbd-enabled','pbd-side','pbd-color','pbd-width','pbd-style','pbd-top','pbd-right','pbd-bottom','pbd-left'].forEach(function(id){
+                    modal.querySelector('#'+id).addEventListener('input', function(){ updatePageBorderPreview(readPageBorderModal(current)); });
+                    modal.querySelector('#'+id).addEventListener('change', function(){ updatePageBorderPreview(readPageBorderModal(current)); });
+                });
+                modal.addEventListener('click', function(e){ if(e.target === modal) closePageBorderModal(); });
+            }
+
+            fillPageBorderModal(current);
+            modal.classList.add('open');
+            updatePageBorderPreview(current);
+        }
+
+        function closePageBorderModal(){
+            const modal = document.getElementById('page-border-modal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        function fillPageBorderModal(s){
+            const modal = document.getElementById('page-border-modal');
+            if (!modal) return;
+            modal.querySelector('#pbd-enabled').checked = s.borderEnabled !== false;
+            modal.querySelector('#pbd-side').value = s.borderSide || 'all';
+            modal.querySelector('#pbd-color').value = normalizeColor(s.borderColor || '#111827');
+            modal.querySelector('#pbd-width').value = s.borderWidth || '1px';
+            modal.querySelector('#pbd-style').value = s.borderStyle || 'solid';
+            modal.querySelector('#pbd-top').value = s.borderMarginTop || 0;
+            modal.querySelector('#pbd-right').value = s.borderMarginRight || 0;
+            modal.querySelector('#pbd-bottom').value = s.borderMarginBottom || 0;
+            modal.querySelector('#pbd-left').value = s.borderMarginLeft || 0;
+            modal.querySelectorAll('.pbd-type').forEach(function(btn){ btn.classList.toggle('active', btn.getAttribute('data-type') === (s.borderType || 'solid')); });
+        }
+
+        function normalizeColor(value){
+            return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#111827';
+        }
+
+        function readPageBorderModal(fallback){
+            const modal = document.getElementById('page-border-modal');
+            if (!modal) return fallback;
+            const active = modal.querySelector('.pbd-type.active');
+            return Object.assign({}, fallback, {
+                borderEnabled: modal.querySelector('#pbd-enabled').checked,
+                borderType: active ? active.getAttribute('data-type') : (fallback.borderType || 'solid'),
+                borderSide: modal.querySelector('#pbd-side').value,
+                borderColor: modal.querySelector('#pbd-color').value,
+                borderWidth: modal.querySelector('#pbd-width').value,
+                borderStyle: modal.querySelector('#pbd-style').value,
+                borderMarginTop: Math.max(0, Number(modal.querySelector('#pbd-top').value || 0)),
+                borderMarginRight: Math.max(0, Number(modal.querySelector('#pbd-right').value || 0)),
+                borderMarginBottom: Math.max(0, Number(modal.querySelector('#pbd-bottom').value || 0)),
+                borderMarginLeft: Math.max(0, Number(modal.querySelector('#pbd-left').value || 0))
+            });
+        }
+
+        function updatePageBorderPreview(settings){
+            const modal = document.getElementById('page-border-modal');
+            if (!modal) return;
+
+            const frame = modal.querySelector('#pbd-preview-frame');
+            if (!frame) return;
+
+            const page = modal.querySelector('#pbd-preview-page');
+            if (!page) return;
+
+            /* Preview uses the same coordinate model as the real page. */
+            frame.style.position = 'absolute';
+            frame.style.boxSizing = 'border-box';
+            frame.style.top = Math.max(0, Number(settings.borderMarginTop || 0) * 0.55) + 'px';
+            frame.style.right = Math.max(0, Number(settings.borderMarginRight || 0) * 0.55) + 'px';
+            frame.style.bottom = Math.max(0, Number(settings.borderMarginBottom || 0) * 0.55) + 'px';
+            frame.style.left = Math.max(0, Number(settings.borderMarginLeft || 0) * 0.55) + 'px';
+            frame.style.display = settings.borderEnabled === false ? 'none' : 'block';
+
+            const side = settings.borderSide || 'all';
+            const color = settings.borderColor || '#111827';
+            const widthPx = Math.max(1, Number.parseFloat(settings.borderWidth) || 1);
+            const type = settings.borderType || 'solid';
+            const lineStyle = getClassicBorderStyle(type, settings.borderStyle || 'solid');
+            const classicTypes = ['solid','double','dashed','dotted','groove','ridge'];
+
+            frame.querySelectorAll('.pbd-side').forEach(function(el){
+                const name = ['top','right','bottom','left'].find(function(n){
+                    return el.classList.contains(n);
+                });
+
+                const enabled = side === 'all' || side === name;
+                el.style.display = enabled ? 'block' : 'none';
+                el.style.border = 'none';
+                el.style.backgroundImage = '';
+                el.style.backgroundSize = '';
+                el.style.backgroundRepeat = '';
+                el.style.backgroundColor = 'transparent';
+                el.style.position = 'absolute';
+                el.style.top = 'auto';
+                el.style.right = 'auto';
+                el.style.bottom = 'auto';
+                el.style.left = 'auto';
+                el.style.width = 'auto';
+                el.style.height = 'auto';
+                el.style.boxSizing = 'border-box';
+
+                if (!enabled) return;
+
+                if (classicTypes.indexOf(type) >= 0) {
+                    const value = widthPx + 'px ' + lineStyle + ' ' + color;
+
+                    if (name === 'top') {
+                        el.style.left='0'; el.style.right='0'; el.style.top='0';
+                        el.style.height=widthPx+'px'; el.style.borderTop=value;
+                    }
+                    if (name === 'right') {
+                        el.style.top='0'; el.style.bottom='0'; el.style.right='0';
+                        el.style.width=widthPx+'px'; el.style.borderRight=value;
+                    }
+                    if (name === 'bottom') {
+                        el.style.left='0'; el.style.right='0'; el.style.bottom='0';
+                        el.style.height=widthPx+'px'; el.style.borderBottom=value;
+                    }
+                    if (name === 'left') {
+                        el.style.top='0'; el.style.bottom='0'; el.style.left='0';
+                        el.style.width=widthPx+'px'; el.style.borderLeft=value;
+                    }
+                } else {
+                    const decorative = getDecorativeBackground(type, color);
+                    const thickness = Math.max(3, widthPx);
+
+                    if (name === 'top' || name === 'bottom') {
+                        el.style.left='0'; el.style.right='0'; el.style[name]='0';
+                        el.style.height=thickness+'px';
+                    } else {
+                        el.style.top='0'; el.style.bottom='0'; el.style[name]='0';
+                        el.style.width=thickness+'px';
+                    }
+
+                    el.style.backgroundImage = decorative;
+                    el.style.backgroundSize = '12px 12px';
+                    el.style.backgroundRepeat = 'repeat';
+                }
+            });
+        }
 
         /* ============================================================
            APPLY TABLE BORDER
@@ -1403,7 +2371,7 @@
 
 
         /* ============================================================
-           FIND THE FIVE REAL TINYMCE TOOLBARS
+           FIND THE SIX REAL TINYMCE TOOLBARS
            ============================================================ */
 
         function setupToolbarTabs() {
@@ -1434,6 +2402,7 @@
              * 2 = Format
              * 3 = View
              * 4 = Table
+             * 5 = Page
              */
 
             toolbars.forEach(
@@ -1447,6 +2416,16 @@
                         index
 
                     );
+
+                    toolbar.classList.remove('table-toolbar', 'page-toolbar');
+
+                    if (index === 4) {
+                        toolbar.classList.add('table-toolbar');
+                    }
+
+                    if (index === 5) {
+                        toolbar.classList.add('page-toolbar');
+                    }
 
                 }
 
@@ -1480,7 +2459,9 @@
 
                 view: 3,
 
-                table: 4
+                table: 4,
+
+                page: 5
 
             };
 
