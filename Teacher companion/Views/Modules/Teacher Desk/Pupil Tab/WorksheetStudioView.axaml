@@ -603,106 +603,107 @@
                 </Grid>
             </Border>
         </Grid>
+
         <Grid Grid.RowSpan="3" Background="#A0000000" IsVisible="{Binding IsLibraryOverlayOpen}">
-    <Border Background="#1E293B" CornerRadius="12" Width="720" Height="540" 
-            HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="#334155" BorderThickness="1">
-        <Grid RowDefinitions="Auto, *, Auto">
+            <Border Background="#1E293B" CornerRadius="12" Width="720" Height="540" 
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="#334155" BorderThickness="1">
+                <Grid RowDefinitions="Auto, *, Auto">
             
-            <!-- Header -->
-            <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
-                <TextBlock Text="Saved Worksheets Library" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Content="✕" Command="{Binding ToggleLibraryOverlayCommand}" 
-                        Background="Transparent" Foreground="#94A3B8" FontSize="16" Padding="6"
-                        ToolTip.Tip="Close"/>
-            </Grid>
+                    <!-- Header -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <TextBlock Text="Saved Worksheets Library" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="✕" Command="{Binding ToggleLibraryOverlayCommand}" 
+                                Background="Transparent" Foreground="#94A3B8" FontSize="16" Padding="6"
+                                ToolTip.Tip="Close"/>
+                    </Grid>
 
-            <!-- Worksheets List -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding SessionWorksheets}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Background="#0F172A" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="#334155" BorderThickness="1">
-                                <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
+                    <!-- Worksheets List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding SessionWorksheets}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#0F172A" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="#334155" BorderThickness="1">
+                                        <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
                                     
-                                    <!-- Star / Active Status Button -->
-                                    <Button Grid.Column="0" 
-                                            Command="{Binding $parent[Window].DataContext.SetActiveStarWorksheetCommand}"
-                                            CommandParameter="{Binding}" 
-                                            Background="Transparent" 
-                                            Padding="4" VerticalAlignment="Center"
-                                            ToolTip.Tip="Toggle Active Worksheet">
-                                        <Panel Width="16" Height="16">
-                                            <!-- Solid Colored Star (Shown when IsActiveWorksheet is True) -->
-                                            <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" 
-                                                  Fill="#FBBF24" Stretch="Uniform"
-                                                  IsVisible="{Binding IsActiveWorksheet}"/>
-                                            <!-- Empty Star Outline Container (Shown when IsActiveWorksheet is False) -->
-                                            <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" 
-                                                  Stroke="#64748B" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform"
-                                                  IsVisible="{Binding !IsActiveWorksheet}"/>
-                                        </Panel>
-                                    </Button>
+                                            <!-- Star / Active Status Button -->
+                                            <Button Grid.Column="0" 
+                                                    Command="{Binding $parent[Window].DataContext.SetActiveStarWorksheetCommand}"
+                                                    CommandParameter="{Binding}" 
+                                                    Background="Transparent" 
+                                                    Padding="4" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Toggle Active Worksheet">
+                                                <Panel Width="16" Height="16">
+                                                    <!-- Solid Colored Star (Shown when IsActiveWorksheet is True) -->
+                                                    <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" 
+                                                            Fill="#FBBF24" Stretch="Uniform"
+                                                            IsVisible="{Binding IsActiveWorksheet}"/>
+                                                    <!-- Empty Star Outline Container (Shown when IsActiveWorksheet is False) -->
+                                                    <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" 
+                                                            Stroke="#64748B" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform"
+                                                            IsVisible="{Binding !IsActiveWorksheet}"/>
+                                                </Panel>
+                                            </Button>
 
-                                    <!-- Select & Load Worksheet Button -->
-                                    <Button Grid.Column="1" 
-                                            Command="{Binding $parent[Window].DataContext.SelectAndLoadWorksheetCommand}"
-                                            CommandParameter="{Binding}"
-                                            Background="Transparent" 
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Left"
-                                            Margin="8,0" Padding="4">
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding WorksheetTitle}" Foreground="White" FontWeight="Bold" FontSize="14"/>
-                                            <TextBlock Text="Click to load worksheet on canvas" Foreground="#64748B" FontSize="11"/>
-                                        </StackPanel>
-                                    </Button>
+                                            <!-- Select & Load Worksheet Button -->
+                                            <Button Grid.Column="1" 
+                                                    Command="{Binding $parent[Window].DataContext.SelectAndLoadWorksheetCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent" 
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Left"
+                                                    Margin="8,0" Padding="4">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding WorksheetTitle}" Foreground="White" FontWeight="Bold" FontSize="14"/>
+                                                    <TextBlock Text="Click to load worksheet on canvas" Foreground="#64748B" FontSize="11"/>
+                                                </StackPanel>
+                                            </Button>
 
-                                    <!-- Duplicate Button -->
-                                    <Button Grid.Column="2" 
-                                            Command="{Binding $parent[Window].DataContext.DuplicateWorksheetCommand}"
-                                            CommandParameter="{Binding}" 
-                                            Background="Transparent" 
-                                            Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
-                                            ToolTip.Tip="Duplicate Worksheet">
-                                        <Path Data="M4,2 H16 A2,2 0 0,1 18,4 V16 A2,2 0 0,1 16,18 H4 A2,2 0 0,1 2,16 V4 A2,2 0 0,1 4,2 Z M6,6 V14 H14 V6 H6 Z M1,6 H0 V18 A2,2 0 0,0 2,20 H14 V19 H2 A1,1 0 0,1 1,18 V6 Z" 
-                                              Fill="White" Width="14" Height="14" Stretch="Uniform"/>
-                                    </Button>
+                                            <!-- Duplicate Button -->
+                                            <Button Grid.Column="2" 
+                                                    Command="{Binding $parent[Window].DataContext.DuplicateWorksheetCommand}"
+                                                    CommandParameter="{Binding}" 
+                                                    Background="Transparent" 
+                                                    Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Duplicate Worksheet">
+                                                <Path Data="M4,2 H16 A2,2 0 0,1 18,4 V16 A2,2 0 0,1 16,18 H4 A2,2 0 0,1 2,16 V4 A2,2 0 0,1 4,2 Z M6,6 V14 H14 V6 H6 Z M1,6 H0 V18 A2,2 0 0,0 2,20 H14 V19 H2 A1,1 0 0,1 1,18 V6 Z" 
+                                                        Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                            </Button>
 
-                                    <!-- Rename Button -->
-                                    <Button Grid.Column="3" 
-                                            Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}"
-                                            CommandParameter="{Binding}" 
-                                            Background="Transparent" 
-                                            Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
-                                            ToolTip.Tip="Rename Worksheet">
-                                        <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z" 
-                                              Fill="White" Width="14" Height="14" Stretch="Uniform"/>
-                                    </Button>
+                                            <!-- Rename Button -->
+                                            <Button Grid.Column="3" 
+                                                    Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}"
+                                                    CommandParameter="{Binding}" 
+                                                    Background="Transparent" 
+                                                    Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Rename Worksheet">
+                                                <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z" 
+                                                        Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                            </Button>
 
-                                    <!-- Delete Button -->
-                                    <Button Grid.Column="4" 
-                                            Command="{Binding $parent[Window].DataContext.DeleteWorksheetFromLibraryCommand}"
-                                            CommandParameter="{Binding}" 
-                                            Background="Transparent" 
-                                            Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
-                                            ToolTip.Tip="Delete Worksheet">
-                                        <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z" 
-                                              Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
-                                    </Button>
+                                            <!-- Delete Button -->
+                                            <Button Grid.Column="4" 
+                                                    Command="{Binding $parent[Window].DataContext.DeleteWorksheetFromLibraryCommand}"
+                                                    CommandParameter="{Binding}" 
+                                                    Background="Transparent" 
+                                                    Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Delete Worksheet">
+                                                <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z" 
+                                                        Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
+                                            </Button>
                                     
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
 
-            <!-- Footer Action Button -->
-            <Button Grid.Row="2" Content="➕ Create New Worksheet" Command="{Binding CreateNewWorksheetCommand}"
-                    HorizontalAlignment="Right" Background="#38BDF8" Foreground="Black" FontWeight="Bold" Padding="16,8" CornerRadius="6" Margin="0,16,0,0"/>
+                    <!-- Footer Action Button -->
+                    <Button Grid.Row="2" Content="➕ Create New Worksheet" Command="{Binding CreateNewWorksheetCommand}"
+                            HorizontalAlignment="Right" Background="#38BDF8" Foreground="Black" FontWeight="Bold" Padding="16,8" CornerRadius="6" Margin="0,16,0,0"/>
+                </Grid>
+            </Border>
         </Grid>
-    </Border>
-</Grid>
 
         <Grid Grid.RowSpan="3" Background="#C0000000" IsVisible="{Binding IsRenameDialogOpen}">
             <Border Background="#1E293B" CornerRadius="12" Width="400" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20" BorderBrush="#334155" BorderThickness="1">
