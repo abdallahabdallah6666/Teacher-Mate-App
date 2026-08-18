@@ -112,14 +112,7 @@ public partial class PDFCustomizer : UserControl
         _card ??= CreateDefaultCard();
 
         // Convert the teaching card template to HTML using your service
-        string htmlContent = TeachingCardPdfDocument.ConvertCardToHtml(
-            _card,
-            _teacherName,
-            _schoolName,
-            _gradeLevel,
-            _sequenceTitle,
-            _sectionTitle,
-            _sessionTitle);
+        string htmlContent = _card.HtmlContent;
 
         await SetEditorContent(htmlContent);
     }
@@ -189,26 +182,7 @@ public partial class PDFCustomizer : UserControl
     {
         return new TeachingCardModel
         {
-            Domains = "Oral / Written",
-            TargetCompetence = "Interact orally, interpret oral/written messages, and produce short written texts.",
-            SessionObjective = "Be able to name and identify key vocabulary items.",
-            SubsidiaryObjective = "Listen, repeat, and recognize target words.",
-            AnticipatedProblems = "Pronunciation difficulties with specific sounds.",
-            Solutions = "Drill repetition, choral response, and peer practice.",
-            Materials = "Flashcards, Audio playback, Board",
-            IntellectualCompetency = "Can process visual and auditory information.",
-            MethodologicalCompetency = "Can work in pairs and adopt learning strategies.",
-            CommunicativeCompetency = "Can use simple language to interact with peers.",
-            PersonalSocialCompetency = "Shows self-reliance and active participation.",
-            WarmerTiming = "05 min",
-            WarmerActivities = "Greeting and quick warm-up chant or routine.",
-            WarmerInteraction = "T-L / L-L",
-            InstallTiming = "25 min",
-            InstallActivities = "Introduce new target vocabulary using flashcards and audio prompts.",
-            InstallInteraction = "T-L",
-            AssessmentTiming = "15 min",
-            AssessmentActivities = "Mini-game or check-up activity to reinforce learning.",
-            AssessmentInteraction = "L-L"
+            
         };
     }
 }

@@ -21,6 +21,7 @@ namespace Teacher_companion.ViewModels
         private readonly IWindowService _windowService;
         private readonly AppDbContext _dbContext;
         private readonly PdfPrinterService _pdfService = new();
+        private readonly TeachingCardHtmlBuilderService _htmlBuilder = new();
         private TeachingCardModel? _cardToRename;
 
         #endregion
@@ -222,6 +223,7 @@ namespace Teacher_companion.ViewModels
             // Trigger preview generation when switching to Preview mode (IsEditMode = false)
             if (!value)
             {
+                SyncCanvasToActiveCard();
                 _ = GeneratePdfPreviewAsync();
             }
         }
@@ -245,14 +247,8 @@ namespace Teacher_companion.ViewModels
         partial void OnActiveSectionTitleChanged(string value) => InvalidatePdfPreview();
         partial void OnActiveSessionTitleChanged(string value) => InvalidatePdfPreview();
 
-        // Optional: Live updates for timeline edits
-        partial void OnWarmerActivitiesChanged(string value) => InvalidatePdfPreview();
-        partial void OnInstallActivitiesChanged(string value) => InvalidatePdfPreview();
-        partial void OnAssessmentActivitiesChanged(string value) => InvalidatePdfPreview();
-
         #endregion
 
-        //Done
         #region PDF Preview Generation
 
         private void InvalidatePdfPreview()
@@ -278,7 +274,6 @@ namespace Teacher_companion.ViewModels
                 PreviewStatusText = "Rendering PDF pages...";
                 PreviewPages.Clear();
 
-                // Build your QuestPDF document using current view model state
                 var pdfDoc = new TeachingCardPdfDocument(
                     ActiveCard,
                     TeacherName,
@@ -289,10 +284,8 @@ namespace Teacher_companion.ViewModels
                     ActiveSessionTitle
                 );
 
-                // Render PDF pages off the UI thread via PDFium + SkiaSharp service
                 var pageImages = await Task.Run(() => PdfRasterizerService.RenderPdfPages(pdfDoc));
 
-                // Populate UI collection
                 PreviewPages.Clear();
                 foreach (var bmp in pageImages)
                 {
@@ -311,7 +304,6 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        //Done
         #region Navigation Commands
 
         [RelayCommand]
@@ -323,7 +315,6 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        //Done
         #region Drawer Commands
 
         [RelayCommand]
@@ -337,7 +328,6 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        //Done
         #region View Mode Commands (Edit / Preview)
 
         [RelayCommand]
@@ -376,15 +366,27 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private void Edit()
         {
+            // If we are currently in Edit mode, switch to Preview/Customizer. 
+            // If we are in Preview mode with an existing loaded card, open the PDF Customizer / Preview view.
             if (IsEditMode)
+            {
                 SwitchToPreviewMode();
+            }
             else
-                SwitchToEditMode();
+            {
+                if (ActiveCard != null)
+                {
+                    OpenPdfCustomizer();
+                }
+                else
+                {
+                    SwitchToEditMode();
+                }
+            }
         }
 
         #endregion
 
-        //Done
         #region Syllabus & Session Management Commands
 
         [RelayCommand]
@@ -468,7 +470,6 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        //Done
         #region Library & Card Operations Commands
 
         [RelayCommand]
@@ -510,14 +511,7 @@ namespace Teacher_companion.ViewModels
                 SessionModelId = SelectedSessionId,
                 CardTitle = newTitle,
                 IsActiveCard = AvailableCards.Count == 0,
-                Domains = "Oral Comprehension / Oral Production",
-                Materials = "Flashcards - White Board - Audio Speakers",
-                WarmerTiming = "10 mn",
-                WarmerInteraction = "T-L",
-                InstallTiming = "25 mn",
-                InstallInteraction = "T-L / L-L",
-                AssessmentTiming = "10 mn",
-                AssessmentInteraction = "T-L"
+                HtmlContent = string.Empty
             };
 
             _dbContext.Set<TeachingCardModel>().Add(newCard);
@@ -525,6 +519,10 @@ namespace Teacher_companion.ViewModels
 
             await FetchCardsForCurrentSessionAsync();
             SelectCard(newCard);
+
+            // Instantly show edit mode after creating and closing library since it's a new empty card
+            IsLibraryOverlayOpen = false;
+            SwitchToEditMode();
         }
 
         [RelayCommand]
@@ -533,31 +531,6 @@ namespace Teacher_companion.ViewModels
             if (card == null) return;
 
             ActiveCard = card;
-
-            Domains = string.IsNullOrEmpty(card.Domains) ? "Oral Comprehension / Oral Production" : card.Domains;
-            Materials = string.IsNullOrEmpty(card.Materials) ? "Flashcards - White Board - Audio Speakers" : card.Materials;
-            TargetCompetence = card.TargetCompetence ?? string.Empty;
-            SessionObjective = card.SessionObjective ?? string.Empty;
-            SubsidiaryObjective = card.SubsidiaryObjective ?? string.Empty;
-            AnticipatedProblems = card.AnticipatedProblems ?? string.Empty;
-            Solutions = card.Solutions ?? string.Empty;
-
-            IntellectualCompetency = card.IntellectualCompetency ?? string.Empty;
-            MethodologicalCompetency = card.MethodologicalCompetency ?? string.Empty;
-            CommunicativeCompetency = card.CommunicativeCompetency ?? string.Empty;
-            PersonalSocialCompetency = card.PersonalSocialCompetency ?? string.Empty;
-
-            WarmerTiming = string.IsNullOrEmpty(card.WarmerTiming) ? "10 mn" : card.WarmerTiming;
-            WarmerActivities = card.WarmerActivities ?? string.Empty;
-            WarmerInteraction = string.IsNullOrEmpty(card.WarmerInteraction) ? "T-L" : card.WarmerInteraction;
-
-            InstallTiming = string.IsNullOrEmpty(card.InstallTiming) ? "25 mn" : card.InstallTiming;
-            InstallActivities = card.InstallActivities ?? string.Empty;
-            InstallInteraction = string.IsNullOrEmpty(card.InstallInteraction) ? "T-L / L-L" : card.InstallInteraction;
-
-            AssessmentTiming = string.IsNullOrEmpty(card.AssessmentTiming) ? "10 mn" : card.AssessmentTiming;
-            AssessmentActivities = card.AssessmentActivities ?? string.Empty;
-            AssessmentInteraction = string.IsNullOrEmpty(card.AssessmentInteraction) ? "T-L" : card.AssessmentInteraction;
 
             IsLibraryOverlayOpen = false;
             StatusMessage = $"Loaded Card: '{card.CardTitle}'";
@@ -608,26 +581,7 @@ namespace Teacher_companion.ViewModels
                 SessionModelId = card.SessionModelId,
                 CardTitle = dupTitle,
                 IsActiveCard = false,
-                Domains = card.Domains,
-                Materials = card.Materials,
-                TargetCompetence = card.TargetCompetence,
-                SessionObjective = card.SessionObjective,
-                SubsidiaryObjective = card.SubsidiaryObjective,
-                AnticipatedProblems = card.AnticipatedProblems,
-                Solutions = card.Solutions,
-                IntellectualCompetency = card.IntellectualCompetency,
-                MethodologicalCompetency = card.MethodologicalCompetency,
-                CommunicativeCompetency = card.CommunicativeCompetency,
-                PersonalSocialCompetency = card.PersonalSocialCompetency,
-                WarmerTiming = card.WarmerTiming,
-                WarmerActivities = card.WarmerActivities,
-                WarmerInteraction = card.WarmerInteraction,
-                InstallTiming = card.InstallTiming,
-                InstallActivities = card.InstallActivities,
-                InstallInteraction = card.InstallInteraction,
-                AssessmentTiming = card.AssessmentTiming,
-                AssessmentActivities = card.AssessmentActivities,
-                AssessmentInteraction = card.AssessmentInteraction
+                HtmlContent = card.HtmlContent
             };
 
             _dbContext.Set<TeachingCardModel>().Add(duplicate);
@@ -687,7 +641,6 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        //Done
         #region Rename Modal Commands
 
         [RelayCommand]
@@ -759,7 +712,6 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        //Done
         #region AI Commands
 
         [RelayCommand]
@@ -773,12 +725,15 @@ namespace Teacher_companion.ViewModels
                 string prompt = BuildAiPrompt("Warmer / Hook Stage", "5-10 minutes", "Generate 1 short, engaging lead-in activity or quick review game to activate prior knowledge.");
 
                 StatusMessage = "Generating Warmer stage with AI...";
-                WarmerActivities = string.Empty;
 
+                string generatedContent = string.Empty;
                 await foreach (var token in LocalQwenAiService.Instance.GenerateContentStreamAsync(prompt))
                 {
-                    WarmerActivities += token;
+                    generatedContent += token;
                 }
+
+                WarmerActivities = generatedContent;
+                SyncCanvasToActiveCard();
 
                 StatusMessage = "Warmer activities generated successfully!";
             }
@@ -803,12 +758,15 @@ namespace Teacher_companion.ViewModels
                 string prompt = BuildAiPrompt("Install / Practice Stage", "20-25 minutes", "Generate 2-3 step-by-step core practice activities or interactive tasks suitable for young learners.");
 
                 StatusMessage = "Generating Installation Activities with AI...";
-                InstallActivities = string.Empty;
 
+                string generatedContent = string.Empty;
                 await foreach (var token in LocalQwenAiService.Instance.GenerateContentStreamAsync(prompt))
                 {
-                    InstallActivities += token;
+                    generatedContent += token;
                 }
+
+                InstallActivities = generatedContent;
+                SyncCanvasToActiveCard();
 
                 StatusMessage = "Install activities generated successfully!";
             }
@@ -833,12 +791,15 @@ namespace Teacher_companion.ViewModels
                 string prompt = BuildAiPrompt("Assessment / Closure Stage", "5-10 minutes", "Generate 1 quick exit ticket, wrap-up check for understanding, or short formative assessment task.");
 
                 StatusMessage = "Generating Assessment stage with AI...";
-                AssessmentActivities = string.Empty;
 
+                string generatedContent = string.Empty;
                 await foreach (var token in LocalQwenAiService.Instance.GenerateContentStreamAsync(prompt))
                 {
-                    AssessmentActivities += token;
+                    generatedContent += token;
                 }
+
+                AssessmentActivities = generatedContent;
+                SyncCanvasToActiveCard();
 
                 StatusMessage = "Assessment activities generated successfully!";
             }
@@ -873,12 +834,6 @@ namespace Teacher_companion.ViewModels
             sb.AppendLine($"Section: {ActiveSectionTitle}");
             sb.AppendLine($"Lesson Session: {ActiveSessionTitle}");
 
-            if (!string.IsNullOrWhiteSpace(SessionObjective))
-                sb.AppendLine($"Main Lesson Objective: {SessionObjective}");
-
-            if (!string.IsNullOrWhiteSpace(TargetCompetence))
-                sb.AppendLine($"Target Competence: {TargetCompetence}");
-
             sb.AppendLine();
             sb.AppendLine($"Stage: {stageName} ({duration})");
             sb.AppendLine($"Instructions: {specificInstructions}");
@@ -910,7 +865,8 @@ namespace Teacher_companion.ViewModels
                     {
                         SessionModelId = SelectedSessionId,
                         CardTitle = "Default Card",
-                        IsActiveCard = true
+                        IsActiveCard = true,
+                        HtmlContent = string.Empty
                     };
                     _dbContext.Set<TeachingCardModel>().Add(ActiveCard);
                 }
@@ -953,7 +909,8 @@ namespace Teacher_companion.ViewModels
                     {
                         SessionModelId = SelectedSessionId,
                         CardTitle = "Default Card",
-                        IsActiveCard = true
+                        IsActiveCard = true,
+                        HtmlContent = string.Empty
                     };
                     _dbContext.Set<TeachingCardModel>().Add(ActiveCard);
                 }
@@ -1020,59 +977,18 @@ namespace Teacher_companion.ViewModels
 
         private void ClearWorkspaceFields()
         {
-            Domains = "Oral Comprehension / Oral Production";
-            Materials = "Flashcards - White Board - Audio Speakers";
-            TargetCompetence = string.Empty;
-            SessionObjective = string.Empty;
-            SubsidiaryObjective = string.Empty;
-            AnticipatedProblems = string.Empty;
-            Solutions = string.Empty;
-            IntellectualCompetency = string.Empty;
-            MethodologicalCompetency = string.Empty;
-            CommunicativeCompetency = string.Empty;
-            PersonalSocialCompetency = string.Empty;
-
-            WarmerTiming = "10 mn";
-            WarmerActivities = string.Empty;
-            WarmerInteraction = "T-L";
-
-            InstallTiming = "25 mn";
-            InstallActivities = string.Empty;
-            InstallInteraction = "T-L / L-L";
-
-            AssessmentTiming = "10 mn";
-            AssessmentActivities = string.Empty;
-            AssessmentInteraction = "T-L";
+            if (ActiveCard != null)
+            {
+                ActiveCard.HtmlContent = string.Empty;
+            }
         }
 
         private void SyncCanvasToActiveCard()
         {
             if (ActiveCard == null) return;
 
-            ActiveCard.Domains = Domains;
-            ActiveCard.Materials = Materials;
-            ActiveCard.TargetCompetence = TargetCompetence;
-            ActiveCard.SessionObjective = SessionObjective;
-            ActiveCard.SubsidiaryObjective = SubsidiaryObjective;
-            ActiveCard.AnticipatedProblems = AnticipatedProblems;
-            ActiveCard.Solutions = Solutions;
-
-            ActiveCard.IntellectualCompetency = IntellectualCompetency;
-            ActiveCard.MethodologicalCompetency = MethodologicalCompetency;
-            ActiveCard.CommunicativeCompetency = CommunicativeCompetency;
-            ActiveCard.PersonalSocialCompetency = PersonalSocialCompetency;
-
-            ActiveCard.WarmerTiming = WarmerTiming;
-            ActiveCard.WarmerActivities = WarmerActivities;
-            ActiveCard.WarmerInteraction = WarmerInteraction;
-
-            ActiveCard.InstallTiming = InstallTiming;
-            ActiveCard.InstallActivities = InstallActivities;
-            ActiveCard.InstallInteraction = InstallInteraction;
-
-            ActiveCard.AssessmentTiming = AssessmentTiming;
-            ActiveCard.AssessmentActivities = AssessmentActivities;
-            ActiveCard.AssessmentInteraction = AssessmentInteraction;
+            // Assembles all view properties into a structured HTML table string and updates ActiveCard.HtmlContent
+            ActiveCard.HtmlContent = _htmlBuilder.BuildHtml(this);
         }
 
         #endregion

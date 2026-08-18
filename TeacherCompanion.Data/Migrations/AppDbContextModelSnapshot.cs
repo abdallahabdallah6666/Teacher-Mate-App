@@ -1263,7 +1263,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 17, 4, 4, 52, 929, DateTimeKind.Utc).AddTicks(6445),
+                            DateAdded = new DateTime(2026, 8, 18, 4, 51, 7, 30, DateTimeKind.Utc).AddTicks(8816),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1273,7 +1273,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 17, 4, 4, 52, 929, DateTimeKind.Utc).AddTicks(6449),
+                            DateAdded = new DateTime(2026, 8, 18, 4, 51, 7, 30, DateTimeKind.Utc).AddTicks(8822),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1283,7 +1283,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 17, 4, 4, 52, 929, DateTimeKind.Utc).AddTicks(6451),
+                            DateAdded = new DateTime(2026, 8, 18, 4, 51, 7, 30, DateTimeKind.Utc).AddTicks(8823),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1497,95 +1497,19 @@ namespace TeacherCompanion.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("AnticipatedProblems")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("AssessmentActivities")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("AssessmentInteraction")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("AssessmentTiming")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("CardTitle")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("CommunicativeCompetency")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Domains")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("InstallActivities")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("InstallInteraction")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("InstallTiming")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("IntellectualCompetency")
+                    b.Property<string>("HtmlContent")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsActiveCard")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Materials")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MethodologicalCompetency")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PersonalSocialCompetency")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("SessionModelId")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("SessionObjective")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Solutions")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("SubsidiaryObjective")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("TargetCompetence")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WarmerActivities")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WarmerInteraction")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WarmerTiming")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

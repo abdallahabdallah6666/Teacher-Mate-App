@@ -58,15 +58,15 @@ namespace Teacher_companion
 
             _isWebViewLoaded = true; // Mark WebView as ready
 
-            if (ViewModel != null && !string.IsNullOrEmpty(ViewModel.InstallActivities))
+            if (ViewModel?.ActiveCard != null && !string.IsNullOrEmpty(ViewModel.ActiveCard.HtmlContent))
             {
-                await PushContentToWebViewAsync(ViewModel.InstallActivities);
+                await PushContentToWebViewAsync(ViewModel.ActiveCard.HtmlContent);
             }
         }
 
         private async void InstallActivitiesWebView_WebMessageReceived(object? sender, WebMessageReceivedEventArgs e)
         {
-            if (ViewModel == null)
+            if (ViewModel?.ActiveCard == null)
                 return;
 
             string message = e.Body?.Trim('"', ' ', '\r', '\n') ?? string.Empty;
@@ -80,7 +80,7 @@ namespace Teacher_companion
                 _isUpdatingFromWebView = true;
                 try
                 {
-                    ViewModel.InstallActivities = e.Body ?? string.Empty;
+                    ViewModel.ActiveCard.HtmlContent = e.Body ?? string.Empty;
                 }
                 finally
                 {
@@ -91,14 +91,11 @@ namespace Teacher_companion
 
         private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(TeachingCardsViewModel.InstallActivities))
+            if (e.PropertyName == nameof(TeachingCardsViewModel.ActiveCard))
             {
-                if (_isUpdatingFromWebView)
-                    return;
-
-                if (ViewModel != null && InstallActivitiesWebView != null)
+                if (ViewModel?.ActiveCard != null && InstallActivitiesWebView != null && _isWebViewLoaded)
                 {
-                    await PushContentToWebViewAsync(ViewModel.InstallActivities ?? string.Empty);
+                    await PushContentToWebViewAsync(ViewModel.ActiveCard.HtmlContent ?? string.Empty);
                 }
             }
 
@@ -125,11 +122,7 @@ namespace Teacher_companion
             if (!_isWebViewLoaded || InstallActivitiesWebView == null)
                 return;
 
-            string formattedContent = content
-                .Replace("\r\n", "<br/>")
-                .Replace("\n", "<br/>");
-
-            string json = JsonSerializer.Serialize(formattedContent);
+            string json = JsonSerializer.Serialize(content);
             await InstallActivitiesWebView.InvokeScript($"setHtmlContent({json})");
         }
     }
