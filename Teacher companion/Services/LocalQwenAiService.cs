@@ -188,11 +188,88 @@ namespace Teacher_companion.Services
                 // Yield briefly to keep Avalonia UI responsive
                 await Task.Yield();
 
+                // State machine buffers for stripping <think>...</think> and leading empty lines
+                var tagBuffer = new StringBuilder();
+                bool isInsideThinkBlock = false;
+                bool hasEmittedFirstContent = false;
+
                 await foreach (var text in session.ChatAsync(userMessage, inferenceParams, cancellationToken))
                 {
-                    if (!string.IsNullOrEmpty(text))
+                    if (string.IsNullOrEmpty(text))
+                        continue;
+
+                    tagBuffer.Append(text);
+
+                    // Check if entering a <think> block
+                    if (!isInsideThinkBlock)
                     {
-                        yield return text;
+                        string currentBuffer = tagBuffer.ToString();
+                        int startIdx = currentBuffer.IndexOf("<think>", StringComparison.OrdinalIgnoreCase);
+
+                        if (startIdx != -1)
+                        {
+                            isInsideThinkBlock = true;
+
+                            // Process pre-think text if any
+                            string preThinkText = currentBuffer.Substring(0, startIdx);
+                            if (!string.IsNullOrEmpty(preThinkText))
+                            {
+                                string cleanText = ProcessLeadingWhitespace(preThinkText, ref hasEmittedFirstContent);
+                                if (!string.IsNullOrEmpty(cleanText))
+                                {
+                                    yield return cleanText;
+                                }
+                            }
+
+                            // Keep only the think tag section in buffer to find </think>
+                            tagBuffer.Clear();
+                            tagBuffer.Append(currentBuffer.Substring(startIdx));
+                        }
+                        else if (!"<think>".StartsWith(currentBuffer, StringComparison.OrdinalIgnoreCase))
+                        {
+                            // If buffer doesn't look like a partial "<think>" tag, yield it safely
+                            string cleanText = ProcessLeadingWhitespace(currentBuffer, ref hasEmittedFirstContent);
+                            if (!string.IsNullOrEmpty(cleanText))
+                            {
+                                yield return cleanText;
+                            }
+                            tagBuffer.Clear();
+                        }
+                    }
+
+                    // Check if exiting a <think> block
+                    if (isInsideThinkBlock)
+                    {
+                        string currentBuffer = tagBuffer.ToString();
+                        int endIdx = currentBuffer.IndexOf("</think>", StringComparison.OrdinalIgnoreCase);
+
+                        if (endIdx != -1)
+                        {
+                            isInsideThinkBlock = false;
+
+                            // Extract post-think content
+                            string postThinkText = currentBuffer.Substring(endIdx + "</think>".Length);
+                            tagBuffer.Clear();
+
+                            if (!string.IsNullOrEmpty(postThinkText))
+                            {
+                                string cleanText = ProcessLeadingWhitespace(postThinkText, ref hasEmittedFirstContent);
+                                if (!string.IsNullOrEmpty(cleanText))
+                                {
+                                    yield return cleanText;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // If stream finishes while outside a think block and buffer has left-over text
+                if (!isInsideThinkBlock && tagBuffer.Length > 0)
+                {
+                    string cleanText = ProcessLeadingWhitespace(tagBuffer.ToString(), ref hasEmittedFirstContent);
+                    if (!string.IsNullOrEmpty(cleanText))
+                    {
+                        yield return cleanText;
                     }
                 }
             }
@@ -200,6 +277,27 @@ namespace Teacher_companion.Services
             {
                 _generationSemaphore.Release();
             }
+        }
+
+        /// <summary>
+        /// Helper to trim leading newlines/whitespace on the first streamed token.
+        /// </summary>
+        private static string ProcessLeadingWhitespace(string input, ref bool hasEmittedFirstContent)
+        {
+            if (hasEmittedFirstContent)
+            {
+                return input;
+            }
+
+            string trimmed = input.TrimStart('\r', '\n');
+
+            if (!string.IsNullOrEmpty(trimmed))
+            {
+                hasEmittedFirstContent = true;
+                return trimmed;
+            }
+
+            return string.Empty;
         }
 
         // ============================================================

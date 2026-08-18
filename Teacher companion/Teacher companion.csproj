@@ -12,6 +12,7 @@
 	<ItemGroup>
 		<Content Include="Assets\tinymce\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\editor.html" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\mini_editor.html" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 	<ItemGroup>
 		<Content Include="Assets\ImportedBooks\**" CopyToOutputDirectory="PreserveNewest" />
