@@ -1,7 +1,7 @@
-﻿using Avalonia.Media.Imaging;
+﻿using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using PDFiumCore;
-using QuestPDF.Fluent;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,101 +11,121 @@ namespace Teacher_companion.Services.Pdf;
 public static class PdfRasterizerService
 {
     private static bool _fpdfInitialized = false;
+    private static readonly object _initLock = new();
 
     private static void EnsureInitialized()
     {
         if (!_fpdfInitialized)
         {
-            try
+            lock (_initLock)
             {
-                fpdfview.FPDF_InitLibrary();
-                _fpdfInitialized = true;
-            }
-            catch
-            {
-                // Already initialized
+                if (!_fpdfInitialized)
+                {
+                    try
+                    {
+                        fpdfview.FPDF_InitLibrary();
+                        _fpdfInitialized = true;
+                    }
+                    catch
+                    {
+                        // Already initialized or failure handling
+                    }
+                }
             }
         }
     }
 
     /// <summary>
-    /// Renders all pages of a QuestPDF document into Avalonia Bitmaps using your exact PDFiumCore + SkiaSharp pattern.
+    /// Accepts a generated PDF file path and renders all pages directly into Avalonia Bitmaps.
     /// </summary>
-    public static List<Bitmap> RenderPdfPages(TeachingCardPdfDocument pdfDoc, double zoomFactor = 1.5)
+    public static List<Bitmap> RenderPdfFromFile(string pdfFilePath, double zoomFactor = 1.5)
     {
         EnsureInitialized();
         var pageBitmaps = new List<Bitmap>();
-        string? tempPdfPath = null;
+
+        if (string.IsNullOrEmpty(pdfFilePath) || !File.Exists(pdfFilePath))
+            return pageBitmaps;
+
+        FpdfDocumentT? pdfDocument = null;
 
         try
         {
-            // 1. Generate PDF bytes from QuestPDF document
-            byte[] pdfBytes = pdfDoc.GeneratePdf();
-
-            // 2. Write to a temporary file for PDFium to load safely
-            tempPdfPath = Path.Combine(Path.GetTempPath(), $"teaching_card_{Guid.NewGuid()}.pdf");
-            File.WriteAllBytes(tempPdfPath, pdfBytes);
-
-            // 3. Load document via PDFiumCore
-            var pdfDocument = fpdfview.FPDF_LoadDocument(tempPdfPath, null);
+            pdfDocument = fpdfview.FPDF_LoadDocument(pdfFilePath, null);
             if (pdfDocument == null)
                 return pageBitmaps;
 
             int totalPages = fpdfview.FPDF_GetPageCount(pdfDocument);
 
-            // 4. Loop and render every page
             for (int i = 0; i < totalPages; i++)
             {
                 var page = fpdfview.FPDF_LoadPage(pdfDocument, i);
                 if (page == null) continue;
 
-                double width = fpdfview.FPDF_GetPageWidth(page);
-                double height = fpdfview.FPDF_GetPageHeight(page);
-
-                // Match your zoom and high-DPI scaling factor
-                int renderWidth = (int)(width * 2 * zoomFactor);
-                int renderHeight = (int)(height * 2 * zoomFactor);
-
-                using var bitmap = new SKBitmap(new SKImageInfo(renderWidth, renderHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
-
-                var fpdfBitmap = fpdfview.FPDFBitmapCreateEx(renderWidth, renderHeight, 4, bitmap.GetPixels(), bitmap.RowBytes);
-                if (fpdfBitmap != null)
+                try
                 {
-                    fpdfview.FPDFBitmapFillRect(fpdfBitmap, 0, 0, renderWidth, renderHeight, 0xFFFFFFFF);
+                    double width = fpdfview.FPDF_GetPageWidth(page);
+                    double height = fpdfview.FPDF_GetPageHeight(page);
 
-                    fpdfview.FPDF_RenderPageBitmap(
-                        fpdfBitmap,
-                        page,
-                        0, 0,
-                        renderWidth, renderHeight,
-                        0,
-                        4);
+                    int renderWidth = (int)(width * 2 * zoomFactor);
+                    int renderHeight = (int)(height * 2 * zoomFactor);
 
-                    fpdfview.FPDFBitmapDestroy(fpdfBitmap);
+                    // Create Avalonia WriteableBitmap directly
+                    var avaloniaBitmap = new WriteableBitmap(
+                        new PixelSize(renderWidth, renderHeight),
+                        new Vector(96, 96),
+                        PixelFormat.Bgra8888,
+                        AlphaFormat.Premul);
+
+                    // Lock pixel buffer and render PDFium output straight into Avalonia memory
+                    using (var fb = avaloniaBitmap.Lock())
+                    {
+                        var fpdfBitmap = fpdfview.FPDFBitmapCreateEx(
+                            renderWidth,
+                            renderHeight,
+                            4,
+                            fb.Address,
+                            fb.RowBytes);
+
+                        if (fpdfBitmap != null)
+                        {
+                            try
+                            {
+                                // White background
+                                fpdfview.FPDFBitmapFillRect(fpdfBitmap, 0, 0, renderWidth, renderHeight, 0xFFFFFFFF);
+
+                                // Render PDF page
+                                fpdfview.FPDF_RenderPageBitmap(
+                                    fpdfBitmap,
+                                    page,
+                                    0, 0,
+                                    renderWidth, renderHeight,
+                                    0,
+                                    4); // FPDF_LCD_TEXT flag enabled for crisp text
+                            }
+                            finally
+                            {
+                                fpdfview.FPDFBitmapDestroy(fpdfBitmap);
+                            }
+                        }
+                    }
+
+                    pageBitmaps.Add(avaloniaBitmap);
                 }
-
-                fpdfview.FPDF_ClosePage(page);
-
-                // Encode to Avalonia Bitmap stream
-                using var image = SKImage.FromBitmap(bitmap);
-                using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-                using var stream = data.AsStream();
-
-                pageBitmaps.Add(new Bitmap(stream));
+                finally
+                {
+                    fpdfview.FPDF_ClosePage(page);
+                }
             }
-
-            fpdfview.FPDF_CloseDocument(pdfDocument);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Failed to render teaching card PDF preview pages: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"[PdfRasterizerService] Failed to rasterize PDF preview: {ex.Message}");
         }
         finally
         {
-            // Clean up temporary file
-            if (!string.IsNullOrEmpty(tempPdfPath) && File.Exists(tempPdfPath))
+            if (pdfDocument != null)
             {
-                try { File.Delete(tempPdfPath); } catch { }
+                try { fpdfview.FPDF_CloseDocument(pdfDocument); } catch { }
             }
         }
 

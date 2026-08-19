@@ -8,8 +8,7 @@
              d:DesignHeight="800" 
              x:Class="Teacher_companion.PDFCustomizer" 
              x:DataType="vm:PDFCustomizerViewModel">
- 
-    <!-- Outer border fills the parent container completely --> 
+
     <Border Background="#111827" 
             BorderBrush="#374151" 
             BorderThickness="0" 
@@ -17,13 +16,11 @@
             Padding="16" 
             VerticalAlignment="Stretch" 
             HorizontalAlignment="Stretch"> 
- 
-        <!-- Inner Grid: Row 0 is the editor taking all space, Row 1 is the bottom action bar --> 
+
         <Grid RowDefinitions="*,Auto" 
               VerticalAlignment="Stretch" 
               HorizontalAlignment="Stretch"> 
- 
-            <!-- RICH TEXT EDITOR (Takes up max screen space) --> 
+
             <Border Grid.Row="0" 
                     Background="White" 
                     BorderBrush="#374151" 
@@ -32,19 +29,17 @@
                     ClipToBounds="True" 
                     VerticalAlignment="Stretch" 
                     HorizontalAlignment="Stretch"> 
- 
+
                 <NativeWebView x:Name="EditorWebView" 
                                NavigationCompleted="EditorWebView_NavigationCompleted" 
                                WebMessageReceived="EditorWebView_WebMessageReceived"/> 
- 
+
             </Border> 
- 
-            <!-- FOOTER --> 
+
             <Grid Grid.Row="1" 
                   ColumnDefinitions="Auto,*,Auto" 
                   Margin="0,12,0,0"> 
- 
-                <!-- Back / Cancel Button (Left Corner) -->
+
                 <Button Grid.Column="0"
                         Command="{Binding GoBackCommand}" 
                         Margin="0,0,0,0" 
@@ -59,8 +54,7 @@
                         <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
                     </Viewbox>
                 </Button> 
- 
-                <!-- Save Button (Right Corner) -->
+
                 <Button Grid.Column="2" 
                         Content="Save" 
                         Padding="24,11" 
@@ -69,11 +63,11 @@
                         FontWeight="SemiBold"
                         CornerRadius="8"
                         Click="GeneratePdf_Click"/> 
- 
+
             </Grid> 
- 
+
         </Grid> 
- 
+
     </Border> 
- 
+
 </UserControl>

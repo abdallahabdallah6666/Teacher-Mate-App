@@ -1,8 +1,11 @@
 ﻿using QuestPDF.Fluent;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
 using System.IO;
+using Teacher_companion.Pdf;
+using Teacher_companion.Services.Pdf;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services
@@ -14,34 +17,103 @@ namespace Teacher_companion.Services
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
-        /// <summary>
-        /// Silently generates the teaching card PDF directly inside the app's internal resources folder.
-        /// </summary>
-        public string GeneratePdfSilent(
+        public string? GeneratePdfSilent(
             TeachingCardModel card,
             string teacher,
             string school,
             string level,
             string sequence,
             string section,
-            string session)
+            string session,
+            string? htmlContent = null)
         {
-            var doc = new Pdf.TeachingCardPdfDocument(card, teacher, school, level, sequence, section, session);
+            if (!string.IsNullOrEmpty(htmlContent))
+            {
+                card.HtmlContent = htmlContent;
+            }
+
+            card.HtmlContent ??= string.Empty;
 
             string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "TeachingCards");
             Directory.CreateDirectory(resourcesFolder);
 
             string fileName = $"Session_{card.SessionModelId}_Card_{card.Id}.pdf";
             string filePath = Path.Combine(resourcesFolder, fileName);
+            string tempFilePath = filePath + ".tmp";
 
-            doc.GeneratePdf(filePath);
+            try
+            {
+                // Referenced directly without 'Pdf.' prefix
+                var doc = new TeachingCardPdfDocument(card, teacher, school, level, sequence, section, session);
+
+                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    doc.GeneratePdf(fileStream);
+                }
+
+                ReplaceFileSafely(tempFilePath, filePath);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PdfPrinterService] Layout exception caught: {ex.Message}. Generating fallback PDF.");
+
+                try
+                {
+                    using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        QuestPDF.Fluent.Document.Create(container =>
+                        {
+                            container.Page(page =>
+                            {
+                                page.Size(PageSizes.A4);
+                                page.Margin(1.0f, Unit.Centimetre);
+                                page.PageColor(Colors.White);
+                                page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial").FontColor(Colors.Grey.Darken3));
+
+                                page.Header().Row(row =>
+                                {
+                                    row.RelativeItem().Column(col =>
+                                    {
+                                        col.Item().Text($"{school} - {level}").Bold().FontSize(11);
+                                        col.Item().Text($"{sequence} > {section} > {session}").Italic().FontSize(9);
+                                    });
+                                    row.ConstantItem(150).AlignRight().Text($"Teacher: {teacher}").FontSize(9);
+                                });
+
+                                page.Content().PaddingVertical(10).Column(col =>
+                                {
+                                    col.Spacing(10);
+                                    col.Item().Text("Layout Warning").Bold().FontColor(Colors.Red.Medium).FontSize(12);
+                                    col.Item().Text("The customized layout exceeded standard page constraints or contained unsupported tags. Displaying raw text preview:").Italic();
+                                    col.Item().LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                                    col.Item().Text(string.IsNullOrWhiteSpace(card.HtmlContent) ? "No content available." : card.HtmlContent);
+                                });
+
+                                page.Footer().AlignRight().Text(x =>
+                                {
+                                    x.Span("Page ");
+                                    x.CurrentPageNumber();
+                                    x.Span(" of ");
+                                    x.TotalPages();
+                                });
+                            });
+                        }).GeneratePdf(fileStream);
+                    }
+
+                    ReplaceFileSafely(tempFilePath, filePath);
+                }
+                catch (Exception fallbackEx)
+                {
+                    Debug.WriteLine($"[PdfPrinterService] Fallback PDF generation failed completely: {fallbackEx.Message}");
+                    CleanupTempFile(tempFilePath);
+                    return null;
+                }
+            }
+
             return filePath;
         }
 
-        /// <summary>
-        /// Silently generates the worksheet PDF directly inside the app's internal resources folder.
-        /// </summary>
-        public string GenerateWorksheetPdfSilent(
+        public string? GenerateWorksheetPdfSilent(
             WorksheetModel worksheet,
             string teacher,
             string school,
@@ -50,41 +122,53 @@ namespace Teacher_companion.Services
             string section,
             string session)
         {
-            var document = new Teacher_companion.Pdf.WorksheetPdfDocument(worksheet, school);
+            try
+            {
+                // Referenced directly without 'Pdf.' prefix
+                var document = new WorksheetPdfDocument(worksheet, school);
 
-            string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
-            Directory.CreateDirectory(resourcesFolder);
+                string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
+                Directory.CreateDirectory(resourcesFolder);
 
-            string fileName = $"Session_{worksheet.SessionModelId}_Worksheet_{worksheet.Id}.pdf";
-            string filePath = Path.Combine(resourcesFolder, fileName);
+                string fileName = $"Session_{worksheet.SessionModelId}_Worksheet_{worksheet.Id}.pdf";
+                string filePath = Path.Combine(resourcesFolder, fileName);
+                string tempFilePath = filePath + ".tmp";
 
-            // Direct IDocument execution without wrapping in Document.Create
-            document.GeneratePdf(filePath);
+                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    document.GeneratePdf(fileStream);
+                }
 
-            return filePath;
+                ReplaceFileSafely(tempFilePath, filePath);
+
+                return filePath;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PdfPrinterService] Error generating worksheet PDF: {ex.Message}");
+                return null;
+            }
         }
 
-        /// <summary>
-        /// Generates the teaching card PDF and opens it in default viewer.
-        /// </summary>
-        public string GenerateAndOpenPdf(
+        public string? GenerateAndOpenPdf(
             TeachingCardModel card,
             string teacher,
             string school,
             string level,
             string sequence,
             string section,
-            string session)
+            string session,
+            string? htmlContent = null)
         {
-            string filePath = GeneratePdfSilent(card, teacher, school, level, sequence, section, session);
-            OpenPdf(filePath);
+            string? filePath = GeneratePdfSilent(card, teacher, school, level, sequence, section, session, htmlContent);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
             return filePath;
         }
 
-        /// <summary>
-        /// Generates the worksheet PDF and opens it in default viewer.
-        /// </summary>
-        public string GenerateAndOpenWorksheetPdf(
+        public string? GenerateAndOpenWorksheetPdf(
             WorksheetModel worksheet,
             string teacher,
             string school,
@@ -93,8 +177,11 @@ namespace Teacher_companion.Services
             string section,
             string session)
         {
-            string filePath = GenerateWorksheetPdfSilent(worksheet, teacher, school, level, sequence, section, session);
-            OpenPdf(filePath);
+            string? filePath = GenerateWorksheetPdfSilent(worksheet, teacher, school, level, sequence, section, session);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
             return filePath;
         }
 
@@ -120,5 +207,26 @@ namespace Teacher_companion.Services
                 Debug.WriteLine($"[PdfPrinterService] Error launching PDF viewer: {ex.Message}");
             }
         }
+
+        #region File Management Helpers
+
+        private static void ReplaceFileSafely(string tempFilePath, string destinationFilePath)
+        {
+            if (File.Exists(destinationFilePath))
+            {
+                File.Delete(destinationFilePath);
+            }
+            File.Move(tempFilePath, destinationFilePath);
+        }
+
+        private static void CleanupTempFile(string tempFilePath)
+        {
+            if (File.Exists(tempFilePath))
+            {
+                try { File.Delete(tempFilePath); } catch { }
+            }
+        }
+
+        #endregion
     }
 }

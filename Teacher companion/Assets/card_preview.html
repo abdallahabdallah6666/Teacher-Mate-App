@@ -1,0 +1,49 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teaching Card Preview</title>
+    <style>
+        body {
+            background-color: #0F172A;
+            color: #F8FAFC;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #preview-container {
+            background-color: #1E293B;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 24px;
+            min-height: 100%;
+            /* Disables user selection and editing */
+            user-select: text;
+        }
+    </style>
+</head>
+<body>
+    <div id="preview-container">
+        <p style="color: #64748B; font-style: italic;">Loading preview...</p>
+    </div>
+
+    <script>
+        // Function called from C# code-behind to populate the read-only preview container
+        function setPreviewContent(htmlString) {
+            const container = document.getElementById('preview-container');
+            if (htmlString) {
+                container.innerHTML = htmlString;
+            } else {
+                container.innerHTML = '<p style="color: #64748B; font-style: italic;">No content available.</p>';
+            }
+        }
+
+        // Fallback name support
+        function setHtmlContent(htmlString) {
+            setPreviewContent(htmlString);
+        }
+    </script>
+</body>
+</html>

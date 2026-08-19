@@ -255,7 +255,7 @@ namespace TeacherCompanion.Models
         public virtual SectionModel? Section { get; set; }
     }
 
-    public class SectionModel
+    public partial class SectionModel : ObservableObject
     {
         [Key]
         public int Id { get; set; }
@@ -272,9 +272,14 @@ namespace TeacherCompanion.Models
 
         // Navigation property to child Sessions
         public virtual ObservableCollection<SessionModel> Sessions { get; set; } = new();
+
+        // UI State (Ignored by EF Core)
+        [NotMapped]
+        [ObservableProperty]
+        private bool _isExpanded = true;
     }
 
-    public class SequenceModel
+    public partial class SequenceModel : ObservableObject
     {
         [Key]
         public int Id { get; set; }
@@ -290,6 +295,11 @@ namespace TeacherCompanion.Models
         public virtual ObservableCollection<SectionModel> Sections { get; set; } = new();
 
         public string SequenceIdText => $"Sequence {SequenceIndex + 1:D2}";
+
+        // UI State (Ignored by EF Core)
+        [NotMapped]
+        [ObservableProperty]
+        private bool _isExpanded = true;
     }
 
     public class AcademicYearSetting

@@ -63,133 +63,106 @@
 
     <Grid ColumnDefinitions="*, 300">
 
+        <!-- Left Main Area -->
         <Grid Grid.Column="0" RowDefinitions="*, 80">
             
-            <Grid Grid.Column="0" RowDefinitions="Auto, *" Margin="20,20,15,20">
-    
-                <Border Grid.Row="0" Background="#111827" CornerRadius="12" Padding="15" Margin="0,0,0,15">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Rows (Left to Right):" VerticalAlignment="Center" Foreground="#94A3B8"/>
-                            <Button Classes="ConfigBtn" Content="-" Command="{Binding RemoveColumnCommand}"/>
-                            <TextBlock Text="{Binding ColumnCount}" VerticalAlignment="Center" FontWeight="Bold" MinWidth="20" TextAlignment="Center"/>
-                            <Button Classes="ConfigBtn" Content="+" Command="{Binding AddColumnCommand}"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Tables (Top to Bottom):" VerticalAlignment="Center" Foreground="#94A3B8"/>
-                            <Button Classes="ConfigBtn" Content="-" Command="{Binding RemoveRowCommand}"/>
-                            <TextBlock Text="{Binding RowCount}" VerticalAlignment="Center" FontWeight="Bold" MinWidth="20" TextAlignment="Center"/>
-                            <Button Classes="ConfigBtn" Content="+" Command="{Binding AddRowCommand}"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="1" 
-                        HorizontalAlignment="Stretch" 
-                        VerticalAlignment="Stretch" 
-                        BorderBrush="#334155" 
-                        BorderThickness="4" 
-                        CornerRadius="16" 
-                        Background="#070a0e" 
-                        Padding="25">
+            <!-- Main Classroom Workspace Area -->
+            <Border Grid.Row="0" 
+                    Margin="20,20,15,20" 
+                    HorizontalAlignment="Stretch" 
+                    VerticalAlignment="Stretch" 
+                    BorderBrush="#334155" 
+                    BorderThickness="4" 
+                    CornerRadius="16" 
+                    Background="#070a0e" 
+                    Padding="25"
+                    ClipToBounds="True">
         
-                    <Grid RowDefinitions="80, *">
+                <Grid RowDefinitions="80, *">
             
-                        <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto" Margin="0,0,0,15" VerticalAlignment="Top" HorizontalAlignment="Stretch">
-                
-                            <Canvas Grid.Column="0" Width="90" Height="70" Background="Transparent" Margin="5,0,0,0">
-                    
-                            </Canvas>
+                    <!-- Top Workspace Badge -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto" Margin="0,0,0,15" VerticalAlignment="Top" HorizontalAlignment="Stretch">
+                        <Canvas Grid.Column="0" Width="90" Height="70" Background="Transparent" Margin="5,0,0,0"/>
 
-                            <Border Grid.Column="2" Background="#111827" BorderBrush="#475569" BorderThickness="1.5" CornerRadius="10" Padding="8" Width="210" Height="68" BoxShadow="0 4 12 0 #CC000000">
-                                <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
-                                    <Panel Grid.Column="0" Margin="5,0,12,0">
-                                        <Ellipse Width="32" Height="32" Fill="#475569"/>
-                                        <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
-                                              Fill="#111827" Width="14" Height="14" Stretch="Uniform"/>
-                                    </Panel>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="Teacher" FontSize="14" FontWeight="Bold" Foreground="#E2E8F0"/>
-                                        <TextBlock Text="Console Workspace" FontSize="10" Foreground="#64748B"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </Grid>
-
-                        <ScrollViewer Grid.Row="1" 
-                                      HorizontalScrollBarVisibility="Auto" 
-                                      VerticalScrollBarVisibility="Auto"
-                                      AllowAutoHide="True">
-                            <ScrollViewer.Styles>
-                                <Style Selector="ScrollBar">
-                                    <Setter Property="Background" Value="#111827"/>
-                                </Style>
-                                <Style Selector="ScrollBar /template/ Thumb">
-                                    <Setter Property="Background" Value="#374151"/>
-                                    <Setter Property="CornerRadius" Value="4"/>
-                                </Style>
-                            </ScrollViewer.Styles>
-
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <ItemsControl ItemsSource="{Binding ClassroomGrid}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel Orientation="Vertical" MaxHeight="{Binding GridMaxHeight}"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="10" Padding="8" Margin="8" Width="210" Height="100" BoxShadow="0 4 10 0 #A0000000">
-                                                <Grid ColumnDefinitions="*, *">
-                                        
-                                                    <Button Grid.Column="0" Margin="3" Padding="4" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
-                                                            Classes="DeskSlotBtn"
-                                                            Classes.Alarming="{Binding LeftSlot.IsAlarming}"
-                                                            Command="{Binding $parent[Window].DataContext.HandleSeatClickCommand}"
-                                                            CommandParameter="{Binding LeftSlot}">
-                                                        <Grid RowDefinitions="*, Auto">
-                                                            <Panel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                <Ellipse Width="32" Height="32" IsVisible="{Binding LeftSlot.IsOccupied}"
-                                                                         Fill="{Binding LeftSlot.AssignedPupil.IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
-                                                                <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
-                                                                      Fill="#0b0e14" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding LeftSlot.IsOccupied}"/>
-                                                            </Panel>
-                                                            <TextBlock Grid.Row="1" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                       Text="{Binding LeftSlot.DisplayName}"/>
-                                                        </Grid>
-                                                    </Button>
-
-                                                    <Button Grid.Column="1" Margin="3" Padding="4" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
-                                                            Classes="DeskSlotBtn"
-                                                            Classes.Alarming="{Binding RightSlot.IsAlarming}"
-                                                            Command="{Binding $parent[Window].DataContext.HandleSeatClickCommand}"
-                                                            CommandParameter="{Binding RightSlot}">
-                                                        <Grid RowDefinitions="*, Auto">
-                                                            <Panel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                <Ellipse Width="32" Height="32" IsVisible="{Binding RightSlot.IsOccupied}"
-                                                                         Fill="{Binding RightSlot.AssignedPupil.IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
-                                                                <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
-                                                                      Fill="#0b0e14" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding RightSlot.IsOccupied}"/>
-                                                            </Panel>
-                                                            <TextBlock Grid.Row="1" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                       Text="{Binding RightSlot.DisplayName}"/>
-                                                        </Grid>
-                                                    </Button>
-
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </ScrollViewer>
+                        <Border Grid.Column="2" Background="#111827" BorderBrush="#475569" BorderThickness="1.5" CornerRadius="10" Padding="8" Width="210" Height="68" BoxShadow="0 4 12 0 #CC000000">
+                            <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
+                                <Panel Grid.Column="0" Margin="5,0,12,0">
+                                    <Ellipse Width="32" Height="32" Fill="#475569"/>
+                                    <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
+                                          Fill="#111827" Width="14" Height="14" Stretch="Uniform"/>
+                                </Panel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Teacher" FontSize="14" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                    <TextBlock Text="Console Workspace" FontSize="10" Foreground="#64748B"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
-                </Border>
-            </Grid>
 
-            <Panel Grid.Row="1" Background="#0b0e14">
-                <Button Command="{Binding GoBackCommand}" 
-                        Margin="20,0,0,0" 
+                    <!-- Seating Chart Desk Grid with Auto Zoom Out / Viewbox -->
+                    <Viewbox Grid.Row="1" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ItemsControl ItemsSource="{Binding ClassroomGrid}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Vertical" MaxHeight="{Binding GridMaxHeight}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="10" Padding="8" Margin="8" Width="210" Height="100" BoxShadow="0 4 10 0 #A0000000">
+                                        <Grid ColumnDefinitions="*, *">
+                                    
+                                            <!-- Left Desk Slot -->
+                                            <Button Grid.Column="0" Margin="3" Padding="4" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+                                                    Classes="DeskSlotBtn"
+                                                    Classes.Alarming="{Binding LeftSlot.IsAlarming}"
+                                                    Command="{Binding $parent[Window].DataContext.HandleSeatClickCommand}"
+                                                    CommandParameter="{Binding LeftSlot}">
+                                                <Grid RowDefinitions="*, Auto">
+                                                    <Panel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Ellipse Width="32" Height="32" IsVisible="{Binding LeftSlot.IsOccupied}"
+                                                                 Fill="{Binding LeftSlot.AssignedPupil.IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
+                                                        <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
+                                                              Fill="#0b0e14" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding LeftSlot.IsOccupied}"/>
+                                                    </Panel>
+                                                    <TextBlock Grid.Row="1" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding LeftSlot.DisplayName}"/>
+                                                </Grid>
+                                            </Button>
+
+                                            <!-- Right Desk Slot -->
+                                            <Button Grid.Column="1" Margin="3" Padding="4" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+                                                    Classes="DeskSlotBtn"
+                                                    Classes.Alarming="{Binding RightSlot.IsAlarming}"
+                                                    Command="{Binding $parent[Window].DataContext.HandleSeatClickCommand}"
+                                                    CommandParameter="{Binding RightSlot}">
+                                                <Grid RowDefinitions="*, Auto">
+                                                    <Panel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Ellipse Width="32" Height="32" IsVisible="{Binding RightSlot.IsOccupied}"
+                                                                 Fill="{Binding RightSlot.AssignedPupil.IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
+                                                        <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
+                                                              Fill="#0b0e14" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding RightSlot.IsOccupied}"/>
+                                                    </Panel>
+                                                    <TextBlock Grid.Row="1" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding RightSlot.DisplayName}"/>
+                                                </Grid>
+                                            </Button>
+
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Viewbox>
+                </Grid>
+            </Border>
+
+            <!-- Bottom Navigation Bar & Centered Configuration Bar -->
+            <Grid Grid.Row="1" Background="#0b0e14" ColumnDefinitions="Auto, *, Auto" Margin="20,0,15,0">
+                
+                <!-- Back Button -->
+                <Button Grid.Column="0"
+                        Command="{Binding GoBackCommand}" 
                         VerticalAlignment="Center" 
                         HorizontalAlignment="Left" 
                         Classes="BackBtn" 
@@ -202,9 +175,39 @@
                               Stretch="Uniform"/>
                     </Viewbox>
                 </Button>
-            </Panel>
+
+                <!-- Centered Configuration Bar (Rows & Tables Controls) -->
+                <Border Grid.Column="1" 
+                        Background="#111827" 
+                        CornerRadius="12" 
+                        Padding="15,10" 
+                        HorizontalAlignment="Center" 
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="20">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Rows (Left to Right):" VerticalAlignment="Center" Foreground="#94A3B8"/>
+                            <Button Classes="ConfigBtn" Content="-" Command="{Binding RemoveColumnCommand}"/>
+                            <TextBlock Text="{Binding ColumnCount}" VerticalAlignment="Center" FontWeight="Bold" MinWidth="20" TextAlignment="Center"/>
+                            <Button Classes="ConfigBtn" Content="+" Command="{Binding AddColumnCommand}"/>
+                        </StackPanel>
+
+                        <Rectangle Width="1" Height="20" Fill="#374151" VerticalAlignment="Center"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Tables (Top to Bottom):" VerticalAlignment="Center" Foreground="#94A3B8"/>
+                            <Button Classes="ConfigBtn" Content="-" Command="{Binding RemoveRowCommand}"/>
+                            <TextBlock Text="{Binding RowCount}" VerticalAlignment="Center" FontWeight="Bold" MinWidth="20" TextAlignment="Center"/>
+                            <Button Classes="ConfigBtn" Content="+" Command="{Binding AddRowCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty balancing spacer column -->
+                <Canvas Grid.Column="2" Width="50" Height="50" />
+            </Grid>
         </Grid>
 
+        <!-- Right Sidebar: Class Roster -->
         <Border Grid.Column="1" Background="#111827" CornerRadius="12" Padding="15" Margin="15,20,20,20">
             <Grid RowDefinitions="Auto, *">
                 <TextBlock Grid.Row="0" Text="Class Roster" FontSize="18" FontWeight="Bold" Margin="0,0,0,15" Foreground="#94A3B8"/>
@@ -212,12 +215,21 @@
                 <ListBox Grid.Row="1" ItemsSource="{Binding PupilRoster}" SelectedItem="{Binding SelectedPupilForPlacement}" Background="Transparent" BorderThickness="0">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PupilRosterItem">
-                            <Border Background="#1F2937" CornerRadius="8" Padding="10" Margin="0,4"
+                            <Border Background="#1F2937" CornerRadius="8" Padding="12,10" Margin="0,4"
                                     Opacity="{Binding IsSeated, Converter={StaticResource SeatedOpacityConverter}}">
-                                <Grid ColumnDefinitions="Auto, *">
-                                    <Ellipse Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
-                                             Fill="{Binding IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding FullName}" VerticalAlignment="Center" FontWeight="Medium"/>
+                                <Grid ColumnDefinitions="*, Auto">
+                                    <!-- Student Full Name -->
+                                    <TextBlock Grid.Column="0" Text="{Binding FullName}" VerticalAlignment="Center" FontWeight="Medium"/>
+                    
+                                    <!-- Unseated Indicator Badge (Hidden once seated) -->
+                                    <Border Grid.Column="1" 
+                                            IsVisible="{Binding !IsSeated}" 
+                                            Background="#374151" 
+                                            CornerRadius="4" 
+                                            Padding="6,2" 
+                                            Margin="8,0,0,0">
+                                        <TextBlock Text="Waiting" FontSize="10" Foreground="#9CA3AF" FontWeight="SemiBold"/>
+                                    </Border>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -226,20 +238,5 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Column="0" Grid.ColumnSpan="2" Background="#C0070A14" IsVisible="{Binding IsActionPanelVisible}">
-            <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="12" Width="320" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20">
-                <StackPanel Spacing="15">
-                    <TextBlock Text="{Binding SelectedSeatContext.AssignedPupil.FullName, FallbackValue='Pupil Name'}" FontSize="16" FontWeight="Bold" TextAlignment="Center"/>
-                    <Separator Background="#1F2937"/>
-                    
-                    <Button Content="🙋 Increment Participation" Command="{Binding AddParticipationCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
-                    <Button Content="❌ Toggle Absence Status" Command="{Binding ToggleAbsenceCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
-                    <Button Content="🔄 Change Place (Move to Roster)" Command="{Binding FreeSeatCommand}" Background="#991B1B" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
-                    
-                    <Button Content="Close Menu" Command="{Binding CloseActionPanelCommand}" Background="Transparent" BorderBrush="#374151" BorderThickness="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8" Margin="0,10,0,0"/>
-                </StackPanel>
-            </Border>
-        </Grid>
-        
     </Grid>
 </Window>

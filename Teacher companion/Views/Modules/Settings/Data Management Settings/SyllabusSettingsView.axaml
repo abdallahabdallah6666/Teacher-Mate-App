@@ -18,17 +18,6 @@
             <Setter Property="Background" Value="Transparent"/>
         </Style>
 
-        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
-            <Setter Property="IsVisible" Value="False"/>
-        </Style>
-
-        <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
-            <Setter Property="Background" Value="#3B82F6"/> 
-            <Setter Property="MinHeight" Value="50"/>
-            <Setter Property="Rows" Value="1"/>
-            <Setter Property="Columns" Value="3"/>
-        </Style>
-
         <Style Selector="TabItem">
             <Setter Property="Background" Value="#3B82F6"/> 
             <Setter Property="Foreground" Value="#EFF6FF"/> 
@@ -56,6 +45,29 @@
             <Setter Property="Foreground" Value="#FFFFFF"/>
         </Style>
 
+        <!-- Expand / Collapse Toggle Button -->
+        <Style Selector="ToggleButton.ExpandToggle">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ToggleButton.ExpandToggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#334155"/>
+            <Setter Property="Foreground" Value="#38BDF8"/>
+        </Style>
+        <Style Selector="ToggleButton.ExpandToggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#38BDF8"/>
+        </Style>
+        <Style Selector="ToggleButton.ExpandToggle:not(:checked) PathIcon">
+            <Setter Property="RenderTransform" Value="rotate(-90deg)"/>
+        </Style>
+
         <Style Selector="Button.UtilityButton">
             <Setter Property="Background" Value="#1E293B"/>
             <Setter Property="Foreground" Value="#38BDF8"/>
@@ -75,7 +87,7 @@
             <Setter Property="BorderBrush" Value="#EF4444"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="10 5"/>
+            <Setter Property="Padding" Value="10 6"/>
         </Style>
         <Style Selector="Button.DangerButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#EF4444"/>
@@ -118,7 +130,7 @@
         <TabControl Grid.Row="0" SelectedIndex="{Binding ActiveTabIndex, Mode=TwoWay}">
             <TabControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
+                    <UniformGrid Rows="1" HorizontalAlignment="Stretch"/>
                 </ItemsPanelTemplate>
             </TabControl.ItemsPanel>
 
@@ -132,7 +144,7 @@
                       VerticalScrollBarVisibility="Auto" 
                       HorizontalScrollBarVisibility="Disabled">
             
-            <ItemsControl ItemsSource="{Binding Sequences}" HorizontalAlignment="Stretch" Margin="20,20,20,110">
+            <ItemsControl ItemsSource="{Binding Sequences}" HorizontalAlignment="Stretch" Margin="20">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Spacing="16" HorizontalAlignment="Stretch"/>
@@ -143,61 +155,98 @@
                         <Border Classes="ContentCard" HorizontalAlignment="Stretch">
                             <StackPanel Spacing="14">
 
-                                <Grid ColumnDefinitions="Auto, *, Auto">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0 0 12 0">
+                                <!-- Sequence Header -->
+                                <Grid ColumnDefinitions="Auto, Auto, *, Auto">
+                                    
+                                    <!-- Expand / Collapse Button -->
+                                    <ToggleButton Grid.Column="0"
+                                                  IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                                  Classes="ExpandToggle"
+                                                  Margin="0 0 10 0"
+                                                  ToolTip.Tip="Expand/Collapse Sequence">
+                                        <PathIcon Data="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" Width="12" Height="12"/>
+                                    </ToggleButton>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0 0 12 0">
                                         <PathIcon Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" Width="18" Height="18" Foreground="#38BDF8"/>
                                         <TextBlock Text="{Binding SequenceIdText}" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
                                     </StackPanel>
 
-                                    <TextBox Grid.Column="1"
+                                    <TextBox Grid.Column="2"
                                              Text="{Binding SequenceTitle, Mode=TwoWay}"
                                              Classes="InlineInput"
                                              FontSize="15" FontWeight="Bold"
                                              VerticalAlignment="Center"/>
 
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="12 0 0 0">
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="12 0 0 0">
                                         <Button Content="+ Add Section"
-                                                Command="{Binding $parent[Window].DataContext.AddSectionCommand}"
+                                                Command="{Binding $parent[TopLevel].DataContext.AddSectionCommand}"
                                                 CommandParameter="{Binding}"
                                                 Classes="UtilityButton" FontSize="12"/>
-                                        <Button Content="🗑"
-                                                Command="{Binding $parent[Window].DataContext.DeleteSequenceCommand}"
+                                        <Button Command="{Binding $parent[TopLevel].DataContext.DeleteSequenceCommand}"
                                                 CommandParameter="{Binding}"
-                                                Classes="DangerButton" FontSize="12"/>
+                                                Classes="DangerButton" FontSize="12"
+                                                ToolTip.Tip="Delete Sequence">
+                                            <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z"
+                                                  Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
+                                        </Button>
                                     </StackPanel>
                                 </Grid>
 
-                                <ItemsControl ItemsSource="{Binding Sections}" HorizontalAlignment="Stretch" Margin="24 4 0 0">
+                                <!-- Nested Sections List (Collapsed when IsExpanded is False) -->
+                                <ItemsControl ItemsSource="{Binding Sections}" 
+                                              IsVisible="{Binding IsExpanded}"
+                                              HorizontalAlignment="Stretch" 
+                                              Margin="24 4 0 0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:SectionModel">
                                             <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0 0 0 12" HorizontalAlignment="Stretch">
                                                 <StackPanel Spacing="10">
 
-                                                    <Grid ColumnDefinitions="Auto, *, Auto">
-                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0 0 10 0">
+                                                    <!-- Section Header -->
+                                                    <Grid ColumnDefinitions="Auto, Auto, *, Auto">
+
+                                                        <!-- Expand / Collapse Button -->
+                                                        <ToggleButton Grid.Column="0"
+                                                                      IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                                                      Classes="ExpandToggle"
+                                                                      Width="28" Height="28"
+                                                                      Margin="0 0 8 0"
+                                                                      ToolTip.Tip="Expand/Collapse Section">
+                                                            <PathIcon Data="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" Width="10" Height="10"/>
+                                                        </ToggleButton>
+
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0 0 10 0">
                                                             <PathIcon Data="M19,20H4C2.89,20 2,19.1 2,18V6C2,4.89 2.89,4 4,4H10L12,6H19A2,2 0 0,1 21,8H11.17L9.17,6H4V18H19V20Z" Width="16" Height="16" Foreground="#60A5FA"/>
                                                             <TextBlock Text="Section:" FontSize="13" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center"/>
                                                         </StackPanel>
 
-                                                        <TextBox Grid.Column="1"
+                                                        <TextBox Grid.Column="2"
                                                                  Text="{Binding SectionTitle, Mode=TwoWay}"
                                                                  Classes="InlineInput"
                                                                  FontSize="14" FontWeight="SemiBold" Foreground="#EFF6FF"
                                                                  VerticalAlignment="Center"/>
 
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="10 0 0 0">
+                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="10 0 0 0">
                                                             <Button Content="+ Add Session"
-                                                                    Command="{Binding $parent[Window].DataContext.AddSessionCommand}"
+                                                                    Command="{Binding $parent[TopLevel].DataContext.AddSessionCommand}"
                                                                     CommandParameter="{Binding}"
                                                                     Classes="UtilityButton" FontSize="11" Padding="8 4"/>
-                                                            <Button Content="🗑"
-                                                                    Command="{Binding $parent[Window].DataContext.DeleteSectionCommand}"
+                                                            <Button Command="{Binding $parent[TopLevel].DataContext.DeleteSectionCommand}"
                                                                     CommandParameter="{Binding}"
-                                                                    Classes="DangerButton" FontSize="11" Padding="6 4"/>
+                                                                    Classes="DangerButton" FontSize="11" Padding="8 5"
+                                                                    ToolTip.Tip="Delete Section">
+                                                                <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z"
+                                                                      Fill="#F87171" Width="13" Height="13" Stretch="Uniform"/>
+                                                            </Button>
                                                         </StackPanel>
                                                     </Grid>
 
-                                                    <ItemsControl ItemsSource="{Binding Sessions}" HorizontalAlignment="Stretch" Margin="24 4 0 0">
+                                                    <!-- Nested Sessions List (Collapsed when IsExpanded is False) -->
+                                                    <ItemsControl ItemsSource="{Binding Sessions}" 
+                                                                  IsVisible="{Binding IsExpanded}"
+                                                                  HorizontalAlignment="Stretch" 
+                                                                  Margin="24 4 0 0">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="models:SessionModel">
                                                                 <Grid ColumnDefinitions="Auto, *, Auto" Margin="0 3">
@@ -212,10 +261,13 @@
                                                                              VerticalAlignment="Center"/>
 
                                                                     <Button Grid.Column="2"
-                                                                            Content="🗑"
-                                                                            Command="{Binding $parent[Window].DataContext.DeleteSessionCommand}"
+                                                                            Command="{Binding $parent[TopLevel].DataContext.DeleteSessionCommand}"
                                                                             CommandParameter="{Binding}"
-                                                                            Classes="DangerButton" FontSize="11" Padding="6 3" Margin="8 0 0 0"/>
+                                                                            Classes="DangerButton" FontSize="11" Padding="6 4" Margin="8 0 0 0"
+                                                                            ToolTip.Tip="Delete Session">
+                                                                        <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z"
+                                                                              Fill="#F87171" Width="12" Height="12" Stretch="Uniform"/>
+                                                                    </Button>
                                                                 </Grid>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
@@ -234,6 +286,7 @@
             </ItemsControl>
         </ScrollViewer>
 
+        <!-- Bottom Action Bar -->
         <Border Grid.Row="2" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="20,12" ZIndex="10">
             <Grid ColumnDefinitions="Auto, *">
                 

@@ -40,7 +40,25 @@ namespace Teacher_companion.ViewModels
             SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
             IsDrawerOpen = false;
 
-            _ = LoadSyllabusTreeAsync();
+            _ = InitializeSyllabusAndSelectFirstSessionAsync();
+        }
+
+        private async Task InitializeSyllabusAndSelectFirstSessionAsync()
+        {
+            await LoadSyllabusTreeAsync();
+
+            // Traverse the loaded tree hierarchy to find the first valid SessionId
+            var firstSessionId = CurriculumNodes
+                .SelectMany(seq => seq.Children)      // Traverse Sections
+                .SelectMany(sec => sec.Children)      // Traverse Sessions
+                .FirstOrDefault(sess => sess.SessionId > 0)
+                ?.SessionId;
+
+            if (firstSessionId.HasValue && firstSessionId.Value > 0)
+            {
+                SelectedSessionId = firstSessionId.Value;
+                await OnSessionSelectedAsync(firstSessionId.Value);
+            }
         }
 
         #endregion
@@ -83,7 +101,7 @@ namespace Teacher_companion.ViewModels
 
         // Compatibility getters for TeachingCardsWindow.axaml
         public bool IsInEditMode => IsEditMode;
-        public string EditButtonText => IsEditMode ? "Preview" : "Edit";
+        public string EditButtonText => IsEditMode ? "Save" : "Edit";
 
         #endregion
 
@@ -239,7 +257,15 @@ namespace Teacher_companion.ViewModels
         }
 
         // Live automatic updates when switching cards, headers, or curriculum nodes
-        partial void OnActiveCardChanged(TeachingCardModel? value) => InvalidatePdfPreview();
+        partial void OnActiveCardChanged(TeachingCardModel? value)
+        {
+            if (value != null)
+            {
+                HydrateWorkspaceFromCard(value);
+            }
+            InvalidatePdfPreview();
+        }
+
         partial void OnTeacherNameChanged(string value) => InvalidatePdfPreview();
         partial void OnSchoolNameChanged(string value) => InvalidatePdfPreview();
         partial void OnSelectedGradeChanged(string value) => InvalidatePdfPreview();
@@ -253,11 +279,8 @@ namespace Teacher_companion.ViewModels
 
         private void InvalidatePdfPreview()
         {
-            // Only re-render automatically if we are currently viewing the preview
-            if (!IsEditMode)
-            {
-                _ = GeneratePdfPreviewAsync();
-            }
+            // Re-render automatically to ensure image holder is always updated
+            _ = GeneratePdfPreviewAsync();
         }
 
         private async Task GeneratePdfPreviewAsync()
@@ -265,6 +288,7 @@ namespace Teacher_companion.ViewModels
             if (ActiveCard == null)
             {
                 PreviewStatusText = "No active card selected for preview.";
+                ClearAndDisposePreviewPages();
                 return;
             }
 
@@ -272,9 +296,12 @@ namespace Teacher_companion.ViewModels
             {
                 IsPreviewLoading = true;
                 PreviewStatusText = "Rendering PDF pages...";
-                PreviewPages.Clear();
 
-                var pdfDoc = new TeachingCardPdfDocument(
+                // 1. Sync canvas fields to ActiveCard before generating
+                SyncCanvasToActiveCard();
+
+                // 2. Generate PDF file silently using _pdfService
+                string filePath = await Task.Run(() => _pdfService.GeneratePdfSilent(
                     ActiveCard,
                     TeacherName,
                     SchoolName,
@@ -282,15 +309,20 @@ namespace Teacher_companion.ViewModels
                     ActiveSequenceTitle,
                     ActiveSectionTitle,
                     ActiveSessionTitle
-                );
+                ));
 
-                var pageImages = await Task.Run(() => PdfRasterizerService.RenderPdfPages(pdfDoc));
+                // 3. Render page bitmaps directly from the generated PDF file path
+                var pageImages = await Task.Run(() => PdfRasterizerService.RenderPdfFromFile(filePath));
 
-                PreviewPages.Clear();
+                // 4. Dispose old bitmaps and update preview collection
+                ClearAndDisposePreviewPages();
+
                 foreach (var bmp in pageImages)
                 {
                     PreviewPages.Add(bmp);
                 }
+
+                PreviewStatusText = string.Empty;
             }
             catch (Exception ex)
             {
@@ -300,6 +332,15 @@ namespace Teacher_companion.ViewModels
             {
                 IsPreviewLoading = false;
             }
+        }
+
+        private void ClearAndDisposePreviewPages()
+        {
+            foreach (var page in PreviewPages)
+            {
+                page.Dispose();
+            }
+            PreviewPages.Clear();
         }
 
         #endregion
@@ -354,6 +395,7 @@ namespace Teacher_companion.ViewModels
             }
             IsEditMode = false;
             StatusMessage = "Switched to Preview Mode";
+            _ = GeneratePdfPreviewAsync();
         }
 
         [RelayCommand]
@@ -366,10 +408,9 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private void Edit()
         {
-            // If we are currently in Edit mode, switch to Preview/Customizer. 
-            // If we are in Preview mode with an existing loaded card, open the PDF Customizer / Preview view.
             if (IsEditMode)
             {
+                SyncCanvasToActiveCard();
                 SwitchToPreviewMode();
             }
             else
@@ -459,6 +500,8 @@ namespace Teacher_companion.ViewModels
                 else
                 {
                     ClearWorkspaceFields();
+                    ActiveCard = null;
+                    ClearAndDisposePreviewPages(); // Instantly clear the image holder if session has no cards
                     StatusMessage = $"Session selected: '{ActiveSessionTitle}'. No card yet. Create one in Library!";
                 }
             }
@@ -520,7 +563,6 @@ namespace Teacher_companion.ViewModels
             await FetchCardsForCurrentSessionAsync();
             SelectCard(newCard);
 
-            // Instantly show edit mode after creating and closing library since it's a new empty card
             IsLibraryOverlayOpen = false;
             SwitchToEditMode();
         }
@@ -532,8 +574,14 @@ namespace Teacher_companion.ViewModels
 
             ActiveCard = card;
 
+            // Hydrate workspace fields from the card
+            HydrateWorkspaceFromCard(card);
+
             IsLibraryOverlayOpen = false;
             StatusMessage = $"Loaded Card: '{card.CardTitle}'";
+
+            // Update image holder immediately on card selection
+            _ = GeneratePdfPreviewAsync();
         }
 
         [RelayCommand]
@@ -612,6 +660,7 @@ namespace Teacher_companion.ViewModels
                 {
                     ActiveCard = null;
                     ClearWorkspaceFields();
+                    ClearAndDisposePreviewPages();
                 }
             }
 
@@ -846,51 +895,7 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        #region Save & PDF Export Commands
-
-        [RelayCommand]
-        private async Task SaveAsync()
-        {
-            if (SelectedSessionId <= 0)
-            {
-                StatusMessage = "Please select a session from the tree first!";
-                return;
-            }
-
-            try
-            {
-                if (ActiveCard == null)
-                {
-                    ActiveCard = new TeachingCardModel
-                    {
-                        SessionModelId = SelectedSessionId,
-                        CardTitle = "Default Card",
-                        IsActiveCard = true,
-                        HtmlContent = string.Empty
-                    };
-                    _dbContext.Set<TeachingCardModel>().Add(ActiveCard);
-                }
-
-                SyncCanvasToActiveCard();
-                await _dbContext.SaveChangesAsync();
-
-                string cachedPdfPath = _pdfService.GeneratePdfSilent(
-                    ActiveCard,
-                    TeacherName,
-                    SchoolName,
-                    SelectedGrade,
-                    ActiveSequenceTitle,
-                    ActiveSectionTitle,
-                    ActiveSessionTitle
-                );
-
-                StatusMessage = $"Saved '{ActiveCard.CardTitle}' & updated PDF cache silently!";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Save error: {ex.Message}";
-            }
-        }
+        #region PDF Export Commands
 
         [RelayCommand]
         private async Task ExportAndPrintPdfAsync()
@@ -977,9 +982,28 @@ namespace Teacher_companion.ViewModels
 
         private void ClearWorkspaceFields()
         {
+            SessionObjective = string.Empty;
+            SubsidiaryObjective = string.Empty;
+            TargetCompetence = string.Empty;
+            AnticipatedProblems = string.Empty;
+            Solutions = string.Empty;
+            WarmerActivities = string.Empty;
+            InstallActivities = string.Empty;
+            AssessmentActivities = string.Empty;
+
             if (ActiveCard != null)
             {
                 ActiveCard.HtmlContent = string.Empty;
+            }
+        }
+
+        private void HydrateWorkspaceFromCard(TeachingCardModel card)
+        {
+            if (card == null) return;
+
+            if (string.IsNullOrWhiteSpace(card.HtmlContent))
+            {
+                ClearWorkspaceFields();
             }
         }
 
@@ -987,7 +1011,6 @@ namespace Teacher_companion.ViewModels
         {
             if (ActiveCard == null) return;
 
-            // Assembles all view properties into a structured HTML table string and updates ActiveCard.HtmlContent
             ActiveCard.HtmlContent = _htmlBuilder.BuildHtml(this);
         }
 

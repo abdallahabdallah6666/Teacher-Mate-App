@@ -7,15 +7,17 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Teacher_companion.Data;
 using TeacherCompanion.Models;
 using Teacher_companion.Services;
-using System.Threading.Tasks;
 
 namespace Teacher_companion.ViewModels
 {
     public partial class SchoolTextBooksViewModel : ObservableObject, IDisposable
     {
+        #region Private Fields
+
         private readonly IWindowService _windowService;
         private readonly AppDbContext _dbContext;
 
@@ -23,6 +25,10 @@ namespace Teacher_companion.ViewModels
         private byte[]? _pdfBytes;
         private string? _tempPdfPath;
         private bool _disposed;
+
+        #endregion
+
+        #region Observable Properties
 
         [ObservableProperty]
         private ObservableCollection<SchoolBookModel> _booksList = new();
@@ -45,7 +51,14 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private double _zoomFactor = 1.0;
 
+        [ObservableProperty]
+        private bool _isPrintDialogOpen;
+
         public Action? PageChangedCallback { get; set; }
+
+        #endregion
+
+        #region Constructor
 
         public SchoolTextBooksViewModel(IWindowService windowService)
         {
@@ -63,6 +76,10 @@ namespace Teacher_companion.ViewModels
 
             LoadBooks();
         }
+
+        #endregion
+
+        #region Book Library & Database Operations
 
         private void LoadBooks()
         {
@@ -94,6 +111,10 @@ namespace Teacher_companion.ViewModels
             {
                 SelectedBook = BooksList[0];
             }
+            else
+            {
+                IsLoading = false;
+            }
         }
 
         partial void OnSelectedBookChanged(SchoolBookModel? value)
@@ -103,6 +124,129 @@ namespace Teacher_companion.ViewModels
                 LoadPdfForBook(value);
             }
         }
+
+        [RelayCommand]
+        private async Task ImportBook()
+        {
+            try
+            {
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    Avalonia.Controls.Window? mainWindow = null;
+
+                    if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+                    {
+                        mainWindow = desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow;
+                    }
+
+                    if (mainWindow?.StorageProvider is not { } storageProvider)
+                    {
+                        System.Diagnostics.Debug.WriteLine("StorageProvider could not be found.");
+                        return;
+                    }
+
+                    mainWindow.Activate();
+
+                    var files = await storageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                    {
+                        Title = "Import School Textbook",
+                        AllowMultiple = false,
+                        FileTypeFilter = new[]
+                        {
+                            new Avalonia.Platform.Storage.FilePickerFileType("PDF Files")
+                            {
+                                Patterns = new[] { "*.pdf" }
+                            }
+                        }
+                    });
+
+                    if (files != null && files.Count > 0)
+                    {
+                        var file = files[0];
+                        string sourcePath = file.Path.LocalPath;
+                        string fileName = file.Name;
+                        string bookTitle = Path.GetFileNameWithoutExtension(fileName);
+
+                        string booksDir = Path.Combine(AppContext.BaseDirectory, "Assets", "ImportedBooks");
+                        Directory.CreateDirectory(booksDir);
+
+                        string destPath = Path.Combine(booksDir, fileName);
+
+                        if (!File.Exists(destPath))
+                        {
+                            File.Copy(sourcePath, destPath, true);
+                        }
+
+                        string selectedGrade = App.ClassData?.SelectedGrade ?? "Grade 3";
+                        string gradeTag = "3AP";
+                        if (selectedGrade.Contains("5"))
+                            gradeTag = "5AP";
+                        else if (selectedGrade.Contains("4"))
+                            gradeTag = "4AP";
+
+                        var newBook = new SchoolBookModel
+                        {
+                            Title = bookTitle,
+                            FilePath = Path.Combine("Assets", "ImportedBooks", fileName),
+                            IsBundled = false,
+                            GradeLevel = gradeTag
+                        };
+
+                        _dbContext.SchoolBooks.Add(newBook);
+                        _dbContext.SaveChanges();
+
+                        LoadBooks();
+                        SelectedBook = BooksList.FirstOrDefault(b => b.FilePath == newBook.FilePath) ?? BooksList.LastOrDefault();
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to import book: {ex.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private void DeleteBook()
+        {
+            if (SelectedBook == null) return;
+
+            try
+            {
+                if (SelectedBook.IsBundled)
+                {
+                    System.Diagnostics.Debug.WriteLine("Cannot delete bundled default books.");
+                    return;
+                }
+
+                CloseCurrentPdfDocument();
+
+                _dbContext.SchoolBooks.Remove(SelectedBook);
+                _dbContext.SaveChanges();
+
+                if (!string.IsNullOrEmpty(SelectedBook.FilePath))
+                {
+                    string fullPath = SelectedBook.FilePath;
+                    if (!Path.IsPathRooted(fullPath))
+                        fullPath = Path.Combine(AppContext.BaseDirectory, fullPath);
+
+                    if (File.Exists(fullPath))
+                    {
+                        File.Delete(fullPath);
+                    }
+                }
+
+                LoadBooks();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to delete book: {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region PDF Loading & Rendering Logic
 
         private void LoadPdfForBook(SchoolBookModel book)
         {
@@ -231,6 +375,20 @@ namespace Teacher_companion.ViewModels
 
         partial void OnCurrentPageChanged(int value)
         {
+            // Clamp lower bound
+            if (value < 1)
+            {
+                CurrentPage = 1;
+                return;
+            }
+
+            // Clamp upper bound
+            if (value > TotalPages && TotalPages > 0)
+            {
+                CurrentPage = TotalPages;
+                return;
+            }
+
             RenderPage(value);
             PageChangedCallback?.Invoke();
         }
@@ -239,6 +397,10 @@ namespace Teacher_companion.ViewModels
         {
             RenderPage(CurrentPage);
         }
+
+        #endregion
+
+        #region Navigation & Zoom Commands
 
         [RelayCommand]
         private void PreviousPage()
@@ -249,7 +411,7 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private void NextPage()
         {
-            if (CurrentPage < TotalPages) CurrentPage++;
+            if (CurrentPage < TotalPages) CurrentPage--;
         }
 
         [RelayCommand]
@@ -265,85 +427,22 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
-        private async Task ImportBook()
+        private void ResetZoom()
         {
-            try
-            {
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
-                {
-                    Avalonia.Controls.Window? mainWindow = null;
-
-                    if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        mainWindow = desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow;
-                    }
-
-                    if (mainWindow?.StorageProvider is not { } storageProvider)
-                    {
-                        System.Diagnostics.Debug.WriteLine("StorageProvider could not be found.");
-                        return;
-                    }
-
-                    mainWindow.Activate();
-
-                    var files = await storageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
-                    {
-                        Title = "Import School Textbook",
-                        AllowMultiple = false,
-                        FileTypeFilter = new[]
-                        {
-                            new Avalonia.Platform.Storage.FilePickerFileType("PDF Files")
-                            {
-                                Patterns = new[] { "*.pdf" }
-                            }
-                        }
-                    });
-
-                    if (files != null && files.Count > 0)
-                    {
-                        var file = files[0];
-                        string sourcePath = file.Path.LocalPath;
-                        string fileName = file.Name;
-                        string bookTitle = Path.GetFileNameWithoutExtension(fileName);
-
-                        string booksDir = Path.Combine(AppContext.BaseDirectory, "Assets", "ImportedBooks");
-                        Directory.CreateDirectory(booksDir);
-
-                        string destPath = Path.Combine(booksDir, fileName);
-
-                        if (!File.Exists(destPath))
-                        {
-                            File.Copy(sourcePath, destPath, true);
-                        }
-
-                        string selectedGrade = App.ClassData?.SelectedGrade ?? "Grade 3";
-                        string gradeTag = "3AP";
-                        if (selectedGrade.Contains("5"))
-                            gradeTag = "5AP";
-                        else if (selectedGrade.Contains("4"))
-                            gradeTag = "4AP";
-
-                        var newBook = new SchoolBookModel
-                        {
-                            Title = bookTitle,
-                            FilePath = Path.Combine("Assets", "ImportedBooks", fileName),
-                            IsBundled = false,
-                            GradeLevel = gradeTag
-                        };
-
-                        _dbContext.SchoolBooks.Add(newBook);
-                        _dbContext.SaveChanges();
-
-                        LoadBooks();
-                        SelectedBook = BooksList.FirstOrDefault(b => b.FilePath == newBook.FilePath) ?? BooksList.LastOrDefault();
-                    }
-                });
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Failed to import book: {ex.Message}");
-            }
+            ZoomFactor = 1.0;
         }
+
+        [RelayCommand]
+        private void GoBack()
+        {
+            Dispose();
+            _windowService.OpenWindow<TeacherDeskViewModel>();
+            _windowService.CloseCurrentWindow(this);
+        }
+
+        #endregion
+
+        #region Export & Print Operations
 
         [RelayCommand]
         private void ExportPdf()
@@ -363,73 +462,121 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
-        private void Print()
+        private void OpenPrintDialog()
         {
+            IsPrintDialogOpen = true;
+        }
+
+        [RelayCommand]
+        private void ClosePrintDialog()
+        {
+            IsPrintDialogOpen = false;
+        }
+
+        [RelayCommand]
+        private void PrintFullFile()
+        {
+            IsPrintDialogOpen = false;
             if (_pdfBytes == null) return;
 
             try
             {
-                string tempPath = Path.Combine(Path.GetTempPath(), "SchoolBook_Print.pdf");
+                string tempPath = Path.Combine(Path.GetTempPath(), "SchoolBook_FullPrint.pdf");
                 File.WriteAllBytes(tempPath, _pdfBytes);
 
-                var psi = new System.Diagnostics.ProcessStartInfo(tempPath)
-                {
-                    UseShellExecute = true,
-                    Verb = "print"
-                };
-                System.Diagnostics.Process.Start(psi);
+                ExecutePrint(tempPath);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to print PDF: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Failed to print full PDF: {ex.Message}");
             }
         }
 
         [RelayCommand]
-        private void DeleteBook()
+        private void PrintCurrentPage()
         {
-            if (SelectedBook == null) return;
+            IsPrintDialogOpen = false;
+            if (_pdfDocument == null) return;
 
             try
             {
-                if (SelectedBook.IsBundled)
+                int pageIndex = CurrentPage - 1;
+                var page = fpdfview.FPDF_LoadPage(_pdfDocument, pageIndex);
+                if (page == null) return;
+
+                double width = fpdfview.FPDF_GetPageWidth(page);
+                double height = fpdfview.FPDF_GetPageHeight(page);
+
+                // High-resolution (~300 DPI) print rendering
+                int printWidth = (int)(width * 4.166);
+                int printHeight = (int)(height * 4.166);
+
+                using var bitmap = new SKBitmap(new SKImageInfo(printWidth, printHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
+                var fpdfBitmap = fpdfview.FPDFBitmapCreateEx(printWidth, printHeight, 4, bitmap.GetPixels(), bitmap.RowBytes);
+
+                if (fpdfBitmap != null)
                 {
-                    System.Diagnostics.Debug.WriteLine("Cannot delete bundled default books.");
-                    return;
+                    fpdfview.FPDFBitmapFillRect(fpdfBitmap, 0, 0, printWidth, printHeight, 0xFFFFFFFF);
+                    fpdfview.FPDF_RenderPageBitmap(fpdfBitmap, page, 0, 0, printWidth, printHeight, 0, 4);
+                    fpdfview.FPDFBitmapDestroy(fpdfBitmap);
                 }
 
-                CloseCurrentPdfDocument();
+                fpdfview.FPDF_ClosePage(page);
 
-                _dbContext.SchoolBooks.Remove(SelectedBook);
-                _dbContext.SaveChanges();
+                using var image = SKImage.FromBitmap(bitmap);
+                using var data = image.Encode(SKEncodedImageFormat.Png, 100);
 
-                if (!string.IsNullOrEmpty(SelectedBook.FilePath))
+                string tempImagePath = Path.Combine(Path.GetTempPath(), $"SchoolBook_Page_{CurrentPage}.png");
+                using (var stream = File.Create(tempImagePath))
                 {
-                    string fullPath = SelectedBook.FilePath;
-                    if (!Path.IsPathRooted(fullPath))
-                        fullPath = Path.Combine(AppContext.BaseDirectory, fullPath);
-
-                    if (File.Exists(fullPath))
-                    {
-                        File.Delete(fullPath);
-                    }
+                    data.SaveTo(stream);
                 }
 
-                LoadBooks();
+                ExecutePrint(tempImagePath);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to delete book: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Failed to print current page: {ex.Message}");
             }
         }
 
-        [RelayCommand]
-        private void GoBack()
+        /// <summary>
+        /// Cross-platform print launcher for Windows, macOS, and Linux.
+        /// </summary>
+        private void ExecutePrint(string filePath)
         {
-            Dispose();
-            _windowService.OpenWindow<TeacherDeskViewModel>();
-            _windowService.CloseCurrentWindow(this);
+            if (!File.Exists(filePath)) return;
+
+            try
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo(filePath)
+                    {
+                        UseShellExecute = true,
+                        Verb = "print"
+                    };
+                    System.Diagnostics.Process.Start(psi);
+                }
+                else if (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux())
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo("lpr", $"\"{filePath}\"")
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    System.Diagnostics.Process.Start(psi);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to execute print command: {ex.Message}");
+            }
         }
+
+        #endregion
+
+        #region Cleanup & Disposal
 
         public void Dispose()
         {
@@ -439,5 +586,7 @@ namespace Teacher_companion.ViewModels
                 _disposed = true;
             }
         }
+
+        #endregion
     }
 }

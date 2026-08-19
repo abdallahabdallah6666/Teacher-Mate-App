@@ -1,18 +1,17 @@
 ﻿using System;
-using System.Collections.ObjectModel;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Teacher_companion.Data;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
-using Teacher_companion.Data;
 
 namespace Teacher_companion.ViewModels;
 
-// ==========================================
-// LIGHTWEIGHT UI ROSTER WRAPPER
-// ==========================================
+#region Supporting Models
+
 public partial class PupilRosterItem : ObservableObject
 {
     public PupilModel Pupil { get; init; }
@@ -33,9 +32,6 @@ public partial class PupilRosterItem : ObservableObject
     }
 }
 
-// ==========================================
-// INDIVIDUAL DESK SLOT PROPERTY MODEL
-// ==========================================
 public partial class IndividualDeskSlot : ObservableObject
 {
     public int DeskId { get; set; }
@@ -60,9 +56,6 @@ public partial class IndividualDeskSlot : ObservableObject
     public string DisplayName => AssignedPupil?.FullName ?? "Empty";
 }
 
-// ==========================================
-// PAIR DESK UNIT ARCHITECTURE CONTAINER
-// ==========================================
 public partial class DeskTableUnit : ObservableObject
 {
     public int RowIndex { get; set; }
@@ -81,14 +74,22 @@ public partial class DeskTableUnit : ObservableObject
     }
 }
 
-// ==========================================
-// MAIN SEATS PLAN INTERACTION MODULE
-// ==========================================
+#endregion
+
 public partial class SeatsPlanViewModel : ObservableObject
 {
+    #region Constants & Fields
+
+    private const int MAX_ROWS = 5;
+    private const int MAX_COLUMNS = 7;
+
     private readonly IWindowService _windowService;
     private readonly AppDbContext _db;
-    private readonly int _classroomId; // Class selection variable field tracker
+    private readonly int _classroomId;
+
+    #endregion
+
+    #region Observable Properties
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GridMaxHeight))]
@@ -97,22 +98,26 @@ public partial class SeatsPlanViewModel : ObservableObject
     [ObservableProperty] private int _columnCount = 5;
     [ObservableProperty] private string _currentAcademicYear = "2026-2027";
 
-    // Visual Polish: Dynamically sets vertical wrap height bounds based on row count
+    [ObservableProperty] private PupilRosterItem? _selectedPupilForPlacement;
+
+    #endregion
+
+    #region Public Properties & Collections
+
     public int GridMaxHeight => RowCount * 116;
 
     public ObservableCollection<PupilRosterItem> PupilRoster { get; set; } = new();
     public ObservableCollection<DeskTableUnit> ClassroomGrid { get; set; } = new();
 
-    [ObservableProperty] private PupilRosterItem? _selectedPupilForPlacement;
-    [ObservableProperty] private bool _isActionPanelVisible;
-    [ObservableProperty] private IndividualDeskSlot? _selectedSeatContext;
+    #endregion
+
+    #region Constructor
 
     public SeatsPlanViewModel(IWindowService windowService)
     {
         _windowService = windowService;
         _db = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
-        // GLOBAL ROUTING INTEGRATION: Clean state tracking assignment
         _classroomId = App.ClassData?.SelectedClassroomId ?? 0;
 
         CalculateSystemAcademicYear();
@@ -121,19 +126,9 @@ public partial class SeatsPlanViewModel : ObservableObject
         LoadSavedSeatingAssignments();
     }
 
-    // PERSISTENCE SAFEGUARD: Automatically derives active academic cycle window dynamically
-    private void CalculateSystemAcademicYear()
-    {
-        int currentYear = DateTime.Now.Year;
-        if (DateTime.Now.Month >= 9)
-        {
-            CurrentAcademicYear = $"{currentYear}-{currentYear + 1}";
-        }
-        else
-        {
-            CurrentAcademicYear = $"{currentYear - 1}-{currentYear}";
-        }
-    }
+    #endregion
+
+    #region Property Change Handlers
 
     partial void OnSelectedPupilForPlacementChanged(PupilRosterItem? value)
     {
@@ -150,12 +145,17 @@ public partial class SeatsPlanViewModel : ObservableObject
         }
     }
 
+    #endregion
+
+    #region Commands
+
     [RelayCommand]
     public void HandleSeatClick(IndividualDeskSlot? targetSeat)
     {
         if (targetSeat == null) return;
 
         var selectedPupil = SelectedPupilForPlacement;
+
         if (selectedPupil != null && !selectedPupil.IsSeated)
         {
             if (targetSeat.IsOccupied) return;
@@ -166,63 +166,32 @@ public partial class SeatsPlanViewModel : ObservableObject
             SelectedPupilForPlacement = null;
             ClearAlarmStates();
 
+            SortPupilRoster();
             SaveLayoutToDatabase();
         }
         else if (targetSeat.IsOccupied)
         {
-            SelectedSeatContext = targetSeat;
-            IsActionPanelVisible = true;
+            if (targetSeat.AssignedPupil != null)
+            {
+                targetSeat.AssignedPupil.IsSeated = false;
+                targetSeat.AssignedPupil = null;
+                targetSeat.IsAbsent = false;
+                targetSeat.ParticipationCount = 0;
+
+                SortPupilRoster();
+                SaveLayoutToDatabase();
+            }
         }
-    }
-
-    [RelayCommand]
-    public void AddParticipationCommand()
-    {
-        var seatContext = SelectedSeatContext;
-        if (seatContext != null)
-        {
-            seatContext.ParticipationCount++;
-        }
-    }
-
-    [RelayCommand]
-    public void ToggleAbsenceCommand()
-    {
-        var seatContext = SelectedSeatContext;
-        if (seatContext != null)
-        {
-            seatContext.IsAbsent = !seatContext.IsAbsent;
-        }
-    }
-
-    [RelayCommand]
-    public void FreeSeatCommand()
-    {
-        var seatContext = SelectedSeatContext;
-        if (seatContext?.AssignedPupil != null)
-        {
-            seatContext.AssignedPupil.IsSeated = false;
-            seatContext.AssignedPupil = null;
-            seatContext.IsAbsent = false;
-            seatContext.ParticipationCount = 0;
-
-            CloseActionPanelCommand();
-            SaveLayoutToDatabase();
-        }
-    }
-
-    [RelayCommand]
-    public void CloseActionPanelCommand()
-    {
-        IsActionPanelVisible = false;
-        SelectedSeatContext = null;
     }
 
     [RelayCommand]
     public void AddRowCommand()
     {
-        RowCount++;
-        RebuildClassroomGridMatrix();
+        if (RowCount < MAX_ROWS)
+        {
+            RowCount++;
+            RebuildClassroomGridMatrix();
+        }
     }
 
     [RelayCommand]
@@ -239,8 +208,11 @@ public partial class SeatsPlanViewModel : ObservableObject
     [RelayCommand]
     public void AddColumnCommand()
     {
-        ColumnCount++;
-        RebuildClassroomGridMatrix();
+        if (ColumnCount < MAX_COLUMNS)
+        {
+            ColumnCount++;
+            RebuildClassroomGridMatrix();
+        }
     }
 
     [RelayCommand]
@@ -254,7 +226,52 @@ public partial class SeatsPlanViewModel : ObservableObject
         }
     }
 
-    // VERTICAL FLOW: Columns process outside rows loop so items sort down vertically first
+    [RelayCommand]
+    private void GoBack()
+    {
+        _windowService.OpenWindow<TeacherDeskViewModel>();
+        _windowService.CloseCurrentWindow(this);
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    private void CalculateSystemAcademicYear()
+    {
+        int currentYear = DateTime.Now.Year;
+        if (DateTime.Now.Month >= 9)
+        {
+            CurrentAcademicYear = $"{currentYear}-{currentYear + 1}";
+        }
+        else
+        {
+            CurrentAcademicYear = $"{currentYear - 1}-{currentYear}";
+        }
+    }
+
+    private void SortPupilRoster()
+    {
+        var currentSelected = SelectedPupilForPlacement;
+
+        var sortedPupils = PupilRoster
+            .OrderBy(p => p.IsSeated)
+            .ThenBy(p => p.Pupil.LastName)
+            .ThenBy(p => p.Pupil.FirstName)
+            .ToList();
+
+        PupilRoster.Clear();
+        foreach (var pupil in sortedPupils)
+        {
+            PupilRoster.Add(pupil);
+        }
+
+        if (currentSelected != null && PupilRoster.Contains(currentSelected))
+        {
+            SelectedPupilForPlacement = currentSelected;
+        }
+    }
+
     private void RebuildClassroomGridMatrix()
     {
         var currentActiveOccupants = ClassroomGrid
@@ -292,6 +309,7 @@ public partial class SeatsPlanViewModel : ObservableObject
             if (table.LeftSlot.AssignedPupil != null) table.LeftSlot.AssignedPupil.IsSeated = false;
             if (table.RightSlot.AssignedPupil != null) table.RightSlot.AssignedPupil.IsSeated = false;
         }
+        SortPupilRoster();
     }
 
     private void EvacuateColumnIndexTarget(int colIndex)
@@ -302,6 +320,7 @@ public partial class SeatsPlanViewModel : ObservableObject
             if (table.LeftSlot.AssignedPupil != null) table.LeftSlot.AssignedPupil.IsSeated = false;
             if (table.RightSlot.AssignedPupil != null) table.RightSlot.AssignedPupil.IsSeated = false;
         }
+        SortPupilRoster();
     }
 
     private void ClearAlarmStates()
@@ -318,7 +337,6 @@ public partial class SeatsPlanViewModel : ObservableObject
         PupilRoster.Clear();
         try
         {
-            // Routing Query Sync: Fetches pupils assigned to the globally active room index
             var rawPupils = _db.Pupils
                 .Where(p => p.ClassId == _classroomId)
                 .OrderBy(p => p.LastName)
@@ -329,6 +347,9 @@ public partial class SeatsPlanViewModel : ObservableObject
             {
                 PupilRoster.Add(new PupilRosterItem(p));
             }
+
+            SortPupilRoster();
+
             if (PupilRoster.Any()) SelectedPupilForPlacement = PupilRoster[0];
         }
         catch (Exception ex)
@@ -347,8 +368,8 @@ public partial class SeatsPlanViewModel : ObservableObject
 
             if (!dbDesks.Any()) return;
 
-            RowCount = dbDesks.Max(d => d.RowIndex) + 1;
-            ColumnCount = dbDesks.Max(d => d.ColumnIndex) + 1;
+            RowCount = Math.Min(MAX_ROWS, dbDesks.Max(d => d.RowIndex) + 1);
+            ColumnCount = Math.Min(MAX_COLUMNS, dbDesks.Max(d => d.ColumnIndex) + 1);
 
             RebuildClassroomGridMatrix();
 
@@ -388,6 +409,8 @@ public partial class SeatsPlanViewModel : ObservableObject
                     }
                 }
             }
+
+            SortPupilRoster();
         }
         catch (Exception ex)
         {
@@ -469,10 +492,5 @@ public partial class SeatsPlanViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void GoBack()
-    {
-        _windowService.OpenWindow<TeacherDeskViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+    #endregion
 }

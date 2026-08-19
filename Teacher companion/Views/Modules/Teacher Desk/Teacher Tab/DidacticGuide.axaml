@@ -124,58 +124,72 @@
 
                 <!-- Floating Pagination & Page Indicator Inside PDF Holder -->
                 <Border Background="#161E2E" 
-        BorderBrush="#374151" 
-        BorderThickness="1" 
-        CornerRadius="10" 
-        HorizontalAlignment="Center" 
-        VerticalAlignment="Bottom" 
-        Margin="0,0,0,15" 
-        Padding="14,8">
-    <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
-        <!-- Previous Page Button -->
-        <Button Content="Previous" 
-                Command="{Binding PreviousPageCommand}" 
-                Classes="PrevBtn" 
-                Width="95" Height="36"/>
-        
-        <!-- Page Counter -->
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-            <TextBlock Text="Page" Foreground="#94A3B8" FontSize="13" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding CurrentPage}" Foreground="#F8FAFC" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-            <TextBlock Text="/" Foreground="#64748B" FontSize="13" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding TotalPages}" Foreground="#F8FAFC" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-        </StackPanel>
+                        BorderBrush="#374151" 
+                        BorderThickness="1" 
+                        CornerRadius="10" 
+                        HorizontalAlignment="Center" 
+                        VerticalAlignment="Bottom" 
+                        Margin="0,0,0,15" 
+                        Padding="14,8">
+                    <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+                        <!-- Previous Page Button -->
+                        <Button Content="Previous" 
+                                Command="{Binding PreviousPageCommand}" 
+                                Classes="PrevBtn" 
+                                Width="95" Height="36"/>
+                        
+                        <!-- Page Counter with Editable Input Field -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                            <TextBlock Text="Page" Foreground="#94A3B8" FontSize="13" VerticalAlignment="Center"/>
+                            
+                            <!-- Editable Page Input -->
+                            <TextBox Text="{Binding CurrentPage, Mode=TwoWay}"
+                                     Foreground="#F8FAFC"
+                                     Background="#1F2937"
+                                     BorderBrush="#374151"
+                                     BorderThickness="1"
+                                     CornerRadius="6"
+                                     FontWeight="Bold"
+                                     FontSize="13"
+                                     Padding="6,2"
+                                     Width="50"
+                                     HorizontalContentAlignment="Center"
+                                     VerticalContentAlignment="Center"/>
+                            
+                            <TextBlock Text="/" Foreground="#64748B" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding TotalPages}" Foreground="#F8FAFC" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                        </StackPanel>
 
-        <!-- Vertical Separator Line -->
-        <Rectangle Width="1" Fill="#374151" Margin="0,4"/>
+                        <!-- Vertical Separator Line -->
+                        <Rectangle Width="1" Fill="#374151" Margin="0,4"/>
 
-        <!-- Zoom Controls -->
-        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <Button Content="-" 
-                    Command="{Binding ZoomOutCommand}" 
-                    Width="32" Height="32" 
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-            
-            <TextBlock Text="{Binding ZoomFactor, StringFormat='{}{0:P0}'}" 
-                       Foreground="#F8FAFC" 
-                       FontSize="13" 
-                       Width="45" 
-                       TextAlignment="Center"
-                       VerticalAlignment="Center"/>
-            
-            <Button Content="+" 
-                    Command="{Binding ZoomInCommand}" 
-                    Width="32" Height="32" 
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-        </StackPanel>
+                        <!-- Zoom Controls -->
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Content="-" 
+                                    Command="{Binding ZoomOutCommand}" 
+                                    Width="32" Height="32" 
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                            
+                            <TextBlock Text="{Binding ZoomFactor, StringFormat='{}{0:P0}'}" 
+                                       Foreground="#F8FAFC" 
+                                       FontSize="13" 
+                                       Width="45" 
+                                       TextAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                            
+                            <Button Content="+" 
+                                    Command="{Binding ZoomInCommand}" 
+                                    Width="32" Height="32" 
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                        </StackPanel>
 
-        <!-- Next Page Button -->
-        <Button Content="Next" 
-                Command="{Binding NextPageCommand}" 
-                Classes="NextBtn" 
-                Width="95" Height="36"/>
-    </StackPanel>
-</Border>
+                        <!-- Next Page Button -->
+                        <Button Content="Next" 
+                                Command="{Binding NextPageCommand}" 
+                                Classes="NextBtn" 
+                                Width="95" Height="36"/>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 
@@ -207,7 +221,8 @@
                         </StackPanel>
                     </Button>
 
-                    <Button Command="{Binding PrintCommand}" 
+                    <!-- Print Button toggles the Print Options dialog -->
+                    <Button Command="{Binding OpenPrintDialogCommand}" 
                             Classes="PrintBtn" 
                             Width="140" 
                             Height="46">
@@ -220,5 +235,57 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- Print Options Modal Dialog Overlay (Covers full screen) -->
+        <Grid Grid.RowSpan="2" 
+              Background="#80000000" 
+              IsVisible="{Binding IsPrintDialogOpen}"
+              HorizontalAlignment="Stretch" 
+              VerticalAlignment="Stretch">
+            <Border Width="380" 
+                    Padding="24" 
+                    Background="#111827" 
+                    BorderBrush="#374151" 
+                    BorderThickness="1" 
+                    CornerRadius="12" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="18">
+                    <!-- Title Header -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Print Options" 
+                                   FontSize="18" 
+                                   FontWeight="Bold" 
+                                   Foreground="#F8FAFC"/>
+                        <TextBlock Text="Select what you would like to print:" 
+                                   FontSize="13" 
+                                   Foreground="#94A3B8"/>
+                    </StackPanel>
+
+                    <!-- Print Actions -->
+                    <StackPanel Spacing="10">
+                        <Button Command="{Binding PrintFullFileCommand}" 
+                                Content="Print Full File" 
+                                Classes="PrintBtn" 
+                                HorizontalAlignment="Stretch" 
+                                Height="42"/>
+                        
+                        <Button Command="{Binding PrintCurrentPageCommand}" 
+                                Content="Print This Page" 
+                                Classes="ExportBtn" 
+                                HorizontalAlignment="Stretch" 
+                                Height="42"/>
+                    </StackPanel>
+
+                    <!-- Cancel Button -->
+                    <Button Command="{Binding ClosePrintDialogCommand}" 
+                            Content="Cancel" 
+                            Background="Transparent" 
+                            Foreground="#94A3B8" 
+                            HorizontalAlignment="Center"
+                            Cursor="Hand"/>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

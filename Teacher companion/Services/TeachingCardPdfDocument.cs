@@ -3,12 +3,15 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
+using System.Text.RegularExpressions;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services.Pdf
 {
     public class TeachingCardPdfDocument : IDocument
     {
+        private static readonly Regex HtmlTagRegex = new(@"<.*?>", RegexOptions.Compiled);
+
         public TeachingCardModel Card { get; }
         public string TeacherName { get; }
         public string SchoolName { get; }
@@ -46,18 +49,30 @@ namespace Teacher_companion.Services.Pdf
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(x => x.FontSize(9.5f).FontFamily("Arial").FontColor(Colors.Grey.Darken3));
 
-                // Main Content Body rendering the HTML string via QuestPDF.HTML
-                page.Content().PaddingVertical(5).Column(col =>
+                // Header metadata summary block
+                page.Header().ShowOnce().Row(row =>
+                {
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text($"{SchoolName} - {GradeLevel}").Bold().FontSize(10);
+                        col.Item().Text($"{SequenceTitle} > {SectionTitle} > {SessionTitle}").Italic().FontSize(9);
+                    });
+                    row.ConstantItem(150).AlignRight().Text($"Teacher: {TeacherName}").FontSize(9);
+                });
+
+                // Main Content Body
+                page.Content().PaddingVertical(10).Column(col =>
                 {
                     col.Spacing(10);
 
+                    string rawHtml = !string.IsNullOrWhiteSpace(Card.HtmlContent)
+                        ? Card.HtmlContent
+                        : "<div><b>No content saved yet.</b></div>";
+
+                    // Render HTML Content
                     col.Item().HTML(handler =>
                     {
-                        string htmlToRender = !string.IsNullOrWhiteSpace(Card.HtmlContent)
-                            ? Card.HtmlContent
-                            : "<div><b>No HTML content saved yet.</b></div>";
-
-                        handler.SetHtml(htmlToRender);
+                        handler.SetHtml(rawHtml);
                     });
                 });
 
@@ -70,6 +85,19 @@ namespace Teacher_companion.Services.Pdf
                     x.TotalPages();
                 });
             });
+        }
+
+        /// <summary>
+        /// Helper utility to safely convert HTML string to plain text fallback if needed externally.
+        /// </summary>
+        public static string ConvertHtmlToPlainText(string html)
+        {
+            if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+
+            // Replace line-break HTML elements with newline characters
+            string text = Regex.Replace(html, @"(?i)<(br|p|div|tr|li)\b[^>]*>", "\n");
+            text = HtmlTagRegex.Replace(text, string.Empty);
+            return System.Net.WebUtility.HtmlDecode(text).Trim();
         }
     }
 }

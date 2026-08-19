@@ -12,13 +12,30 @@ namespace Teacher_companion.ViewModels
 {
     public partial class DidacticGuideViewModel : ViewModelBase
     {
+        #region Private Fields
+
         private readonly IWindowService _windowService;
         private FpdfDocumentT? _pdfDocument;
         private byte[]? _pdfBytes;
         private string? _tempPdfPath;
 
-        [ObservableProperty]
+        #endregion
+
+        #region Observable Properties
+
         private int _currentPage = 1;
+        public int CurrentPage
+        {
+            get => _currentPage;
+            set
+            {
+                int clampedValue = TotalPages > 0 ? Math.Clamp(value, 1, TotalPages) : 1;
+                if (SetProperty(ref _currentPage, clampedValue))
+                {
+                    RenderPage(clampedValue);
+                }
+            }
+        }
 
         [ObservableProperty]
         private int _totalPages = 1;
@@ -31,6 +48,13 @@ namespace Teacher_companion.ViewModels
 
         [ObservableProperty]
         private double _zoomFactor = 1.0;
+
+        [ObservableProperty]
+        private bool _isPrintDialogOpen;
+
+        #endregion
+
+        #region Constructor
 
         public DidacticGuideViewModel(IWindowService windowService)
         {
@@ -45,12 +69,15 @@ namespace Teacher_companion.ViewModels
                 // Already initialized or platform-handled
             }
 
-            // Get the grade from App.ClassData and map it to the correct file
             string selectedGrade = App.ClassData.SelectedGrade ?? "Grade 3";
             string pdfFileName = GetPdfFilenameForGrade(selectedGrade);
 
             LoadPdfFromFile(pdfFileName);
         }
+
+        #endregion
+
+        #region PDF Loading & Rendering Logic
 
         private string GetPdfFilenameForGrade(string grade)
         {
@@ -113,7 +140,6 @@ namespace Teacher_companion.ViewModels
                 double width = fpdfview.FPDF_GetPageWidth(page);
                 double height = fpdfview.FPDF_GetPageHeight(page);
 
-                // Incorporate ZoomFactor into rendering resolution
                 int renderWidth = (int)(width * 2 * ZoomFactor);
                 int renderHeight = (int)(height * 2 * ZoomFactor);
 
@@ -149,15 +175,14 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        partial void OnCurrentPageChanged(int value)
-        {
-            RenderPage(value);
-        }
-
         partial void OnZoomFactorChanged(double value)
         {
             RenderPage(CurrentPage);
         }
+
+        #endregion
+
+        #region Navigation Commands
 
         [RelayCommand]
         private void PreviousPage()
@@ -170,6 +195,17 @@ namespace Teacher_companion.ViewModels
         {
             if (CurrentPage < TotalPages) CurrentPage++;
         }
+
+        [RelayCommand]
+        private void GoBack()
+        {
+            _windowService.OpenWindow<TeacherDeskViewModel>();
+            _windowService.CloseCurrentWindow(this);
+        }
+
+        #endregion
+
+        #region Zoom Commands
 
         [RelayCommand]
         private void ZoomIn()
@@ -189,6 +225,10 @@ namespace Teacher_companion.ViewModels
             ZoomFactor = 1.0;
         }
 
+        #endregion
+
+        #region Export & Print Commands
+
         [RelayCommand]
         private void ExportPdf()
         {
@@ -207,33 +247,130 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
-        private void Print()
+        private void OpenPrintDialog()
         {
+            IsPrintDialogOpen = true;
+        }
+
+        [RelayCommand]
+        private void ClosePrintDialog()
+        {
+            IsPrintDialogOpen = false;
+        }
+
+        [RelayCommand]
+        private void PrintFullFile()
+        {
+            IsPrintDialogOpen = false;
             if (_pdfBytes == null) return;
 
             try
             {
-                string tempPath = Path.Combine(Path.GetTempPath(), "DidacticGuide_Print.pdf");
+                string tempPath = Path.Combine(Path.GetTempPath(), "DidacticGuide_FullPrint.pdf");
                 File.WriteAllBytes(tempPath, _pdfBytes);
 
-                var psi = new System.Diagnostics.ProcessStartInfo(tempPath)
-                {
-                    UseShellExecute = true,
-                    Verb = "print"
-                };
-                System.Diagnostics.Process.Start(psi);
+                ExecutePrint(tempPath);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to print PDF: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Failed to print full PDF: {ex.Message}");
             }
         }
 
         [RelayCommand]
-        private void GoBack()
+        private void PrintCurrentPage()
         {
-            _windowService.OpenWindow<TeacherDeskViewModel>();
-            _windowService.CloseCurrentWindow(this);
+            IsPrintDialogOpen = false;
+            if (_pdfDocument == null) return;
+
+            try
+            {
+                int pageIndex = CurrentPage - 1;
+                var page = fpdfview.FPDF_LoadPage(_pdfDocument, pageIndex);
+                if (page == null) return;
+
+                double width = fpdfview.FPDF_GetPageWidth(page);
+                double height = fpdfview.FPDF_GetPageHeight(page);
+
+                // Render at high-resolution (~300 DPI) for crisp printing
+                int printWidth = (int)(width * 4.166);
+                int printHeight = (int)(height * 4.166);
+
+                using var bitmap = new SKBitmap(new SKImageInfo(printWidth, printHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
+                var fpdfBitmap = fpdfview.FPDFBitmapCreateEx(printWidth, printHeight, 4, bitmap.GetPixels(), bitmap.RowBytes);
+
+                if (fpdfBitmap != null)
+                {
+                    fpdfview.FPDFBitmapFillRect(fpdfBitmap, 0, 0, printWidth, printHeight, 0xFFFFFFFF);
+                    fpdfview.FPDF_RenderPageBitmap(fpdfBitmap, page, 0, 0, printWidth, printHeight, 0, 4);
+                    fpdfview.FPDFBitmapDestroy(fpdfBitmap);
+                }
+
+                fpdfview.FPDF_ClosePage(page);
+
+                using var image = SKImage.FromBitmap(bitmap);
+                using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+
+                string tempImagePath = Path.Combine(Path.GetTempPath(), $"DidacticGuide_Page_{CurrentPage}.png");
+                using (var stream = File.Create(tempImagePath))
+                {
+                    data.SaveTo(stream);
+                }
+
+                ExecutePrint(tempImagePath);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to print current page: {ex.Message}");
+            }
         }
+
+        /// <summary>
+        /// Handles cross-platform print dispatch for PDF and Image files.
+        /// </summary>
+        private void ExecutePrint(string filePath)
+        {
+            if (!File.Exists(filePath)) return;
+
+            try
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    // Windows native print handler (opens system print dialog/spooler)
+                    var psi = new System.Diagnostics.ProcessStartInfo(filePath)
+                    {
+                        UseShellExecute = true,
+                        Verb = "print"
+                    };
+                    System.Diagnostics.Process.Start(psi);
+                }
+                else if (OperatingSystem.IsMacOS())
+                {
+                    // macOS CUPS print queue execution
+                    var psi = new System.Diagnostics.ProcessStartInfo("lpr", $"\"{filePath}\"")
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    System.Diagnostics.Process.Start(psi);
+                }
+                else if (OperatingSystem.IsLinux())
+                {
+                    // Linux CUPS print queue execution
+                    var psi = new System.Diagnostics.ProcessStartInfo("lpr", $"\"{filePath}\"")
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    System.Diagnostics.Process.Start(psi);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to execute print command for platform: {ex.Message}");
+            }
+        }
+
+        #endregion
     }
 }

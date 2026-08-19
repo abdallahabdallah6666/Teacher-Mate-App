@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using System;
@@ -6,7 +6,7 @@ using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using TeacherCompanion.Models;
-using Teacher_companion.Services.Pdf;
+using Teacher_companion.ViewModels;
 
 namespace Teacher_companion;
 
@@ -14,14 +14,8 @@ public partial class PDFCustomizer : UserControl
 {
     private string _editorContent = string.Empty;
 
-    // Card and Metadata dynamic fields
-    private TeachingCardModel? _card;
-    private string _teacherName = "Teacher Name";
-    private string _schoolName = "Primary School";
-    private string _gradeLevel = "3rd Year Primary";
-    private string _sequenceTitle = "Sequence 1";
-    private string _sectionTitle = "I listen and discover";
-    private string _sessionTitle = "Session 1";
+    // Helper property to easily fetch the typed ViewModel context
+    private PDFCustomizerViewModel? ViewModel => DataContext as PDFCustomizerViewModel;
 
     public PDFCustomizer()
     {
@@ -30,9 +24,51 @@ public partial class PDFCustomizer : UserControl
     }
 
     /// <summary>
-    /// Handles Avalonia property changes to toggles native HWND web view visibility and hit-testing,
-    /// preventing the native overlay from capturing touch and mouse input when hidden.
+    /// Initializes or updates the customizer with the target card and metadata,
+    /// instantiating a ViewModel context if one is not already assigned.
     /// </summary>
+    public void InitializeData(
+        TeachingCardModel card,
+        string teacherName,
+        string schoolName,
+        string gradeLevel,
+        string sequenceTitle,
+        string sectionTitle,
+        string sessionTitle)
+    {
+        if (DataContext is not PDFCustomizerViewModel vm)
+        {
+            vm = new PDFCustomizerViewModel();
+            DataContext = vm;
+        }
+
+        vm.Initialize(
+            card,
+            teacherName,
+            schoolName,
+            gradeLevel,
+            sequenceTitle,
+            sectionTitle,
+            sessionTitle
+        );
+
+        _ = RefreshEditorContent();
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+
+        if (ViewModel != null)
+        {
+            // Subscribe to ViewModel closure requests
+            ViewModel.RequestClose += (s, args) => CloseCustomizer();
+
+            // If card/document text is already set, update the editor view
+            _ = RefreshEditorContent();
+        }
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -47,36 +83,11 @@ public partial class PDFCustomizer : UserControl
                 EditorWebView.IsHitTestVisible = isVisible;
             }
 
-            // Sync/refresh content automatically when becoming visible
             if (isVisible)
             {
                 _ = RefreshEditorContent();
             }
         }
-    }
-
-    /// <summary>
-    /// Call this method from your main window/view model to load a real TeachingCardModel and metadata.
-    /// </summary>
-    public void InitializeData(
-        TeachingCardModel card,
-        string teacherName,
-        string schoolName,
-        string gradeLevel,
-        string sequenceTitle,
-        string sectionTitle,
-        string sessionTitle)
-    {
-        _card = card;
-        _teacherName = teacherName;
-        _schoolName = schoolName;
-        _gradeLevel = gradeLevel;
-        _sequenceTitle = sequenceTitle;
-        _sectionTitle = sectionTitle;
-        _sessionTitle = sessionTitle;
-
-        // If WebView finished loading before data was passed, populate it immediately
-        _ = RefreshEditorContent();
     }
 
     private void LoadEditor()
@@ -104,15 +115,10 @@ public partial class PDFCustomizer : UserControl
 
     private async Task RefreshEditorContent()
     {
-        // Guard against execution when the control or web view is hidden
-        if (!IsVisible || EditorWebView == null)
+        if (!IsVisible || EditorWebView == null || ViewModel?.ActiveCard == null)
             return;
 
-        // Fallback default card if initialized without parameters
-        _card ??= CreateDefaultCard();
-
-        // Convert the teaching card template to HTML using your service
-        string htmlContent = _card.HtmlContent;
+        string htmlContent = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
 
         await SetEditorContent(htmlContent);
     }
@@ -121,7 +127,6 @@ public partial class PDFCustomizer : UserControl
         object? sender,
         WebMessageReceivedEventArgs e)
     {
-        // Null-coalescing check to prevent warnings and null refs
         _editorContent = e.Body ?? string.Empty;
     }
 
@@ -138,7 +143,98 @@ public partial class PDFCustomizer : UserControl
 
     private void Cancel_Click(object? sender, RoutedEventArgs e)
     {
-        // Hide overlay container or request back navigation
+        if (ViewModel != null)
+        {
+            ViewModel.GoBackCommand.Execute(null);
+        }
+        else
+        {
+            CloseCustomizer();
+        }
+    }
+
+    // ============================================================
+    // SAVE + GENERATE PDF
+    // ============================================================
+
+    private async void GeneratePdf_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (EditorWebView != null && IsVisible)
+            {
+                // Ask TinyMCE for the latest HTML content.
+                await EditorWebView.InvokeScript("getContent();");
+            }
+
+            // Give WebMessageReceived time to receive the HTML.
+            await Task.Delay(50);
+
+            if (ViewModel != null)
+            {
+                // 1. Save the latest HTML/content to the database.
+                await ViewModel.SaveChangesCommand.ExecuteAsync(_editorContent);
+
+                // 2. Generate the PDF directly from the NativeWebView.
+                await PrintEditorToPdfAsync();
+            }
+            else
+            {
+                CloseCustomizer();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error while saving/generating PDF: {ex}");
+        }
+    }
+
+    // ============================================================
+    // NATIVE WEBVIEW → PDF
+    // ============================================================
+
+    private async Task PrintEditorToPdfAsync()
+    {
+        if (EditorWebView == null)
+            return;
+
+        // Create the PDF stream from the current WebView page.
+        await using var pdfStream =
+            await EditorWebView.PrintToPdfStreamAsync();
+
+        // Save location:
+        // Documents/Teacher Companion/Teaching Cards
+        string documentsFolder =
+            Environment.GetFolderPath(
+                Environment.SpecialFolder.MyDocuments);
+
+        string pdfFolder = Path.Combine(
+            documentsFolder,
+            "Teacher Companion",
+            "Teaching Cards");
+
+        Directory.CreateDirectory(pdfFolder);
+
+        // Generate a filename.
+        string fileName = "TeachingCard_" +
+                          DateTime.Now.ToString("yyyyMMdd_HHmmss") +
+                          ".pdf";
+
+        string filePath = Path.Combine(
+            pdfFolder,
+            fileName);
+
+        // Write the PDF stream to disk.
+        await using var fileStream =
+            File.Create(filePath);
+
+        await pdfStream.CopyToAsync(fileStream);
+
+        Console.WriteLine($"PDF created successfully: {filePath}");
+    }
+
+    private void CloseCustomizer()
+    {
         if (Parent is ContentControl parentControl)
         {
             parentControl.IsVisible = false;
@@ -147,42 +243,5 @@ public partial class PDFCustomizer : UserControl
         {
             IsVisible = false;
         }
-    }
-
-    private async void GeneratePdf_Click(object? sender, RoutedEventArgs e)
-    {
-        if (EditorWebView != null && IsVisible)
-        {
-            // Pull latest HTML content from the editor
-            await EditorWebView.InvokeScript("getContent();");
-        }
-
-        string html = _editorContent;
-
-        if (_card != null)
-        {
-            // Instantiate the TeachingCardPdfDocument ready for PDF export
-            var pdfDoc = new TeachingCardPdfDocument(
-                _card,
-                _teacherName,
-                _schoolName,
-                _gradeLevel,
-                _sequenceTitle,
-                _sectionTitle,
-                _sessionTitle);
-
-            // TODO: Execute your QuestPDF export pipeline or save logic here
-        }
-
-        // Close overlay after save
-        Cancel_Click(sender, e);
-    }
-
-    private static TeachingCardModel CreateDefaultCard()
-    {
-        return new TeachingCardModel
-        {
-            
-        };
     }
 }

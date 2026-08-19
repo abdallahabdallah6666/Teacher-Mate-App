@@ -3,6 +3,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion
@@ -10,8 +11,7 @@ namespace Teacher_companion
     public partial class TeachingCardsWindow : Window
     {
         private TeachingCardsViewModel? ViewModel => DataContext as TeachingCardsViewModel;
-        private bool _isUpdatingFromWebView = false;
-        private bool _isWebViewLoaded = false; // Flag to prevent early script execution
+        private bool _isMiniEditorLoaded = false;
 
         public TeachingCardsWindow()
         {
@@ -56,36 +56,36 @@ namespace Teacher_companion
             if (!e.IsSuccess)
                 return;
 
-            _isWebViewLoaded = true; // Mark WebView as ready
+            _isMiniEditorLoaded = true;
 
             if (ViewModel?.ActiveCard != null && !string.IsNullOrEmpty(ViewModel.ActiveCard.HtmlContent))
             {
-                await PushContentToWebViewAsync(ViewModel.ActiveCard.HtmlContent);
+                await PushContentToMiniEditorAsync(ViewModel.ActiveCard.HtmlContent);
             }
         }
 
         private async void InstallActivitiesWebView_WebMessageReceived(object? sender, WebMessageReceivedEventArgs e)
         {
-            if (ViewModel?.ActiveCard == null)
+            if (ViewModel == null)
                 return;
 
             string message = e.Body?.Trim('"', ' ', '\r', '\n') ?? string.Empty;
 
-            if (message == "generateInstallActivitiesAi")
+            if (message.Equals("generateInstallActivitiesAi", StringComparison.OrdinalIgnoreCase) ||
+                message.Equals("generateAi", StringComparison.OrdinalIgnoreCase))
             {
                 await ViewModel.GenerateInstallActivitiesAiAsync();
+
+                if (ViewModel.ActiveCard != null)
+                {
+                    string html = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
+                    await PushContentToMiniEditorAsync(html);
+                }
             }
-            else
+            else if (ViewModel.ActiveCard != null)
             {
-                _isUpdatingFromWebView = true;
-                try
-                {
-                    ViewModel.ActiveCard.HtmlContent = e.Body ?? string.Empty;
-                }
-                finally
-                {
-                    _isUpdatingFromWebView = false;
-                }
+                string updatedHtml = e.Body ?? string.Empty;
+                ViewModel.ActiveCard.HtmlContent = updatedHtml;
             }
         }
 
@@ -93,15 +93,23 @@ namespace Teacher_companion
         {
             if (e.PropertyName == nameof(TeachingCardsViewModel.ActiveCard))
             {
-                if (ViewModel?.ActiveCard != null && InstallActivitiesWebView != null && _isWebViewLoaded)
+                if (ViewModel?.ActiveCard != null)
                 {
-                    await PushContentToWebViewAsync(ViewModel.ActiveCard.HtmlContent ?? string.Empty);
+                    string html = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
+
+                    if (InstallActivitiesWebView != null && _isMiniEditorLoaded)
+                    {
+                        await PushContentToMiniEditorAsync(html);
+                    }
                 }
             }
 
-            if (e.PropertyName == nameof(TeachingCardsViewModel.IsPdfCustomizerVisible))
+            if (e.PropertyName == nameof(TeachingCardsViewModel.IsPdfCustomizerVisible) ||
+                e.PropertyName == "IsPdfCustomizerOpen")
             {
-                if (ViewModel != null && ViewModel.IsPdfCustomizerVisible && ViewModel.ActiveCard != null)
+                bool isCustomizerOpen = ViewModel?.IsPdfCustomizerVisible ?? false;
+
+                if (ViewModel != null && isCustomizerOpen && ViewModel.ActiveCard != null)
                 {
                     PdfCustomizerModal.InitializeData(
                         ViewModel.ActiveCard,
@@ -116,14 +124,13 @@ namespace Teacher_companion
             }
         }
 
-        private async System.Threading.Tasks.Task PushContentToWebViewAsync(string content)
+        private async Task PushContentToMiniEditorAsync(string content)
         {
-            // Guard against calling InvokeScript before the page is completely loaded
-            if (!_isWebViewLoaded || InstallActivitiesWebView == null)
+            if (!_isMiniEditorLoaded || InstallActivitiesWebView == null)
                 return;
 
             string json = JsonSerializer.Serialize(content);
-            await InstallActivitiesWebView.InvokeScript($"setHtmlContent({json})");
+            await InstallActivitiesWebView.InvokeScript(string.Format("setHtmlContent({0})", json));
         }
     }
 }

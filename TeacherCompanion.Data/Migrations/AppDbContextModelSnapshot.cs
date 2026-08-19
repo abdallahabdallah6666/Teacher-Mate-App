@@ -1263,7 +1263,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 18, 4, 51, 7, 30, DateTimeKind.Utc).AddTicks(8816),
+                            DateAdded = new DateTime(2026, 8, 19, 1, 38, 22, 286, DateTimeKind.Utc).AddTicks(6950),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1273,7 +1273,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 18, 4, 51, 7, 30, DateTimeKind.Utc).AddTicks(8822),
+                            DateAdded = new DateTime(2026, 8, 19, 1, 38, 22, 286, DateTimeKind.Utc).AddTicks(6955),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1283,7 +1283,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 18, 4, 51, 7, 30, DateTimeKind.Utc).AddTicks(8823),
+                            DateAdded = new DateTime(2026, 8, 19, 1, 38, 22, 286, DateTimeKind.Utc).AddTicks(6956),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1315,6 +1315,9 @@ namespace TeacherCompanion.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsExpanded")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("SectionTitle")
@@ -1358,6 +1361,9 @@ namespace TeacherCompanion.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsExpanded")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Level")

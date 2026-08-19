@@ -4,20 +4,45 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
-using TeacherCompanion.Models;
 using Teacher_companion.Services;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels;
 
 public partial class SyllabusSettingsViewModel : ViewModelBase
 {
+    #region Fields & Events
+
     private readonly AppDbContext _dbContext;
     private readonly IWindowService? _windowService;
-    private bool _isBusy = false;
+    private readonly SemaphoreSlim _loadLock = new(1, 1);
 
     public event Action? RequestClose;
+
+    #endregion
+
+    #region Constructors
+
+    public SyllabusSettingsViewModel(IWindowService windowService)
+    {
+        _windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
+        _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
+        _ = LoadLevelDataAsync();
+    }
+
+    public SyllabusSettingsViewModel()
+    {
+        _windowService = null;
+        _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
+        _ = LoadLevelDataAsync();
+    }
+
+    #endregion
+
+    #region Observable Properties
 
     [ObservableProperty]
     private string _selectedLevel = "3AP";
@@ -33,26 +58,14 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
     [ObservableProperty]
     private int _activeTabIndex = 0;
 
-    // Main Constructor called by WindowService / DI
-    public SyllabusSettingsViewModel(IWindowService windowService)
-    {
-        _windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
-        _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
-        _ = LoadLevelDataAsync();
-    }
+    #endregion
 
-    // Parameterless Constructor used by XAML / Avalonia
-    public SyllabusSettingsViewModel()
-    {
-        _windowService = null;
-        _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
-        _ = LoadLevelDataAsync();
-    }
+    #region Tab Navigation & Data Loading
 
-    // Tab Swapping
+    // Prevents property change feedback loop between ActiveTabIndex and SelectedLevel
     partial void OnActiveTabIndexChanged(int value)
     {
-        SelectedLevel = value switch
+        var newLevel = value switch
         {
             0 => "3AP",
             1 => "4AP",
@@ -60,14 +73,17 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
             _ => "3AP"
         };
 
-        _ = SwitchTabAndLoadAsync();
+        if (_selectedLevel != newLevel)
+        {
+            _selectedLevel = newLevel;
+            OnPropertyChanged(nameof(SelectedLevel));
+            _ = SwitchTabAndLoadAsync();
+        }
     }
 
     public async Task SwitchTabAndLoadAsync()
     {
-        if (_isBusy) return;
-        _isBusy = true;
-
+        await _loadLock.WaitAsync();
         try
         {
             await SaveChangesAsync();
@@ -75,7 +91,7 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
         }
         finally
         {
-            _isBusy = false;
+            _loadLock.Release();
         }
     }
 
@@ -94,6 +110,15 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
                 .OrderBy(s => s.SequenceIndex)
                 .ToListAsync();
 
+            foreach (var seq in list)
+            {
+                seq.IsExpanded = true;
+                foreach (var sec in seq.Sections)
+                {
+                    sec.IsExpanded = true;
+                }
+            }
+
             Sequences = new ObservableCollection<SequenceModel>(list);
         }
         catch (Exception ex)
@@ -102,7 +127,9 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
         }
     }
 
-    // --- Inline Dynamic Add Actions ---
+    #endregion
+
+    #region Commands - Add Operations
 
     [RelayCommand]
     private void AddSequence()
@@ -112,8 +139,10 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
         {
             Level = SelectedLevel,
             SequenceIndex = Sequences.Count,
-            SequenceTitle = $"New Sequence {Sequences.Count + 1}"
+            SequenceTitle = $"New Sequence {Sequences.Count + 1}",
+            IsExpanded = true
         };
+
         Sequences.Add(newSeq);
         if (db != null) db.Set<SequenceModel>().Add(newSeq);
     }
@@ -122,12 +151,14 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
     private void AddSection(SequenceModel parentSeq)
     {
         if (parentSeq == null) return;
-        var db = _dbContext ?? App.DbContext;
+
+        parentSeq.IsExpanded = true;
 
         var newSec = new SectionModel
         {
             Sequence = parentSeq,
-            SectionTitle = $"New Section {parentSeq.Sections.Count + 1}"
+            SectionTitle = $"New Section {parentSeq.Sections.Count + 1}",
+            IsExpanded = true
         };
 
         if (parentSeq.Id > 0)
@@ -135,15 +166,20 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
             newSec.SequenceModelId = parentSeq.Id;
         }
 
+        // Adding to parentSeq.Sections automatically alerts EF Core tracking
         parentSeq.Sections.Add(newSec);
-        if (db != null) db.Set<SectionModel>().Add(newSec);
     }
 
     [RelayCommand]
     private void AddSession(SectionModel parentSec)
     {
         if (parentSec == null) return;
-        var db = _dbContext ?? App.DbContext;
+
+        parentSec.IsExpanded = true;
+        if (parentSec.Sequence != null)
+        {
+            parentSec.Sequence.IsExpanded = true;
+        }
 
         var newSess = new SessionModel
         {
@@ -157,11 +193,13 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
             newSess.SectionModelId = parentSec.Id;
         }
 
+        // Adding to parentSec.Sessions automatically alerts EF Core tracking
         parentSec.Sessions.Add(newSess);
-        if (db != null) db.Set<SessionModel>().Add(newSess);
     }
 
-    // --- Inline Delete Actions ---
+    #endregion
+
+    #region Commands - Delete Operations
 
     [RelayCommand]
     private void DeleteSequence(SequenceModel seq)
@@ -193,7 +231,39 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
         if (db != null) db.Set<SessionModel>().Remove(sess);
     }
 
-    // --- Ghost Save Engine ---
+    #endregion
+
+    #region Commands - Expand / Collapse Bulk Actions
+
+    [RelayCommand]
+    private void ExpandAll()
+    {
+        foreach (var seq in Sequences)
+        {
+            seq.IsExpanded = true;
+            foreach (var sec in seq.Sections)
+            {
+                sec.IsExpanded = true;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void CollapseAll()
+    {
+        foreach (var seq in Sequences)
+        {
+            seq.IsExpanded = false;
+            foreach (var sec in seq.Sections)
+            {
+                sec.IsExpanded = false;
+            }
+        }
+    }
+
+    #endregion
+
+    #region Database Persistence & Navigation
 
     public async Task SaveChangesAsync()
     {
@@ -212,8 +282,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
         }
     }
 
-    // --- Navigation Back ---
-
     [RelayCommand]
     private async Task GoBack()
     {
@@ -227,4 +295,12 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 
         RequestClose?.Invoke();
     }
+
+    // Call this from View OnClosing / Window Unloaded event if quitting directly
+    public async Task OnViewClosingAsync()
+    {
+        await SaveChangesAsync();
+    }
+
+    #endregion
 }

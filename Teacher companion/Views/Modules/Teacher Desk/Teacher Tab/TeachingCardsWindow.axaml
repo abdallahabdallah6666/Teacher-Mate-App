@@ -20,163 +20,159 @@
     </Window.Resources>
 
     <Window.Styles>
-    <Style Selector="Button.AiBtn">
-        <Setter Property="Background" Value="#1E293B"/>
-        <Setter Property="BorderBrush" Value="#38BDF8"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="6"/>
-        <Setter Property="Width" Value="26"/>
-        <Setter Property="Height" Value="26"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="ToolTip.Tip" Value="Generate with AI"/>
-        <Setter Property="Cursor" Value="Hand"/>
-    </Style>
-    <Style Selector="Button.AiBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#0284C7"/>
-        <Setter Property="BorderBrush" Value="#38BDF8"/>
-    </Style>
-    <Style Selector="Button.AiBtn:pointerover Path">
-        <Setter Property="Fill" Value="White"/>
-    </Style>
+        <Style Selector="Button.AiBtn">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="ToolTip.Tip" Value="Generate with AI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.AiBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0284C7"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+        </Style>
+        <Style Selector="Button.AiBtn:pointerover Path">
+            <Setter Property="Fill" Value="White"/>
+        </Style>
 
-    <Style Selector="TextBox">
-        <Setter Property="Background" Value="#111827"/>
-        <Setter Property="Foreground" Value="#FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#374151"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="12,8"/>
-        <Setter Property="FontSize" Value="14"/>
-        <Setter Property="CaretBrush" Value="#38BDF8"/>
-        <Setter Property="SelectionBrush" Value="#0284C7"/>
-        <Setter Property="SelectionForegroundBrush" Value="#FFFFFF"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
+        <Style Selector="Border.DarkStyledArea TextBox">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CaretBrush" Value="#38BDF8"/>
+            <Setter Property="SelectionBrush" Value="#0284C7"/>
+            <Setter Property="SelectionForegroundBrush" Value="#FFFFFF"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
 
-    <Style Selector="TextBox /template/ TextPresenter#PART_TextPresenter">
-        <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
-    </Style>
+        <Style Selector="Border.DarkStyledArea TextBox /template/ TextPresenter#PART_TextPresenter">
+            <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
+        </Style>
 
-    <Style Selector="TextBox:pointerover">
-        <Setter Property="Foreground" Value="#FFFFFF"/>
-    </Style>
-    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="#1F2937"/>
-        <Setter Property="BorderBrush" Value="#4B5563"/>
-    </Style>
-    <Style Selector="TextBox:pointerover /template/ TextPresenter#PART_TextPresenter">
-        <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
-    </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:pointerover">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#4B5563"/>
+        </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:pointerover /template/ TextPresenter#PART_TextPresenter">
+            <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
+        </Style>
 
-    <Style Selector="TextBox:focus">
-        <Setter Property="Foreground" Value="#FFFFFF"/>
-    </Style>
-    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="#0F172A"/>
-        <Setter Property="BorderBrush" Value="#38BDF8"/>
-        <Setter Property="BorderThickness" Value="1.5"/>
-    </Style>
-    <Style Selector="TextBox:focus /template/ TextPresenter#PART_TextPresenter">
-        <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
-    </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:focus">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:focus /template/ TextPresenter#PART_TextPresenter">
+            <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
+        </Style>
 
-    <Style Selector="TextBox /template/ TextBlock#PART_Watermark">
-        <Setter Property="Foreground" Value="#64748B"/>
-    </Style>
+        <Style Selector="Border.DarkStyledArea TextBox /template/ TextBlock#PART_Watermark">
+            <Setter Property="Foreground" Value="#64748B"/>
+        </Style>
 
-    <Style Selector="TextBox:disabled">
-        <Setter Property="Foreground" Value="#94A3B8"/>
-        <Setter Property="Opacity" Value="0.6"/>
-    </Style>
-    <Style Selector="TextBox:disabled /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="#0F172A"/>
-    </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:disabled">
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+        <Style Selector="Border.DarkStyledArea TextBox:disabled /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#0F172A"/>
+        </Style>
 
-    <Style Selector="Button.BackBtn">
-        <Setter Property="Background" Value="#1F2937"/>
-        <Setter Property="BorderBrush" Value="#374151"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="10"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#374151"/>
-        <Setter Property="BorderBrush" Value="#4B5563"/>
-    </Style>
-    <Style Selector="Button.BackBtn:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Opacity" Value="0.4"/>
-    </Style>
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#374151"/>
+            <Setter Property="BorderBrush" Value="#4B5563"/>
+        </Style>
 
-    <Style Selector="Button.LibraryBtn">
-        <Setter Property="Background" Value="#4338CA"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Height" Value="42"/>
-        <Setter Property="Padding" Value="16,0"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style Selector="Button.LibraryBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#3730A3"/>
-        <Setter Property="Foreground" Value="White"/>
-    </Style>
+        <Style Selector="Button.LibraryBtn">
+            <Setter Property="Background" Value="#4338CA"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.LibraryBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#3730A3"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
 
-    <Style Selector="Button.PrintBtn">
-        <Setter Property="Background" Value="#0D9488"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Height" Value="42"/>
-        <Setter Property="Padding" Value="16,0"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style Selector="Button.PrintBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#0F766E"/>
-        <Setter Property="Foreground" Value="White"/>
-    </Style>
+        <Style Selector="Button.PrintBtn">
+            <Setter Property="Background" Value="#0D9488"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.PrintBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0F766E"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
 
-    <Style Selector="Button.EditBtn">
-        <Setter Property="Background" Value="#D97706"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Height" Value="42"/>
-        <Setter Property="Padding" Value="16,0"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style Selector="Button.EditBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#B45309"/>
-        <Setter Property="Foreground" Value="White"/>
-    </Style>
+        <Style Selector="Button.EditBtn">
+            <Setter Property="Background" Value="#D97706"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.EditBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B45309"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
 
-    <Style Selector="Button.SaveBtn">
-        <Setter Property="Background" Value="#22C55E"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Height" Value="42"/>
-        <Setter Property="Padding" Value="20,0"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style Selector="Button.SaveBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#16A34A"/>
-        <Setter Property="Foreground" Value="White"/>
-    </Style>
-</Window.Styles>
+        <Style Selector="Button.SaveBtn">
+            <Setter Property="Background" Value="#22C55E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.SaveBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#16A34A"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </Window.Styles>
 
     <Grid>
         <Grid RowDefinitions="70, *, 70">
 
             <Border Grid.Row="0" Background="#0b0e14" Padding="20 0">
                 <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
-                    
                     <Button Grid.Column="0"
                             Command="{Binding ToggleDrawerCommand}" 
                             Classes="BackBtn"
@@ -199,7 +195,9 @@
                         CornerRadius="16"
                         Padding="16">
                     
-                    <Panel>
+                    <!-- Main view switch container using standard conditional visibility instead of overlapping Panel layers -->
+                    <Grid>
+                        <!-- Preview Mode View -->
                         <Border Background="#0F172A"
                                 BorderBrush="#334155"
                                 BorderThickness="1.5"
@@ -207,344 +205,313 @@
                                 Padding="24"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                ClipToBounds="True"
                                 IsVisible="{Binding !IsInEditMode}">
-                            <Grid RowDefinitions="Auto, *">
-                                <TextBlock Grid.Row="0" 
-                                           Text="📄 Teaching Card Preview (PDF Holder Mode)" 
-                                           Foreground="#38BDF8" 
-                                           FontWeight="Bold" 
-                                           FontSize="16" 
-                                           Margin="0,0,0,16"/>
 
-                                <Border Grid.Row="1" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" ClipToBounds="True">
-                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                        <Grid>
-                                            <!-- Loading Status Text (Visible only while loading or if collection is empty) -->
-                                            <TextBlock Text="{Binding PreviewStatusText}" 
-                                                       Foreground="#94A3B8" 
-                                                       HorizontalAlignment="Center" 
-                                                       VerticalAlignment="Center" 
-                                                       FontSize="14" 
-                                                       Margin="0,40,0,0"
-                                                       IsVisible="{Binding IsPreviewLoading}"/>
+                            <Grid RowDefinitions="Auto,*"
+                                    ClipToBounds="True">
 
-                                            <!-- Rendered Pages List (Bound directly via MVVM) -->
-                                            <ItemsControl ItemsSource="{Binding PreviewPages}" 
-                                                          HorizontalAlignment="Center" 
-                                                          Margin="16">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border Background="White"
-                                                                CornerRadius="6"
-                                                                BoxShadow="0 4 12 #40000000"
-                                                                Margin="0,0,0,16">
-                                                            <Image Source="{Binding}" 
-                                                                   Width="680" 
-                                                                   Stretch="Uniform"/>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Grid>
-                                    </ScrollViewer>
+                                <TextBlock Grid.Row="0"
+                                            Text="🖼️ Teaching Card Preview"
+                                            Foreground="#38BDF8"
+                                            FontWeight="Bold"
+                                            FontSize="16"
+                                            Margin="0,0,0,16"/>
+
+                                <Border Grid.Row="1"
+                                        Background="#1E293B"
+                                        CornerRadius="8"
+                                        BorderBrush="#334155"
+                                        BorderThickness="1"
+                                        ClipToBounds="True"
+                                        HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Stretch">
+
+                                    <Grid ClipToBounds="True">
+
+                                        <Image x:Name="TeachingCardPreviewImage"
+                                                Source="{Binding PreviewImageSource}"
+                                                Stretch="Uniform"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"/>
+
+                                    </Grid>
+
                                 </Border>
+
                             </Grid>
+
                         </Border>
 
+                        <!-- Edit Mode View -->
                         <ScrollViewer x:Name="MainScrollViewer"
-              ScrollChanged="MainScrollViewer_ScrollChanged"
-              HorizontalScrollBarVisibility="Disabled" 
-              VerticalScrollBarVisibility="Auto" 
-              IsVisible="{Binding IsInEditMode}">    
-    <Border Background="#0F172A" 
-            BorderBrush="#334155" 
-            BorderThickness="1.5" 
-            CornerRadius="12" 
-            Padding="24"
-            HorizontalAlignment="Stretch">
-    
-        <StackPanel Spacing="18">
-
-            <!-- Header Info Card -->
-            <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="10" Padding="14">
-                <Grid RowDefinitions="Auto, Auto, Auto" RowSpacing="8">
-                    <Grid Grid.Row="0" ColumnDefinitions="*, *, Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Teacher:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
-                            <TextBlock Text="{Binding TeacherName}" Foreground="White" FontWeight="Bold" FontSize="13"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="School:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
-                            <TextBlock Text="{Binding SchoolName}" Foreground="White" FontWeight="Bold" FontSize="13"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Level:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
-                            <TextBlock Text="{Binding SelectedGrade}" Foreground="#38BDF8" FontWeight="Bold" FontSize="13"/>
-                        </StackPanel>
-                    </Grid>
-
-                    <Separator Grid.Row="1" Background="#334155"/>
-
-                    <Grid Grid.Row="2" ColumnDefinitions="*, *, *" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="Sequence:" Foreground="#94A3B8" FontSize="11"/>
-                            <TextBlock Text="{Binding ActiveSequenceTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="2">
-                            <TextBlock Text="Section:" Foreground="#94A3B8" FontSize="11"/>
-                            <TextBlock Text="{Binding ActiveSectionTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="2">
-                            <TextBlock Text="Session:" Foreground="#94A3B8" FontSize="11"/>
-                            <TextBlock Text="{Binding ActiveSessionTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
-                        </StackPanel>
-                    </Grid>
-                </Grid>
-            </Border>
-
-            <!-- Objectives & Pedagogical Framework -->
-            <StackPanel Spacing="10">
-                <TextBlock Text="🎯 Objectives &amp; Pedagogical Framework" Foreground="#38BDF8" FontWeight="Bold" FontSize="15"/>
-
-                <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="10" ColumnSpacing="12">
-                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
-                        <TextBlock Text="Domains:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding Domains, Mode=TwoWay}" Classes="DocInput" TextWrapping="Wrap" PlaceholderText="e.g. Oral Comprehension / Oral Production"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
-                        <TextBlock Text="Materials:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding Materials, Mode=TwoWay}" Classes="DocInput" TextWrapping="Wrap" PlaceholderText="e.g. Flashcards - White Board - Speakers"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4">
-                        <TextBlock Text="Target Competence:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding TargetCompetence, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="Detail overall target competence..."/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
-                        <TextBlock Text="Session Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding SessionObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" PlaceholderText="By the end of the lesson, the learner will be able to..."/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
-                        <TextBlock Text="Subsidiary Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding SubsidiaryObjective, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" PlaceholderText="Secondary learning goal..."/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
-                        <TextBlock Text="Anticipated Problems:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding AnticipatedProblems, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="e.g. Confusion between father/mother..."/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
-                        <TextBlock Text="Solutions:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBox Text="{Binding Solutions, Mode=TwoWay}" Classes="DocInput" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="e.g. Teacher models pronunciation..."/>
-                    </StackPanel>
-                </Grid>
-
-                <Border Background="#1E293B" CornerRadius="8" Padding="10" Margin="0 4 0 0">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Cross-Curricular Competences:" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="6" ColumnSpacing="10">
-                            <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding IntellectualCompetency, Mode=TwoWay}" Classes="DocInput" TextWrapping="Wrap" PlaceholderText="Intellectual Competency..."/>
-                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MethodologicalCompetency, Mode=TwoWay}" Classes="DocInput" TextWrapping="Wrap" PlaceholderText="Methodological Competency..."/>
-                            <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding CommunicativeCompetency, Mode=TwoWay}" Classes="DocInput" TextWrapping="Wrap" PlaceholderText="Communicative Competency..."/>
-                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PersonalSocialCompetency, Mode=TwoWay}" Classes="DocInput" TextWrapping="Wrap" PlaceholderText="Personal &amp; Social Competency..."/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <!-- Procedure -->
-            <StackPanel Spacing="10">
-                <TextBlock Text="⏱️ Procedure (45-Minute Lesson Flow)" Foreground="#38BDF8" FontWeight="Bold" FontSize="15"/>
-
-                <!-- WARMER ROW -->
-                <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
-                    <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
-                        <!-- Timing -->
-                        <TextBox Grid.Column="0" Text="{Binding WarmerTiming, Mode=TwoWay}" Classes="DocInput" PlaceholderText="10 mn" VerticalAlignment="Top"/>
-            
-                        <TextBlock Grid.Column="1" Text="Warmer" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
-            
-                        <!-- Activities (AI Enabled) -->
-                        <Panel Grid.Column="2">
-                            <TextBox Text="{Binding WarmerActivities, Mode=TwoWay}" 
-                                     Classes="DocInput" 
-                                     AcceptsReturn="True" 
-                                     TextWrapping="Wrap" 
-                                     MinHeight="90" 
-                                     Padding="8,8,34,8"
-                                     PlaceholderText="Teacher/Learner activities..."/>
-                            <Button Classes="AiBtn"
-                                    Command="{Binding GenerateWarmerAiCommand}"
-                                    HorizontalAlignment="Right" 
-                                    VerticalAlignment="Bottom" 
-                                    Margin="0,0,6,6">
-                                <Path Data="M9.5,1.5 L11.2,6.3 L16,8 L11.2,9.7 L9.5,14.5 L7.8,9.7 L3,8 L7.8,6.3 Z M17.5,11.5 L18.6,14.6 L21.7,15.7 L18.6,16.8 L17.5,19.9 L16.4,16.8 L13.3,15.7 L16.4,14.6 Z M16,1 L16.8,3.2 L19,4 L16.8,4.8 L16,7 L15.2,4.8 L13,4 L15.2,3.2 Z"
-                                      Fill="#38BDF8" 
-                                      Width="14" 
-                                      Height="14" 
-                                      Stretch="Uniform"/>
-                            </Button>
-                        </Panel>
-
-                        <!-- Interaction -->
-                        <TextBox Grid.Column="3" Text="{Binding WarmerInteraction, Mode=TwoWay}" Classes="DocInput" PlaceholderText="T-L" VerticalAlignment="Top"/>
-                    </Grid>
-                </Border>
-
-                <!-- INSTALL RESOURCES ROW -->
-                <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
-                    <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
-                        <!-- Timing -->
-                        <TextBox Grid.Column="0" Text="{Binding InstallTiming, Mode=TwoWay}" Classes="DocInput" PlaceholderText="25 mn" VerticalAlignment="Top"/>
-        
-                        <TextBlock Grid.Column="1" Text="Install Resources" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
-        
-                        <!-- Native WebView Container + Floating AI Button -->
-                        <Panel Grid.Column="2">
-                            <Border Background="#0F172A" 
+                                      ScrollChanged="MainScrollViewer_ScrollChanged"
+                                      HorizontalScrollBarVisibility="Disabled" 
+                                      VerticalScrollBarVisibility="Auto" 
+                                      IsVisible="{Binding IsInEditMode}">    
+                            <Border Classes="DarkStyledArea"
+                                    Background="#0F172A" 
                                     BorderBrush="#334155" 
-                                    BorderThickness="1" 
-                                    CornerRadius="6" 
-                                    ClipToBounds="True" 
-                                    MinHeight="200">
-                                <NativeWebView x:Name="InstallActivitiesWebView"  
-                                               NavigationCompleted="InstallActivitiesWebView_NavigationCompleted" 
-                                               WebMessageReceived="InstallActivitiesWebView_WebMessageReceived"
-                                               HorizontalAlignment="Stretch" 
-                                               VerticalAlignment="Stretch"/>
+                                    BorderThickness="1.5" 
+                                    CornerRadius="12" 
+                                    Padding="24"
+                                    HorizontalAlignment="Stretch">
+    
+                                <StackPanel Spacing="18">
+
+                                    <Border Background="#1E293B" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="10" Padding="14">
+                                        <Grid RowDefinitions="Auto, Auto, Auto" RowSpacing="8">
+                                            <Grid Grid.Row="0" ColumnDefinitions="*, *, Auto" ColumnSpacing="12">
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="Teacher:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
+                                                    <TextBlock Text="{Binding TeacherName}" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="School:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
+                                                    <TextBlock Text="{Binding SchoolName}" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="Level:" Foreground="#94A3B8" FontWeight="Bold" FontSize="12"/>
+                                                    <TextBlock Text="{Binding SelectedGrade}" Foreground="#38BDF8" FontWeight="Bold" FontSize="13"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Separator Grid.Row="1" Background="#334155"/>
+
+                                            <Grid Grid.Row="2" ColumnDefinitions="*, *, *" ColumnSpacing="12">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="Sequence:" Foreground="#94A3B8" FontSize="11"/>
+                                                    <TextBlock Text="{Binding ActiveSequenceTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="Section:" Foreground="#94A3B8" FontSize="11"/>
+                                                    <TextBlock Text="{Binding ActiveSectionTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="2">
+                                                    <TextBlock Text="Session:" Foreground="#94A3B8" FontSize="11"/>
+                                                    <TextBlock Text="{Binding ActiveSessionTitle}" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="13"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="🎯 Objectives &amp; Pedagogical Framework" Foreground="#38BDF8" FontWeight="Bold" FontSize="15"/>
+
+                                        <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="10" ColumnSpacing="12">
+                                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="Domains:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding Domains, Mode=TwoWay}" TextWrapping="Wrap" PlaceholderText="e.g. Oral Comprehension / Oral Production"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="Materials:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding Materials, Mode=TwoWay}" TextWrapping="Wrap" PlaceholderText="e.g. Flashcards - White Board - Speakers"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4">
+                                                <TextBlock Text="Target Competence:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding TargetCompetence, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="Detail overall target competence..."/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="Session Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding SessionObjective, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" PlaceholderText="By the end of the lesson, the learner will be able to..."/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="Subsidiary Objective:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding SubsidiaryObjective, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" PlaceholderText="Secondary learning goal..."/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="3" Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="Anticipated Problems:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding AnticipatedProblems, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="e.g. Confusion between father/mother..."/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="Solutions:" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBox Text="{Binding Solutions, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="e.g. Teacher models pronunciation..."/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Border Background="#1E293B" CornerRadius="8" Padding="10" Margin="0 4 0 0">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock Text="Cross-Curricular Competences:" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="12"/>
+                                                <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="6" ColumnSpacing="10">
+                                                    <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding IntellectualCompetency, Mode=TwoWay}" TextWrapping="Wrap" PlaceholderText="Intellectual Competency..."/>
+                                                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MethodologicalCompetency, Mode=TwoWay}" TextWrapping="Wrap" PlaceholderText="Methodological Competency..."/>
+                                                    <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding CommunicativeCompetency, Mode=TwoWay}" TextWrapping="Wrap" PlaceholderText="Communicative Competency..."/>
+                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PersonalSocialCompetency, Mode=TwoWay}" TextWrapping="Wrap" PlaceholderText="Personal &amp; Social Competency..."/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="⏱️ Procedure (45-Minute Lesson Flow)" Foreground="#38BDF8" FontWeight="Bold" FontSize="15"/>
+
+                                        <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                            <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
+                                                <TextBox Grid.Column="0" Text="{Binding WarmerTiming, Mode=TwoWay}" PlaceholderText="10 mn" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Column="1" Text="Warmer" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                
+                                                <Panel Grid.Column="2">
+                                                    <TextBox Text="{Binding WarmerActivities, Mode=TwoWay}" 
+                                                             AcceptsReturn="True" 
+                                                             TextWrapping="Wrap" 
+                                                             MinHeight="90" 
+                                                             Padding="8,8,34,8"
+                                                             PlaceholderText="Teacher/Learner activities..."/>
+                                                    <Button Classes="AiBtn"
+                                                            Command="{Binding GenerateWarmerAiCommand}"
+                                                            HorizontalAlignment="Right" 
+                                                            VerticalAlignment="Bottom" 
+                                                            Margin="0,0,6,6">
+                                                        <Path Data="M9.5,1.5 L11.2,6.3 L16,8 L11.2,9.7 L9.5,14.5 L7.8,9.7 L3,8 L7.8,6.3 Z M17.5,11.5 L18.6,14.6 L21.7,15.7 L18.6,16.8 L17.5,19.9 L16.4,16.8 L13.3,15.7 L16.4,14.6 Z M16,1 L16.8,3.2 L19,4 L16.8,4.8 L16,7 L15.2,4.8 L13,4 L15.2,3.2 Z"
+                                                              Fill="#38BDF8" 
+                                                              Width="14" 
+                                                              Height="14" 
+                                                              Stretch="Uniform"/>
+                                                    </Button>
+                                                </Panel>
+
+                                                <TextBox Grid.Column="3" Text="{Binding WarmerInteraction, Mode=TwoWay}" PlaceholderText="T-L" VerticalAlignment="Top"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                            <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
+                                                <TextBox Grid.Column="0" Text="{Binding InstallTiming, Mode=TwoWay}" PlaceholderText="25 mn" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Column="1" Text="Install Resources" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                
+                                                <Panel Grid.Column="2">
+                                                    <Border Background="#0F172A" 
+                                                            BorderBrush="#334155" 
+                                                            BorderThickness="1" 
+                                                            CornerRadius="6" 
+                                                            ClipToBounds="True" 
+                                                            MinHeight="200">
+                                                        <NativeWebView x:Name="InstallActivitiesWebView"  
+                                                                       NavigationCompleted="InstallActivitiesWebView_NavigationCompleted" 
+                                                                       WebMessageReceived="InstallActivitiesWebView_WebMessageReceived"
+                                                                       HorizontalAlignment="Stretch" 
+                                                                       VerticalAlignment="Stretch"/>
+                                                    </Border>
+
+                                                    <Button Classes="AiBtn"
+                                                            Command="{Binding GenerateInstallActivitiesAiCommand}"
+                                                            HorizontalAlignment="Right" 
+                                                            VerticalAlignment="Bottom" 
+                                                            Margin="0,0,10,10">
+                                                        <Path Data="M9.5,1.5 L11.2,6.3 L16,8 L11.2,9.7 L9.5,14.5 L7.8,9.7 L3,8 L7.8,6.3 Z M17.5,11.5 L18.6,14.6 L21.7,15.7 L18.6,16.8 L17.5,19.9 L16.4,16.8 L13.3,15.7 L16.4,14.6 Z M16,1 L16.8,3.2 L19,4 L16.8,4.8 L16,7 L15.2,4.8 L13,4 L15.2,3.2 Z"
+                                                              Fill="#38BDF8" 
+                                                              Width="14" 
+                                                              Height="14" 
+                                                              Stretch="Uniform"/>
+                                                    </Button>
+                                                </Panel>
+
+                                                <TextBox Grid.Column="3" Text="{Binding InstallInteraction, Mode=TwoWay}" PlaceholderText="T-L / L-L" VerticalAlignment="Top"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                            <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
+                                                <TextBox Grid.Column="0" Text="{Binding AssessmentTiming, Mode=TwoWay}" PlaceholderText="10 mn" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Column="1" Text="Assessment" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                
+                                                <Panel Grid.Column="2">
+                                                    <TextBox Text="{Binding AssessmentActivities, Mode=TwoWay}" 
+                                                             AcceptsReturn="True" 
+                                                             TextWrapping="Wrap" 
+                                                             MinHeight="90" 
+                                                             Padding="8,8,34,8"
+                                                             PlaceholderText="Slate matching, roleplay check..."/>
+                                                    <Button Classes="AiBtn"
+                                                            Command="{Binding GenerateAssessmentAiCommand}"
+                                                            HorizontalAlignment="Right" 
+                                                            VerticalAlignment="Bottom" 
+                                                            Margin="0,0,6,6">
+                                                        <Path Data="M9.5,1.5 L11.2,6.3 L16,8 L11.2,9.7 L9.5,14.5 L7.8,9.7 L3,8 L7.8,6.3 Z M17.5,11.5 L18.6,14.6 L21.7,15.7 L18.6,16.8 L17.5,19.9 L16.4,16.8 L13.3,15.7 L16.4,14.6 Z M16,1 L16.8,3.2 L19,4 L16.8,4.8 L16,7 L15.2,4.8 L13,4 L15.2,3.2 Z"
+                                                              Fill="#38BDF8" 
+                                                              Width="14" 
+                                                              Height="14" 
+                                                              Stretch="Uniform"/>
+                                                    </Button>
+                                                </Panel>
+
+                                                <TextBox Grid.Column="3" Text="{Binding AssessmentInteraction, Mode=TwoWay}" PlaceholderText="T-L" VerticalAlignment="Top"/>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
                             </Border>
-
-                            <Button Classes="AiBtn"
-                                    Command="{Binding GenerateInstallActivitiesAiCommand}"
-                                    HorizontalAlignment="Right" 
-                                    VerticalAlignment="Bottom" 
-                                    Margin="0,0,10,10">
-                                <Path Data="M9.5,1.5 L11.2,6.3 L16,8 L11.2,9.7 L9.5,14.5 L7.8,9.7 L3,8 L7.8,6.3 Z M17.5,11.5 L18.6,14.6 L21.7,15.7 L18.6,16.8 L17.5,19.9 L16.4,16.8 L13.3,15.7 L16.4,14.6 Z M16,1 L16.8,3.2 L19,4 L16.8,4.8 L16,7 L15.2,4.8 L13,4 L15.2,3.2 Z"
-                                      Fill="#38BDF8" 
-                                      Width="14" 
-                                      Height="14" 
-                                      Stretch="Uniform"/>
-                            </Button>
-                        </Panel>
-
-                        <!-- Interaction -->
-                        <TextBox Grid.Column="3" Text="{Binding InstallInteraction, Mode=TwoWay}" Classes="DocInput" PlaceholderText="T-L / L-L" VerticalAlignment="Top"/>
+                        </ScrollViewer>
                     </Grid>
-                </Border>
-
-                <!-- ASSESSMENT ROW -->
-                <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
-                    <Grid ColumnDefinitions="90, 130, *, 100" ColumnSpacing="10">
-                        <!-- Timing -->
-                        <TextBox Grid.Column="0" Text="{Binding AssessmentTiming, Mode=TwoWay}" Classes="DocInput" PlaceholderText="10 mn" VerticalAlignment="Top"/>
-            
-                        <TextBlock Grid.Column="1" Text="Assessment" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center"/>
-            
-                        <!-- Activities (AI Enabled) -->
-                        <Panel Grid.Column="2">
-                            <TextBox Text="{Binding AssessmentActivities, Mode=TwoWay}" 
-                                     Classes="DocInput" 
-                                     AcceptsReturn="True" 
-                                     TextWrapping="Wrap" 
-                                     MinHeight="90" 
-                                     Padding="8,8,34,8"
-                                     PlaceholderText="Slate matching, roleplay check..."/>
-                            <Button Classes="AiBtn"
-                                    Command="{Binding GenerateAssessmentAiCommand}"
-                                    HorizontalAlignment="Right" 
-                                    VerticalAlignment="Bottom" 
-                                    Margin="0,0,6,6">
-                                <Path Data="M9.5,1.5 L11.2,6.3 L16,8 L11.2,9.7 L9.5,14.5 L7.8,9.7 L3,8 L7.8,6.3 Z M17.5,11.5 L18.6,14.6 L21.7,15.7 L18.6,16.8 L17.5,19.9 L16.4,16.8 L13.3,15.7 L16.4,14.6 Z M16,1 L16.8,3.2 L19,4 L16.8,4.8 L16,7 L15.2,4.8 L13,4 L15.2,3.2 Z"
-                                      Fill="#38BDF8" 
-                                      Width="14" 
-                                      Height="14" 
-                                      Stretch="Uniform"/>
-                            </Button>
-                        </Panel>
-
-                        <!-- Interaction -->
-                        <TextBox Grid.Column="3" Text="{Binding AssessmentInteraction, Mode=TwoWay}" Classes="DocInput" PlaceholderText="T-L" VerticalAlignment="Top"/>
-                    </Grid>
-                </Border>
-            </StackPanel>
-
-        </StackPanel>
-    </Border>
-</ScrollViewer>
-                    </Panel>
                 </Border>
             </Grid>
 
             <Border Grid.Row="2" Background="#0B0E14" Padding="12,12" BorderBrush="#1E293B" BorderThickness="0,0,0,0">
-    <Grid ColumnDefinitions="Auto, *, Auto">
+                <Grid ColumnDefinitions="Auto, *, Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button Command="{Binding GoBackCommand}" 
+                                Classes="BackBtn"
+                                VerticalAlignment="Center">
+                            <Viewbox Width="24" Height="24">
+                                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                                      Fill="White" 
+                                      Stretch="Uniform"/>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
 
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-            <Button Command="{Binding GoBackCommand}" 
-                    Classes="BackBtn"
-                    VerticalAlignment="Center">
-                <Viewbox Width="24" Height="24">
-                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                          Fill="White" 
-                          Stretch="Uniform"/>
-                </Viewbox>
-            </Button>
-        </StackPanel>
+                    <StackPanel Grid.Column="2" 
+                                Orientation="Horizontal" 
+                                Spacing="10" 
+                                HorizontalAlignment="Right" 
+                                VerticalAlignment="Center">
 
-        <StackPanel Grid.Column="2" 
-                    Orientation="Horizontal" 
-                    Spacing="10" 
-                    HorizontalAlignment="Right" 
-                    VerticalAlignment="Center">
+                        <Button Command="{Binding OpenLibraryCommand}" Classes="LibraryBtn">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Data="M4,6H2v14c0,1.1,0.9,2,2,2h14v-2H4V6z M20,2H8c-1.1,0-2,0.9-2,2v12c0,1.1,0.9,2,2,2h12c1.1,0,2-0.9,2-2V4C22,2.9,21.1,2,20,2z M20,16H8V4h12V16z"
+                                      Fill="{Binding $parent[Button].Foreground}" 
+                                      Width="16" 
+                                      Height="16" 
+                                      Stretch="Uniform" 
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="Cards Library" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
 
-            <Button Command="{Binding OpenLibraryCommand}" 
-                    Classes="LibraryBtn">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Path Data="M4,6H2v14c0,1.1,0.9,2,2,2h14v-2H4V6z M20,2H8c-1.1,0-2,0.9-2,2v12c0,1.1,0.9,2,2,2h12c1.1,0,2-0.9,2-2V4C22,2.9,21.1,2,20,2z M20,16H8V4h12V16z"
-                          Fill="{Binding $parent[Button].Foreground}" 
-                          Width="16" 
-                          Height="16" 
-                          Stretch="Uniform" 
-                          VerticalAlignment="Center"/>
-                    <TextBlock Text="Cards Library" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+                        <Button Command="{Binding PrintCommand}" Classes="PrintBtn">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Data="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"
+                                      Fill="{Binding $parent[Button].Foreground}" 
+                                      Width="16" 
+                                      Height="16" 
+                                      Stretch="Uniform" 
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="Print PDF" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
 
-            <Button Command="{Binding PrintCommand}" 
-                    Classes="PrintBtn">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Path Data="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"
-                          Fill="{Binding $parent[Button].Foreground}" 
-                          Width="16" 
-                          Height="16" 
-                          Stretch="Uniform" 
-                          VerticalAlignment="Center"/>
-                    <TextBlock Text="Print PDF" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
-
-            <Button Command="{Binding EditCommand}" 
-                    Classes="EditBtn">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Path Data="M3,17.25V21h3.75L17.81,9.94l-3.75-3.75L3,17.25z M20.71,7.04c0.39-0.39,0.39-1.02,0-1.41l-2.34-2.34c-0.39-0.39-1.02-0.39-1.41,0l-1.83,1.83l3.75,3.75L20.71,7.04z"
-                          Fill="{Binding $parent[Button].Foreground}" 
-                          Width="15" 
-                          Height="15" 
-                          Stretch="Uniform" 
-                          VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding EditButtonText}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
-
-        </StackPanel>
-    </Grid>
-</Border>
-
+                        <Button Command="{Binding EditCommand}" Classes="EditBtn">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Data="M3,17.25V21h3.75L17.81,9.94l-3.75-3.75L3,17.25z M20.71,7.04c0.39-0.39,0.39-1.02,0-1.41l-2.34-2.34c-0.39-0.39-1.02-0.39-1.41,0l-1.83,1.83l3.75,3.75L20.71,7.04z"
+                                      Fill="{Binding $parent[Button].Foreground}" 
+                                      Width="15" 
+                                      Height="15" 
+                                      Stretch="Uniform" 
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding EditButtonText}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
 
         <Grid Grid.RowSpan="3" IsVisible="{Binding IsDrawerOpen}">
@@ -570,7 +537,6 @@
             <Border Background="#1E293B" CornerRadius="12" Width="720" Height="540"
                     HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="#334155" BorderThickness="1">
                 <Grid RowDefinitions="Auto, *, Auto">
-
                     <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
                         <TextBlock Text="Saved Teaching Cards Library" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                         <Button Grid.Column="1" Content="✕" Command="{Binding ToggleLibraryOverlayCommand}"
@@ -584,7 +550,6 @@
                                 <DataTemplate>
                                     <Border Background="#0F172A" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="#334155" BorderThickness="1">
                                         <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
-
                                             <Button Grid.Column="0"
                                                     Command="{Binding $parent[Window].DataContext.SetActiveStarWorksheetCommand}"
                                                     CommandParameter="{Binding}"
@@ -643,7 +608,6 @@
                                                 <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z"
                                                       Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
                                             </Button>
-
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -665,7 +629,6 @@
                     <TextBlock Text="Rename Teaching Card" FontSize="18" FontWeight="Bold" Foreground="White"/>
                     
                     <TextBox Text="{Binding RenameInputText, Mode=TwoWay}"
-                             Classes="DocInput"
                              PlaceholderText="Enter card title..."/>
 
                     <TextBlock Text="{Binding RenameErrorMessage}" 
@@ -684,12 +647,12 @@
         </Grid>
 
         <local:PDFCustomizer x:Name="PdfCustomizerModal"
-                     Grid.Row="0" 
-                     Grid.RowSpan="2" 
-                     Grid.Column="0" 
-                     Grid.ColumnSpan="2" 
-                     ZIndex="99"
-                     IsHitTestVisible="{Binding IsPdfCustomizerVisible}"
-                     IsVisible="{Binding IsPdfCustomizerVisible}" />
+                             Grid.Row="0" 
+                             Grid.RowSpan="2" 
+                             Grid.Column="0" 
+                             Grid.ColumnSpan="2" 
+                             ZIndex="99"
+                             IsHitTestVisible="{Binding IsPdfCustomizerVisible}"
+                             IsVisible="{Binding IsPdfCustomizerVisible}" />
     </Grid>
 </Window>
