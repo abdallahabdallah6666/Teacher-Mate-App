@@ -349,6 +349,7 @@
             
                 </Carousel>
             </SplitView.Content>
+
         </SplitView>
 
         <Grid IsVisible="{Binding IsWizardOpen}">
