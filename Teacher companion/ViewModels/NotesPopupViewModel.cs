@@ -42,9 +42,11 @@ namespace Teacher_companion.ViewModels
 
             if (_activeNote != null)
             {
+                _isBusy = true;
                 CurrentNoteTitle = _activeNote.NoteTitle;
                 CurrentNoteContent = _activeNote.NoteContent;
                 CurrentNoteDate = _activeNote.CreatedAt.ToString("yyyy-MM-dd HH:mm");
+                _isBusy = false;
             }
             else
             {
