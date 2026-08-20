@@ -6,8 +6,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
-using TeacherCompanion.Models;
 using Teacher_companion.Services;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
@@ -21,12 +21,25 @@ namespace Teacher_companion.ViewModels
 
     public partial class PlannerViewModel : ViewModelBase
     {
-        public AnnualDistribution3APViewModel Distribution3AP { get; }
+        #region Fields & Dependencies
+
         private readonly IWindowService _windowService;
         private readonly AppDbContext _context;
 
+        #endregion
+
+        #region Properties
+
+        public AnnualDistribution3APViewModel Distribution3AP { get; }
+        //public AnnualDistribution4APViewModel Distribution4AP { get; }
+        //public AnnualDistribution5APViewModel Distribution5AP { get; }
+
+
         [ObservableProperty]
         private bool _isSidebarOpen;
+
+        [ObservableProperty]
+        private bool _isListButtonVisible = true;
 
         [ObservableProperty]
         private ActiveViewMode _currentView = ActiveViewMode.DailySchedule;
@@ -40,9 +53,16 @@ namespace Teacher_companion.ViewModels
         public ObservableCollection<PlannerRowViewModel> ClassRows { get; } = new();
         public ObservableCollection<TimetableRowValue> TimetableRows { get; } = new();
 
+        #endregion
+
+        #region Constructor
+
         public PlannerViewModel(IWindowService windowService)
         {
             Distribution3AP = new AnnualDistribution3APViewModel();
+            //Distribution4AP = new AnnualDistribution4APViewModel();
+            //Distribution5AP = new AnnualDistribution5APViewModel();
+
             _windowService = windowService;
             _context = App.DbContext;
 
@@ -50,103 +70,27 @@ namespace Teacher_companion.ViewModels
             DetermineWizardVisibility();
         }
 
+        #endregion
+
+        #region Commands
+
+        [RelayCommand]
+        private void ToggleSidebar()
+        {
+            IsSidebarOpen = !IsSidebarOpen;
+        }
+
         [RelayCommand]
         private void SwitchView(ActiveViewMode mode)
         {
             CurrentView = mode;
             IsSidebarOpen = false;
+            IsListButtonVisible = true;
 
             if (mode == ActiveViewMode.AnnualDistribution3AP)
             {
                 Distribution3AP?.LoadSyllabusFromDb();
             }
-        }
-
-        public void ToggleSidebar()
-        {
-            IsSidebarOpen = !IsSidebarOpen;
-        }
-
-        private void LoadClassrooms()
-        {
-            ClassRows.Clear();
-
-            var classrooms = _context.Classrooms
-                .OrderBy(c => c.Grade)
-                .ThenBy(c => c.Name)
-                .ToList();
-
-            foreach (var classroom in classrooms)
-            {
-                ClassRows.Add(new PlannerRowViewModel(classroom));
-            }
-
-            RefreshSaveButtonState();
-        }
-
-        private void DetermineWizardVisibility()
-        {
-            bool hasSavedSchedule = _context.ScheduleSlots.Any();
-
-            IsWizardOpen = !hasSavedSchedule;
-            IsSetupWizardVisible = !hasSavedSchedule;
-
-            if (hasSavedSchedule)
-            {
-                GenerateWeeklyTimetableMatrix();
-            }
-        }
-
-        public bool IsScheduleComplete()
-        {
-            if (!ClassRows.Any()) return false;
-            return ClassRows.All(row => row.SessionCount == 2);
-        }
-
-        public void RefreshSaveButtonState()
-        {
-            SaveScheduleCommand.NotifyCanExecuteChanged();
-        }
-
-        public bool IsTimeSlotAvailable(DayOfWeek day, TimeSpan startTime, TimeSpan duration)
-        {
-            var endTime = startTime.Add(duration);
-
-            bool hasConflict = ClassRows.Any(r => r.Slots.Any(slot =>
-                slot.Day == day &&
-                startTime < slot.EndTime &&
-                endTime > slot.StartTime));
-
-            return !hasConflict;
-        }
-
-        public bool TryAddSession(PlannerRowViewModel row, DayOfWeek day, TimeSpan startTime)
-        {
-            if (!row.CanAddSession || row.Slots.Any(s => s.Day == day))
-            {
-                return false;
-            }
-
-            if (!IsTimeSlotAvailable(day, startTime, row.SessionDuration))
-            {
-                return false;
-            }
-
-            var endTime = startTime.Add(row.SessionDuration);
-
-            var newSlot = new FinalScheduleSlot
-            {
-                ClassroomId = row.Classroom.Id,
-                Day = day,
-                StartTime = startTime,
-                EndTime = endTime
-            };
-
-            row.Slots.Add(newSlot);
-            row.UpdateTracking();
-
-            RefreshSaveButtonState();
-            return true;
         }
 
         [RelayCommand]
@@ -232,7 +176,95 @@ namespace Teacher_companion.ViewModels
             _windowService.CloseCurrentWindow(this);
         }
 
-        #region Matrix Conversion Methods
+        #endregion
+
+        #region Scheduling & Setup Methods
+
+        private void LoadClassrooms()
+        {
+            ClassRows.Clear();
+
+            var classrooms = _context.Classrooms
+                .OrderBy(c => c.Grade)
+                .ThenBy(c => c.Name)
+                .ToList();
+
+            foreach (var classroom in classrooms)
+            {
+                ClassRows.Add(new PlannerRowViewModel(classroom));
+            }
+
+            RefreshSaveButtonState();
+        }
+
+        private void DetermineWizardVisibility()
+        {
+            bool hasSavedSchedule = _context.ScheduleSlots.Any();
+
+            IsWizardOpen = !hasSavedSchedule;
+            IsSetupWizardVisible = !hasSavedSchedule;
+
+            if (hasSavedSchedule)
+            {
+                GenerateWeeklyTimetableMatrix();
+            }
+        }
+
+        public bool IsScheduleComplete()
+        {
+            if (!ClassRows.Any()) return false;
+            return ClassRows.All(row => row.SessionCount == 2);
+        }
+
+        public void RefreshSaveButtonState()
+        {
+            SaveScheduleCommand.NotifyCanExecuteChanged();
+        }
+
+        public bool IsTimeSlotAvailable(DayOfWeek day, TimeSpan startTime, TimeSpan duration)
+        {
+            var endTime = startTime.Add(duration);
+
+            bool hasConflict = ClassRows.Any(r => r.Slots.Any(slot =>
+                slot.Day == day &&
+                startTime < slot.EndTime &&
+                endTime > slot.StartTime));
+
+            return !hasConflict;
+        }
+
+        public bool TryAddSession(PlannerRowViewModel row, DayOfWeek day, TimeSpan startTime)
+        {
+            if (!row.CanAddSession || row.Slots.Any(s => s.Day == day))
+            {
+                return false;
+            }
+
+            if (!IsTimeSlotAvailable(day, startTime, row.SessionDuration))
+            {
+                return false;
+            }
+
+            var endTime = startTime.Add(row.SessionDuration);
+
+            var newSlot = new FinalScheduleSlot
+            {
+                ClassroomId = row.Classroom.Id,
+                Day = day,
+                StartTime = startTime,
+                EndTime = endTime
+            };
+
+            row.Slots.Add(newSlot);
+            row.UpdateTracking();
+
+            RefreshSaveButtonState();
+            return true;
+        }
+
+        #endregion
+
+        #region Timetable Matrix Calculation
 
         public void GenerateWeeklyTimetableMatrix()
         {
@@ -256,7 +288,6 @@ namespace Teacher_companion.ViewModels
 
                 foreach (var slot in daySlots)
                 {
-                    // Safe guard against orphan slots where Classroom failed to load
                     if (slot.Classroom == null) continue;
 
                     var card = new TimetableCardViewModel
@@ -329,7 +360,7 @@ namespace Teacher_companion.ViewModels
         #endregion
     }
 
-    #region Helper Matrix Structs
+    #region Helper Data Models
 
     public class TimetableRowValue
     {
