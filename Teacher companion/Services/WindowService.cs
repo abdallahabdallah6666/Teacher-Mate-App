@@ -54,6 +54,9 @@ namespace Teacher_companion.Services
                 { typeof(WorksheetStudioViewModel), () => new WorksheetStudioView() },
                 { typeof(ExamCreatorViewModel), () => new ExamCreator() },
                 { typeof(ActivitiesViewModel), () => new Activities() },
+                { typeof(AnnualDistribution3APViewModel), () => new Planner() },
+                { typeof(AnnualDistribution4APViewModel), () => new Planner() },
+                { typeof(AnnualDistribution5APViewModel), () => new Planner() },
                 { typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
             };
         }

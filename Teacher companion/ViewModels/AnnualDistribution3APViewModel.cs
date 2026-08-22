@@ -1,24 +1,33 @@
-﻿using System;
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Microsoft.EntityFrameworkCore;
+using Teacher_companion.Services;
 using TeacherCompanion.Models;
+using TeacherCompanion.Services;
 
 namespace Teacher_companion.ViewModels
 {
     public partial class AnnualDistribution3APViewModel : ViewModelBase
     {
+        #region Fields & Dependencies
+
+        private readonly IWindowService _windowService;
         private int _currentSequenceIndex = 0;
-        private List<SequenceViewModel> _allSequences = new();
+        private List<AnnualDistributionSequenceWrapperViewModel> _allSequences = new();
+
+        #endregion
+
+        #region Observable Properties
 
         [ObservableProperty]
-        private SequenceViewModel? _activeSequence;
+        private AnnualDistributionSequenceWrapperViewModel? _activeSequence;
 
         [ObservableProperty]
         private bool _canGoPrevious;
@@ -26,9 +35,14 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private bool _canGoNext;
 
-        public AnnualDistribution3APViewModel()
+        #endregion
+
+        #region Constructor & Initialization
+
+        public AnnualDistribution3APViewModel(IWindowService windowService)
         {
-            // Defer database loading until UI binding completes
+            _windowService = windowService;
+
             Dispatcher.UIThread.Post(async () =>
             {
                 await InitializeSyllabusAsync();
@@ -42,13 +56,9 @@ namespace Teacher_companion.ViewModels
             UpdateNavigationButtonStates();
         }
 
-        /// <summary>
-        /// Synchronous wrapper method for view routing compatibility
-        /// </summary>
-        public void LoadSyllabusFromDb()
-        {
-            _ = LoadSyllabusFromDbAsync();
-        }
+        #endregion
+
+        #region Database Operations & Data Seeding
 
         private async Task LoadSyllabusMatrixShellAsync()
         {
@@ -59,6 +69,7 @@ namespace Teacher_companion.ViewModels
                     var sequences = db.Sequences
                         .Include(s => s.Sections)
                             .ThenInclude(sec => sec.Sessions)
+                        .Where(s => s.Level == "3AP")
                         .OrderBy(s => s.SequenceIndex)
                         .ToList();
 
@@ -74,9 +85,15 @@ namespace Teacher_companion.ViewModels
                             "I listen & repeat", "I read & discover", "I read & write", "I play role"
                         };
 
-                        for (int i = 0; i < 6; i++)
+                        for (int i = 0; i < sequenceTitles.Length; i++)
                         {
-                            var seq = new SequenceModel { SequenceIndex = i, SequenceTitle = sequenceTitles[i] };
+                            var seq = new SequenceModel
+                            {
+                                SequenceIndex = i,
+                                SequenceTitle = sequenceTitles[i],
+                                Level = "3AP"
+                            };
+
                             foreach (var secName in new[] { "Section 01", "Section 02" })
                             {
                                 var section = new SectionModel { SectionTitle = secName };
@@ -97,8 +114,7 @@ namespace Teacher_companion.ViewModels
                     return sequences;
                 });
 
-                // Map database entities to UI ViewModels
-                _allSequences = dbSequences.Select(s => new SequenceViewModel(s)).ToList();
+                _allSequences = dbSequences.Select(s => new AnnualDistributionSequenceWrapperViewModel(s)).ToList();
 
                 if (_allSequences.Any())
                 {
@@ -109,6 +125,11 @@ namespace Teacher_companion.ViewModels
             {
                 Debug.WriteLine($"[AnnualDistribution3APViewModel] Matrix Shell Load Error: {ex.Message}");
             }
+        }
+
+        public void LoadSyllabusFromDb()
+        {
+            _ = LoadSyllabusFromDbAsync();
         }
 
         public async Task LoadSyllabusFromDbAsync()
@@ -122,7 +143,7 @@ namespace Teacher_companion.ViewModels
                     return db.ScheduleSlots
                         .AsNoTracking()
                         .Include(s => s.Classroom)
-                        .Where(s => s.Classroom != null && s.Classroom.Grade == 3) // Null-check in query
+                        .Where(s => s.Classroom != null && s.Classroom.Grade == 3)
                         .ToList();
                 });
 
@@ -143,13 +164,12 @@ namespace Teacher_companion.ViewModels
 
                     foreach (var sequence in _allSequences)
                     {
-                        foreach (var section in sequence.Sections)
+                        foreach (var section in sequence.AllSections)
                         {
-                            foreach (var sessionRow in section.Sessions)
+                            foreach (var sessionRow in section.AllSessions)
                             {
                                 var baseSlot = orderedWeeklyRoutine[sessionProgressionIndex % orderedWeeklyRoutine.Count];
 
-                                // Skip slot if Classroom navigation property failed to load
                                 if (baseSlot.Classroom == null) continue;
 
                                 PlanningCellCard? targetCard = baseSlot.Day switch
@@ -198,34 +218,15 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        private string GetDistinctColorForClass(string className)
-        {
-            return className.ToUpper() switch
-            {
-                "A" => "#0284c7",
-                "B" => "#059669",
-                "C" => "#7c3aed",
-                "D" => "#ea580c",
-                _ => "#2563eb"
-            };
-        }
+        #endregion
 
-        private void ClearAllCellAssignments()
+        #region Commands & Navigation
+
+        [RelayCommand]
+        private void GoBack()
         {
-            foreach (var seq in _allSequences)
-            {
-                foreach (var sec in seq.Sections)
-                {
-                    foreach (var s in sec.Sessions)
-                    {
-                        s.SundayCard.ClearCard();
-                        s.MondayCard.ClearCard();
-                        s.TuesdayCard.ClearCard();
-                        s.WednesdayCard.ClearCard();
-                        s.ThursdayCard.ClearCard();
-                    }
-                }
-            }
+            _windowService.OpenWindow<TeacherDeskViewModel>();
+            _windowService.CloseCurrentWindow(this);
         }
 
         [RelayCommand]
@@ -254,15 +255,135 @@ namespace Teacher_companion.ViewModels
         private void ExecuteCellSelection(PlanningCellCard? clickedCell)
         {
             if (clickedCell == null) return;
-            // Planning wizard trigger or cell inspection logic
         }
+
+        #endregion
+
+        #region Helper Methods
 
         private void UpdateNavigationButtonStates()
         {
             CanGoPrevious = _currentSequenceIndex > 0;
             CanGoNext = _currentSequenceIndex < _allSequences.Count - 1;
         }
+
+        private string GetDistinctColorForClass(string className)
+        {
+            return className.ToUpper() switch
+            {
+                "A" => "#0284c7",
+                "B" => "#059669",
+                "C" => "#7c3aed",
+                "D" => "#ea580c",
+                _ => "#2563eb"
+            };
+        }
+
+        private void ClearAllCellAssignments()
+        {
+            foreach (var seq in _allSequences)
+            {
+                foreach (var sec in seq.AllSections)
+                {
+                    foreach (var s in sec.AllSessions)
+                    {
+                        s.SundayCard.ClearCard();
+                        s.MondayCard.ClearCard();
+                        s.TuesdayCard.ClearCard();
+                        s.WednesdayCard.ClearCard();
+                        s.ThursdayCard.ClearCard();
+                    }
+                }
+            }
+        }
+
+        #endregion
     }
+
+    #region Wrapper View Models for Fixed Structural XAML Binding
+
+    public partial class AnnualDistributionSequenceWrapperViewModel : ObservableObject
+    {
+        public string SequenceIdText { get; set; } = string.Empty;
+        public string SequenceTitle { get; set; } = string.Empty;
+
+        public AnnualDistributionSectionWrapperViewModel Section1 { get; }
+        public AnnualDistributionSectionWrapperViewModel Section2 { get; }
+
+        public IEnumerable<AnnualDistributionSectionWrapperViewModel> AllSections
+        {
+            get
+            {
+                yield return Section1;
+                yield return Section2;
+            }
+        }
+
+        public AnnualDistributionSequenceWrapperViewModel(SequenceModel model)
+        {
+            SequenceIdText = $"Sequence {model.SequenceIndex + 1:D2}";
+            SequenceTitle = model.SequenceTitle;
+
+            var sec1Model = model.Sections.ElementAtOrDefault(0);
+            var sec2Model = model.Sections.ElementAtOrDefault(1);
+
+            Section1 = new AnnualDistributionSectionWrapperViewModel(sec1Model, "Section 01");
+            Section2 = new AnnualDistributionSectionWrapperViewModel(sec2Model, "Section 02");
+        }
+    }
+
+    public partial class AnnualDistributionSectionWrapperViewModel : ObservableObject
+    {
+        public string SectionTitle { get; set; }
+
+        public AnnualDistributionSessionRowViewModel Session1 { get; }
+        public AnnualDistributionSessionRowViewModel Session2 { get; }
+        public AnnualDistributionSessionRowViewModel Session3 { get; }
+        public AnnualDistributionSessionRowViewModel Session4 { get; }
+
+        public IEnumerable<AnnualDistributionSessionRowViewModel> AllSessions
+        {
+            get
+            {
+                yield return Session1;
+                yield return Session2;
+                yield return Session3;
+                yield return Session4;
+            }
+        }
+
+        public AnnualDistributionSectionWrapperViewModel(SectionModel? model, string fallbackTitle)
+        {
+            SectionTitle = model?.SectionTitle ?? fallbackTitle;
+
+            var sessions = model?.Sessions?.ToList() ?? new List<SessionModel>();
+
+            Session1 = new AnnualDistributionSessionRowViewModel(sessions.ElementAtOrDefault(0), "I listen & repeat");
+            Session2 = new AnnualDistributionSessionRowViewModel(sessions.ElementAtOrDefault(1), "I read & discover");
+            Session3 = new AnnualDistributionSessionRowViewModel(sessions.ElementAtOrDefault(2), "I read & write");
+            Session4 = new AnnualDistributionSessionRowViewModel(sessions.ElementAtOrDefault(3), "I play role");
+        }
+    }
+
+    public partial class AnnualDistributionSessionRowViewModel : ObservableObject
+    {
+        public string SessionTypeName { get; set; }
+
+        public PlanningCellCard SundayCard { get; } = new();
+        public PlanningCellCard MondayCard { get; } = new();
+        public PlanningCellCard TuesdayCard { get; } = new();
+        public PlanningCellCard WednesdayCard { get; } = new();
+        public PlanningCellCard ThursdayCard { get; } = new();
+
+        public AnnualDistributionSessionRowViewModel(SessionModel? model, string fallbackTypeName)
+        {
+            SessionTypeName = model?.SessionTypeName ?? fallbackTypeName;
+        }
+    }
+
+    #endregion
+
+    #region Models & Cell State Types
 
     public class AssignedClassDetail
     {
@@ -320,4 +441,6 @@ namespace Teacher_companion.ViewModels
             }
         }
     }
+
+    #endregion
 }

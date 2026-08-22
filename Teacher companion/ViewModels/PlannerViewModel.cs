@@ -3,11 +3,13 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
+using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.ViewModels
 {
@@ -15,8 +17,8 @@ namespace Teacher_companion.ViewModels
     {
         DailySchedule,
         AnnualDistribution3AP,
-        Planning4AP,
-        Planning5AP
+        AnnualDistribution4AP,
+        AnnualDistribution5AP
     }
 
     public partial class PlannerViewModel : ViewModelBase
@@ -25,14 +27,14 @@ namespace Teacher_companion.ViewModels
 
         private readonly IWindowService _windowService;
         private readonly AppDbContext _context;
-
+        private readonly int SessionNumber = 2;
         #endregion
 
         #region Properties
 
         public AnnualDistribution3APViewModel Distribution3AP { get; }
-        //public AnnualDistribution4APViewModel Distribution4AP { get; }
-        //public AnnualDistribution5APViewModel Distribution5AP { get; }
+        public AnnualDistribution4APViewModel Distribution4AP { get; }
+        public AnnualDistribution5APViewModel Distribution5AP { get; }
 
 
         [ObservableProperty]
@@ -59,12 +61,14 @@ namespace Teacher_companion.ViewModels
 
         public PlannerViewModel(IWindowService windowService)
         {
-            Distribution3AP = new AnnualDistribution3APViewModel();
-            //Distribution4AP = new AnnualDistribution4APViewModel();
-            //Distribution5AP = new AnnualDistribution5APViewModel();
-
             _windowService = windowService;
             _context = App.DbContext;
+
+            Distribution3AP = new AnnualDistribution3APViewModel(_windowService);
+            Distribution4AP = new AnnualDistribution4APViewModel(_windowService);
+            Distribution5AP = new AnnualDistribution5APViewModel(_windowService);
+
+            
 
             LoadClassrooms();
             DetermineWizardVisibility();
@@ -87,9 +91,19 @@ namespace Teacher_companion.ViewModels
             IsSidebarOpen = false;
             IsListButtonVisible = true;
 
-            if (mode == ActiveViewMode.AnnualDistribution3AP)
+            switch (mode)
             {
-                Distribution3AP?.LoadSyllabusFromDb();
+                case ActiveViewMode.AnnualDistribution3AP:
+                    Distribution3AP?.LoadSyllabusFromDb();
+                    break;
+
+                case ActiveViewMode.AnnualDistribution4AP:
+                    Distribution4AP?.LoadSyllabusFromDb();
+                    break;
+
+                case ActiveViewMode.AnnualDistribution5AP:
+                    Distribution5AP?.LoadSyllabusFromDb();
+                    break;
             }
         }
 
@@ -170,6 +184,39 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
+        private void PrintToPdf()
+        {
+            using var dbContext = new AppDbContext();
+
+            // 1. Fetch the schedule slots directly from the database
+            var scheduleSlots = dbContext.ScheduleSlots
+                .Include(s => s.Classroom) // Loads related Classroom data (Grade Name, etc.)
+                .ToList();
+
+            if (scheduleSlots == null || !scheduleSlots.Any())
+            {
+                Debug.WriteLine("[ViewModel] No schedule slots found in the database to print.");
+                return;
+            }
+
+            // 2. Generate and open the PDF using the retrieved database records
+            var pdfService = new PdfPrinterService();
+
+            string? pdfPath = pdfService.GenerateAndOpenPlanningPdf(
+                scheduleSlots: scheduleSlots,
+                teacher: App.AccountService.FullName ?? string.Empty,
+                school: App.AccountService.Schools[0] ?? string.Empty,
+                academicYear: "2026/2027" ?? string.Empty,
+                title: "Weekly Schedule"
+            );
+
+            if (string.IsNullOrEmpty(pdfPath))
+            {
+                Debug.WriteLine("[ViewModel] Failed to generate or open the schedule PDF.");
+            }
+        }
+
+        [RelayCommand]
         private void GoBack()
         {
             _windowService.OpenWindow<TeacherDeskViewModel>();
@@ -213,7 +260,7 @@ namespace Teacher_companion.ViewModels
         public bool IsScheduleComplete()
         {
             if (!ClassRows.Any()) return false;
-            return ClassRows.All(row => row.SessionCount == 2);
+            return ClassRows.All(row => row.SessionCount == SessionNumber);
         }
 
         public void RefreshSaveButtonState()

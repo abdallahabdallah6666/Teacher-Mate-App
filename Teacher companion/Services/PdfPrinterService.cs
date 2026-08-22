@@ -2,6 +2,7 @@
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Teacher_companion.Pdf;
@@ -16,6 +17,8 @@ namespace Teacher_companion.Services
         {
             QuestPDF.Settings.License = LicenseType.Community;
         }
+
+        #region Teaching Card PDF Methods
 
         public string? GeneratePdfSilent(
             TeachingCardModel card,
@@ -43,7 +46,6 @@ namespace Teacher_companion.Services
 
             try
             {
-                // Referenced directly without 'Pdf.' prefix
                 var doc = new TeachingCardPdfDocument(card, teacher, school, level, sequence, section, session);
 
                 using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -113,6 +115,28 @@ namespace Teacher_companion.Services
             return filePath;
         }
 
+        public string? GenerateAndOpenPdf(
+            TeachingCardModel card,
+            string teacher,
+            string school,
+            string level,
+            string sequence,
+            string section,
+            string session,
+            string? htmlContent = null)
+        {
+            string? filePath = GeneratePdfSilent(card, teacher, school, level, sequence, section, session, htmlContent);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        #endregion
+
+        #region Worksheet PDF Methods
+
         public string? GenerateWorksheetPdfSilent(
             WorksheetModel worksheet,
             string teacher,
@@ -124,7 +148,6 @@ namespace Teacher_companion.Services
         {
             try
             {
-                // Referenced directly without 'Pdf.' prefix
                 var document = new WorksheetPdfDocument(worksheet, school);
 
                 string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
@@ -150,24 +173,6 @@ namespace Teacher_companion.Services
             }
         }
 
-        public string? GenerateAndOpenPdf(
-            TeachingCardModel card,
-            string teacher,
-            string school,
-            string level,
-            string sequence,
-            string section,
-            string session,
-            string? htmlContent = null)
-        {
-            string? filePath = GeneratePdfSilent(card, teacher, school, level, sequence, section, session, htmlContent);
-            if (!string.IsNullOrEmpty(filePath))
-            {
-                OpenPdf(filePath);
-            }
-            return filePath;
-        }
-
         public string? GenerateAndOpenWorksheetPdf(
             WorksheetModel worksheet,
             string teacher,
@@ -184,6 +189,63 @@ namespace Teacher_companion.Services
             }
             return filePath;
         }
+
+        #endregion
+
+        #region Planning Schedule PDF Methods
+
+        public string? GeneratePlanningPdfSilent(
+            IEnumerable<FinalScheduleSlot> scheduleSlots,
+            string teacher,
+            string school,
+            string academicYear,
+            string title = "Weekly Schedule")
+        {
+            try
+            {
+                var document = new PlanningPdfDocument(title, teacher, school, academicYear, scheduleSlots);
+
+                string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Plannings");
+                Directory.CreateDirectory(resourcesFolder);
+
+                string fileName = $"Weekly_Schedule_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                string filePath = Path.Combine(resourcesFolder, fileName);
+                string tempFilePath = filePath + ".tmp";
+
+                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    document.GeneratePdf(fileStream);
+                }
+
+                ReplaceFileSafely(tempFilePath, filePath);
+
+                return filePath;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PdfPrinterService] Error generating schedule planning PDF: {ex.Message}");
+                return null;
+            }
+        }
+
+        public string? GenerateAndOpenPlanningPdf(
+            IEnumerable<FinalScheduleSlot> scheduleSlots,
+            string teacher,
+            string school,
+            string academicYear,
+            string title = "Weekly Schedule")
+        {
+            string? filePath = GeneratePlanningPdfSilent(scheduleSlots, teacher, school, academicYear, title);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        #endregion
+
+        #region System Helpers
 
         public void OpenPdf(string filePath)
         {
@@ -207,8 +269,6 @@ namespace Teacher_companion.Services
                 Debug.WriteLine($"[PdfPrinterService] Error launching PDF viewer: {ex.Message}");
             }
         }
-
-        #region File Management Helpers
 
         private static void ReplaceFileSafely(string tempFilePath, string destinationFilePath)
         {
