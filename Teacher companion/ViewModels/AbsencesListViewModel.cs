@@ -1,11 +1,14 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Microsoft.EntityFrameworkCore;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using Teacher_companion.Documents;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
@@ -13,201 +16,476 @@ namespace Teacher_companion.ViewModels
 {
     public partial class AbsencesListViewModel : ViewModelBase
     {
-        private DateTime _sunDate;
-        private DateTime _monDate;
-        private DateTime _tueDate;
-        private DateTime _wedDate;
-        private DateTime _thuDate;
-        private DateTime _friDate;
-        private DateTime _satDate;
+        #region Fields
+        private readonly PdfPrinterService _pdfPrinterService;
+        private DateTime _currentMonthState = new(DateTime.Now.Year, DateTime.Now.Month, 1);
+        private Func<Task>? _pendingConfirmationAction;
 
-        [ObservableProperty] private string _currentMonthName = "";
-        [ObservableProperty] private string _sundayDateLabel = "";
-        [ObservableProperty] private string _mondayDateLabel = "";
-        [ObservableProperty] private string _tuesdayDateLabel = "";
-        [ObservableProperty] private string _wednesdayDateLabel = "";
-        [ObservableProperty] private string _thursdayDateLabel = "";
-        [ObservableProperty] private string _fridayDateLabel = "";
-        [ObservableProperty] private string _saturdayDateLabel = "";
+        #endregion
 
-        [ObservableProperty] private bool _isSundayScheduled = true;
-        [ObservableProperty] private bool _isMondayScheduled = true;
-        [ObservableProperty] private bool _isTuesdayScheduled = true;
-        [ObservableProperty] private bool _isWednesdayScheduled = true;
-        [ObservableProperty] private bool _isThursdayScheduled = true;
+        #region Observable Properties - Main Screen
 
+        [ObservableProperty] private string _currentMonthName = string.Empty;
         [ObservableProperty] private DayOfWeek _todayDayOfWeek = DateTime.Now.DayOfWeek;
+        [ObservableProperty] private bool _isBusy;
 
-        [ObservableProperty]
-        private bool _isChangePromptVisible = false;
+        #endregion
 
-        public ObservableCollection<PupilAttendanceRow> AttendanceMatrixRows { get; set; } = new();
+        #region Observable Properties - Dialogs & Overlays
 
-        private PupilAttendanceRow? _pendingRow;
-        private string _pendingDay = "";
+        // Confirmation Dialog
+        [ObservableProperty] private bool _isConfirmationDialogVisible;
+        [ObservableProperty] private string _confirmationTitle = "Confirm Action";
+        [ObservableProperty] private string _confirmationMessage = "Are you sure you want to proceed?";
+
+        // Attendance Stats Overlay
+        [ObservableProperty] private bool _isStatsPanelVisible;
+        [ObservableProperty] private int _totalAbsencesCount;
+        [ObservableProperty] private string _absenceRateText = "0.0%";
+        [ObservableProperty] private string _absenceRateColor = "#10B981";
+        [ObservableProperty] private string _presenceRateText = "100.0%";
+        [ObservableProperty] private string _presenceRateColor = "#10B981";
+        [ObservableProperty] private string _activeSessionsSummaryText = string.Empty;
+
+        #endregion
+
+        #region Collections
+
+        public ObservableCollection<TeachingSessionSlot> MonthlySessions { get; } = new();
+        public ObservableCollection<PupilAttendanceRow> AttendanceMatrixRows { get; } = new();
+
+        #endregion
+
+        #region Constructor
 
         public AbsencesListViewModel()
         {
-            IsChangePromptVisible = false;
+            _pdfPrinterService = new PdfPrinterService();
 
-            if (App.ClassData.SelectedClassroomId > 0)
+            // Auto-load on instantiation or UI thread idle if classroom is already selected
+            Dispatcher.UIThread.Post(async () => await InitialAutoLoadAsync(), DispatcherPriority.Loaded);
+        }
+
+        #endregion
+
+        #region Initialization & Data Loading
+
+        public async Task InitializeAsync()
+        {
+            await InitialAutoLoadAsync();
+        }
+
+        private async Task InitialAutoLoadAsync()
+        {
+            int selectedClassId = App.ClassData?.SelectedClassroomId ?? 0;
+            if (selectedClassId > 0)
             {
-                _ = LoadAttendanceWeekAsync(DateTime.Now, App.ClassData.SelectedClassroomId);
+                await LoadMonthlyClassSessionsAsync(_currentMonthState, selectedClassId);
             }
         }
 
-        public async Task LoadAttendanceWeekAsync(DateTime dateContext, int targetClassId)
+        public async Task LoadMonthlyClassSessionsAsync(DateTime monthContext, int targetClassId)
         {
-            int offset = (7 + (dateContext.DayOfWeek - DayOfWeek.Sunday)) % 7;
-            _sunDate = dateContext.AddDays(-offset).Date;
-            _monDate = _sunDate.AddDays(1);
-            _tueDate = _sunDate.AddDays(2);
-            _wedDate = _sunDate.AddDays(3);
-            _thuDate = _sunDate.AddDays(4);
-            _friDate = _sunDate.AddDays(5);
-            _satDate = _sunDate.AddDays(6);
+            if (IsBusy || targetClassId <= 0) return;
 
-            SundayDateLabel = _sunDate.Day.ToString("D2");
-            MondayDateLabel = _monDate.Day.ToString("D2");
-            TuesdayDateLabel = _tueDate.Day.ToString("D2");
-            WednesdayDateLabel = _wedDate.Day.ToString("D2");
-            ThursdayDateLabel = _thuDate.Day.ToString("D2");
-            FridayDateLabel = _friDate.Day.ToString("D2");
-            SaturdayDateLabel = _satDate.Day.ToString("D2");
-            CurrentMonthName = _sunDate.ToString("MMMM yyyy");
-
-            // Fetch pupils and records asynchronously on background thread
-            var (pupils, allRecords) = await RunDbAsync(db =>
+            try
             {
-                var pList = db.Pupils
-                    .AsNoTracking()
-                    .Where(p => p.ClassId == targetClassId)
-                    .OrderBy(p => p.LastName)
-                    .ToList();
+                IsBusy = true;
+                _currentMonthState = new DateTime(monthContext.Year, monthContext.Month, 1);
+                CurrentMonthName = _currentMonthState.ToString("MMMM yyyy");
 
-                var pupilIds = pList.Select(p => p.Id).ToList();
+                var monthStart = _currentMonthState.Date;
+                var monthEnd = monthStart.AddMonths(1);
 
-                var rList = db.PupilAbsences
-                    .AsNoTracking()
-                    .Where(a => pupilIds.Contains(a.PupilId) && a.AbsenceDate >= _sunDate && a.AbsenceDate <= _thuDate)
-                    .ToList();
+                List<PupilModel> pupils = new();
+                List<DateTime> calculatedDates = new();
+                List<PupilAbsence> allRecords = new();
 
-                return (pList, rList);
-            });
-
-            AttendanceMatrixRows.Clear();
-
-            foreach (var pupil in pupils)
-            {
-                var row = new PupilAttendanceRow
+                await RunDbAsync(async db =>
                 {
-                    Pupil = pupil,
-                    SundayAbsenceRecord = allRecords.FirstOrDefault(a => a.PupilId == pupil.Id && a.AbsenceDate == _sunDate),
-                    MondayAbsenceRecord = allRecords.FirstOrDefault(a => a.PupilId == pupil.Id && a.AbsenceDate == _monDate),
-                    TuesdayAbsenceRecord = allRecords.FirstOrDefault(a => a.PupilId == pupil.Id && a.AbsenceDate == _tueDate),
-                    WednesdayAbsenceRecord = allRecords.FirstOrDefault(a => a.PupilId == pupil.Id && a.AbsenceDate == _wedDate),
-                    ThursdayAbsenceRecord = allRecords.FirstOrDefault(a => a.PupilId == pupil.Id && a.AbsenceDate == _thuDate)
-                };
+                    var scheduledDays = await db.ScheduleSlots
+                        .AsNoTracking()
+                        .Where(s => s.ClassroomId == targetClassId)
+                        .Select(s => s.Day)
+                        .Distinct()
+                        .ToListAsync();
 
-                ApplyWizardScheduleFilters(row);
-                row.RefreshColors();
-                AttendanceMatrixRows.Add(row);
+                    if (!scheduledDays.Any())
+                    {
+                        scheduledDays = new List<DayOfWeek> { DayOfWeek.Sunday, DayOfWeek.Wednesday };
+                    }
+
+                    for (var date = monthStart; date < monthEnd; date = date.AddDays(1))
+                    {
+                        if (scheduledDays.Contains(date.DayOfWeek))
+                        {
+                            calculatedDates.Add(date);
+                        }
+                    }
+
+                    pupils = await db.Pupils
+                        .AsNoTracking()
+                        .Where(p => p.ClassId == targetClassId)
+                        .OrderBy(p => p.LastName)
+                        .ThenBy(p => p.FirstName)
+                        .ToListAsync();
+
+                    var pupilIds = pupils.Select(p => p.Id).ToList();
+
+                    allRecords = await db.PupilAbsences
+                        .AsNoTracking()
+                        .Where(a => pupilIds.Contains(a.PupilId) && a.AbsenceDate >= monthStart && a.AbsenceDate < monthEnd)
+                        .ToListAsync();
+                });
+
+                var newSessions = calculatedDates.Select((dt, idx) => new TeachingSessionSlot
+                {
+                    Date = dt,
+                    DayLabel = dt.ToString("ddd").ToUpper(),
+                    DateLabel = dt.Day.ToString("D2"),
+                    SessionIndex = idx + 1
+                }).ToList();
+
+                var newRows = new List<PupilAttendanceRow>();
+                foreach (var pupil in pupils)
+                {
+                    var row = new PupilAttendanceRow { Pupil = pupil };
+                    row.InitializeFromSessions(newSessions, allRecords, this);
+                    newRows.Add(row);
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    MonthlySessions.Clear();
+                    foreach (var s in newSessions) MonthlySessions.Add(s);
+
+                    AttendanceMatrixRows.Clear();
+                    foreach (var r in newRows) AttendanceMatrixRows.Add(r);
+                });
+            }
+            finally
+            {
+                IsBusy = false;
             }
         }
 
-        private void ApplyWizardScheduleFilters(PupilAttendanceRow row)
-        {
-            if (!IsTuesdayScheduled) { row.IsTuesdayActive = false; row.TuesdayOpacity = 0.25; }
-        }
+        #endregion
 
-        [RelayCommand] private void PromptSundayChange(PupilAttendanceRow row) => SetPendingState(row, "Sunday");
-        [RelayCommand] private void PromptMondayChange(PupilAttendanceRow row) => SetPendingState(row, "Monday");
-        [RelayCommand] private void PromptTuesdayChange(PupilAttendanceRow row) => SetPendingState(row, "Tuesday");
-        [RelayCommand] private void PromptWednesdayChange(PupilAttendanceRow row) => SetPendingState(row, "Wednesday");
-        [RelayCommand] private void PromptThursdayChange(PupilAttendanceRow row) => SetPendingState(row, "Thursday");
-
-        private void SetPendingState(PupilAttendanceRow row, string day)
-        {
-            _pendingRow = row;
-            _pendingDay = day;
-            IsChangePromptVisible = true;
-        }
+        #region Attendance Calculation & Stats Logic
 
         [RelayCommand]
-        private async Task ConfirmStateChangeAsync()
+        private void CalculateAbsence()
         {
-            if (_pendingRow != null && !string.IsNullOrEmpty(_pendingDay))
+            if (!AttendanceMatrixRows.Any() || !MonthlySessions.Any())
             {
-                DateTime selectedDate = _pendingDay switch
-                {
-                    "Sunday" => _sunDate,
-                    "Monday" => _monDate,
-                    "Tuesday" => _tueDate,
-                    "Wednesday" => _wedDate,
-                    "Thursday" => _thuDate,
-                    _ => DateTime.MinValue
-                };
+                TotalAbsencesCount = 0;
+                AbsenceRateText = "0.0%";
+                AbsenceRateColor = "#10B981";
+                PresenceRateText = "100.0%";
+                PresenceRateColor = "#10B981";
+                ActiveSessionsSummaryText = "No active pupils or sessions recorded for this month.";
+                IsStatsPanelVisible = true;
+                return;
+            }
 
-                if (selectedDate != DateTime.MinValue)
-                {
-                    int pupilId = _pendingRow.Pupil.Id;
-                    var targetRow = _pendingRow;
-                    string targetDay = _pendingDay;
+            int totalStudents = AttendanceMatrixRows.Count;
+            int totalSessions = MonthlySessions.Count;
+            int totalExpectedAttendances = totalStudents * totalSessions;
 
-                    // Execute database record insertion or toggle on background thread
-                    var updatedRecord = await RunDbAsync(db =>
+            int recordedAbsences = 0;
+
+            foreach (var row in AttendanceMatrixRows)
+            {
+                foreach (var cell in row.DailyCells)
+                {
+                    if (cell.AbsenceRecord is { IsPresent: false })
                     {
-                        var existingRecord = db.PupilAbsences.FirstOrDefault(a =>
-                            a.PupilId == pupilId && a.AbsenceDate == selectedDate);
-
-                        if (existingRecord == null)
-                        {
-                            var newRecord = new PupilAbsence
-                            {
-                                PupilId = pupilId,
-                                AbsenceDate = selectedDate,
-                                IsPresent = true,
-                                LastUpdated = DateTime.UtcNow
-                            };
-                            db.PupilAbsences.Add(newRecord);
-                            db.SaveChanges();
-                            return newRecord;
-                        }
-
-                        existingRecord.IsPresent = !existingRecord.IsPresent;
-                        existingRecord.LastUpdated = DateTime.UtcNow;
-                        db.SaveChanges();
-                        return existingRecord;
-                    });
-
-                    AssignRecordToRowField(targetRow, targetDay, updatedRecord);
-                    targetRow.RefreshColors();
+                        recordedAbsences++;
+                    }
                 }
             }
 
-            IsChangePromptVisible = false;
-            _pendingRow = null;
-            _pendingDay = "";
+            double absenceRate = totalExpectedAttendances > 0
+                ? (double)recordedAbsences / totalExpectedAttendances * 100.0
+                : 0.0;
+
+            double presenceRate = Math.Max(0.0, 100.0 - absenceRate);
+
+            TotalAbsencesCount = recordedAbsences;
+            AbsenceRateText = $"{absenceRate:F1}%";
+            PresenceRateText = $"{presenceRate:F1}%";
+
+            AbsenceRateColor = absenceRate > 5.0 ? "#F43F5E" : "#10B981";
+            PresenceRateColor = presenceRate < 95.0 ? "#F43F5E" : "#10B981";
+
+            ActiveSessionsSummaryText = $"Calculated across {totalStudents} pupil(s) over {totalSessions} session(s) ({totalExpectedAttendances} total opportunities).";
+
+            IsStatsPanelVisible = true;
         }
 
-        private void AssignRecordToRowField(PupilAttendanceRow row, string day, PupilAbsence record)
+        [RelayCommand]
+        private void CloseStats()
         {
-            switch (day)
+            IsStatsPanelVisible = false;
+        }
+
+        #endregion
+
+        #region PDF Export Commands
+
+        [RelayCommand]
+        private async Task PrintPdfAsync()
+        {
+            try
             {
-                case "Sunday": row.SundayAbsenceRecord = record; break;
-                case "Monday": row.MondayAbsenceRecord = record; break;
-                case "Tuesday": row.TuesdayAbsenceRecord = record; break;
-                case "Wednesday": row.WednesdayAbsenceRecord = record; break;
-                case "Thursday": row.ThursdayAbsenceRecord = record; break;
+                if (!AttendanceMatrixRows.Any() || !MonthlySessions.Any())
+                {
+                    return;
+                }
+
+                // 1. Map dynamic active sessions from memory
+                var activeDays = MonthlySessions.Select(session => new DayInfo
+                {
+                    DayNumber = session.Date.Day,
+                    DayOfWeekLabel = session.Date.ToString("ddd").Substring(0, 1).ToUpper()
+                }).ToList();
+
+                // 2. Map pupil rows and attendance matrix statuses
+                var studentList = new List<StudentAttendance>();
+                int studentIndex = 1;
+
+                foreach (var row in AttendanceMatrixRows)
+                {
+                    var attendanceDict = new Dictionary<int, string>();
+                    int pupilAbsences = 0;
+
+                    foreach (var cell in row.DailyCells)
+                    {
+                        int dayNum = cell.SessionDate.Day;
+
+                        if (cell.AbsenceRecord == null || cell.AbsenceRecord.IsPresent)
+                        {
+                            attendanceDict[dayNum] = ""; // Present
+                        }
+                        else
+                        {
+                            attendanceDict[dayNum] = "A"; // Absent
+                            pupilAbsences++;
+                        }
+                    }
+
+                    studentList.Add(new StudentAttendance
+                    {
+                        Id = studentIndex++,
+                        StudentName = $"{row.Pupil.LastName} {row.Pupil.FirstName}".Trim(),
+                        Gender = row.Pupil.Gender,
+                        AttendanceByDay = attendanceDict,
+                        TotalAbsences = pupilAbsences
+                    });
+                }
+
+                // 3. Compute totals and presence/absence percentages
+                int totalStudents = AttendanceMatrixRows.Count;
+                int totalSessions = MonthlySessions.Count;
+                int totalOpportunities = totalStudents * totalSessions;
+                int totalAbsences = studentList.Sum(s => s.TotalAbsences);
+
+                double absencePercentage = totalOpportunities > 0
+                    ? (double)totalAbsences / totalOpportunities * 100.0
+                    : 0.0;
+                double presencePercentage = Math.Max(0.0, 100.0 - absencePercentage);
+
+                // 4. Construct PDF document model
+                var pdfModel = new AbsenceListPdfModel
+                {
+                    MonthName = CurrentMonthName,
+                    ClassName = App.ClassData?.FullClassroomDisplayLabel ?? "Classe",
+                    PresenceRate = $"{presencePercentage:F1}%",
+                    AbsenceRate = $"{absencePercentage:F1}%",
+                    ActiveDays = activeDays,
+                    Students = studentList
+                };
+
+                // 5. Generate and open PDF on background thread
+                await Task.Run(() =>
+                {
+                    _pdfPrinterService.GenerateAndOpenAbsenceListPdf(pdfModel);
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PrintPdfAsync] Error generating attendance register PDF: {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region Attendance Toggle & Database Execution
+
+        public void RequestAttendanceToggle(AttendanceCellViewModel cell)
+        {
+            if (cell?.ParentRow?.Pupil == null) return;
+
+            var pupilName = $"{cell.ParentRow.Pupil.FirstName} {cell.ParentRow.Pupil.LastName}".Trim();
+            var formattedDate = cell.SessionDate.ToString("dd MMM yyyy");
+
+            var targetStatus = cell.AbsenceRecord switch
+            {
+                null => "Absent",
+                { IsPresent: false } => "Present",
+                { IsPresent: true } => "Absent"
+            };
+
+            ShowConfirmation(
+                title: "Confirm Attendance Change",
+                message: $"Mark {pupilName} as {targetStatus} for {formattedDate}?",
+                onConfirm: async () => await ExecuteAttendanceToggleAsync(cell)
+            );
+        }
+
+        private async Task ExecuteAttendanceToggleAsync(AttendanceCellViewModel cell)
+        {
+            if (cell?.ParentRow?.Pupil == null) return;
+
+            int pupilId = cell.ParentRow.Pupil.Id;
+            DateTime sessionDate = cell.SessionDate.Date;
+            PupilAbsence? updatedRecord = null;
+
+            await RunDbAsync(async db =>
+            {
+                var existingRecord = await db.PupilAbsences.FirstOrDefaultAsync(a =>
+                    a.PupilId == pupilId && a.AbsenceDate.Date == sessionDate);
+
+                if (existingRecord == null)
+                {
+                    existingRecord = new PupilAbsence
+                    {
+                        PupilId = pupilId,
+                        AbsenceDate = sessionDate,
+                        IsPresent = false,
+                        LastUpdated = DateTime.UtcNow
+                    };
+                    db.PupilAbsences.Add(existingRecord);
+                }
+                else
+                {
+                    existingRecord.IsPresent = !existingRecord.IsPresent;
+                    existingRecord.LastUpdated = DateTime.UtcNow;
+                }
+
+                await db.SaveChangesAsync();
+                updatedRecord = existingRecord;
+            });
+
+            await Dispatcher.UIThread.InvokeAsync(() => cell.AbsenceRecord = updatedRecord);
+        }
+
+        #endregion
+
+        #region Dialog Actions & Navigation
+
+        public void ShowConfirmation(string title, string message, Func<Task>? onConfirm = null)
+        {
+            ConfirmationTitle = title;
+            ConfirmationMessage = message;
+            _pendingConfirmationAction = onConfirm;
+            IsConfirmationDialogVisible = true;
+        }
+
+        [RelayCommand]
+        private void CancelConfirmation()
+        {
+            IsConfirmationDialogVisible = false;
+            _pendingConfirmationAction = null;
+        }
+
+        [RelayCommand]
+        private async Task ConfirmActionAsync()
+        {
+            IsConfirmationDialogVisible = false;
+
+            if (_pendingConfirmationAction != null)
+            {
+                var actionToRun = _pendingConfirmationAction;
+                _pendingConfirmationAction = null;
+                await actionToRun.Invoke();
             }
         }
 
         [RelayCommand]
-        private void CancelStateChange()
+        private async Task MoveMonthBackAsync() =>
+            await LoadMonthlyClassSessionsAsync(_currentMonthState.AddMonths(-1), App.ClassData.SelectedClassroomId);
+
+        [RelayCommand]
+        private async Task MoveMonthForwardAsync() =>
+            await LoadMonthlyClassSessionsAsync(_currentMonthState.AddMonths(1), App.ClassData.SelectedClassroomId);
+
+        [RelayCommand]
+        private void GoBack()
         {
-            IsChangePromptVisible = false;
-            _pendingRow = null;
-            _pendingDay = "";
+
+        }
+
+        #endregion
+    }
+
+    #region Sub-ViewModels & Data Models
+
+    public partial class TeachingSessionSlot : ObservableObject
+    {
+        [ObservableProperty] private DateTime _date;
+        [ObservableProperty] private string _dayLabel = string.Empty;
+        [ObservableProperty] private string _dateLabel = string.Empty;
+        [ObservableProperty] private int _sessionIndex;
+    }
+
+    public partial class PupilAttendanceRow : ObservableObject
+    {
+        public AbsencesListViewModel? MainViewModel { get; set; }
+
+        [ObservableProperty] private PupilModel _pupil = null!;
+
+        public ObservableCollection<AttendanceCellViewModel> DailyCells { get; } = new();
+
+        public void InitializeFromSessions(List<TeachingSessionSlot> monthlySessions, List<PupilAbsence> allRecords, AbsencesListViewModel mainVm)
+        {
+            MainViewModel = mainVm;
+            DailyCells.Clear();
+
+            foreach (var session in monthlySessions)
+            {
+                var targetDate = session.Date.Date;
+                var record = allRecords.FirstOrDefault(a => a.PupilId == Pupil.Id && a.AbsenceDate.Date == targetDate);
+
+                DailyCells.Add(new AttendanceCellViewModel
+                {
+                    ParentRow = this,
+                    SessionDate = targetDate,
+                    IsScheduled = true,
+                    AbsenceRecord = record
+                });
+            }
         }
     }
+
+    public partial class AttendanceCellViewModel : ObservableObject
+    {
+        public PupilAttendanceRow ParentRow { get; set; } = null!;
+        public DateTime SessionDate { get; set; }
+
+        [ObservableProperty] private bool _isScheduled = true;
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(StatusColor))] private PupilAbsence? _absenceRecord;
+
+        public string StatusColor => AbsenceRecord switch
+        {
+            null => "#475569",              // Slate
+            { IsPresent: true } => "#10B981",  // Emerald
+            { IsPresent: false } => "#F43F5E"  // Rose
+        };
+
+        [RelayCommand]
+        private void ToggleStatus() => ParentRow?.MainViewModel?.RequestAttendanceToggle(this);
+    }
+
+    #endregion
 }

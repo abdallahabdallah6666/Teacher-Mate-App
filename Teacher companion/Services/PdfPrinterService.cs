@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using Teacher_companion.Documents; // Ensure AbsenceListPdfModel & AbsenceListPdfDocument are accessible here
 using Teacher_companion.Pdf;
 using Teacher_companion.Services.Pdf;
 using TeacherCompanion.Models;
@@ -17,6 +18,50 @@ namespace Teacher_companion.Services
         {
             QuestPDF.Settings.License = LicenseType.Community;
         }
+
+        #region Absence / Attendance Register PDF Methods
+
+        public string? GenerateAbsenceListPdfSilent(AbsenceListPdfModel model)
+        {
+            try
+            {
+                var document = new AbsenceListPdfDocument(model);
+
+                string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "AbsenceRegisters");
+                Directory.CreateDirectory(resourcesFolder);
+
+                string safeMonth = string.IsNullOrWhiteSpace(model.MonthName) ? "Month" : model.MonthName.Replace(" ", "_");
+                string fileName = $"AbsenceRegister_{safeMonth}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                string filePath = Path.Combine(resourcesFolder, fileName);
+                string tempFilePath = filePath + ".tmp";
+
+                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    document.GeneratePdf(fileStream);
+                }
+
+                ReplaceFileSafely(tempFilePath, filePath);
+
+                return filePath;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PdfPrinterService] Error generating absence list PDF: {ex.Message}");
+                return null;
+            }
+        }
+
+        public string? GenerateAndOpenAbsenceListPdf(AbsenceListPdfModel model)
+        {
+            string? filePath = GenerateAbsenceListPdfSilent(model);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        #endregion
 
         #region Teaching Card PDF Methods
 
