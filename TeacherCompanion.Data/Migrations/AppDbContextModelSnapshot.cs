@@ -1200,6 +1200,14 @@ namespace TeacherCompanion.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ArabicFirstName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArabicLastName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("BirthDate")
                         .HasColumnType("TEXT");
 
@@ -1263,7 +1271,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 19, 1, 38, 22, 286, DateTimeKind.Utc).AddTicks(6950),
+                            DateAdded = new DateTime(2026, 8, 24, 23, 40, 26, 373, DateTimeKind.Utc).AddTicks(5482),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1273,7 +1281,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 19, 1, 38, 22, 286, DateTimeKind.Utc).AddTicks(6955),
+                            DateAdded = new DateTime(2026, 8, 24, 23, 40, 26, 373, DateTimeKind.Utc).AddTicks(5485),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1283,7 +1291,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 19, 1, 38, 22, 286, DateTimeKind.Utc).AddTicks(6956),
+                            DateAdded = new DateTime(2026, 8, 24, 23, 40, 26, 373, DateTimeKind.Utc).AddTicks(5487),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1448,12 +1456,15 @@ namespace TeacherCompanion.Data.Migrations
             modelBuilder.Entity("TeacherCompanion.Models.StudentMarks", b =>
                 {
                     b.Property<int>("PupilID")
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("INTEGER")
+                        .HasColumnOrder(0);
 
                     b.Property<int>("Semester")
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("INTEGER")
+                        .HasColumnOrder(1);
 
                     b.Property<string>("AcademicYear")
+                        .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
                     b.Property<double?>("ExamMark")
@@ -1465,29 +1476,9 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<double?>("ReadingAndSongsMark")
                         .HasColumnType("REAL");
 
-                    b.Property<string>("SelectedAttendanceGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedBehaviorGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedEffortGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedHomeworkGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedParticipationGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
-
-                    b.Property<string>("SelectedRespectGrade")
-                        .IsRequired()
-                        .HasColumnType("char(1)");
+                    b.Property<string>("SelectedObservation")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
 
                     b.Property<double?>("WrittenExpressionMark")
                         .HasColumnType("REAL");

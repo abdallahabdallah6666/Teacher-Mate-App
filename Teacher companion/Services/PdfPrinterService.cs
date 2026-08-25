@@ -5,7 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using Teacher_companion.Documents; // Ensure AbsenceListPdfModel & AbsenceListPdfDocument are accessible here
+using System.Threading.Tasks;
+using Teacher_companion.Documents;
 using Teacher_companion.Pdf;
 using Teacher_companion.Services.Pdf;
 using TeacherCompanion.Models;
@@ -23,37 +24,77 @@ namespace Teacher_companion.Services
 
         public string? GenerateAbsenceListPdfSilent(AbsenceListPdfModel model)
         {
-            try
+            string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "AbsenceRegisters");
+            string safeMonth = string.IsNullOrWhiteSpace(model.MonthName) ? "Month" : model.MonthName.Replace(" ", "_");
+            string fileName = $"AbsenceRegister_{safeMonth}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+
+            return GeneratePdfInternal(resourcesFolder, fileName, stream =>
             {
                 var document = new AbsenceListPdfDocument(model);
+                document.GeneratePdf(stream);
+            });
+        }
 
-                string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "AbsenceRegisters");
-                Directory.CreateDirectory(resourcesFolder);
-
-                string safeMonth = string.IsNullOrWhiteSpace(model.MonthName) ? "Month" : model.MonthName.Replace(" ", "_");
-                string fileName = $"AbsenceRegister_{safeMonth}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
-                string filePath = Path.Combine(resourcesFolder, fileName);
-                string tempFilePath = filePath + ".tmp";
-
-                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    document.GeneratePdf(fileStream);
-                }
-
-                ReplaceFileSafely(tempFilePath, filePath);
-
-                return filePath;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[PdfPrinterService] Error generating absence list PDF: {ex.Message}");
-                return null;
-            }
+        public async Task<string?> GenerateAbsenceListPdfSilentAsync(AbsenceListPdfModel model)
+        {
+            return await Task.Run(() => GenerateAbsenceListPdfSilent(model)).ConfigureAwait(false);
         }
 
         public string? GenerateAndOpenAbsenceListPdf(AbsenceListPdfModel model)
         {
             string? filePath = GenerateAbsenceListPdfSilent(model);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        public async Task<string?> GenerateAndOpenAbsenceListPdfAsync(AbsenceListPdfModel model)
+        {
+            string? filePath = await GenerateAbsenceListPdfSilentAsync(model).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        #endregion
+
+        #region Marks Entry / Student Marks PDF Methods
+
+        public string? GenerateMarksEntryPdfSilent(MarksEntryPdfModel model)
+        {
+            string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "MarksEntries");
+            string safeClass = string.IsNullOrWhiteSpace(model.ClassName) ? "Class" : model.ClassName.Replace(" ", "_");
+            string fileName = $"MarksEntry_{safeClass}_Semester{model.Semester}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+
+            return GeneratePdfInternal(resourcesFolder, fileName, stream =>
+            {
+                var document = new MarksEntryPdfDocument(model);
+                document.GeneratePdf(stream);
+            });
+        }
+
+        public async Task<string?> GenerateMarksEntryPdfSilentAsync(MarksEntryPdfModel model)
+        {
+            return await Task.Run(() => GenerateMarksEntryPdfSilent(model)).ConfigureAwait(false);
+        }
+
+        public string? GenerateAndOpenMarksEntryPdf(MarksEntryPdfModel model)
+        {
+            string? filePath = GenerateMarksEntryPdfSilent(model);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        public async Task<string?> GenerateAndOpenMarksEntryPdfAsync(MarksEntryPdfModel model)
+        {
+            string? filePath = await GenerateMarksEntryPdfSilentAsync(model).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(filePath))
             {
                 OpenPdf(filePath);
@@ -83,81 +124,73 @@ namespace Teacher_companion.Services
             card.HtmlContent ??= string.Empty;
 
             string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "TeachingCards");
-            Directory.CreateDirectory(resourcesFolder);
-
             string fileName = $"Session_{card.SessionModelId}_Card_{card.Id}.pdf";
-            string filePath = Path.Combine(resourcesFolder, fileName);
-            string tempFilePath = filePath + ".tmp";
 
-            try
+            return GeneratePdfInternal(resourcesFolder, fileName, stream =>
             {
-                var doc = new TeachingCardPdfDocument(card, teacher, school, level, sequence, section, session);
-
-                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    doc.GeneratePdf(fileStream);
-                }
-
-                ReplaceFileSafely(tempFilePath, filePath);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[PdfPrinterService] Layout exception caught: {ex.Message}. Generating fallback PDF.");
-
                 try
                 {
-                    using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                    {
-                        QuestPDF.Fluent.Document.Create(container =>
-                        {
-                            container.Page(page =>
-                            {
-                                page.Size(PageSizes.A4);
-                                page.Margin(1.0f, Unit.Centimetre);
-                                page.PageColor(Colors.White);
-                                page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial").FontColor(Colors.Grey.Darken3));
-
-                                page.Header().Row(row =>
-                                {
-                                    row.RelativeItem().Column(col =>
-                                    {
-                                        col.Item().Text($"{school} - {level}").Bold().FontSize(11);
-                                        col.Item().Text($"{sequence} > {section} > {session}").Italic().FontSize(9);
-                                    });
-                                    row.ConstantItem(150).AlignRight().Text($"Teacher: {teacher}").FontSize(9);
-                                });
-
-                                page.Content().PaddingVertical(10).Column(col =>
-                                {
-                                    col.Spacing(10);
-                                    col.Item().Text("Layout Warning").Bold().FontColor(Colors.Red.Medium).FontSize(12);
-                                    col.Item().Text("The customized layout exceeded standard page constraints or contained unsupported tags. Displaying raw text preview:").Italic();
-                                    col.Item().LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
-                                    col.Item().Text(string.IsNullOrWhiteSpace(card.HtmlContent) ? "No content available." : card.HtmlContent);
-                                });
-
-                                page.Footer().AlignRight().Text(x =>
-                                {
-                                    x.Span("Page ");
-                                    x.CurrentPageNumber();
-                                    x.Span(" of ");
-                                    x.TotalPages();
-                                });
-                            });
-                        }).GeneratePdf(fileStream);
-                    }
-
-                    ReplaceFileSafely(tempFilePath, filePath);
+                    var doc = new TeachingCardPdfDocument(card, teacher, school, level, sequence, section, session);
+                    doc.GeneratePdf(stream);
                 }
-                catch (Exception fallbackEx)
+                catch (Exception ex)
                 {
-                    Debug.WriteLine($"[PdfPrinterService] Fallback PDF generation failed completely: {fallbackEx.Message}");
-                    CleanupTempFile(tempFilePath);
-                    return null;
-                }
-            }
+                    Debug.WriteLine($"[PdfPrinterService] Layout exception caught: {ex.Message}. Generating fallback PDF.");
 
-            return filePath;
+                    stream.SetLength(0);
+
+                    QuestPDF.Fluent.Document.Create(container =>
+                    {
+                        container.Page(page =>
+                        {
+                            page.Size(PageSizes.A4);
+                            page.Margin(1.0f, Unit.Centimetre);
+                            page.PageColor(Colors.White);
+                            page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial").FontColor(Colors.Grey.Darken3));
+
+                            page.Header().Row(row =>
+                            {
+                                row.RelativeItem().Column(col =>
+                                {
+                                    col.Item().Text($"{school} - {level}").Bold().FontSize(11);
+                                    col.Item().Text($"{sequence} > {section} > {session}").Italic().FontSize(9);
+                                });
+                                row.ConstantItem(150).AlignRight().Text($"Teacher: {teacher}").FontSize(9);
+                            });
+
+                            page.Content().PaddingVertical(10).Column(col =>
+                            {
+                                col.Spacing(10);
+                                col.Item().Text("Layout Warning").Bold().FontColor(Colors.Red.Medium).FontSize(12);
+                                col.Item().Text("The customized layout exceeded standard page constraints or contained unsupported tags. Displaying raw text preview:").Italic();
+                                col.Item().LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                                col.Item().Text(string.IsNullOrWhiteSpace(card.HtmlContent) ? "No content available." : card.HtmlContent);
+                            });
+
+                            page.Footer().AlignRight().Text(x =>
+                            {
+                                x.Span("Page ");
+                                x.CurrentPageNumber();
+                                x.Span(" of ");
+                                x.TotalPages();
+                            });
+                        });
+                    }).GeneratePdf(stream);
+                }
+            });
+        }
+
+        public async Task<string?> GeneratePdfSilentAsync(
+            TeachingCardModel card,
+            string teacher,
+            string school,
+            string level,
+            string sequence,
+            string section,
+            string session,
+            string? htmlContent = null)
+        {
+            return await Task.Run(() => GeneratePdfSilent(card, teacher, school, level, sequence, section, session, htmlContent)).ConfigureAwait(false);
         }
 
         public string? GenerateAndOpenPdf(
@@ -178,6 +211,24 @@ namespace Teacher_companion.Services
             return filePath;
         }
 
+        public async Task<string?> GenerateAndOpenPdfAsync(
+            TeachingCardModel card,
+            string teacher,
+            string school,
+            string level,
+            string sequence,
+            string section,
+            string session,
+            string? htmlContent = null)
+        {
+            string? filePath = await GeneratePdfSilentAsync(card, teacher, school, level, sequence, section, session, htmlContent).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
         #endregion
 
         #region Worksheet PDF Methods
@@ -191,31 +242,26 @@ namespace Teacher_companion.Services
             string section,
             string session)
         {
-            try
+            string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
+            string fileName = $"Session_{worksheet.SessionModelId}_Worksheet_{worksheet.Id}.pdf";
+
+            return GeneratePdfInternal(resourcesFolder, fileName, stream =>
             {
                 var document = new WorksheetPdfDocument(worksheet, school);
+                document.GeneratePdf(stream);
+            });
+        }
 
-                string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
-                Directory.CreateDirectory(resourcesFolder);
-
-                string fileName = $"Session_{worksheet.SessionModelId}_Worksheet_{worksheet.Id}.pdf";
-                string filePath = Path.Combine(resourcesFolder, fileName);
-                string tempFilePath = filePath + ".tmp";
-
-                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    document.GeneratePdf(fileStream);
-                }
-
-                ReplaceFileSafely(tempFilePath, filePath);
-
-                return filePath;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[PdfPrinterService] Error generating worksheet PDF: {ex.Message}");
-                return null;
-            }
+        public async Task<string?> GenerateWorksheetPdfSilentAsync(
+            WorksheetModel worksheet,
+            string teacher,
+            string school,
+            string level,
+            string sequence,
+            string section,
+            string session)
+        {
+            return await Task.Run(() => GenerateWorksheetPdfSilent(worksheet, teacher, school, level, sequence, section, session)).ConfigureAwait(false);
         }
 
         public string? GenerateAndOpenWorksheetPdf(
@@ -235,6 +281,23 @@ namespace Teacher_companion.Services
             return filePath;
         }
 
+        public async Task<string?> GenerateAndOpenWorksheetPdfAsync(
+            WorksheetModel worksheet,
+            string teacher,
+            string school,
+            string level,
+            string sequence,
+            string section,
+            string session)
+        {
+            string? filePath = await GenerateWorksheetPdfSilentAsync(worksheet, teacher, school, level, sequence, section, session).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
         #endregion
 
         #region Planning Schedule PDF Methods
@@ -246,31 +309,24 @@ namespace Teacher_companion.Services
             string academicYear,
             string title = "Weekly Schedule")
         {
-            try
+            string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Plannings");
+            string fileName = $"Weekly_Schedule_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+
+            return GeneratePdfInternal(resourcesFolder, fileName, stream =>
             {
                 var document = new PlanningPdfDocument(title, teacher, school, academicYear, scheduleSlots);
+                document.GeneratePdf(stream);
+            });
+        }
 
-                string resourcesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Plannings");
-                Directory.CreateDirectory(resourcesFolder);
-
-                string fileName = $"Weekly_Schedule_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
-                string filePath = Path.Combine(resourcesFolder, fileName);
-                string tempFilePath = filePath + ".tmp";
-
-                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    document.GeneratePdf(fileStream);
-                }
-
-                ReplaceFileSafely(tempFilePath, filePath);
-
-                return filePath;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[PdfPrinterService] Error generating schedule planning PDF: {ex.Message}");
-                return null;
-            }
+        public async Task<string?> GeneratePlanningPdfSilentAsync(
+            IEnumerable<FinalScheduleSlot> scheduleSlots,
+            string teacher,
+            string school,
+            string academicYear,
+            string title = "Weekly Schedule")
+        {
+            return await Task.Run(() => GeneratePlanningPdfSilent(scheduleSlots, teacher, school, academicYear, title)).ConfigureAwait(false);
         }
 
         public string? GenerateAndOpenPlanningPdf(
@@ -281,6 +337,21 @@ namespace Teacher_companion.Services
             string title = "Weekly Schedule")
         {
             string? filePath = GeneratePlanningPdfSilent(scheduleSlots, teacher, school, academicYear, title);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                OpenPdf(filePath);
+            }
+            return filePath;
+        }
+
+        public async Task<string?> GenerateAndOpenPlanningPdfAsync(
+            IEnumerable<FinalScheduleSlot> scheduleSlots,
+            string teacher,
+            string school,
+            string academicYear,
+            string title = "Weekly Schedule")
+        {
+            string? filePath = await GeneratePlanningPdfSilentAsync(scheduleSlots, teacher, school, academicYear, title).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(filePath))
             {
                 OpenPdf(filePath);
@@ -315,6 +386,32 @@ namespace Teacher_companion.Services
             }
         }
 
+        private static string? GeneratePdfInternal(string directoryPath, string fileName, Action<Stream> generateAction)
+        {
+            string tempFilePath = string.Empty;
+            try
+            {
+                Directory.CreateDirectory(directoryPath);
+
+                string destinationPath = Path.Combine(directoryPath, fileName);
+                tempFilePath = destinationPath + ".tmp";
+
+                using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    generateAction(fileStream);
+                }
+
+                ReplaceFileSafely(tempFilePath, destinationPath);
+                return destinationPath;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PdfPrinterService] Error generating PDF ({fileName}): {ex.Message}");
+                CleanupTempFile(tempFilePath);
+                return null;
+            }
+        }
+
         private static void ReplaceFileSafely(string tempFilePath, string destinationFilePath)
         {
             if (File.Exists(destinationFilePath))
@@ -326,7 +423,7 @@ namespace Teacher_companion.Services
 
         private static void CleanupTempFile(string tempFilePath)
         {
-            if (File.Exists(tempFilePath))
+            if (!string.IsNullOrEmpty(tempFilePath) && File.Exists(tempFilePath))
             {
                 try { File.Delete(tempFilePath); } catch { }
             }

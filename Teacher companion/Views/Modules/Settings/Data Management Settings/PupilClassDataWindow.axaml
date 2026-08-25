@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
         x:Class="Teacher_companion.Views.PupilClassDataWindow"
@@ -12,6 +12,14 @@
         WindowState="Maximized" WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
+        <!-- Add Button Disabled Style -->
+    <Style Selector="Button:disabled">
+        <Setter Property="Background" Value="#374151"/>
+        <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+    <Style Selector="Button:disabled /template/ PathIcon">
+        <Setter Property="Foreground" Value="#9CA3AF"/>
+    </Style>
         <Style Selector="TextBox">
             <Setter Property="Background" Value="#1F2937"/>
             <Setter Property="Foreground" Value="White"/>
@@ -89,13 +97,14 @@
 
     <Grid Margin="30" RowDefinitions="Auto,Auto,Auto,*,80">
 
+        <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,20">
             <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
                 <TextBlock Text="{Binding CurrentClassNameDisplay}" 
-                       FontSize="12" 
-                       FontWeight="Bold" 
-                       Foreground="#38BDF8" 
-                       LetterSpacing="1"/>
+                           FontSize="12" 
+                           FontWeight="Bold" 
+                           Foreground="#38BDF8" 
+                           LetterSpacing="1"/>
             </Border>
             <TextBlock Text="Pupil Management"
                        FontSize="28"
@@ -104,71 +113,132 @@
                        Foreground="White"/>
         </StackPanel>
 
-        <Border Grid.Row="1" Background="#111827" CornerRadius="16" Padding="20" Margin="0,0,0,20">
-    <Grid ColumnDefinitions="1.8*,1.8*,0.8*,1.76*,Auto" ColumnSpacing="20">
-        <TextBox Grid.Column="0" PlaceholderText="First Name" Text="{Binding InputFirstName, Mode=TwoWay}"/>
-        
-        <TextBox Grid.Column="1" PlaceholderText="Last Name" Text="{Binding InputLastName, Mode=TwoWay}"/>
-        
-        <ComboBox Grid.Column="2" SelectedIndex="{Binding InputGenderIndex, Mode=TwoWay}">
-            <ComboBoxItem Content="Male"/>
-            <ComboBoxItem Content="Female"/>
-        </ComboBox>
-        
-        <DatePicker Grid.Column="3" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy" SelectedDate="{Binding InputBirthDate, Mode=TwoWay}"/>
-        
-        <Button Grid.Column="4" 
-                Command="{Binding AddPupilToClassCommand}"
-                Width="40" 
-                Height="40" 
-                Background="#3B82F6" 
-                CornerRadius="8"
-                VerticalAlignment="Center"
-                HorizontalContentAlignment="Center"
-                VerticalContentAlignment="Center">
-            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" 
-                      Width="18" 
-                      Height="18" 
-                      Foreground="White"/>
-        </Button>
-    </Grid>
-</Border>
+        <!-- Form Card -->
+        <Border Grid.Row="1"
+                Background="#111827"
+                CornerRadius="16"
+                Padding="20"
+                Margin="0,0,0,20">
 
-        <Grid Grid.Row="2" ColumnDefinitions="2*,2*,0.8*,1.76*,Auto" ColumnSpacing="20" Margin="20,0,20,10">
+            <Grid RowDefinitions="Auto,12,Auto"
+                  ColumnDefinitions="*,*,*,Auto"
+                  ColumnSpacing="15">
+
+                <!-- Row 0: English First, English Last, Gender -->
+                <TextBox Grid.Row="0"
+                         Grid.Column="0"
+                         PlaceholderText="First Name (English)"
+                         Text="{Binding InputFirstName, Mode=TwoWay}"
+                         HorizontalAlignment="Stretch"/>
+
+                <TextBox Grid.Row="0"
+                         Grid.Column="1"
+                         PlaceholderText="Last Name (English)"
+                         Text="{Binding InputLastName, Mode=TwoWay}"
+                         HorizontalAlignment="Stretch"/>
+
+                <ComboBox Grid.Row="0"
+                          Grid.Column="2"
+                          SelectedIndex="{Binding InputGenderIndex, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+
+                    <ComboBoxItem Content="Male"/>
+                    <ComboBoxItem Content="Female"/>
+
+                </ComboBox>
+
+
+                <!-- Row 2: Arabic First, Arabic Last, Birth Date -->
+                <TextBox Grid.Row="2"
+                         Grid.Column="0"
+                         PlaceholderText="الاسم (بالعربية)"
+                         Text="{Binding InputArabicFirstName, Mode=TwoWay}"
+                         FlowDirection="RightToLeft"
+                         HorizontalAlignment="Stretch"/>
+
+                <TextBox Grid.Row="2"
+                         Grid.Column="1"
+                         PlaceholderText="اللقب (بالعربية)"
+                         Text="{Binding InputArabicLastName, Mode=TwoWay}"
+                         FlowDirection="RightToLeft"
+                         HorizontalAlignment="Stretch"/>
+
+                <DatePicker Grid.Row="2"
+                            Grid.Column="2"
+                            DayFormat="dd"
+                            MonthFormat="MM"
+                            YearFormat="yyyy"
+                            SelectedDate="{Binding InputBirthDate, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"/>
+
+
+                <!-- Add Button -->
+                <Button Grid.Row="0"
+                        Grid.RowSpan="3"
+                        Grid.Column="3"
+                        Width="44"
+                        Height="44"
+                        Background="#3B82F6"
+                        CornerRadius="10"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Command="{Binding AddPupilToClassCommand}">
+
+                    <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"
+                              Width="20"
+                              Height="20"
+                              Foreground="White"/>
+
+                </Button>
+
+            </Grid>
+        </Border>
+
+        <!-- Single-Line Column Headers -->
+        <Grid Grid.Row="2" ColumnDefinitions="2*,2*,2*,2*,0.8*,1.4*,Auto" ColumnSpacing="12" Margin="20,0,20,10">
             <TextBlock Grid.Column="0" Text="First Name" Foreground="#94A3B8" FontWeight="SemiBold"/>
             <TextBlock Grid.Column="1" Text="Last Name" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="2" Text="Gender" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="3" Text="Birth Date" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="4" Text="" Width="40"/> 
+            <TextBlock Grid.Column="2" Text="الاسم (Arabic)" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="3" Text="اللقب (Arabic)" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="4" Text="Gender" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="5" Text="Birth Date" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="6" Text="" Width="120"/> 
         </Grid>
 
+        <!-- Single-Line Record List -->
         <Border Grid.Row="3" Background="#111827" CornerRadius="16" Padding="15">
             <ListBox ItemsSource="{Binding Pupils}" Background="Transparent">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:PupilUiModel">
-                        <Border Background="#0F172A" CornerRadius="12" Padding="12">
-                            <Grid ColumnDefinitions="2*,2*,0.8*,1.76*,Auto" ColumnSpacing="20">
-                                <TextBlock Grid.Column="0" Text="{Binding FirstName}" VerticalAlignment="Center" Foreground="White"/>
-                                <TextBlock Grid.Column="1" Text="{Binding LastName}" VerticalAlignment="Center" Foreground="White"/>
-                                <TextBlock Grid.Column="2" Text="{Binding Gender}" VerticalAlignment="Center" Foreground="White"/>
+                        <Border Background="#0F172A" CornerRadius="12" Padding="14,10">
+                            <Grid ColumnDefinitions="2*,2*,2*,2*,0.8*,1.4*,Auto" ColumnSpacing="12">
                                 
-                                <TextBlock Grid.Column="3" Text="{Binding BirthDate, StringFormat=\{0:dd/MM/yyyy\}}" VerticalAlignment="Center" Foreground="White"/>
+                                <TextBlock Grid.Column="0" Text="{Binding FirstName}" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{Binding LastName}" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 
-                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10">
+                                <TextBlock Grid.Column="2" Text="{Binding ArabicFirstName}" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#38BDF8" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="3" Text="{Binding ArabicLastName}" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#38BDF8" TextTrimming="CharacterEllipsis"/>
+                                
+                                <TextBlock Grid.Column="4" Text="{Binding Gender}" VerticalAlignment="Center" Foreground="White"/>
+                                <TextBlock Grid.Column="5" Text="{Binding BirthDate, StringFormat=\{0:dd/MM/yyyy\}}" VerticalAlignment="Center" Foreground="White"/>
+                                
+                                <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <Button Content="Edit" 
-                                    Command="{Binding $parent[Window].DataContext.PrepareEditPupilCommand}"
-                                    CommandParameter="{Binding}"
-                                    Background="#34D399" 
-                                    Foreground="Black" 
-                                    CornerRadius="6" 
-                                    Padding="10,5"/>
+                                            Command="{Binding $parent[Window].DataContext.PrepareEditPupilCommand}"
+                                            CommandParameter="{Binding}"
+                                            Background="#34D399" 
+                                            Foreground="Black" 
+                                            CornerRadius="6" 
+                                            Padding="8,4"/>
                                     <Button Content="Delete" 
-                                    Background="#EF4444" 
-                                    Foreground="White" 
-                                    CornerRadius="6" 
-                                    Padding="10,5"
-                                    Command="{Binding $parent[Window].DataContext.DeletePupilCommand}"
-                                    CommandParameter="{Binding}"/>
+                                            Background="#EF4444" 
+                                            Foreground="White" 
+                                            CornerRadius="6" 
+                                            Padding="8,4"
+                                            Command="{Binding $parent[Window].DataContext.DeletePupilCommand}"
+                                            CommandParameter="{Binding}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -177,21 +247,46 @@
             </ListBox>
         </Border>
 
-        <Button Grid.Row="4" 
-                Command="{Binding GoBackToClassSelectionCommand}"
-                Margin="0,20,0,0"
-                VerticalAlignment="Bottom" 
-                HorizontalAlignment="Left" 
-                Classes="BackBtn" 
-                Width="60" 
-                Height="60" 
-                CornerRadius="16">
-            <Viewbox Width="30" Height="30" Margin="2">
-                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                      Fill="White" 
-                      Stretch="Uniform"/>
-            </Viewbox>
-        </Button>
+        <!-- Bottom Action Bar (Back & Import) -->
+        <Grid Grid.Row="4" Margin="0,20,0,0" VerticalAlignment="Bottom">
+            <!-- Back Button (Left) -->
+            <Button Command="{Binding GoBackToClassSelectionCommand}"
+                    HorizontalAlignment="Left" 
+                    Classes="BackBtn" 
+                    Width="60" 
+                    Height="60" 
+                    CornerRadius="16">
+                <Viewbox Width="30" Height="30" Margin="2">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                          Fill="White" 
+                          Stretch="Uniform"/>
+                </Viewbox>
+            </Button>
+
+            <!-- Import List Button (Right) -->
+            <Button Command="{Binding ImportPupilListCommand}"
+                    HorizontalAlignment="Right"
+                    Height="50"
+                    Padding="20,0"
+                    Background="#10B981"
+                    Foreground="White"
+                    CornerRadius="14"
+                    FontWeight="SemiBold"
+                    FontSize="15">
+                <Button.Styles>
+                    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                        <Setter Property="Background" Value="#059669"/>
+                    </Style>
+                </Button.Styles>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <PathIcon Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M13,13V18H11V13H8L12,9L16,13H13M13,9V3.5L18.5,9H13Z"
+                              Width="20" 
+                              Height="20" 
+                              Foreground="White"/>
+                    <TextBlock Text="Import List" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
 
     </Grid>
 </Window>

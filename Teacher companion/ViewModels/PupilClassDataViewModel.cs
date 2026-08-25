@@ -17,6 +17,8 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty] private int _id;
         [ObservableProperty] private string _firstName = string.Empty;
         [ObservableProperty] private string _lastName = string.Empty;
+        [ObservableProperty] private string _arabicFirstName = string.Empty;
+        [ObservableProperty] private string _arabicLastName = string.Empty;
         [ObservableProperty] private string _gender = "Male";
         [ObservableProperty] private DateTimeOffset _birthDate = DateTimeOffset.Now;
     }
@@ -30,11 +32,26 @@ namespace Teacher_companion.ViewModels
         // Header capsule data binding
         [ObservableProperty] private string _currentClassNameDisplay = "Loading...";
 
-        // Form Input Properties for XAML Bindings
-        [ObservableProperty] private string _inputFirstName = string.Empty;
-        [ObservableProperty] private string _inputLastName = string.Empty;
-        [ObservableProperty] private int _inputGenderIndex = 0; // 0 = Male, 1 = Female
-        [ObservableProperty] private DateTimeOffset _inputBirthDate = DateTimeOffset.Now;
+        // Required Form Input Properties with automatic command re-evaluation
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(AddPupilToClassCommand))]
+        private string _inputFirstName = string.Empty;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(AddPupilToClassCommand))]
+        private string _inputLastName = string.Empty;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(AddPupilToClassCommand))]
+        private int _inputGenderIndex = -1; // -1 = unselected, 0 = Male, 1 = Female
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(AddPupilToClassCommand))]
+        private DateTimeOffset? _inputBirthDate = null; // Strictly Nullable DateTimeOffset?
+
+        // Optional Form Input Properties (Arabic names)
+        [ObservableProperty] private string _inputArabicFirstName = string.Empty;
+        [ObservableProperty] private string _inputArabicLastName = string.Empty;
 
         // Edit Mode State Tracking
         [ObservableProperty] private bool _isEditingMode = false;
@@ -78,6 +95,8 @@ namespace Teacher_companion.ViewModels
                         Id = p.Id,
                         FirstName = p.FirstName ?? string.Empty,
                         LastName = p.LastName ?? string.Empty,
+                        ArabicFirstName = p.ArabicFirstName ?? string.Empty,
+                        ArabicLastName = p.ArabicLastName ?? string.Empty,
                         Gender = p.Gender ?? "Male",
                         BirthDate = new DateTimeOffset(p.BirthDate)
                     });
@@ -87,6 +106,15 @@ namespace Teacher_companion.ViewModels
             {
                 System.Diagnostics.Debug.WriteLine($"[DB ERROR] Failed to load pupils: {ex.Message}");
             }
+        }
+
+        // --- VALIDATION METHOD FOR CANEXECUTE ---
+        private bool CanAddPupilToClass()
+        {
+            return !string.IsNullOrWhiteSpace(InputFirstName) &&
+                   !string.IsNullOrWhiteSpace(InputLastName) &&
+                   InputGenderIndex >= 0 &&
+                   InputBirthDate.HasValue;
         }
 
         // Called when a row's Edit button is clicked
@@ -101,15 +129,16 @@ namespace Teacher_companion.ViewModels
             // Populate top inputs with existing row data
             InputFirstName = pupil.FirstName;
             InputLastName = pupil.LastName;
+            InputArabicFirstName = pupil.ArabicFirstName;
+            InputArabicLastName = pupil.ArabicLastName;
             InputGenderIndex = pupil.Gender == "Female" ? 1 : 0;
             InputBirthDate = pupil.BirthDate;
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanAddPupilToClass))]
         private async Task AddPupilToClassAsync()
         {
-            if (string.IsNullOrWhiteSpace(InputFirstName) || string.IsNullOrWhiteSpace(InputLastName))
-                return;
+            if (!InputBirthDate.HasValue) return;
 
             try
             {
@@ -123,18 +152,19 @@ namespace Teacher_companion.ViewModels
                     {
                         existingPupil.FirstName = InputFirstName.Trim();
                         existingPupil.LastName = InputLastName.Trim();
+                        existingPupil.ArabicFirstName = InputArabicFirstName.Trim();
+                        existingPupil.ArabicLastName = InputArabicLastName.Trim();
                         existingPupil.Gender = InputGenderIndex == 1 ? "Female" : "Male";
-                        existingPupil.BirthDate = InputBirthDate.DateTime;
+                        existingPupil.BirthDate = InputBirthDate.Value.DateTime;
                         existingPupil.ClassId = AppState.SelectedClassroomId;
 
-                        // Safely set shadow property if present
                         try
                         {
                             context.Entry(existingPupil).Property("ClassroomId").CurrentValue = AppState.SelectedClassroomId;
                         }
                         catch
                         {
-                            // Shadow property might not be configured in EF model mapping; fallback cleanly
+                            // Shadow property fallback
                         }
 
                         await context.SaveChangesAsync();
@@ -147,8 +177,10 @@ namespace Teacher_companion.ViewModels
                     {
                         FirstName = InputFirstName.Trim(),
                         LastName = InputLastName.Trim(),
+                        ArabicFirstName = InputArabicFirstName.Trim(),
+                        ArabicLastName = InputArabicLastName.Trim(),
                         Gender = InputGenderIndex == 1 ? "Female" : "Male",
-                        BirthDate = InputBirthDate.DateTime,
+                        BirthDate = InputBirthDate.Value.DateTime,
                         ClassId = AppState.SelectedClassroomId
                     };
 
@@ -160,7 +192,7 @@ namespace Teacher_companion.ViewModels
                     }
                     catch
                     {
-                        // Fallback if shadow property doesn't exist
+                        // Shadow property fallback
                     }
 
                     await context.SaveChangesAsync();
@@ -169,7 +201,7 @@ namespace Teacher_companion.ViewModels
                 // Refresh the UI list
                 LoadPupilsFromDatabase();
 
-                // Reset form and state tracking completely
+                // Reset form completely
                 ResetForm();
             }
             catch (Exception ex)
@@ -213,10 +245,18 @@ namespace Teacher_companion.ViewModels
         {
             InputFirstName = string.Empty;
             InputLastName = string.Empty;
-            InputGenderIndex = 0;
-            InputBirthDate = DateTimeOffset.Now;
+            InputArabicFirstName = string.Empty;
+            InputArabicLastName = string.Empty;
+            InputGenderIndex = -1;
+            InputBirthDate = null;
             IsEditingMode = false;
             _editingPupilId = 0;
+        }
+
+        [RelayCommand]
+        private async Task ImportPupilListAsync()
+        {
+            // Implementation for opening an Excel/CSV file picker and importing pupils
         }
 
         [RelayCommand]

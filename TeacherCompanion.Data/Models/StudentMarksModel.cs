@@ -3,40 +3,39 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TeacherCompanion.Models
 {
-	public class StudentMarks
-	{
-		// Composite Primary Key configuration can be done via Fluent API in your DbContext
-		public int PupilID { get; set; }
-		public int Semester { get; set; } // 1, 2, or 3
+    [Table("StudentMarks")]
+    public class StudentMarks
+    {
+        [Key]
+        [Column(Order = 0)]
+        public int PupilID { get; set; }
 
-		[Column(TypeName = "varchar(20)")]
-		public string AcademicYear { get; set; } = string.Empty; // e.g., "2026-2027"
+        [Key]
+        [Column(Order = 1)]
+        [Range(1, 3, ErrorMessage = "Semester must be between 1 and 3.")]
+        public int Semester { get; set; }
 
-		// Continuous Evaluation (Using float/double or decimal for marks)
-		public double? ReadingAndSongsMark { get; set; }
-		public double? WrittenExpressionMark { get; set; }
-		public double? OralInteractionMark { get; set; }
+        [Required]
+        [MaxLength(20)]
+        [Column(TypeName = "varchar(20)")]
+        public string AcademicYear { get; set; } = string.Empty;
 
-		// Exams
-		public double? ExamMark { get; set; }
+        // Continuous Evaluation Marks (0 to 10 scale)
+        [Range(0.0, 10.0, ErrorMessage = "Reading and Songs mark must be between 0 and 10.")]
+        public double? ReadingAndSongsMark { get; set; }
 
-		// Criteria Dropdowns (Stored as strings "A", "B", "C", "D")
-		[Column(TypeName = "char(1)")]
-		public string SelectedParticipationGrade { get; set; } = string.Empty;
+        [Range(0.0, 10.0, ErrorMessage = "Written Expression mark must be between 0 and 10.")]
+        public double? WrittenExpressionMark { get; set; }
 
-		[Column(TypeName = "char(1)")]
-		public string SelectedAttendanceGrade { get; set; }= string.Empty;
+        [Range(0.0, 10.0, ErrorMessage = "Oral Interaction mark must be between 0 and 10.")]
+        public double? OralInteractionMark { get; set; }
 
-		[Column(TypeName = "char(1)")]
-		public string SelectedEffortGrade { get; set; } = string.Empty;
+        // Exam Mark (0 to 10 scale)
+        [Range(0.0, 10.0, ErrorMessage = "Exam mark must be between 0 and 10.")]
+        public double? ExamMark { get; set; }
 
-		[Column(TypeName = "char(1)")]
-		public string SelectedHomeworkGrade { get; set; } = string.Empty;
-
-		[Column(TypeName = "char(1)")]
-		public string SelectedBehaviorGrade { get; set; } = string.Empty;
-
-		[Column(TypeName = "char(1)")]
-		public string SelectedRespectGrade { get; set; } = string.Empty;
-	}
+        // Selected Observation / Remarks
+        [MaxLength(255)]
+        public string? SelectedObservation { get; set; }
+    }
 }

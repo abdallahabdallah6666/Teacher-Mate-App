@@ -1,13 +1,15 @@
-using Avalonia;
+using System;
+using System.Globalization;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using Avalonia.Input;
 
-namespace Teacher_companion;
-
-public partial class MarksEntryWindow : Window
+namespace Teacher_companion
 {
-    public MarksEntryWindow()
+    public partial class MarksEntryWindow : Window
     {
-        InitializeComponent();
+        public MarksEntryWindow()
+        {
+            InitializeComponent();
+        }
     }
 }

@@ -220,6 +220,11 @@ namespace TeacherCompanion.Models
         public int Id { get; set; }
         public string FirstName { get; set; } = "";
         public string LastName { get; set; } = "";
+
+        // Official Administrative Names (Arabic)
+        public string ArabicFirstName { get; set; } = "";
+        public string ArabicLastName { get; set; } = "";
+
         public string Gender { get; set; } = "";
         public DateTime BirthDate { get; set; }
         public int ClassId { get; set; }
