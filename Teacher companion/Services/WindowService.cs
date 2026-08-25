@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Teacher_companion.ViewModels;
 using Teacher_companion.Views;
+using Teacher_companion.Views.Modules.Extra;
 
 namespace Teacher_companion.Services
 {
@@ -57,6 +58,10 @@ namespace Teacher_companion.Services
                 { typeof(AnnualDistribution3APViewModel), () => new Planner() },
                 { typeof(AnnualDistribution4APViewModel), () => new Planner() },
                 { typeof(AnnualDistribution5APViewModel), () => new Planner() },
+                { typeof(ExtraHubViewModel), () => new ExtraHubWindow() },
+                { typeof(CreditsViewModel), () => new CreditsWindow() },
+                { typeof(AssistantAIViewModel), () => new AssistantAIWindow() },
+                { typeof(UserGuideViewModel), () => new UserGuideWindow() },
                 { typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
             };
         }

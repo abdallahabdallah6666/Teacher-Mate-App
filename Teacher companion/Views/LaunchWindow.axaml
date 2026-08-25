@@ -194,7 +194,7 @@
                     </Border>
                 </Button>
 
-                <Button Grid.Column="2" Classes="CardBtn" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="10">
+                <Button Grid.Column="2" Classes="CardBtn" Command="{Binding OpenExtraHubCommand}" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="10">
                     <Border CornerRadius="20" Background="{StaticResource CardBg}" BorderBrush="#24211D" BorderThickness="1" Padding="24">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="20">
                             <Border Width="70" Height="70" CornerRadius="18" Background="#24221C" BorderBrush="#3B311E" BorderThickness="1" HorizontalAlignment="Center">

@@ -1,0 +1,232 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650"
+        x:Class="Teacher_companion.Views.Modules.Extra.AssistantAIWindow"
+        x:DataType="vm:AssistantAIViewModel"
+        Title="AI Teaching Assistant"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="900"
+        Height="650"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <!-- Primary Send Button Style -->
+        <Style Selector="Button.ActionBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.ActionBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.ActionBtn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+        </Style>
+
+        <!-- Back Floating Action Button Style -->
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="BorderBrush" Value="#1D4ED8"/>
+        </Style>
+
+        <!-- TextBox Dark Styling -->
+        <Style Selector="TextBox.ChatInput">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="Foreground" Value="#F3F4F6"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="PlaceholderForeground" Value="#64748B"/>
+            <Setter Property="MinHeight" Value="42"/>
+        </Style>
+        <Style Selector="TextBox.ChatInput:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <!-- Custom ScrollBar Styling -->
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Width" Value="8"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="MinHeight" Value="40"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,Auto,80">
+        
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="OFFLINE GGUF MODEL • LOCAL AI"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="AI Teaching Assistant"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,8,0,0"
+                       Foreground="White"/>
+            <TextBlock Text="Generate lesson ideas, grammar drills, and classroom activities for 3AP, 4AP, and 5AP" 
+                       FontSize="14" 
+                       Foreground="#94A3B8" 
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Main Chat Output Area -->
+        <Border Grid.Row="1" 
+                Background="#0F172A" 
+                CornerRadius="16" 
+                BorderBrush="#1E293B" 
+                BorderThickness="1" 
+                Padding="20" 
+                Margin="0,0,0,16">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="ChatScrollViewer">
+                <StackPanel Spacing="16">
+                    
+                    <!-- Welcome System Message -->
+                    <Border Background="#1E293B" 
+                            CornerRadius="12" 
+                            Padding="16" 
+                            HorizontalAlignment="Left" 
+                            MaxWidth="700">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="🤖 Assistant Initialized" 
+                                       FontWeight="Bold" 
+                                       Foreground="#38BDF8" 
+                                       FontSize="13"/>
+                            <TextBlock Text="Hello! I'm your offline assistant powered by LLamaSharp. Ask me for primary lesson plans, worksheet ideas, or simplified grammar explanations tailored to your Algerian curriculum." 
+                                       TextWrapping="Wrap" 
+                                       FontSize="14" 
+                                       LineHeight="20"
+                                       Foreground="#E2E8F0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Dynamic Chat Messages ItemsControl -->
+                    <ItemsControl ItemsSource="{Binding ChatMessages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <!-- Message Container layout switches alignment based on sender -->
+                                <Grid Margin="0,4">
+                                    <Border CornerRadius="12" 
+                                            Padding="14,12" 
+                                            MaxWidth="680"
+                                            HorizontalAlignment="{Binding Alignment}"
+                                            Background="{Binding BubbleBackground}"
+                                            BorderBrush="{Binding BubbleBorder}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding SenderName}" 
+                                                       FontSize="11" 
+                                                       FontWeight="Bold" 
+                                                       Foreground="{Binding SenderColor}"/>
+                                            <TextBlock Text="{Binding Text}" 
+                                                       TextWrapping="Wrap" 
+                                                       FontSize="14" 
+                                                       LineHeight="20"
+                                                       Foreground="#F8FAFC"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Thinking / Generation State Indicator -->
+                    <Border Background="#1E293B" 
+                            CornerRadius="12" 
+                            Padding="14,10" 
+                            HorizontalAlignment="Left" 
+                            IsVisible="{Binding IsThinking}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="⚡ Thinking &amp; generating response..." 
+                                       FontSize="13" 
+                                       FontStyle="Italic"
+                                       Foreground="#94A3B8"/>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Chat Input Bar -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBox Classes="ChatInput" 
+                     Text="{Binding UserPrompt, Mode=TwoWay}"
+                     Watermark="Type your prompt (e.g., 'Draft a 15-min warmth activity for 4AP Family unit')..." 
+                     AcceptsReturn="False">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SendMessageCommand}"/>
+                </TextBox.KeyBindings>
+            </TextBox>
+            
+            <Button Grid.Column="1" 
+                    Command="{Binding SendMessageCommand}"
+                    Classes="ActionBtn">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Send" VerticalAlignment="Center"/>
+                    <Path Data="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" 
+                          Fill="White" 
+                          Width="14" 
+                          Height="14" 
+                          Stretch="Uniform" 
+                          VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Bottom Navigation: Floating Back Button -->
+        <Button Grid.Row="3" 
+                Command="{Binding GoBackCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

@@ -1,0 +1,176 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+        x:Class="Teacher_companion.Views.Modules.Extra.CreditsWindow"
+        x:DataType="vm:CreditsViewModel"
+        Title="Credits &amp; Licenses"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <!-- Hyperlink Button Style -->
+        <Style Selector="Button.LinkBtn">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.LinkBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <!-- Back Floating Action Button Style -->
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="BorderBrush" Value="#1D4ED8"/>
+        </Style>
+
+        <!-- Custom ScrollBar Styling -->
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Width" Value="8"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="MinHeight" Value="40"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,80">
+        
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="CREDITS &amp; LICENSES"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           LetterSpacing="1"/>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0" VerticalAlignment="Center">
+                <TextBlock Text="Teacher Mate" 
+                           FontSize="28" 
+                           FontWeight="Bold" 
+                           Foreground="White"/>
+                <TextBlock Text="•" Foreground="#64748B" FontSize="20" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding AppVersion}" 
+                           FontSize="16" 
+                           Foreground="#38BDF8" 
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+                <TextBlock Text="•" Foreground="#64748B" FontSize="20" VerticalAlignment="Center"/>
+                <TextBlock Text="Primary English Edition" 
+                           FontSize="16" 
+                           Foreground="#94A3B8"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Main Scrollable Content -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="25" Margin="0,0,10,0">
+                
+                <!-- Open Source Libraries Section -->
+                <StackPanel Spacing="10">
+                    <TextBlock Text="POWERED BY OPEN SOURCE" 
+                               FontSize="12" 
+                               FontWeight="Bold" 
+                               Foreground="#38BDF8" 
+                               LetterSpacing="1"/>
+                    
+                    <Border Background="#111827" CornerRadius="16" Padding="25">
+                        <ItemsControl ItemsSource="{Binding OpenSourceLibraries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:CreditItem">
+                                    <StackPanel Margin="0,0,0,20">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Button Command="{Binding $parent[Window].DataContext.OpenUrlCommand}"
+                                                    CommandParameter="{Binding Url}"
+                                                    Classes="LinkBtn">
+                                                <TextBlock Text="{Binding Title}" 
+                                                           FontWeight="SemiBold" 
+                                                           Foreground="#38BDF8"
+                                                           TextDecorations="Underline"
+                                                           FontSize="15"/>
+                                            </Button>
+                                            <TextBlock Grid.Column="1" 
+                                                       Text="{Binding License}" 
+                                                       Foreground="#64748B" 
+                                                       FontSize="13"
+                                                       FontWeight="Medium"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Description}" 
+                                                   FontSize="13" 
+                                                   Foreground="#94A3B8" 
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+
+                <!-- Curriculum Alignment Section -->
+                <StackPanel Spacing="10">
+                    <TextBlock Text="CURRICULAR ALIGNMENT" 
+                               FontSize="12" 
+                               FontWeight="Bold" 
+                               Foreground="#38BDF8" 
+                               LetterSpacing="1"/>
+                    <Border Background="#111827" CornerRadius="16" Padding="25">
+                        <TextBlock Text="Designed specifically for Algerian primary school English teachers (Grades 3AP, 4AP, and 5AP). Audio resources, annual distributions, and printable flashcards are aligned with official educational standards." 
+                                   FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="20"/>
+                    </Border>
+                </StackPanel>
+
+                <!-- Copyright Note -->
+                <TextBlock Text="© 2026 Teacher Mate. All rights reserved." 
+                           FontSize="13" 
+                           Foreground="#64748B" 
+                           Margin="5,10,0,0"/>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Bottom Navigation: Back Button -->
+        <Button Grid.Row="2" 
+                Command="{Binding GoBackCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

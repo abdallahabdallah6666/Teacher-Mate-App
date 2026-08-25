@@ -1,0 +1,188 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+        x:Class="Teacher_companion.Views.Modules.Extra.UserGuideWindow"
+        x:DataType="vm:UserGuideViewModel"
+        Title="User Guide &amp; Documentation"
+        Background="#0b0e14"
+        Foreground="#E2E8F0"
+        Width="1200"
+        Height="700"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <!-- Topic Card Style -->
+        <Style Selector="Border.TopicCard">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.TopicCard:pointerover">
+            <Setter Property="Background" Value="#1E293B"/>
+        </Style>
+
+        <!-- Back Floating Action Button Style -->
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="BorderBrush" Value="#1D4ED8"/>
+        </Style>
+
+        <!-- Custom ScrollBar Styling -->
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Width" Value="8"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb">
+            <Setter Property="Background" Value="#374151"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="MinHeight" Value="40"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ Thumb:pointerover">
+            <Setter Property="Background" Value="#4B5563"/>
+        </Style>
+        <Style Selector="ScrollBar /template/ RepeatButton">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="30" RowDefinitions="Auto,*,80">
+        
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="DOCUMENTATION &amp; HELP"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="User Guide &amp; Documentation"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,10,0,0"
+                       Foreground="White"/>
+            <TextBlock Text="Learn how to make the most of Teacher Mate" 
+                       FontSize="14" 
+                       Foreground="#94A3B8" 
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Main Content Area: Sidebar + Reading Pane -->
+        <Grid Grid.Row="1" ColumnDefinitions="280,*">
+            
+            <!-- Left Sidebar (Topics List) -->
+            <Border Grid.Column="0" 
+                    Background="#0f172a" 
+                    CornerRadius="16" 
+                    Padding="16" 
+                    Margin="0,0,20,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="TOPICS" 
+                                   FontSize="11" 
+                                   FontWeight="Bold" 
+                                   Foreground="#64748B" 
+                                   Margin="4,4,0,12"
+                                   LetterSpacing="1"/>
+
+                        <Border Classes="TopicCard">
+                            <TextBlock Text="Getting Started" 
+                                       FontWeight="SemiBold" 
+                                       Foreground="#38BDF8"
+                                       FontSize="14"/>
+                        </Border>
+                        
+                        <Border Classes="TopicCard">
+                            <TextBlock Text="Curriculum &amp; Distributions" 
+                                       FontWeight="Medium" 
+                                       Foreground="#E2E8F0"
+                                       FontSize="14"/>
+                        </Border>
+
+                        <Border Classes="TopicCard">
+                            <TextBlock Text="Worksheet Generator" 
+                                       FontWeight="Medium" 
+                                       Foreground="#E2E8F0"
+                                       FontSize="14"/>
+                        </Border>
+
+                        <Border Classes="TopicCard">
+                            <TextBlock Text="Flashcards &amp; Audio" 
+                                       FontWeight="Medium" 
+                                       Foreground="#E2E8F0"
+                                       FontSize="14"/>
+                        </Border>
+
+                        <Border Classes="TopicCard">
+                            <TextBlock Text="Offline AI Assistant" 
+                                       FontWeight="Medium" 
+                                       Foreground="#E2E8F0"
+                                       FontSize="14"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Right Reading Pane -->
+            <Border Grid.Column="1" 
+                    Background="#111827" 
+                    CornerRadius="16" 
+                    Padding="30">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="Getting Started with Teacher Mate" 
+                                   FontSize="22" 
+                                   FontWeight="Bold" 
+                                   Foreground="White"/>
+                        
+                        <TextBlock Text="Teacher Mate is engineered specifically for Algerian primary school English educators (Grades 3AP, 4AP, and 5AP). It simplifies lesson preparation, resource generation, and classroom management into an offline-first desktop experience." 
+                                   FontSize="14" 
+                                   Foreground="#94A3B8" 
+                                   TextWrapping="Wrap" 
+                                   LineHeight="22"/>
+
+                        <Border Background="#1E293B" CornerRadius="12" Padding="18">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="💡 Quick Tip" FontWeight="Bold" Foreground="#38BDF8" FontSize="14"/>
+                                <TextBlock Text="All generated worksheets and flashcard PDFs can be rasterized and printed directly without an internet connection." 
+                                           FontSize="13" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="20"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Bottom Navigation: Circular Floating Back Button -->
+        <Button Grid.Row="2" 
+                Command="{Binding GoBackCommand}"
+                Margin="0,20,0,0"
+                VerticalAlignment="Bottom" 
+                HorizontalAlignment="Left" 
+                Classes="BackBtn" 
+                Width="60" 
+                Height="60" 
+                CornerRadius="16">
+            <Viewbox Width="30" Height="30" Margin="2">
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                      Fill="White" 
+                      Stretch="Uniform"/>
+            </Viewbox>
+        </Button>
+
+    </Grid>
+</Window>

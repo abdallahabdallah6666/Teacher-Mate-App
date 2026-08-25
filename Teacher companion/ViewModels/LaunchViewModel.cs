@@ -151,5 +151,13 @@ namespace Teacher_companion.ViewModels
             _windowService.OpenWindow<SettingsHubViewModel>();
             _windowService.CloseCurrentWindow(this);
         }
+
+        [RelayCommand]
+        private void OpenExtraHub()
+        {
+            if (IsLocked) return;
+            _windowService.OpenWindow<ExtraHubViewModel>();
+            _windowService.CloseCurrentWindow(this);
+        }
     }
 }
