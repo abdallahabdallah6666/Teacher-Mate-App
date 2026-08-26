@@ -4,37 +4,42 @@
         x:Class="Teacher_companion.DataManagementSettingsWindow"
         x:DataType="vm:DataManagementSettingsViewModel"
         Title="Data Management Settings"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         Width="1200"
         Height="700"
-        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+        WindowState="Maximized" 
+        WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="12,0"/>
         </Style>
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        
+        <!-- Back Button Styling -->
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
         
         <Style Selector="Button.ActionBtn">
@@ -57,7 +62,7 @@
             <Setter Property="Width" Value="8" />
         </Style>
         <Style Selector="ScrollBar /template/ Thumb">
-            <Setter Property="Background" Value="#374151" />
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="MinHeight" Value="40" />
         </Style>
@@ -73,7 +78,7 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,30">
-            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
                 <TextBlock Text="DATA MANAGEMENT"
                            FontSize="12"
                            FontWeight="Bold"
@@ -84,19 +89,19 @@
                        FontSize="28"
                        FontWeight="Bold"
                        Margin="0,10,0,0"
-                       Foreground="White"/>
+                       Foreground="{DynamicResource AppTextBrush}"/>
         </StackPanel>
 
         <!-- Form Rows Container -->
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <Border Background="#111827" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0">
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="25">
                     
                     <!-- Row 1: Pupils & Class Navigation -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Pupil &amp; Class Data" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Manage active student records, classroom rosters, and group allocations" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                            <TextBlock Text="Pupil &amp; Class Data" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Manage active student records, classroom rosters, and group allocations" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <!-- Wired up navigation to 3-Tab View -->
                         <Button Grid.Column="1" 
@@ -106,13 +111,13 @@
                                 HorizontalAlignment="Right"/>
                     </Grid>
 
-                    <Separator Background="#1F2937" Height="1"/>
+                    <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
                     <!-- Row 2: Syllabus Navigation -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Syllabus Data" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Manage course content, learning objectives, and curriculum alignment" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                            <TextBlock Text="Syllabus Data" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Manage course content, learning objectives, and curriculum alignment" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <!-- Wired up navigation to 3-Tab View -->
                         <Button Grid.Column="1" 
@@ -122,13 +127,13 @@
                                 HorizontalAlignment="Right"/>
                     </Grid>
 
-                    <Separator Background="#1F2937" Height="1"/>
+                    <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
                     <!-- Row 3: Resources management -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Resources" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Manage educational materials, links, and supplementary content" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                            <TextBlock Text="Resources" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Manage educational materials, links, and supplementary content" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <!-- Wired up navigation to 3-Tab View -->
                         <Button Grid.Column="1" 
@@ -138,13 +143,13 @@
                                 HorizontalAlignment="Right"/>
                     </Grid>
 
-                    <Separator Background="#1F2937" Height="1"/>
+                    <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
-                    <!-- Row 4: Backups -->
+                    <!-- Row 4: Academic Info -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Academic Info" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Configure school details, academic year, term schedules, and grading scales" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                            <TextBlock Text="Academic Info" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Configure school details, academic year, term schedules, and grading scales" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <!-- Wired up navigation to 3-Tab View -->
                         <Button Grid.Column="1" 
@@ -166,11 +171,10 @@
                 HorizontalAlignment="Left" 
                 Classes="BackBtn" 
                 Width="60" 
-                Height="60" 
-                CornerRadius="16">
+                Height="60">
             <Viewbox Width="30" Height="30" Margin="2">
                 <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                      Fill="White" 
+                      Fill="{DynamicResource AppTextBrush}" 
                       Stretch="Uniform"/>
             </Viewbox>
         </Button>

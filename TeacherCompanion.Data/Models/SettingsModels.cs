@@ -41,9 +41,9 @@ namespace TeacherCompanion.Models
     {
         Blue,
         Teal,
-        Purple,
-        Green,
-        Orange
+        Emerald,
+        Amber,
+        Violet
     }
 
     public enum AppResolution
@@ -51,7 +51,8 @@ namespace TeacherCompanion.Models
         Res_1280x720,
         Res_1366x768,
         Res_1600x900,
-        Res_1920x1080
+        Res_1920x1080,
+        Fullscreen
     }
 
     public enum AutoLockDuration

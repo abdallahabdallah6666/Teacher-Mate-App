@@ -8,8 +8,8 @@
         x:Class="Teacher_companion.ClassSelectionWindow"
         x:DataType="vm:ClassSelectionViewModel"
         Title="Class selection"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Width="1200" Height="750">
@@ -38,8 +38,8 @@
             <Setter Property="Foreground" Value="#FFFFFF"/>
         </Style>
         <Style Selector="Button.DashboardCard">
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="16"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -48,12 +48,12 @@
             <Setter Property="Margin" Value="12"/>
         </Style>
         <Style Selector="Button.DashboardCard:pointerover">
-            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="#38BDF8"/>
         </Style>
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
     </Window.Styles>
@@ -85,7 +85,7 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15">
                                             <PathIcon Data="M20 7V19H4V7L12 1L20 7M12 3.1L6 7.4V17H10V12H14V17H18V7.4L12 3.1Z" Width="40" Height="40" Foreground="#34D399"/>
                                             <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
                                                 <Panel>
                                                     <TextBlock Text="{Binding PupilCount, StringFormat='\{0\} Pupils'}"
                                                                IsVisible="{Binding PupilCount}"
@@ -102,7 +102,7 @@
                                             IsVisible="{Binding IsPlaceholder}"
                                             Command="{Binding DataContext.AddClassCommand, RelativeSource={RelativeSource AncestorType=Window}}">
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="#94A3B8"/>
+                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="{DynamicResource SubTextBrush}"/>
                                         </StackPanel>
                                     </Button>
                                 </Panel>
@@ -130,7 +130,7 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15">
                                             <PathIcon Data="M20 7V19H4V7L12 1L20 7M12 3.1L6 7.4V17H10V12H14V17H18V7.4L12 3.1Z" Width="40" Height="40" Foreground="#F472B6"/>
                                             <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
                                                 <Panel>
                                                     <TextBlock Text="{Binding PupilCount, StringFormat='\{0\} Pupils'}"
                                                                IsVisible="{Binding PupilCount}"
@@ -147,7 +147,7 @@
                                             IsVisible="{Binding IsPlaceholder}"
                                             Command="{Binding DataContext.AddClassCommand, RelativeSource={RelativeSource AncestorType=Window}}">
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="#94A3B8"/>
+                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="{DynamicResource SubTextBrush}"/>
                                         </StackPanel>
                                     </Button>
                                 </Panel>
@@ -175,7 +175,7 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15">
                                             <PathIcon Data="M20 7V19H4V7L12 1L20 7M12 3.1L6 7.4V17H10V12H14V17H18V7.4L12 3.1Z" Width="40" Height="40" Foreground="#38BDF8"/>
                                             <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
                                                 <Panel>
                                                     <TextBlock Text="{Binding PupilCount, StringFormat='\{0\} Pupils'}"
                                                                IsVisible="{Binding PupilCount}"
@@ -192,7 +192,7 @@
                                             IsVisible="{Binding IsPlaceholder}"
                                             Command="{Binding DataContext.AddClassCommand, RelativeSource={RelativeSource AncestorType=Window}}">
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="#94A3B8"/>
+                                            <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="45" Height="45" Foreground="{DynamicResource SubTextBrush}"/>
                                         </StackPanel>
                                     </Button>
                                 </Panel>
@@ -203,10 +203,10 @@
             </TabItem>
         </TabControl>
 
-        <Panel Grid.Row="1" Background="#0b0e14">
+        <Panel Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}">
             <Button Command="{Binding GoBackCommand}" Margin="30,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" Classes="BackBtn" Width="50" Height="50" CornerRadius="12">
                 <Viewbox Width="24" Height="24">
-                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="#38BDF8" Stretch="Uniform"/>
                 </Viewbox>
             </Button>
         </Panel>

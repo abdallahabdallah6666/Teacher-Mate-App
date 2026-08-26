@@ -9,23 +9,23 @@
              d:DataContext="{d:DesignInstance Type=vm:NotesPopupViewModel, IsDesignTimeCreatable=False}">
 
     <UserControl.Styles>
-        <!-- Global TextBox Theme Overrides for Dark Mode Readability & White Text -->
+        <!-- Global TextBox Theme Overrides for Readability -->
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#0F172A"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="SelectionBrush" Value="#0284C7"/>
-            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
 
         <!-- Pointer Over State -->
         <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="#475569"/>
         </Style>
 
-        <!-- Focus State: Keep Background Dark and Border Blue -->
+        <!-- Focus State: Keep Background and Border Styled -->
         <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="#38BDF8"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
@@ -33,20 +33,20 @@
 
     <UserControl.Resources>
         <!-- Override Avalonia's internal Theme Brushes for TextBox Text Color on Focus/Selection -->
-        <SolidColorBrush x:Key="TextControlForeground" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0F172A"/>
+        <SolidColorBrush x:Key="TextControlForeground" Color="{DynamicResource AppTextBrushColor}"/>
+        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{DynamicResource AppTextBrushColor}"/>
+        <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{DynamicResource AppTextBrushColor}"/>
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource ControlBackgroundBrush}"/>
     </UserControl.Resources>
 
-    <Border Background="#111827" CornerRadius="12" Width="340" Height="360" 
+    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12" Width="340" Height="360" 
             HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16" 
-            BorderBrush="#475569" BorderThickness="1" BoxShadow="0 8 20 0 #50000000">
+            BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" BoxShadow="0 8 20 0 #50000000">
         <Grid RowDefinitions="Auto, *, Auto">
             
             <!-- Global Popup Header / Close Bar -->
             <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,12">
-                <TextBlock Text="Classroom Notes" FontSize="15" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock Text="Classroom Notes" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center"/>
             </Grid>
 
             <!-- Layer Container (Switches between Editor and List) -->
@@ -61,11 +61,11 @@
                     <Grid Grid.Row="0" ColumnDefinitions="Auto, *" Margin="0,0,0,10">
                         <!-- List Toggle Button -->
                         <Button Grid.Column="0" Command="{Binding ToggleNotesListCommand}"
-                                Background="#1F2937" BorderBrush="#475569" BorderThickness="1"
+                                Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
                                 CornerRadius="6" Padding="8" VerticalAlignment="Center" Margin="0,0,8,0"
                                 ToolTip.Tip="View Notes List">
                             <PathIcon Data="M3,4H21V6H3V4M3,11H21V13H3V11M3,18H21V20H3V18Z" 
-                                      Foreground="White" Width="13" Height="13"/>
+                                      Foreground="{DynamicResource AppTextBrush}" Width="13" Height="13"/>
                         </Button>
 
                         <!-- Long Note Title TextBox -->
@@ -76,7 +76,7 @@
                     </Grid>
 
                     <!-- Big Content Field -->
-                    <Border Grid.Row="1" Background="#0F172A" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="4">
+                    <Border Grid.Row="1" Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="8" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="4">
                         <TextBox Text="{Binding CurrentNoteContent, Mode=TwoWay}"
                                  AcceptsReturn="True"
                                  TextWrapping="Wrap"
@@ -98,7 +98,7 @@
                         </Button>
 
                         <TextBlock Grid.Column="1" Text="{Binding CurrentNoteDate}" 
-                                   Foreground="#94A3B8" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SubTextBrush}" FontSize="11" FontWeight="SemiBold"
                                    VerticalAlignment="Center" HorizontalAlignment="Right"
                                    Margin="8,0,0,0"/>
                     </Grid>
@@ -113,18 +113,18 @@
                     <!-- List Header / Back Action -->
                     <Grid Grid.Row="0" ColumnDefinitions="Auto, *" Margin="0,0,0,10">
                         <Button Grid.Column="0" Command="{Binding ToggleNotesListCommand}"
-                                Background="#1F2937" BorderBrush="#475569" BorderThickness="1"
+                                Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
                                 CornerRadius="6" Padding="8,6" VerticalAlignment="Center" Margin="0,0,8,0"
-                                Foreground="White" ToolTip.Tip="Return to Editor">
+                                Foreground="{DynamicResource AppTextBrush}" ToolTip.Tip="Return to Editor">
                             <Path Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"
-                                  Fill="White"
+                                  Fill="{DynamicResource AppTextBrush}"
                                   Width="14"
                                   Height="14"
                                   Stretch="Uniform"
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"/>
                         </Button>
-                        <TextBlock Grid.Column="1" Text="Saved Notes" FontSize="14" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="Saved Notes" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Grid>
 
                     <!-- Notes Items Scrollable List -->
@@ -132,7 +132,7 @@
                         <ItemsControl ItemsSource="{Binding SavedNotesList}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#1F2937" CornerRadius="6" Padding="10,6" Margin="0,3" BorderBrush="#475569" BorderThickness="1">
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="6" Padding="10,6" Margin="0,3" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
                                         <Grid ColumnDefinitions="*, Auto">
                                             <!-- Select Note Row Button -->
                                             <Button Grid.Column="0" Command="{Binding $parent[UserControl].DataContext.SelectNoteCommand}"
@@ -141,7 +141,7 @@
                                                     HorizontalAlignment="Stretch"
                                                     HorizontalContentAlignment="Left"
                                                     Padding="2">
-                                                <TextBlock Text="{Binding NoteTitle}" Foreground="White" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding NoteTitle}" Foreground="{DynamicResource AppTextBrush}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
                                             </Button>
 
                                             <!-- Delete Note Button -->

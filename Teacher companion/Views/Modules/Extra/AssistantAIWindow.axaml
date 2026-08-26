@@ -7,8 +7,8 @@
         x:Class="Teacher_companion.Views.Modules.Extra.AssistantAIWindow"
         x:DataType="vm:AssistantAIViewModel"
         Title="AI Teaching Assistant"
-        Background="#080B11"
-        Foreground="#CBD5E1"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         Width="1000"
         Height="700"
         WindowState="Maximized"
@@ -49,8 +49,8 @@
 
         <!-- Back & Reset Action Buttons Style -->
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="BorderBrush" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -75,10 +75,10 @@
         <!-- Clean Chat Input Box -->
         <Style Selector="TextBox.MinimalInput">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="16,12"/>
-            <Setter Property="PlaceholderForeground" Value="#475569"/>
+            <Setter Property="PlaceholderForeground" Value="{DynamicResource SubTextBrush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="CaretBrush" Value="#0284C7"/>
@@ -90,8 +90,8 @@
 
         <!-- Dynamic Focus Ring on Input Pill -->
         <Style Selector="Border.InputPill">
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="BorderBrush" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="26"/>
             <Setter Property="Transitions">
@@ -110,105 +110,109 @@
     <Grid RowDefinitions="*,Auto">
 
         <!-- Main Chat Canvas -->
-<ScrollViewer Grid.Row="0" x:Name="ChatScrollViewer" VerticalScrollBarVisibility="Auto">
-    <StackPanel MaxWidth="768" Margin="24,32" Spacing="24">
+        <ScrollViewer Grid.Row="0" x:Name="ChatScrollViewer" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="768" Margin="24,32" Spacing="24">
 
-        <!-- Updated Welcome Box: App Support AI Agent -->
-        <Border Background="#0E1420" BorderBrush="#1A2333" BorderThickness="1" CornerRadius="16" Padding="20">
-            <StackPanel Spacing="10">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Border Background="#0C4A6E" CornerRadius="14" Width="28" Height="28">
-                        <TextBlock Text="🛠️" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"/>
-                    </Border>
-                    <TextBlock Text="App Support AI Agent" 
-                               FontWeight="SemiBold" 
-                               Foreground="#38BDF8" 
-                               FontSize="15" 
-                               VerticalAlignment="Center"/>
-                </StackPanel>
-                <TextBlock Text="Hello! I am your app support assistant. Ask me anything about navigating features, managing your database, exporting PDFs, or troubleshooting issues within the application." 
-                           TextWrapping="Wrap" 
-                           FontSize="14" 
-                           LineHeight="22" 
-                           Foreground="#64748B"/>
-            </StackPanel>
-        </Border>
-
-        <!-- Dynamic Chat History -->
-        <ItemsControl ItemsSource="{Binding ChatMessages}" x:Name="MessagesItemsControl">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ChatMessageModel">
-                    <Panel Margin="0,12">
-                        <!-- User Message Bubble -->
-                        <Border CornerRadius="18,18,4,18" 
-                                Padding="16,12" 
-                                MaxWidth="600"
-                                HorizontalAlignment="Right"
-                                Background="#162032"
-                                BorderBrush="#233148"
-                                BorderThickness="1"
-                                IsVisible="{Binding IsUser}">
-                            <SelectableTextBlock Text="{Binding Text}" 
-                                                 TextWrapping="Wrap" 
-                                                 FontSize="14" 
-                                                 LineHeight="22" 
-                                                 Foreground="#E2E8F0"/>
-                        </Border>
-
-                        <!-- AI Assistant Message Block -->
-                        <Grid ColumnDefinitions="Auto,*" 
-                              IsVisible="{Binding IsUser, Converter={x:Static BoolConverters.Not}}">
-                            
-                            <Border Grid.Column="0" 
-                                    Background="#0C4A6E" 
-                                    CornerRadius="16" 
-                                    Width="32" Height="32" 
-                                    Margin="0,0,12,0" 
-                                    VerticalAlignment="Top">
-                                <TextBlock Text="🤖" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"/>
+                <!-- Updated Welcome Box: App Support AI Agent -->
+                <Border Background="{DynamicResource CardBackgroundBrush}" 
+                        BorderBrush="{DynamicResource ControlBorderBrush}" 
+                        BorderThickness="1" 
+                        CornerRadius="16" 
+                        Padding="20">
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Background="#0C4A6E" CornerRadius="14" Width="28" Height="28">
+                                <TextBlock Text="🛠️" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"/>
                             </Border>
+                            <TextBlock Text="App Support AI Agent" 
+                                       FontWeight="SemiBold" 
+                                       Foreground="#38BDF8" 
+                                       FontSize="15" 
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="Hello! I am your app support assistant. Ask me anything about navigating features, managing your database, exporting PDFs, or troubleshooting issues within the application." 
+                                   TextWrapping="Wrap" 
+                                   FontSize="14" 
+                                   LineHeight="22" 
+                                   Foreground="{DynamicResource SubTextBrush}"/>
+                    </StackPanel>
+                </Border>
 
-                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                                
-                                <!-- Inline Header: Sender Name + Thinking Indicator -->
-                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding SenderName}" FontSize="12" FontWeight="SemiBold" Foreground="#0284C7" VerticalAlignment="Center"/>
+                <!-- Dynamic Chat History -->
+                <ItemsControl ItemsSource="{Binding ChatMessages}" x:Name="MessagesItemsControl">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ChatMessageModel">
+                            <Panel Margin="0,12">
+                                <!-- User Message Bubble -->
+                                <Border CornerRadius="18,18,4,18" 
+                                        Padding="16,12" 
+                                        MaxWidth="600"
+                                        HorizontalAlignment="Right"
+                                        Background="{DynamicResource CardBackgroundBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
+                                        BorderThickness="1"
+                                        IsVisible="{Binding IsUser}">
+                                    <SelectableTextBlock Text="{Binding Text}" 
+                                                         TextWrapping="Wrap" 
+                                                         FontSize="14" 
+                                                         LineHeight="22" 
+                                                         Foreground="{DynamicResource AppTextBrush}"/>
+                                </Border>
+
+                                <!-- AI Assistant Message Block -->
+                                <Grid ColumnDefinitions="Auto,*" 
+                                      IsVisible="{Binding IsUser, Converter={x:Static BoolConverters.Not}}">
                                     
-                                    <!-- Inline thinking state -->
-                                    <StackPanel Orientation="Horizontal" 
-                                                Spacing="6" 
-                                                VerticalAlignment="Center"
-                                                IsVisible="{Binding IsThinking}">
-                                        <ProgressBar IsIndeterminate="True" 
-                                                     Width="12" 
-                                                     Height="12" 
-                                                     VerticalAlignment="Center"/>
-                                        <TextBlock Text="Thinking..." 
-                                                   FontSize="11" 
-                                                   FontStyle="Italic" 
-                                                   Foreground="#475569" 
-                                                   VerticalAlignment="Center"/>
+                                    <Border Grid.Column="0" 
+                                            Background="#0C4A6E" 
+                                            CornerRadius="16" 
+                                            Width="32" Height="32" 
+                                            Margin="0,0,12,0" 
+                                            VerticalAlignment="Top">
+                                        <TextBlock Text="🤖" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                        
+                                        <!-- Inline Header: Sender Name + Thinking Indicator -->
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding SenderName}" FontSize="12" FontWeight="SemiBold" Foreground="#0284C7" VerticalAlignment="Center"/>
+                                            
+                                            <!-- Inline thinking state -->
+                                            <StackPanel Orientation="Horizontal" 
+                                                        Spacing="6" 
+                                                        VerticalAlignment="Center"
+                                                        IsVisible="{Binding IsThinking}">
+                                                <ProgressBar IsIndeterminate="True" 
+                                                             Width="12" 
+                                                             Height="12" 
+                                                             VerticalAlignment="Center"/>
+                                                <TextBlock Text="Thinking..." 
+                                                           FontSize="11" 
+                                                           FontStyle="Italic" 
+                                                           Foreground="{DynamicResource SubTextBrush}" 
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <!-- Streaming Output Message Text -->
+                                        <SelectableTextBlock Text="{Binding Text}" 
+                                                             TextWrapping="Wrap" 
+                                                             FontSize="14" 
+                                                             LineHeight="22" 
+                                                             Foreground="{DynamicResource AppTextBrush}"/>
                                     </StackPanel>
-                                </StackPanel>
+                                </Grid>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
-                                <!-- Streaming Output Message Text -->
-                                <SelectableTextBlock Text="{Binding Text}" 
-                                                     TextWrapping="Wrap" 
-                                                     FontSize="14" 
-                                                     LineHeight="22" 
-                                                     Foreground="#CBD5E1"/>
-                            </StackPanel>
-                        </Grid>
-                    </Panel>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-    </StackPanel>
-</ScrollViewer>
+            </StackPanel>
+        </ScrollViewer>
 
         <!-- Bottom Controls Bar -->
-        <Border Grid.Row="1" Padding="24,12,24,24" Background="#080B11">
+        <Border Grid.Row="1" Padding="24,12,24,24" Background="{DynamicResource AppBackgroundBrush}">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 
                 <!-- Floating Back Button (Left Corner) -->
@@ -224,7 +228,7 @@
                         ToolTip.Tip="Return to Hub">
                     <Viewbox Width="30" Height="30" Margin="2">
                         <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                              Fill="White" 
+                              Fill="{DynamicResource AppTextBrush}" 
                               Stretch="Uniform"/>
                     </Viewbox>
                 </Button>
@@ -268,7 +272,7 @@
                         ToolTip.Tip="Reset conversation context">
                     <Viewbox Width="28" Height="28" Margin="2">
                         <Path Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" 
-                              Fill="White" 
+                              Fill="{DynamicResource AppTextBrush}" 
                               Stretch="Uniform"/>
                     </Viewbox>
                 </Button>

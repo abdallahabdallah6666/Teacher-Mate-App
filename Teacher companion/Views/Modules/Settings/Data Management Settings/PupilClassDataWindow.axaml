@@ -3,35 +3,36 @@
         xmlns:vm="using:Teacher_companion.ViewModels"
         x:Class="Teacher_companion.Views.PupilClassDataWindow"
         x:DataType="vm:PupilClassDataViewModel"
-
         Title="Pupils"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         Width="1200"
         Height="700"
-        WindowState="Maximized" WindowStartupLocation="CenterScreen">
+        WindowState="Maximized" 
+        WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
-        <!-- Add Button Disabled Style -->
-    <Style Selector="Button:disabled">
-        <Setter Property="Background" Value="#374151"/>
-        <Setter Property="Opacity" Value="0.5"/>
-    </Style>
-    <Style Selector="Button:disabled /template/ PathIcon">
-        <Setter Property="Foreground" Value="#9CA3AF"/>
-    </Style>
+        <Style Selector="Button:disabled">
+            <Setter Property="Background" Value="#374151"/>
+            <Setter Property="Opacity" Value="0.5"/>
+        </Style>
+        <Style Selector="Button:disabled /template/ PathIcon">
+            <Setter Property="Foreground" Value="#9CA3AF"/>
+        </Style>
+        
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -42,9 +43,9 @@
             <Setter Property="Height" Value="40"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
         </Style>
@@ -58,7 +59,7 @@
         </Style>
 
         <Style Selector="DatePicker /template/ Button#PART_FlyoutButton TextBlock">
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
@@ -68,12 +69,12 @@
         </Style>
         
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Background" Value="#38BDF8"/>
         </Style>
 
         <Style Selector="ListBoxItem">
@@ -83,13 +84,13 @@
         </Style>
 
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
 
         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="#4B5563"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
@@ -99,7 +100,7 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,20">
-            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
                 <TextBlock Text="{Binding CurrentClassNameDisplay}" 
                            FontSize="12" 
                            FontWeight="Bold" 
@@ -110,12 +111,14 @@
                        FontSize="28"
                        FontWeight="Bold"
                        Margin="0,10,0,0"
-                       Foreground="White"/>
+                       Foreground="{DynamicResource AppTextBrush}"/>
         </StackPanel>
 
         <!-- Form Card -->
         <Border Grid.Row="1"
-                Background="#111827"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource ControlBorderBrush}"
+                BorderThickness="1"
                 CornerRadius="16"
                 Padding="20"
                 Margin="0,0,0,20">
@@ -141,12 +144,9 @@
                           Grid.Column="2"
                           SelectedIndex="{Binding InputGenderIndex, Mode=TwoWay}"
                           HorizontalAlignment="Stretch">
-
                     <ComboBoxItem Content="Male"/>
                     <ComboBoxItem Content="Female"/>
-
                 </ComboBox>
-
 
                 <!-- Row 2: Arabic First, Arabic Last, Birth Date -->
                 <TextBox Grid.Row="2"
@@ -171,7 +171,6 @@
                             SelectedDate="{Binding InputBirthDate, Mode=TwoWay}"
                             HorizontalAlignment="Stretch"/>
 
-
                 <!-- Add Button -->
                 <Button Grid.Row="0"
                         Grid.RowSpan="3"
@@ -185,12 +184,10 @@
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center"
                         Command="{Binding AddPupilToClassCommand}">
-
                     <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"
                               Width="20"
                               Height="20"
                               Foreground="White"/>
-
                 </Button>
 
             </Grid>
@@ -198,31 +195,31 @@
 
         <!-- Single-Line Column Headers -->
         <Grid Grid.Row="2" ColumnDefinitions="2*,2*,2*,2*,0.8*,1.4*,Auto" ColumnSpacing="12" Margin="20,0,20,10">
-            <TextBlock Grid.Column="0" Text="First Name" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="1" Text="Last Name" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="2" Text="الاسم (Arabic)" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="3" Text="اللقب (Arabic)" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="4" Text="Gender" Foreground="#94A3B8" FontWeight="SemiBold"/>
-            <TextBlock Grid.Column="5" Text="Birth Date" Foreground="#94A3B8" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="0" Text="First Name" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="1" Text="Last Name" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="الاسم (Arabic)" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="3" Text="اللقب (Arabic)" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="4" Text="Gender" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="5" Text="Birth Date" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
             <TextBlock Grid.Column="6" Text="" Width="120"/> 
         </Grid>
 
         <!-- Single-Line Record List -->
-        <Border Grid.Row="3" Background="#111827" CornerRadius="16" Padding="15">
+        <Border Grid.Row="3" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="15">
             <ListBox ItemsSource="{Binding Pupils}" Background="Transparent">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:PupilUiModel">
-                        <Border Background="#0F172A" CornerRadius="12" Padding="14,10">
+                        <Border Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,10">
                             <Grid ColumnDefinitions="2*,2*,2*,2*,0.8*,1.4*,Auto" ColumnSpacing="12">
                                 
-                                <TextBlock Grid.Column="0" Text="{Binding FirstName}" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Grid.Column="1" Text="{Binding LastName}" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="0" Text="{Binding FirstName}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{Binding LastName}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 
                                 <TextBlock Grid.Column="2" Text="{Binding ArabicFirstName}" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#38BDF8" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Grid.Column="3" Text="{Binding ArabicLastName}" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#38BDF8" TextTrimming="CharacterEllipsis"/>
                                 
-                                <TextBlock Grid.Column="4" Text="{Binding Gender}" VerticalAlignment="Center" Foreground="White"/>
-                                <TextBlock Grid.Column="5" Text="{Binding BirthDate, StringFormat=\{0:dd/MM/yyyy\}}" VerticalAlignment="Center" Foreground="White"/>
+                                <TextBlock Grid.Column="4" Text="{Binding Gender}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextBrush}"/>
+                                <TextBlock Grid.Column="5" Text="{Binding BirthDate, StringFormat=\{0:dd/MM/yyyy\}}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextBrush}"/>
                                 
                                 <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <Button Content="Edit" 
@@ -258,7 +255,7 @@
                     CornerRadius="16">
                 <Viewbox Width="30" Height="30" Margin="2">
                     <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                          Fill="White" 
+                          Fill="#38BDF8" 
                           Stretch="Uniform"/>
                 </Viewbox>
             </Button>

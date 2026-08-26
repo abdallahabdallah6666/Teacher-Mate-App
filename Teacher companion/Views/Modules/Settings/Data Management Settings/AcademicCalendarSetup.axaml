@@ -4,32 +4,56 @@
         x:Class="Teacher_companion.AcademicCalendarSetup"
         x:DataType="vm:AcademicCalendarSetupViewModel"
         Title="Academic Calendar Setup"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         Width="1200"
         Height="700"
         WindowState="Maximized" WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
         <Style Selector="DatePicker">
-            <Setter Property="Background" Value="#1F2937"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="35"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+
+        <Style Selector="DatePicker /template/ Button#PART_FlyoutButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+
+        <Style Selector="DatePicker /template/ Button#PART_FlyoutButton TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="35"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="16"/>
         </Style>
+
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#38BDF8"/>
+        </Style>
+
         <Style Selector="Button.ActionBtn">
             <Setter Property="Background" Value="#3B82F6"/>
             <Setter Property="Foreground" Value="White"/>
@@ -37,6 +61,7 @@
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="35"/>
         </Style>
+
         <Style Selector="Button.ResetBtn">
             <Setter Property="Background" Value="#EF4444"/>
             <Setter Property="Foreground" Value="White"/>
@@ -48,58 +73,86 @@
 
     <Grid Margin="30" RowDefinitions="Auto,*,80">
 
+        <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,30">
-            <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
                 <TextBlock Text="ACADEMIC" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" LetterSpacing="1"/>
             </Border>
-            <TextBlock Text="Academic Calendar Setup" FontSize="28" FontWeight="Bold" Margin="0,10,0,0" Foreground="White"/>
-            <TextBlock Text="Define school year limits and vacation periods to automate curriculum tracking." FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+            <TextBlock Text="Academic Calendar Setup" FontSize="28" FontWeight="Bold" Margin="0,10,0,0" Foreground="{DynamicResource AppTextBrush}"/>
+            <TextBlock Text="Define school year limits and vacation periods to automate curriculum tracking." FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
         </StackPanel>
 
+        <!-- Main Form Content -->
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="25">
                 
-                <Border Background="#111827" CornerRadius="16" Padding="25">
+                <!-- School Year Boundaries Card -->
+                <Border Background="{DynamicResource CardBackgroundBrush}" 
+                        BorderBrush="{DynamicResource ControlBorderBrush}" 
+                        BorderThickness="1" 
+                        CornerRadius="16" 
+                        Padding="25">
                     <StackPanel Spacing="20">
-                        <TextBlock Text="School Year Boundaries" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock Text="School Year Boundaries" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="20">
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Start Date" Foreground="#94A3B8" Margin="0,0,0,5"/>
-                                <DatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding SelectedStartDate}"/>
+                                <TextBlock Text="Start Date" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,5"/>
+                                <DatePicker SelectedDate="{Binding SelectedStartDate}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="End Date" Foreground="#94A3B8" Margin="0,0,0,5"/>
-                                <DatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding SelectedEndDate}"/>
+                                <TextBlock Text="End Date" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,5"/>
+                                <DatePicker SelectedDate="{Binding SelectedEndDate}"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
 
-                <Border Background="#111827" CornerRadius="16" Padding="25">
+                <!-- Vacation Periods Card -->
+                <Border Background="{DynamicResource CardBackgroundBrush}" 
+                        BorderBrush="{DynamicResource ControlBorderBrush}" 
+                        BorderThickness="1" 
+                        CornerRadius="16" 
+                        Padding="25">
                     <StackPanel Spacing="20">
                         <Grid ColumnDefinitions="*, Auto">
-                            <TextBlock Text="Vacation Periods" FontSize="16" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Classes="ActionBtn" Content="+ Add Break" Command="{Binding AddVacationCommand}"/>
+                            <TextBlock Text="Vacation Periods" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="ActionBtn" Content="+ Add Break" Command="{Binding AddVacationCommand}" Padding="15,0"/>
                         </Grid>
                         
-                        <ListBox ItemsSource="{Binding Vacations}" Background="Transparent" MinHeight="150">
+                        <ListBox ItemsSource="{Binding Vacations}" Background="Transparent" MinHeight="150" Padding="0">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#1F2937" CornerRadius="6" Padding="10" Margin="0,0,0,8">
-                                        <Grid ColumnDefinitions="*, Auto, Auto, 80" VerticalAlignment="Center">
-    <Grid.Resources>
-        <!-- This overrides the internal theme minimum limit for DatePickers -->
-        <x:Double x:Key="DatePickerThemeMinWidth">0</x:Double>
-    </Grid.Resources>
-
-    <TextBox Grid.Column="0" Text="{Binding Name}" PlaceholderText="Vacation Name" Margin="0,0,10,0"/>
-    
-    <!-- Use Width here to force the smaller custom size cleanly -->
-    <DatePicker Grid.Column="1" SelectedDate="{Binding UiStartDate}" Width="130" Margin="0,0,10,0"/>
-    <DatePicker Grid.Column="2" SelectedDate="{Binding UiEndDate}" Width="130" Margin="0,0,10,0"/>
-    
-    <Button Grid.Column="3" Classes="ResetBtn" Content="Delete" Command="{Binding $parent[ListBox].DataContext.RemoveVacationCommand}" CommandParameter="{Binding}" Height="35" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-</Grid>
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}" 
+                                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8" 
+                                            Padding="12" 
+                                            Margin="0,0,0,8">
+                                        
+                                        <!-- Fixed Proportional/Auto Grid Layout for Perfect DatePicker Sizing -->
+                                        <Grid ColumnDefinitions="2*, 1.5*, 1.5*, Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                                            
+                                            <TextBox Grid.Column="0" 
+                                                     Text="{Binding Name}" 
+                                                     PlaceholderText="Vacation Name" 
+                                                     VerticalAlignment="Center"/>
+                                            
+                                            <DatePicker Grid.Column="1" 
+                                                        SelectedDate="{Binding UiStartDate}"/>
+                                            
+                                            <DatePicker Grid.Column="2" 
+                                                        SelectedDate="{Binding UiEndDate}"/>
+                                            
+                                            <Button Grid.Column="3" 
+                                                    Classes="ResetBtn" 
+                                                    Content="Delete" 
+                                                    Command="{Binding $parent[ListBox].DataContext.RemoveVacationCommand}" 
+                                                    CommandParameter="{Binding}" 
+                                                    Width="80"
+                                                    Height="35" 
+                                                    HorizontalContentAlignment="Center"
+                                                    VerticalAlignment="Center"/>
+                                        </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -109,6 +162,7 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- Bottom Back Button -->
         <Button Grid.Row="2" 
                 Command="{Binding GoBackToSettingsHubCommand}"
                 VerticalAlignment="Bottom" 
@@ -117,7 +171,7 @@
                 Width="60" 
                 Height="60">
             <Viewbox Width="30" Height="30">
-                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="#38BDF8" Stretch="Uniform"/>
             </Viewbox>
         </Button>
 

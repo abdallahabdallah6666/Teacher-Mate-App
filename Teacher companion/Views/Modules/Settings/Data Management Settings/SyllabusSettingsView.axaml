@@ -9,8 +9,8 @@
         x:DataType="vm:SyllabusSettingsViewModel"
         Title="Curriculum &amp; Syllabus Configurator"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif">
 
     <Window.Styles>
@@ -19,8 +19,8 @@
         </Style>
 
         <Style Selector="TabItem">
-            <Setter Property="Background" Value="#3B82F6"/> 
-            <Setter Property="Foreground" Value="#EFF6FF"/> 
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/> 
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/> 
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -37,18 +37,18 @@
 
         <Style Selector="TabItem:selected">
             <Setter Property="Background" Value="#2563EB"/> 
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
         </Style>
 
         <Style Selector="TabItem:pointerover">
-            <Setter Property="Background" Value="#60A5FA"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
         </Style>
 
         <!-- Expand / Collapse Toggle Button -->
         <Style Selector="ToggleButton.ExpandToggle">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="6"/>
             <Setter Property="Width" Value="32"/>
@@ -57,11 +57,11 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="ToggleButton.ExpandToggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#334155"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="Foreground" Value="#38BDF8"/>
         </Style>
         <Style Selector="ToggleButton.ExpandToggle:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="Foreground" Value="#38BDF8"/>
         </Style>
         <Style Selector="ToggleButton.ExpandToggle:not(:checked) PathIcon">
@@ -69,7 +69,7 @@
         </Style>
 
         <Style Selector="Button.UtilityButton">
-            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="Foreground" Value="#38BDF8"/>
             <Setter Property="BorderBrush" Value="#38BDF8"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -82,7 +82,7 @@
         </Style>
 
         <Style Selector="Button.DangerButton">
-            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="Foreground" Value="#EF4444"/>
             <Setter Property="BorderBrush" Value="#EF4444"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -91,37 +91,38 @@
         </Style>
         <Style Selector="Button.DangerButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#EF4444"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
         </Style>
 
         <Style Selector="Border.ContentCard">
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="16"/>
             <Setter Property="Padding" Value="20"/>
         </Style>
 
         <Style Selector="TextBox.InlineInput">
-            <Setter Property="Background" Value="#0F172A"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
-            <Setter Property="BorderBrush" Value="#1E293B"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="8 4"/>
         </Style>
         <Style Selector="TextBox.InlineInput:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="#38BDF8"/>
-            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
         </Style>
 
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#38BDF8"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
     </Window.Styles>
 
@@ -200,7 +201,7 @@
                                               Margin="24 4 0 0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:SectionModel">
-                                            <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0 0 0 12" HorizontalAlignment="Stretch">
+                                            <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0 0 0 12" HorizontalAlignment="Stretch">
                                                 <StackPanel Spacing="10">
 
                                                     <!-- Section Header -->
@@ -218,13 +219,13 @@
 
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0 0 10 0">
                                                             <PathIcon Data="M19,20H4C2.89,20 2,19.1 2,18V6C2,4.89 2.89,4 4,4H10L12,6H19A2,2 0 0,1 21,8H11.17L9.17,6H4V18H19V20Z" Width="16" Height="16" Foreground="#60A5FA"/>
-                                                            <TextBlock Text="Section:" FontSize="13" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="Section:" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                                                         </StackPanel>
 
                                                         <TextBox Grid.Column="2"
                                                                  Text="{Binding SectionTitle, Mode=TwoWay}"
                                                                  Classes="InlineInput"
-                                                                 FontSize="14" FontWeight="SemiBold" Foreground="#EFF6FF"
+                                                                 FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"
                                                                  VerticalAlignment="Center"/>
 
                                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="10 0 0 0">
@@ -251,13 +252,13 @@
                                                             <DataTemplate x:DataType="models:SessionModel">
                                                                 <Grid ColumnDefinitions="Auto, *, Auto" Margin="0 3">
                                                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0 0 8 0">
-                                                                        <PathIcon Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" Width="14" Height="14" Foreground="#94A3B8"/>
+                                                                        <PathIcon Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" Width="14" Height="14" Foreground="{DynamicResource SubTextBrush}"/>
                                                                     </StackPanel>
 
                                                                     <TextBox Grid.Column="1"
                                                                              Text="{Binding SessionTypeName, Mode=TwoWay}"
                                                                              Classes="InlineInput"
-                                                                             FontSize="13" Foreground="#E2E8F0"
+                                                                             FontSize="13" Foreground="{DynamicResource AppTextBrush}"
                                                                              VerticalAlignment="Center"/>
 
                                                                     <Button Grid.Column="2"
@@ -287,7 +288,7 @@
         </ScrollViewer>
 
         <!-- Bottom Action Bar -->
-        <Border Grid.Row="2" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="20,12" ZIndex="10">
+        <Border Grid.Row="2" Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,1,0,0" Padding="20,12" ZIndex="10">
             <Grid ColumnDefinitions="Auto, *">
                 
                 <Border Grid.Column="0" Width="60" HorizontalAlignment="Left">

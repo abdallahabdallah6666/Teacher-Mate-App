@@ -4,8 +4,8 @@
         x:Class="Teacher_companion.SecuritySettingsWindow"
         x:DataType="vm:SecuritySettingsViewModel"
         Title="Security Settings"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         Width="1200"
         Height="700"
         WindowState="Maximized" 
@@ -13,30 +13,33 @@
 
     <Window.Styles>
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Padding" Value="12,0"/>
         </Style>
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        
+        <!-- Back Button Styling -->
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
         
         <Style Selector="Button.ActionBtn">
@@ -74,7 +77,7 @@
             <Setter Property="Width" Value="8" />
         </Style>
         <Style Selector="ScrollBar /template/ Thumb">
-            <Setter Property="Background" Value="#374151" />
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="MinHeight" Value="40" />
         </Style>
@@ -89,12 +92,12 @@
     <!-- Root Grid to handle main content and potential modal overlays -->
     <Grid>
         <!-- Main Settings Layout -->
-        <Grid Margin="30" RowDefinitions="Auto,*,80">
+        <Grid Margin="35,25" RowDefinitions="Auto,*,Auto">
 
-            <StackPanel Grid.Row="0" Margin="0,0,0,30">
-                <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+            <StackPanel Grid.Row="0" Margin="0,0,0,24">
+                <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
                     <TextBlock Text="SECURITY"
-                               FontSize="12"
+                               FontSize="11"
                                FontWeight="Bold"
                                Foreground="#38BDF8"
                                LetterSpacing="1"/>
@@ -102,41 +105,41 @@
                 <TextBlock Text="Security &amp; Privacy"
                            FontSize="28"
                            FontWeight="Bold"
-                           Margin="0,10,0,0"
-                           Foreground="White"/>
+                           Margin="0,6,0,0"
+                           Foreground="{DynamicResource AppTextBrush}"/>
             </StackPanel>
 
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <Border Background="#111827" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0">
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="0,0,0,15">
+                <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="25" VerticalAlignment="Top" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
                     <StackPanel Spacing="25">
                         
                         <Grid ColumnDefinitions="*,250">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                                <TextBlock Text="Password" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                                <TextBlock Text="Configure a secure master account password configuration" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                                <TextBlock Text="Password" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                                <TextBlock Text="Configure a secure master account password configuration" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <!-- Dynamically switch text based on whether a password already exists -->
                             <Button Grid.Column="1" Classes="ActionBtn" Content="{Binding PasswordButtonText, FallbackValue='Add Password'}" 
                                     Command="{Binding OpenPasswordPanelCommand}" HorizontalAlignment="Right"/>
                         </Grid>
 
-                        <Separator Background="#1F2937" Height="1"/>
+                        <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
                         <Grid ColumnDefinitions="*,250">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                                <TextBlock Text="Lock Application" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                                <TextBlock Text="Manually trigger immediate session locking verification layout" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                                <TextBlock Text="Lock Application" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                                <TextBlock Text="Manually trigger immediate session locking verification layout" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <Button Grid.Column="1" Classes="ActionBtn" Content="Lock App" 
                                     Command="{Binding LockAppCommand}" HorizontalAlignment="Right"/>
                         </Grid>
 
-                        <Separator Background="#1F2937" Height="1"/>
+                        <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
                         <Grid ColumnDefinitions="*,250">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Auto Lock Duration" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                                <TextBlock Text="Set inactivity timeout threshold before desktop locks itself" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                                <TextBlock Text="Auto Lock Duration" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                                <TextBlock Text="Set inactivity timeout threshold before desktop locks itself" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedAutoLockIndex}">
                                 <ComboBoxItem Content="1 Minute"/>
@@ -147,12 +150,12 @@
                             </ComboBox>
                         </Grid>
 
-                        <Separator Background="#1F2937" Height="1"/>
+                        <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
                         <Grid ColumnDefinitions="*,250">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                                 <TextBlock Text="Reset All Data" FontSize="16" FontWeight="SemiBold" Foreground="#EF4444"/>
-                                <TextBlock Text="Permanently wipe all application memory, history and user profiles" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                                <TextBlock Text="Permanently wipe all application memory, history and user profiles" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <Button Grid.Column="1" Classes="ResetBtn" Content="Wipe Data" 
                                     Command="{Binding OpenWipeWarningCommand}" HorizontalAlignment="Right"/>
@@ -162,21 +165,19 @@
                 </Border>
             </ScrollViewer>
 
-            <Button Grid.Row="2" 
-                    Command="{Binding GoBackToSettingsHubCommand}"
-                    Margin="0,20,0,0"
-                    VerticalAlignment="Bottom" 
-                    HorizontalAlignment="Left" 
-                    Classes="BackBtn" 
-                    Width="60" 
-                    Height="60" 
-                    CornerRadius="16">
-                <Viewbox Width="30" Height="30" Margin="2">
-                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                          Fill="White" 
-                          Stretch="Uniform"/>
-                </Viewbox>
-            </Button>
+            <Grid Grid.Row="2">
+                <Button Command="{Binding GoBackToSettingsHubCommand}"
+                        Classes="BackBtn" 
+                        Width="46" 
+                        Height="46"
+                        HorizontalAlignment="Left">
+                    <Viewbox Width="20" Height="20">
+                        <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                              Fill="{DynamicResource AppTextBrush}" 
+                              Stretch="Uniform"/>
+                    </Viewbox>
+                </Button>
+            </Grid>
 
         </Grid>
 
@@ -184,32 +185,32 @@
         <!-- 1. PASSWORD ENTRY / CHANGE MODAL OVERLAY                          -->
         <!-- ================================================================= -->
         <Grid Background="#B2000000" IsVisible="{Binding IsPasswordPanelOpen}" ZIndex="10">
-            <Border Background="#111827" BorderBrush="#374151" BorderThickness="1" CornerRadius="16" 
+            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" CornerRadius="16" 
                     Width="480" Padding="30" VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel Spacing="20">
-                    <TextBlock Text="{Binding PasswordPanelTitle, FallbackValue='Configure Password'}" FontSize="20" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock Text="{Binding PasswordPanelSubtitle, FallbackValue='Enter your new master credentials below.'}" FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding PasswordPanelTitle, FallbackValue='Configure Password'}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
+                    <TextBlock Text="{Binding PasswordPanelSubtitle, FallbackValue='Enter your new master credentials below.'}" FontSize="13" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
 
                     <!-- Old Password Field (Visible only if user already has a password set) -->
                     <StackPanel Spacing="6" IsVisible="{Binding HasExistingPassword}">
-                        <TextBlock Text="Current Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                        <TextBlock Text="Current Password" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
                         <TextBox PasswordChar="•" Text="{Binding CurrentPasswordInput}" PlaceholderText="Enter current password"/>
                     </StackPanel>
 
                     <StackPanel Spacing="6">
-                        <TextBlock Text="New Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                        <TextBlock Text="New Password" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
                         <TextBox PasswordChar="•" Text="{Binding NewPasswordInput}" PlaceholderText="Enter new password"/>
                     </StackPanel>
 
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Confirm New Password" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                        <TextBlock Text="Confirm New Password" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
                         <TextBox PasswordChar="•" Text="{Binding ConfirmPasswordInput}" PlaceholderText="Re-enter new password"/>
                     </StackPanel>
 
                     <!-- Action Buttons -->
                     <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,10,0,0">
                         <Button Content="Cancel" Command="{Binding ClosePasswordPanelCommand}" Width="100" Height="40"
-                                Background="#1F2937" Foreground="White" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" CornerRadius="8"/>
+                                Background="{DynamicResource ControlBackgroundBrush}" Foreground="{DynamicResource AppTextBrush}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" CornerRadius="8"/>
                         <Button Content="Save" Command="{Binding SavePasswordCommand}" Width="120" Height="40"
                                 Classes="ActionBtn" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
                     </StackPanel>
@@ -221,29 +222,29 @@
         <!-- 2. WIPE DATA WARNING MODAL OVERLAY                                -->
         <!-- ================================================================= -->
         <Grid Background="#B2000000" IsVisible="{Binding IsWipeWarningOpen}" ZIndex="10">
-            <Border Background="#111827" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="16" 
+            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="16" 
                     Width="520" Padding="30" VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel Spacing="20">
                     <StackPanel Spacing="8">
                         <TextBlock Text="⚠️ WARNING: Wipe Data" FontSize="20" FontWeight="Bold" Foreground="#EF4444"/>
                         <TextBlock Text="This action will permanently purge student records, academic sheets, marks, roll calls, custom resources, and the planner." 
-                                   FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                                   FontSize="13" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
                         <TextBlock Text="Base class structures (2 classrooms per grade) will be safely preserved." 
                                    FontSize="13" Foreground="#38BDF8" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
 
-                    <Separator Background="#1F2937" Height="1"/>
+                    <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
                     <!-- Confirmation text box requirement -->
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Type 'WIPE' to confirm this action:" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                        <TextBlock Text="Type 'WIPE' to confirm this action:" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
                         <TextBox Text="{Binding WipeConfirmationInput}" PlaceholderText="Type WIPE here" />
                     </StackPanel>
 
                     <!-- Action Buttons -->
                     <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,10,0,0">
                         <Button Content="Abort" Command="{Binding CloseWipeWarningCommand}" Width="100" Height="40"
-                                Background="#1F2937" Foreground="White" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" CornerRadius="8"/>
+                                Background="{DynamicResource ControlBackgroundBrush}" Foreground="{DynamicResource AppTextBrush}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" CornerRadius="8"/>
                         <Button Content="Confirm Wipe" Command="{Binding ExecuteWipeDataCommand}" Width="140" Height="40"
                                 Classes="ResetBtn" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
                     </StackPanel>

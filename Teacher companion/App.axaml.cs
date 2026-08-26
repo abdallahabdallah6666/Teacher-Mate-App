@@ -1,17 +1,22 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
+using TeacherCompanion.Models;
 using TeacherCompanion.Services;
 
 namespace Teacher_companion
@@ -29,6 +34,8 @@ namespace Teacher_companion
         public static NotificationService NotificationService { get; private set; } = null!;
         public static IActivityDataService ActivityDataService { get; private set; } = null!;
         public static IWindowService WindowService { get; private set; } = null!;
+        public static ISettingsService SettingsService { get; private set; } = null!;
+        public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
 
         public override void Initialize()
         {
@@ -72,56 +79,78 @@ namespace Teacher_companion
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"Database initialization failed: {ex.Message}");
+                Debug.WriteLine($"Database initialization failed: {ex.Message}");
             }
 
             // ==============================================================
-            // 2. AUTO LOCK
+            // 2. SETTINGS SERVICES INITIALIZATION
+            // ==============================================================
+
+            SettingsService = new SettingsService(DbContext);
+            SettingsApplierService = new SettingsApplierService();
+
+            GeneralSettingsModel? initialSettings = null;
+            try
+            {
+                initialSettings = SettingsService.GetSettingsAsync().GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to load initial settings from DB: {ex.Message}");
+            }
+
+            // Apply global non-window settings (Theme, ColorStyle, Language, Volume) immediately
+            if (initialSettings != null)
+            {
+                SettingsApplierService.ApplyTheme(initialSettings.Theme);
+                SettingsApplierService.ApplyColorStyle(initialSettings.ColorStyle);
+                SettingsApplierService.ApplyAudioVolume(initialSettings.MasterAudioVolume);
+                SettingsApplierService.ApplyLanguage(initialSettings.Language);
+            }
+
+            // ==============================================================
+            // 3. AUTO LOCK
             // ==============================================================
 
             AutoLockService = new AutoLockService();
-
-            AutoLockService.AutoLockTriggered +=
-                OnAutoLockTriggered;
-
+            AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
             AutoLockService.Start();
 
             // ==============================================================
-            // 3. AUTO BACKUP
+            // 4. AUTO BACKUP
             // ==============================================================
 
             _ = RunAutoBackupAsync();
 
             // ==============================================================
-            // 4. DOMAIN SERVICES
+            // 5. DOMAIN SERVICES
             // ==============================================================
 
             AccountService = new AccountDataService();
             AccountService.LoadFromDb();
 
             NotificationService = new NotificationService();
-
             _ = InitializeNotificationServiceAsync();
 
             timerService = new TimerService(NotificationService);
-
             WizardService = new WizardService();
-
             ClassData = new GradeClassData();
-
             ActivityDataService = new ActivityDataService();
 
             // ==============================================================
-            // 5. WINDOW SERVICE
+            // 6. WINDOW SERVICE & WINDOW-DEPENDENT SETTINGS
             // ==============================================================
 
-            if (ApplicationLifetime
-                is IClassicDesktopStyleApplicationLifetime desktop)
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 WindowService = new WindowService();
-
                 WindowService.OpenWindow<LaunchViewModel>();
+
+                // Apply complete settings (including resolution & FlowDirection) to the active window
+                if (initialSettings != null)
+                {
+                    SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
+                }
 
                 // ----------------------------------------------------------
                 // Application exit cleanup
@@ -135,8 +164,7 @@ namespace Teacher_companion
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine(
-                            $"NotificationService disposal failed: {ex.Message}");
+                        Debug.WriteLine($"NotificationService disposal failed: {ex.Message}");
                     }
 
                     try
@@ -145,20 +173,19 @@ namespace Teacher_companion
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine(
-                            $"DbContext disposal failed: {ex.Message}");
+                        Debug.WriteLine($"DbContext disposal failed: {ex.Message}");
                     }
                 };
             }
 
             // ==============================================================
-            // 6. ONE-TIME STARTUP UPDATE CHECK
+            // 7. ONE-TIME STARTUP UPDATE CHECK
             // ==============================================================
 
             _ = CheckForUpdatesAtStartupAsync();
 
             // ==============================================================
-            // 7. OTHER PRE-HEATING TASKS
+            // 8. OTHER PRE-HEATING TASKS
             // ==============================================================
 
             _ = RunPreHeatingAsync();
@@ -179,14 +206,11 @@ namespace Teacher_companion
             try
             {
                 await NotificationService.InitializeAsync();
-
-                Debug.WriteLine(
-                    "NotificationService initialized successfully.");
+                Debug.WriteLine("NotificationService initialized successfully.");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"NotificationService initialization failed: {ex.Message}");
+                Debug.WriteLine($"NotificationService initialization failed: {ex.Message}");
             }
         }
 
@@ -198,19 +222,13 @@ namespace Teacher_companion
         {
             try
             {
-                var autoBackupService =
-                    new AutoBackupService();
-
-                await autoBackupService
-                    .CheckAndRunAutoBackupAsync();
-
-                Debug.WriteLine(
-                    "Auto-backup check completed.");
+                var autoBackupService = new AutoBackupService();
+                await autoBackupService.CheckAndRunAutoBackupAsync();
+                Debug.WriteLine("Auto-backup check completed.");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"Auto-backup failed safely: {ex.Message}");
+                Debug.WriteLine($"Auto-backup failed safely: {ex.Message}");
             }
         }
 
@@ -222,36 +240,25 @@ namespace Teacher_companion
         {
             try
             {
-                Debug.WriteLine(
-                    "Starting startup update check...");
-
-                // Temporary instance:
-                // Create -> Check -> Dispose
+                Debug.WriteLine("Starting startup update check...");
                 using var updateService = new UpdateService();
 
-                var (isAvailable, info) =
-                    await updateService.CheckForUpdatesAsync();
+                var (isAvailable, info) = await updateService.CheckForUpdatesAsync();
 
                 if (isAvailable && info != null)
                 {
-                    Debug.WriteLine(
-                        $"Startup update available: " +
-                        $"{info.LatestVersion}");
+                    Debug.WriteLine($"Startup update available: {info.LatestVersion}");
                     IsUpdateAvailable = true;
                 }
                 else
                 {
-                    Debug.WriteLine(
-                        "Startup update check: no update available.");
+                    Debug.WriteLine("Startup update check: no update available.");
                     IsUpdateAvailable = false;
                 }
             }
             catch (Exception ex)
             {
-                // Update checking must NEVER prevent the application
-                // from starting.
-                Debug.WriteLine(
-                    $"Startup update check failed safely: {ex.Message}");
+                Debug.WriteLine($"Startup update check failed safely: {ex.Message}");
             }
         }
 
@@ -263,78 +270,50 @@ namespace Teacher_companion
         {
             await Task.Yield();
 
-            // ==============================================================
-            // DATABASE PRE-HEATING
-            // ==============================================================
-
+            // Database pre-heating
             try
             {
-                using var tempContext =
-                    new AppDbContext();
-
+                using var tempContext = new AppDbContext();
                 if (tempContext.Database.CanConnect())
                 {
                     _ = tempContext.Classrooms.Any();
-
-                    _ = tempContext.MediaSupports
-                        .FirstOrDefault();
-
-                    _ = tempContext.WordDictionaries
-                        .FirstOrDefault();
+                    _ = tempContext.MediaSupports.FirstOrDefault();
+                    _ = tempContext.WordDictionaries.FirstOrDefault();
                 }
-
-                Debug.WriteLine(
-                    "Database pre-heating complete.");
+                Debug.WriteLine("Database pre-heating complete.");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"Database pre-heating ignored: {ex.Message}");
+                Debug.WriteLine($"Database pre-heating ignored: {ex.Message}");
             }
 
-            // ==============================================================
-            // LIBVLC PRE-HEATING
-            // ==============================================================
-
+            // LibVLC pre-heating
             try
             {
                 LibVLCSharp.Shared.Core.Initialize();
-
-                using var dummyVlc =
-                    new LibVLCSharp.Shared.LibVLC();
-
-                Debug.WriteLine(
-                    "LibVLC pre-heating complete.");
+                using var dummyVlc = new LibVLCSharp.Shared.LibVLC();
+                Debug.WriteLine("LibVLC pre-heating complete.");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"LibVLC pre-heating ignored: {ex.Message}");
+                Debug.WriteLine($"LibVLC pre-heating ignored: {ex.Message}");
             }
 
-            // ==============================================================
-            // QWEN AI PRE-HEATING
-            // ==============================================================
-
+            // Local AI pre-heating
             try
             {
-                string modelPath =
-                    Path.Combine(
-                        AppDomain.CurrentDomain.BaseDirectory,
-                        "Assets",
-                        "Models",
-                        "qwen.gguf");
+                string modelPath = Path.Combine(
+                    AppDomain.CurrentDomain.BaseDirectory,
+                    "Assets",
+                    "Models",
+                    "qwen.gguf");
 
-                LocalQwenAiService.Instance
-                    .InitializeModel(modelPath);
-
-                Debug.WriteLine(
-                    "Local Qwen AI pre-heating complete.");
+                LocalQwenAiService.Instance.InitializeModel(modelPath);
+                Debug.WriteLine("Local Qwen AI pre-heating complete.");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"Local AI pre-heating ignored: {ex.Message}");
+                Debug.WriteLine($"Local AI pre-heating ignored: {ex.Message}");
             }
         }
     }

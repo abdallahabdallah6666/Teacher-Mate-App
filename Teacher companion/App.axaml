@@ -3,7 +3,8 @@
              x:Class="Teacher_companion.App"
              xmlns:local="using:Teacher_companion"
              RequestedThemeVariant="Default">
-             <Application.DataTemplates>
+    
+    <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>
   
@@ -11,4 +12,34 @@
         <FluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
     </Application.Styles>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                
+                <!-- LIGHT THEME -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppBackgroundBrush">#F8FAFC</SolidColorBrush>
+                    <SolidColorBrush x:Key="CardBackgroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="AppTextBrush">#0F172A</SolidColorBrush>
+                    <SolidColorBrush x:Key="SubTextBrush">#64748B</SolidColorBrush>
+                    <SolidColorBrush x:Key="ControlBackgroundBrush">#F1F5F9</SolidColorBrush>
+                    <SolidColorBrush x:Key="ControlBorderBrush">#CBD5E1</SolidColorBrush>
+                    <SolidColorBrush x:Key="LockOverlayBackgroundBrush">#60FFFFFF</SolidColorBrush>
+                </ResourceDictionary>
+                
+                <!-- DARK THEME (Matches your current style) -->
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppBackgroundBrush">#0b0e14</SolidColorBrush>
+                    <SolidColorBrush x:Key="CardBackgroundBrush">#111827</SolidColorBrush>
+                    <SolidColorBrush x:Key="AppTextBrush">#E2E8F0</SolidColorBrush>
+                    <SolidColorBrush x:Key="SubTextBrush">#94A3B8</SolidColorBrush>
+                    <SolidColorBrush x:Key="ControlBackgroundBrush">#1F2937</SolidColorBrush>
+                    <SolidColorBrush x:Key="ControlBorderBrush">#374151</SolidColorBrush>
+                    <SolidColorBrush x:Key="LockOverlayBackgroundBrush">#E60B0E14</SolidColorBrush>
+                </ResourceDictionary>
+
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
 </Application>
