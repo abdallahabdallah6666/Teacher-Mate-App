@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+ï»¿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -6,7 +6,7 @@
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
         x:Class="Teacher_companion.Views.Modules.Extra.CreditsWindow"
         x:DataType="vm:CreditsViewModel"
-        Title="Credits &amp; Licenses"
+        Title="About &amp; Credits"
         Background="#0b0e14"
         Foreground="#E2E8F0"
         Width="1200"
@@ -15,18 +15,31 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
-        <!-- Hyperlink Button Style -->
-        <Style Selector="Button.LinkBtn">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
+        <!-- Card Style for Open Source Libraries -->
+        <Style Selector="Border.LibCard">
+            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="#1E293B"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
-        <Style Selector="Button.LinkBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
+        <Style Selector="Border.LibCard:pointerover">
+            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="Background" Value="#161F30"/>
         </Style>
 
-        <!-- Back Floating Action Button Style -->
+        <!-- Card Style for Developer Ownership (Last Element) -->
+        <Style Selector="Border.DevCard">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,12,0,0"/>
+        </Style>
+
+        <!-- Floating Back Button Style -->
         <Style Selector="Button.BackBtn">
             <Setter Property="Background" Value="#3B82F6"/>
             <Setter Property="BorderBrush" Value="#2563EB"/>
@@ -61,101 +74,126 @@
     <Grid Margin="30" RowDefinitions="Auto,*,80">
         
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,30">
+        <StackPanel Grid.Row="0" Margin="0,0,0,24">
             <Border Background="#1E293B" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
-                <TextBlock Text="CREDITS &amp; LICENSES"
-                           FontSize="12"
+                <TextBlock Text="CREDITS &amp; ACKNOWLEDGMENTS"
+                           FontSize="11"
                            FontWeight="Bold"
                            Foreground="#38BDF8"
                            LetterSpacing="1"/>
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0" VerticalAlignment="Center">
-                <TextBlock Text="Teacher Mate" 
-                           FontSize="28" 
-                           FontWeight="Bold" 
-                           Foreground="White"/>
-                <TextBlock Text="•" Foreground="#64748B" FontSize="20" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding AppVersion}" 
-                           FontSize="16" 
-                           Foreground="#38BDF8" 
-                           FontWeight="SemiBold"
-                           VerticalAlignment="Center"/>
-                <TextBlock Text="•" Foreground="#64748B" FontSize="20" VerticalAlignment="Center"/>
-                <TextBlock Text="Primary English Edition" 
-                           FontSize="16" 
-                           Foreground="#94A3B8"
-                           VerticalAlignment="Center"/>
-            </StackPanel>
+            <TextBlock Text="Open Source Software &amp; Authorship"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Margin="0,8,0,0"
+                       Foreground="White"/>
+            <TextBlock Text="Teacher Mate is powered by these technologies and dedicated to Algerian educators." 
+                       FontSize="14" 
+                       Foreground="#94A3B8" 
+                       Margin="0,4,0,0"/>
         </StackPanel>
 
-        <!-- Main Scrollable Content -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="25" Margin="0,0,10,0">
+        <!-- Main Full-Width Vertical List -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel HorizontalAlignment="Stretch">
                 
-                <!-- Open Source Libraries Section -->
-                <StackPanel Spacing="10">
-                    <TextBlock Text="POWERED BY OPEN SOURCE" 
-                               FontSize="12" 
-                               FontWeight="Bold" 
-                               Foreground="#38BDF8" 
-                               LetterSpacing="1"/>
-                    
-                    <Border Background="#111827" CornerRadius="16" Padding="25">
-                        <ItemsControl ItemsSource="{Binding OpenSourceLibraries}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="vm:CreditItem">
-                                    <StackPanel Margin="0,0,0,20">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <Button Command="{Binding $parent[Window].DataContext.OpenUrlCommand}"
-                                                    CommandParameter="{Binding Url}"
-                                                    Classes="LinkBtn">
-                                                <TextBlock Text="{Binding Title}" 
-                                                           FontWeight="SemiBold" 
-                                                           Foreground="#38BDF8"
-                                                           TextDecorations="Underline"
-                                                           FontSize="15"/>
-                                            </Button>
-                                            <TextBlock Grid.Column="1" 
-                                                       Text="{Binding License}" 
-                                                       Foreground="#64748B" 
-                                                       FontSize="13"
-                                                       FontWeight="Medium"/>
-                                        </Grid>
-                                        <TextBlock Text="{Binding Description}" 
-                                                   FontSize="13" 
-                                                   Foreground="#94A3B8" 
-                                                   TextWrapping="Wrap"
-                                                   Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
-                </StackPanel>
+                <!-- 1. Avalonia UI -->
+                <Border Classes="LibCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Avalonia UI" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Cross-platform UI framework used for building the primary desktop interface." 
+                                       FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="#1E293B" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                            <TextBlock Text="MIT License" FontSize="11" Foreground="#38BDF8"/>
+                        </Border>
+                    </Grid>
+                </Border>
 
-                <!-- Curriculum Alignment Section -->
-                <StackPanel Spacing="10">
-                    <TextBlock Text="CURRICULAR ALIGNMENT" 
-                               FontSize="12" 
-                               FontWeight="Bold" 
-                               Foreground="#38BDF8" 
-                               LetterSpacing="1"/>
-                    <Border Background="#111827" CornerRadius="16" Padding="25">
-                        <TextBlock Text="Designed specifically for Algerian primary school English teachers (Grades 3AP, 4AP, and 5AP). Audio resources, annual distributions, and printable flashcards are aligned with official educational standards." 
-                                   FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="20"/>
-                    </Border>
-                </StackPanel>
+                <!-- 2. LLamaSharp / GGUF -->
+                <Border Classes="LibCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="LLamaSharp &amp; GGUF" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="C# bindings for llama.cpp enabling high-performance offline AI inference." 
+                                       FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="#1E293B" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                            <TextBlock Text="MIT License" FontSize="11" Foreground="#38BDF8"/>
+                        </Border>
+                    </Grid>
+                </Border>
 
-                <!-- Copyright Note -->
-                <TextBlock Text="© 2026 Teacher Mate. All rights reserved." 
-                           FontSize="13" 
-                           Foreground="#64748B" 
-                           Margin="5,10,0,0"/>
+                <!-- 3. QuestPDF -->
+                <Border Classes="LibCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="QuestPDF" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Fluent API engine used for generating printable worksheets and document layouts." 
+                                       FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="#1E293B" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                            <TextBlock Text="Community License" FontSize="11" Foreground="#38BDF8"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 4. PDFiumCore & SkiaSharp -->
+                <Border Classes="LibCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="PDFiumCore &amp; SkiaSharp" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Cross-platform graphics engine used for vector rendering, PDF rasterization, and image manipulation." 
+                                       FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="#1E293B" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                            <TextBlock Text="Apache 2.0 / MIT" FontSize="11" Foreground="#38BDF8"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 5. FINAL ELEMENT: Developer / Creator Ownership Card -->
+                <Border Classes="DevCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="DEVELOPMENT &amp; AUTHORSHIP" 
+                                           FontSize="11" 
+                                           FontWeight="Bold" 
+                                           Foreground="#38BDF8" 
+                                           LetterSpacing="1"/>
+                                <TextBlock Text="â€¢ Version 1.0.0" 
+                                           FontSize="11" 
+                                           Foreground="#64748B"/>
+                            </StackPanel>
+                            <TextBlock Text="Designed &amp; Developed by Abdallah Bourrich" 
+                                       FontSize="18" 
+                                       FontWeight="Bold" 
+                                       Foreground="White"/>
+                            <TextBlock Text="Engineered specifically for Algerian primary school English educators (Grades 3AP, 4AP, and 5AP)." 
+                                       FontSize="13" 
+                                       Foreground="#94A3B8" 
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" 
+                                Background="#1E293B" 
+                                CornerRadius="8" 
+                                Padding="12,6" 
+                                VerticalAlignment="Center">
+                            <TextBlock Text="2026" 
+                                       FontSize="14" 
+                                       FontWeight="Bold" 
+                                       Foreground="#F8FAFC"/>
+                        </Border>
+                    </Grid>
+                </Border>
 
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Bottom Navigation: Back Button -->
+        <!-- Bottom Navigation: Floating Back Button -->
         <Button Grid.Row="2" 
                 Command="{Binding GoBackCommand}"
                 Margin="0,20,0,0"

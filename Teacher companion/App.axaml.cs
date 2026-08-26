@@ -3,7 +3,6 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
@@ -20,6 +19,7 @@ namespace Teacher_companion
     public partial class App : Application
     {
         public static bool IsAppUnlocked { get; set; } = false;
+        public static bool IsUpdateAvailable { get; set; } = false;
         public static AccountDataService AccountService { get; private set; } = null!;
         public static IWizardService WizardService { get; private set; } = null!;
         public static AppDbContext DbContext { get; private set; } = null!;
@@ -33,126 +33,309 @@ namespace Teacher_companion
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
+
             QuestPDF.Settings.License = LicenseType.Community;
         }
+
+        // ==================================================================
+        // AUTO LOCK
+        // ==================================================================
 
         private void OnAutoLockTriggered()
         {
             Dispatcher.UIThread.InvokeAsync(() =>
             {
-                // 1. Invalidate session
                 IsAppUnlocked = false;
 
-                // 2. Force navigate back to LaunchWindow which will boot up locked
                 if (WindowService != null)
                 {
-                    WindowService.OpenWindow<ViewModels.LaunchViewModel>();
+                    WindowService.OpenWindow<LaunchViewModel>();
                 }
             });
         }
 
-        public override async void OnFrameworkInitializationCompleted()
+        // ==================================================================
+        // APPLICATION INITIALIZATION
+        // ==================================================================
+
+        public override void OnFrameworkInitializationCompleted()
         {
-            // 1. Initialize DbContext instance FIRST
+            // ==============================================================
+            // 1. DATABASE
+            // ==============================================================
+
             DbContext = new AppDbContext();
 
-            // 2. First-Run Guard: Ensure Database file, tables, and seed data exist
             try
             {
                 DbContext.Database.EnsureCreated();
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Database initialization/creation failed: {ex.Message}");
+                Debug.WriteLine(
+                    $"Database initialization failed: {ex.Message}");
             }
 
-            // 3. Initialize & Start AutoLockService (Safe now that DbContext is instantiated and created)
+            // ==============================================================
+            // 2. AUTO LOCK
+            // ==============================================================
+
             AutoLockService = new AutoLockService();
-            AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
+
+            AutoLockService.AutoLockTriggered +=
+                OnAutoLockTriggered;
+
             AutoLockService.Start();
 
-            // 4. Trigger Auto-Backup in background (now safe because DbContext is ready)
-            _ = Task.Run(async () =>
-            {
-                var autoBackupService = new AutoBackupService();
-                await autoBackupService.CheckAndRunAutoBackupAsync();
-            });
+            // ==============================================================
+            // 3. AUTO BACKUP
+            // ==============================================================
 
-            // 5. Initialize Domain Services
+            _ = RunAutoBackupAsync();
+
+            // ==============================================================
+            // 4. DOMAIN SERVICES
+            // ==============================================================
+
             AccountService = new AccountDataService();
             AccountService.LoadFromDb();
 
-            // Initialize notification & timer services
             NotificationService = new NotificationService();
-            await NotificationService.InitializeAsync();
+
+            _ = InitializeNotificationServiceAsync();
 
             timerService = new TimerService(NotificationService);
 
-            // Initialize database dependent application state
             WizardService = new WizardService();
+
             ClassData = new GradeClassData();
+
             ActivityDataService = new ActivityDataService();
 
-            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            // ==============================================================
+            // 5. WINDOW SERVICE
+            // ==============================================================
+
+            if (ApplicationLifetime
+                is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 WindowService = new WindowService();
+
                 WindowService.OpenWindow<LaunchViewModel>();
 
-                // Dispose NotificationService when the application exits
+                // ----------------------------------------------------------
+                // Application exit cleanup
+                // ----------------------------------------------------------
+
                 desktop.Exit += (sender, args) =>
                 {
-                    NotificationService?.Dispose();
+                    try
+                    {
+                        NotificationService?.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine(
+                            $"NotificationService disposal failed: {ex.Message}");
+                    }
+
+                    try
+                    {
+                        DbContext?.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine(
+                            $"DbContext disposal failed: {ex.Message}");
+                    }
                 };
             }
 
-            // ====================================================================
-            // SILENT BACKGROUND PRE-HEATING (Fire-and-forget using _ = Task.Run)
-            // ====================================================================
-            _ = Task.Run(() =>
-            {
-                // A. Database Pre-Heating (Using a short-lived thread-safe context instance)
-                try
-                {
-                    using var tempContext = new AppDbContext();
-                    if (tempContext.Database.CanConnect())
-                    {
-                        _ = tempContext.Classrooms.Any();
-                        _ = tempContext.MediaSupports.FirstOrDefault();
-                        _ = tempContext.WordDictionaries.FirstOrDefault();
-                    }
-                    Debug.WriteLine("Database pre-heating complete. Cold start eliminated safely.");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"Database pre-heating ignored safely: {ex.Message}");
-                }
+            // ==============================================================
+            // 6. ONE-TIME STARTUP UPDATE CHECK
+            // ==============================================================
 
-                // B. LibVLC Media Engine Pre-Heating
-                try
-                {
-                    LibVLCSharp.Shared.Core.Initialize();
-                    using var dummyVlc = new LibVLCSharp.Shared.LibVLC();
-                    Debug.WriteLine("LibVLC pre-heating complete. Audio engine warm and ready.");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"LibVLC pre-heating ignored safely: {ex.Message}");
-                }
+            _ = CheckForUpdatesAtStartupAsync();
 
-                // C. Local Qwen AI Model Pre-Heating
-                try
-                {
-                    string modelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Models", "qwen.gguf");
-                    LocalQwenAiService.Instance.InitializeModel(modelPath);
-                    Debug.WriteLine("Local Qwen AI pre-heating complete. Model resident in memory.");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"Local AI pre-heating ignored safely: {ex.Message}");
-                }
-            });
+            // ==============================================================
+            // 7. OTHER PRE-HEATING TASKS
+            // ==============================================================
+
+            _ = RunPreHeatingAsync();
+
+            // ==============================================================
+            // FINISH AVALONIA INITIALIZATION
+            // ==============================================================
 
             base.OnFrameworkInitializationCompleted();
+        }
+
+        // ==================================================================
+        // NOTIFICATION INITIALIZATION
+        // ==================================================================
+
+        private static async Task InitializeNotificationServiceAsync()
+        {
+            try
+            {
+                await NotificationService.InitializeAsync();
+
+                Debug.WriteLine(
+                    "NotificationService initialized successfully.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(
+                    $"NotificationService initialization failed: {ex.Message}");
+            }
+        }
+
+        // ==================================================================
+        // AUTO BACKUP
+        // ==================================================================
+
+        private static async Task RunAutoBackupAsync()
+        {
+            try
+            {
+                var autoBackupService =
+                    new AutoBackupService();
+
+                await autoBackupService
+                    .CheckAndRunAutoBackupAsync();
+
+                Debug.WriteLine(
+                    "Auto-backup check completed.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(
+                    $"Auto-backup failed safely: {ex.Message}");
+            }
+        }
+
+        // ==================================================================
+        // ONE-TIME STARTUP UPDATE CHECK
+        // ==================================================================
+
+        private static async Task CheckForUpdatesAtStartupAsync()
+        {
+            try
+            {
+                Debug.WriteLine(
+                    "Starting startup update check...");
+
+                // Temporary instance:
+                // Create -> Check -> Dispose
+                using var updateService = new UpdateService();
+
+                var (isAvailable, info) =
+                    await updateService.CheckForUpdatesAsync();
+
+                if (isAvailable && info != null)
+                {
+                    Debug.WriteLine(
+                        $"Startup update available: " +
+                        $"{info.LatestVersion}");
+                    IsUpdateAvailable = true;
+                }
+                else
+                {
+                    Debug.WriteLine(
+                        "Startup update check: no update available.");
+                    IsUpdateAvailable = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Update checking must NEVER prevent the application
+                // from starting.
+                Debug.WriteLine(
+                    $"Startup update check failed safely: {ex.Message}");
+            }
+        }
+
+        // ==================================================================
+        // PRE-HEATING
+        // ==================================================================
+
+        private static async Task RunPreHeatingAsync()
+        {
+            await Task.Yield();
+
+            // ==============================================================
+            // DATABASE PRE-HEATING
+            // ==============================================================
+
+            try
+            {
+                using var tempContext =
+                    new AppDbContext();
+
+                if (tempContext.Database.CanConnect())
+                {
+                    _ = tempContext.Classrooms.Any();
+
+                    _ = tempContext.MediaSupports
+                        .FirstOrDefault();
+
+                    _ = tempContext.WordDictionaries
+                        .FirstOrDefault();
+                }
+
+                Debug.WriteLine(
+                    "Database pre-heating complete.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(
+                    $"Database pre-heating ignored: {ex.Message}");
+            }
+
+            // ==============================================================
+            // LIBVLC PRE-HEATING
+            // ==============================================================
+
+            try
+            {
+                LibVLCSharp.Shared.Core.Initialize();
+
+                using var dummyVlc =
+                    new LibVLCSharp.Shared.LibVLC();
+
+                Debug.WriteLine(
+                    "LibVLC pre-heating complete.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(
+                    $"LibVLC pre-heating ignored: {ex.Message}");
+            }
+
+            // ==============================================================
+            // QWEN AI PRE-HEATING
+            // ==============================================================
+
+            try
+            {
+                string modelPath =
+                    Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory,
+                        "Assets",
+                        "Models",
+                        "qwen.gguf");
+
+                LocalQwenAiService.Instance
+                    .InitializeModel(modelPath);
+
+                Debug.WriteLine(
+                    "Local Qwen AI pre-heating complete.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(
+                    $"Local AI pre-heating ignored: {ex.Message}");
+            }
         }
     }
 }

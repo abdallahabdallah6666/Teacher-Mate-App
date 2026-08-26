@@ -84,18 +84,51 @@
             <Border Background="#111827" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0">
                 <StackPanel Spacing="25">
                     
-                    <!-- Row 1: Check for Updates -->
-                    <Grid ColumnDefinitions="*,250">
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Software Updates" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
-                            <TextBlock Text="Check for the latest features, security patches, and curriculum updates" FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" 
-                                Command="{Binding CheckForUpdatesCommand, FallbackValue={x:Null}}"
-                                Classes="ActionBtn" 
-                                Content="Check Updates" 
-                                HorizontalAlignment="Right"/>
-                    </Grid>
+                    <!-- Row 1: Check for Updates (Includes Notification Badge) -->
+                    <!-- Row 1: Check for Updates (Dynamic Button Switch) -->
+<Grid ColumnDefinitions="*,250">
+    <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Text="Software Updates" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+            
+            <!-- Update Indicator Badge -->
+            <Border Background="#EF4444" 
+                    CornerRadius="10" 
+                    Padding="8,2" 
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding IsUpdateAvailable, FallbackValue=False}">
+                <TextBlock Text="UPDATE AVAILABLE" 
+                           FontSize="10" 
+                           FontWeight="Bold" 
+                           Foreground="White"/>
+            </Border>
+        </StackPanel>
+        
+        <!-- Status Text Message -->
+        <TextBlock Text="{Binding StatusMessage, FallbackValue='Check for the latest features, security patches, and curriculum updates'}" 
+                   FontSize="13" 
+                   Foreground="#94A3B8" 
+                   Margin="0,4,0,0"/>
+    </StackPanel>
+
+    <!-- Dynamic Button Slot -->
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+        
+        <!-- 1. Default Check Updates Button (Hidden when update is found) -->
+        <Button Command="{Binding CheckForUpdatesCommand}"
+                IsEnabled="{Binding !IsCheckingForUpdates}"
+                IsVisible="{Binding !IsUpdateAvailable}"
+                Classes="ActionBtn" 
+                Content="{Binding IsCheckingForUpdates, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue='Check Updates'}"/>
+
+        <!-- 2. Update / Download Button (Appears ONLY when update is available) -->
+        <Button Command="{Binding DownloadUpdateCommand}"
+                IsVisible="{Binding IsUpdateAvailable}"
+                Classes="ActionBtn"
+                Background="#22C55E"
+                Content="Update Now"/>
+    </StackPanel>
+</Grid>
 
                     <Separator Background="#1F2937" Height="1"/>
 

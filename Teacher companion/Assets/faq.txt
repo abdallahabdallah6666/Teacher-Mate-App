@@ -1,0 +1,16 @@
+﻿Q: How to get or export the monthly absence list PDF for a specific month (e.g., July, May, October)?
+A: Go to Roll Call, then select Absence List from the top tab bar. Choose your target month from the dropdown menu (such as July) and click "Export PDF". Note: Make sure the selected month has recorded attendance data and is not a future date.
+Q: How to back up my student database?
+A: Navigate to Settings from the main menu, select Database Management, and click "Export Backup (.db)". Save the file to a secure local folder or external drive.
+
+Q: How to generate vocabulary flashcards for printing?
+A: Open the Flashcard Generator module, select your grade level (3AP, 4AP, or 5AP) and topic category, then click "Generate Grid". Choose your grid layout and click "Print/Export PDF".
+
+Q: What should I do if the audio player fails to play a song or listening text?
+A: Check that your system audio output is connected. If the file fails to play, go to Settings > Media Settings and verify the audio library path, or restart the application.
+
+Q: How to edit student details or add a new pupil to a class?
+A: Click on Class Management from the side navigation, select your target grade and section, then click "Add Pupil" or select an existing pupil and click "Edit Details". Save your changes before switching tabs.
+
+Q: How to reset app history or clear the local AI session?
+A: Click the "Clear History" button at the top of the AI Assistant screen. This will restart the conversation context and reload the latest support manual.

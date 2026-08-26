@@ -24,6 +24,9 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private Bitmap? _selectedAvatarBitmap;
 
+        [ObservableProperty]
+        private bool _isUpdated;
+
         // --- Lock Screen State & Inputs ---
         [ObservableProperty]
         private bool _isLocked;
@@ -39,6 +42,11 @@ namespace Teacher_companion.ViewModels
             _windowService = windowService;
             _dbContext = App.DbContext;
 
+            if (App.IsUpdateAvailable)
+            {
+                _isUpdated = true;
+            }
+            
             LoadUserData();
             CheckInitialLockState();
         }
@@ -158,6 +166,12 @@ namespace Teacher_companion.ViewModels
             if (IsLocked) return;
             _windowService.OpenWindow<ExtraHubViewModel>();
             _windowService.CloseCurrentWindow(this);
+        }
+
+        [RelayCommand]
+        private void CancelUpdateNotice()
+        {
+            IsUpdated = false;
         }
     }
 }
