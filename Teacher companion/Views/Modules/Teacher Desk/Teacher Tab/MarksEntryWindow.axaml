@@ -191,7 +191,7 @@
                                    Maximum="10" 
                                    Increment="0.25" 
                                    FormatString="0.00"
-                                   Watermark="0 - 10"
+                                   PlaceholderText="0 - 10"
                                    Margin="0,0,0,8"/>
 
 
@@ -210,7 +210,7 @@
                                    Maximum="10" 
                                    Increment="0.25" 
                                    FormatString="0.00"
-                                   Watermark="0 - 10"
+                                   PlaceholderText="0 - 10"
                                    Margin="0,0,0,8"/>
 
 
@@ -228,7 +228,7 @@
                                    Maximum="10" 
                                    Increment="0.25" 
                                    FormatString="0.00"
-                                   Watermark="0 - 10"/>
+                                   PlaceholderText="0 - 10"/>
 
                 </Grid>
 
@@ -277,7 +277,7 @@
                                    Maximum="10" 
                                    Increment="0.25" 
                                    FormatString="0.00"
-                                   Watermark="0 - 10"/>
+                                   PlaceholderText="0 - 10"/>
 
                 </Grid>
 

@@ -113,6 +113,16 @@ namespace Teacher_companion.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<GeneralSettingsModel>().HasData(new GeneralSettingsModel
+            {
+                Id = 1,
+                Language = AppLanguage.English,
+                Theme = AppTheme.System,
+                ColorStyle = ColorStyle.Blue,
+                MasterAudioVolume = 80,
+                Resolution = AppResolution.Res_1920x1080
+            });
+
             #region Activity & Competency Configuration and Seeding
 
             // 1. Configure Many-to-Many Relationship Composite Key
@@ -568,6 +578,7 @@ namespace Teacher_companion.Data
             );
 
             #endregion
+
             // Seed default official textbooks for 3AP, 4AP, and 5AP
             modelBuilder.Entity<SchoolBookModel>().HasData(
                 new SchoolBookModel

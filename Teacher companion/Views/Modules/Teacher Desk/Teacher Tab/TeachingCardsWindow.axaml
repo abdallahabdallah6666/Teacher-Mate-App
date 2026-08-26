@@ -82,7 +82,7 @@
             <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
         </Style>
 
-        <Style Selector="Border.DarkStyledArea TextBox /template/ TextBlock#PART_Watermark">
+        <Style Selector="Border.DarkStyledArea TextBox /template/ TextBlock#PART_Placeholdertext">
             <Setter Property="Foreground" Value="#64748B"/>
         </Style>
 

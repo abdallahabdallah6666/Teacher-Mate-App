@@ -51,8 +51,7 @@ namespace TeacherCompanion.Models
         Res_1280x720,
         Res_1366x768,
         Res_1600x900,
-        Res_1920x1080,
-        Res_2560x1440
+        Res_1920x1080
     }
 
     public enum AutoLockDuration

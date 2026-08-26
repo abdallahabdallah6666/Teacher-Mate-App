@@ -256,7 +256,7 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private async Task ImportPupilListAsync()
         {
-            // Implementation for opening an Excel/CSV file picker and importing pupils
+            //Implementation for import excel list
         }
 
         [RelayCommand]
