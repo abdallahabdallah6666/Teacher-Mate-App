@@ -39,9 +39,14 @@
         <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource ControlBackgroundBrush}"/>
     </UserControl.Resources>
 
-    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12" Width="340" Height="360" 
-            HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16" 
-            BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" BoxShadow="0 8 20 0 #50000000">
+    <Border Background="{DynamicResource CardBackgroundBrush}" 
+            CornerRadius="12" 
+            Width="340" Height="360" 
+            HorizontalAlignment="Center" 
+            VerticalAlignment="Center" 
+            Padding="16" 
+            BorderBrush="{DynamicResource ControlBorderBrush}"
+            BorderThickness="1">
         <Grid RowDefinitions="Auto, *, Auto">
             
             <!-- Global Popup Header / Close Bar -->

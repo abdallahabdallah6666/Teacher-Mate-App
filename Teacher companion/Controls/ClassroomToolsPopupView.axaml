@@ -27,15 +27,15 @@
 
     <Border Width="360"
             Height="280"
-            Background="{DynamicResource AppBackgroundBrush}"
+            Background="{DynamicResource CardBackgroundBrush}"
             BorderBrush="{DynamicResource ControlBorderBrush}"
             BorderThickness="1"
-            CornerRadius="14"
-            Padding="12"
-            BoxShadow="0 10 30 0 #A0000000">
+            CornerRadius="12"
+            Padding="12">
 
-        <!-- Native TabControl handles switching automatically via SelectedIndex -->
-        <TabControl SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
+        <Grid>
+
+            <TabControl SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
             <TabControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <UniformGrid Rows="1" Columns="3" HorizontalAlignment="Stretch"/>
@@ -389,5 +389,8 @@
             </TabItem>
 
         </TabControl>
+        
+        </Grid>
+
     </Border>
 </UserControl>
