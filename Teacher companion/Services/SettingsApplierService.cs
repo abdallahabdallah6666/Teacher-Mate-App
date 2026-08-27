@@ -5,7 +5,9 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
 using TeacherCompanion.Models;
@@ -92,11 +94,9 @@ namespace Teacher_companion.Services
     public interface ISettingsApplierService
     {
         void ApplyAll(GeneralSettingsModel settings, Window? mainWindow = null);
-        void ApplyLanguage(AppLanguage language);
         void ApplyTheme(AppTheme theme);
         void ApplyColorStyle(ColorStyle style);
         void ApplyAudioVolume(int volume);
-        void ApplyResolution(AppResolution resolution, Window? mainWindow = null);
     }
 
     // ==================================================================
@@ -108,9 +108,7 @@ namespace Teacher_companion.Services
         {
             ApplyTheme(settings.Theme);
             ApplyColorStyle(settings.ColorStyle);
-            ApplyResolution(settings.Resolution, mainWindow);
             ApplyAudioVolume(settings.MasterAudioVolume);
-            ApplyLanguage(settings.Language);
         }
 
         public void ApplyTheme(AppTheme theme)
@@ -128,78 +126,116 @@ namespace Teacher_companion.Services
 
         public void ApplyColorStyle(ColorStyle style)
         {
-            if (Application.Current == null) return;
+            var appResources = Application.Current?.Resources;
+            if (appResources == null) return;
 
-            string hexColor = style switch
+            bool isDark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+
+            var paletteBrushes = style switch
             {
-                ColorStyle.Blue => "#2196F3",
-                ColorStyle.Teal => "#009688",
-                ColorStyle.Emerald => "#2ECC71",
-                ColorStyle.Amber => "#FFC107",
-                ColorStyle.Violet => "#9C27B0",
-                _ => "#2196F3"
+                ColorStyle.Teal => new Dictionary<string, string>
+                {
+                    ["AccentBrush"] = isDark ? "#00D2FF" : "#0D9488",
+                    ["AccentHoverBrush"] = "#14B8A6",
+                    ["AccentSelectedBrush"] = "#0F766E",
+                    ["AccentLightBrush"] = isDark ? "#1F2937" : "#5EEAD4",
+                    ["AccentDarkBrush"] = "#115E59",
+                    ["AccentTextBrush"] = "#FFFFFF",
+                    ["InfoBrush"] = isDark ? "#00D2FF" : "#0D9488",
+                    ["CardBorderBrush"] = isDark ? "#1F2937" : "#2DD4BF",
+                    ["BorderBrush"] = isDark ? "#334155" : "#0F766E",
+                    ["ControlBorderBrush"] = isDark ? "#374151" : "#14B8A6"
+                },
+                ColorStyle.Emerald => new Dictionary<string, string>
+                {
+                    ["AccentBrush"] = "#059669",
+                    ["AccentHoverBrush"] = "#10B981",
+                    ["AccentSelectedBrush"] = "#047857",
+                    ["AccentLightBrush"] = isDark ? "#1F2937" : "#6EE7B7",
+                    ["AccentDarkBrush"] = "#065F46",
+                    ["AccentTextBrush"] = "#FFFFFF",
+                    ["InfoBrush"] = "#059669",
+                    ["CardBorderBrush"] = isDark ? "#1F2937" : "#34D399",
+                    ["BorderBrush"] = isDark ? "#334155" : "#047857",
+                    ["ControlBorderBrush"] = isDark ? "#374151" : "#10B981"
+                },
+                ColorStyle.Amber => new Dictionary<string, string>
+                {
+                    ["AccentBrush"] = "#D97706",
+                    ["AccentHoverBrush"] = "#F59E0B",
+                    ["AccentSelectedBrush"] = "#B45309",
+                    ["AccentLightBrush"] = isDark ? "#1F2937" : "#FCD34D",
+                    ["AccentDarkBrush"] = "#92400E",
+                    ["AccentTextBrush"] = "#FFFFFF",
+                    ["InfoBrush"] = "#D97706",
+                    ["CardBorderBrush"] = isDark ? "#1F2937" : "#FBBF24",
+                    ["BorderBrush"] = isDark ? "#334155" : "#B45309",
+                    ["ControlBorderBrush"] = isDark ? "#374151" : "#F59E0B"
+                },
+                ColorStyle.Violet => new Dictionary<string, string>
+                {
+                    ["AccentBrush"] = "#7C3AED",
+                    ["AccentHoverBrush"] = "#8B5CF6",
+                    ["AccentSelectedBrush"] = "#6D28D9",
+                    ["AccentLightBrush"] = isDark ? "#1F2937" : "#C4B5FD",
+                    ["AccentDarkBrush"] = "#5B21B6",
+                    ["AccentTextBrush"] = "#FFFFFF",
+                    ["InfoBrush"] = "#7C3AED",
+                    ["CardBorderBrush"] = isDark ? "#1F2937" : "#A78BFA",
+                    ["BorderBrush"] = isDark ? "#334155" : "#6D28D9",
+                    ["ControlBorderBrush"] = isDark ? "#374151" : "#8B5CF6"
+                },
+                _ => new Dictionary<string, string> // Default Blue
+                {
+                    ["AccentBrush"] = isDark ? "#00D2FF" : "#0284C7",
+                    ["AccentHoverBrush"] = "#38BDF8",
+                    ["AccentSelectedBrush"] = "#2563EB",
+                    ["AccentLightBrush"] = isDark ? "#334155" : "#94A3B8",
+                    ["AccentDarkBrush"] = isDark ? "#1F2937" : "#64748B",
+                    ["AccentTextBrush"] = "#FFFFFF",
+                    ["InfoBrush"] = isDark ? "#00D2FF" : "#0284C7",
+                    ["CardBorderBrush"] = isDark ? "#1F2937" : "#94A3B8",
+                    ["BorderBrush"] = isDark ? "#334155" : "#CBD5E1",
+                    ["ControlBorderBrush"] = isDark ? "#374151" : "#CBD5E1"
+                }
             };
 
-            if (Color.TryParse(hexColor, out var color))
+            foreach (var kvp in paletteBrushes)
             {
-                Application.Current.Resources["SystemAccentColor"] = color;
-                Application.Current.Resources["SystemControlHighlightAccentBrush"] = new SolidColorBrush(color);
+                if (Color.TryParse(kvp.Value, out var brushColor))
+                {
+                    appResources[kvp.Key] = new SolidColorBrush(brushColor);
+                }
+            }
+
+            if (Color.TryParse(paletteBrushes["AccentBrush"], out var accentColor))
+            {
+                appResources["SystemAccentColor"] = accentColor;
+                appResources["SystemControlHighlightAccentBrush"] = new SolidColorBrush(accentColor);
             }
         }
 
-        public void ApplyResolution(AppResolution resolution, Window? mainWindow = null)
+        private Window? GetActiveOrTopWindow()
         {
-            var targetWindow = mainWindow ?? GetActiveMainWindow();
-            if (targetWindow == null) return;
-
-            if (resolution == AppResolution.Fullscreen)
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                targetWindow.WindowState = WindowState.FullScreen;
-                return;
+                foreach (var window in desktop.Windows)
+                {
+                    if (window.IsActive)
+                    {
+                        return window;
+                    }
+                }
+
+                return desktop.Windows.LastOrDefault() ?? desktop.MainWindow;
             }
-
-            targetWindow.WindowState = WindowState.Normal;
-            (targetWindow.Width, targetWindow.Height) = resolution switch
-            {
-                AppResolution.Res_1280x720 => (1280, 720),
-                AppResolution.Res_1366x768 => (1366, 768),
-                AppResolution.Res_1600x900 => (1600, 900),
-                AppResolution.Res_1920x1080 => (1920, 1080),
-                _ => (1920, 1080)
-            };
-
-            targetWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            return null;
         }
 
         public void ApplyAudioVolume(int volume)
         {
             float normalizedVolume = Math.Clamp(volume, 0, 100) / 100f;
             // Pass normalizedVolume to your LibVLCSharp / audio engine instance here
-        }
-
-        public void ApplyLanguage(AppLanguage language)
-        {
-            string cultureCode = language switch
-            {
-                AppLanguage.French => "fr-FR",
-                AppLanguage.Arabic => "ar-DZ",
-                _ => "en-US"
-            };
-
-            var culture = new CultureInfo(cultureCode);
-            CultureInfo.CurrentCulture = culture;
-            CultureInfo.CurrentUICulture = culture;
-
-            if (Application.Current != null)
-            {
-                var targetWindow = GetActiveMainWindow();
-                if (targetWindow != null)
-                {
-                    targetWindow.FlowDirection = language == AppLanguage.Arabic
-                        ? FlowDirection.RightToLeft
-                        : FlowDirection.LeftToRight;
-                }
-            }
         }
 
         private Window? GetActiveMainWindow()

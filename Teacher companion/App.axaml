@@ -15,52 +15,30 @@
 
     <Application.Resources>
         <ResourceDictionary>
-
             <ResourceDictionary.ThemeDictionaries>
 
-                <!-- ===================================================== -->
-                <!-- LIGHT THEME -->
-                <!-- ===================================================== -->
+                <!-- LIGHT THEME (Base Surfaces) -->
                 <ResourceDictionary x:Key="Light">
-
                     <SolidColorBrush x:Key="AppBackgroundBrush">#F8FAFC</SolidColorBrush>
                     <SolidColorBrush x:Key="CardBackgroundBrush">#FFFFFF</SolidColorBrush>
-
                     <SolidColorBrush x:Key="AppTextBrush">#0F172A</SolidColorBrush>
                     <SolidColorBrush x:Key="PrimaryTextBrush">#0F172A</SolidColorBrush>
                     <SolidColorBrush x:Key="SubTextBrush">#64748B</SolidColorBrush>
                     <SolidColorBrush x:Key="MutedTextBrush">#94A3B8</SolidColorBrush>
-
                     <SolidColorBrush x:Key="ControlBackgroundBrush">#F1F5F9</SolidColorBrush>
                     <SolidColorBrush x:Key="ControlHoverBrush">#E2E8F0</SolidColorBrush>
                     <SolidColorBrush x:Key="ControlBorderBrush">#CBD5E1</SolidColorBrush>
-
-                    <SolidColorBrush x:Key="AccentBrush">#0284C7</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentLightBrush">#94A3B8</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentDarkBrush">#64748B</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentHoverBrush">#38BDF8</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentSelectedBrush">#2563EB</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentTextBrush">#FFFFFF</SolidColorBrush>
-
                     <SolidColorBrush x:Key="SuccessBrush">#059669</SolidColorBrush>
                     <SolidColorBrush x:Key="DangerBrush">#DC2626</SolidColorBrush>
-
                     <SolidColorBrush x:Key="OverlayBrush">#60000000</SolidColorBrush>
                     <SolidColorBrush x:Key="LockOverlayBackgroundBrush">#60FFFFFF</SolidColorBrush>
-
                     <SolidColorBrush x:Key="SecondaryButtonBrush">#E2E8F0</SolidColorBrush>
                     <SolidColorBrush x:Key="SecondaryButtonHoverBrush">#CBD5E1</SolidColorBrush>
-
                     <SolidColorBrush x:Key="InfoPanelBrush">#F1F5F9</SolidColorBrush>
-                    <SolidColorBrush x:Key="InfoBrush">#0284C7</SolidColorBrush>
-
-                    <!-- Bottom Action Bar -->
                     <SolidColorBrush x:Key="BottomBarBrush">#F8FAFC</SolidColorBrush>
                     <SolidColorBrush x:Key="PrintButtonBrush">#EAB308</SolidColorBrush>
                     <SolidColorBrush x:Key="PrintButtonTextBrush">#000000</SolidColorBrush>
                     <SolidColorBrush x:Key="ButtonIconBrush">#FFFFFF</SolidColorBrush>
-
-                    <!-- Additional UI References from Views (Neutral Gray Borders) -->
                     <SolidColorBrush x:Key="SystemWindowBackgroundBrush">#F8FAFC</SolidColorBrush>
                     <SolidColorBrush x:Key="TextControlForeground">#0F172A</SolidColorBrush>
                     <SolidColorBrush x:Key="InputBackgroundBrush">#F1F5F9</SolidColorBrush>
@@ -69,53 +47,30 @@
                     <SolidColorBrush x:Key="OverlayBackgroundBrush">#60000000</SolidColorBrush>
                     <SolidColorBrush x:Key="SurfaceBackgroundBrush">#FFFFFF</SolidColorBrush>
                     <SolidColorBrush x:Key="BorderBrush">#CBD5E1</SolidColorBrush>
-
                 </ResourceDictionary>
 
-
-                <!-- ===================================================== -->
-                <!-- DARK THEME -->
-                <!-- ===================================================== -->
+                <!-- DARK THEME (Base Surfaces) -->
                 <ResourceDictionary x:Key="Dark">
-
                     <SolidColorBrush x:Key="AppBackgroundBrush">#0B0E14</SolidColorBrush>
                     <SolidColorBrush x:Key="CardBackgroundBrush">#111827</SolidColorBrush>
-
                     <SolidColorBrush x:Key="AppTextBrush">#E2E8F0</SolidColorBrush>
                     <SolidColorBrush x:Key="PrimaryTextBrush">#F8FAFC</SolidColorBrush>
                     <SolidColorBrush x:Key="SubTextBrush">#94A3B8</SolidColorBrush>
                     <SolidColorBrush x:Key="MutedTextBrush">#64748B</SolidColorBrush>
-
                     <SolidColorBrush x:Key="ControlBackgroundBrush">#1F2937</SolidColorBrush>
                     <SolidColorBrush x:Key="ControlHoverBrush">#334155</SolidColorBrush>
                     <SolidColorBrush x:Key="ControlBorderBrush">#374151</SolidColorBrush>
-
-                    <SolidColorBrush x:Key="AccentBrush">#00D2FF</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentLightBrush">#334155</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentDarkBrush">#1F2937</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentHoverBrush">#38BDF8</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentSelectedBrush">#2563EB</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentTextBrush">#FFFFFF</SolidColorBrush>
-
                     <SolidColorBrush x:Key="SuccessBrush">#059669</SolidColorBrush>
                     <SolidColorBrush x:Key="DangerBrush">#DC2626</SolidColorBrush>
-
                     <SolidColorBrush x:Key="OverlayBrush">#A6030712</SolidColorBrush>
                     <SolidColorBrush x:Key="LockOverlayBackgroundBrush">#E60B0E14</SolidColorBrush>
-
                     <SolidColorBrush x:Key="SecondaryButtonBrush">#1E293B</SolidColorBrush>
                     <SolidColorBrush x:Key="SecondaryButtonHoverBrush">#334155</SolidColorBrush>
-
                     <SolidColorBrush x:Key="InfoPanelBrush">#0F172A</SolidColorBrush>
-                    <SolidColorBrush x:Key="InfoBrush">#00D2FF</SolidColorBrush>
-
-                    <!-- Bottom Action Bar -->
                     <SolidColorBrush x:Key="BottomBarBrush">#0B0E14</SolidColorBrush>
                     <SolidColorBrush x:Key="PrintButtonBrush">#EAB308</SolidColorBrush>
                     <SolidColorBrush x:Key="PrintButtonTextBrush">#000000</SolidColorBrush>
                     <SolidColorBrush x:Key="ButtonIconBrush">#FFFFFF</SolidColorBrush>
-
-                    <!-- Additional UI References from Views (Dark/Charcoal Borders) -->
                     <SolidColorBrush x:Key="SystemWindowBackgroundBrush">#0B0E14</SolidColorBrush>
                     <SolidColorBrush x:Key="TextControlForeground">#E2E8F0</SolidColorBrush>
                     <SolidColorBrush x:Key="InputBackgroundBrush">#1F2937</SolidColorBrush>
@@ -124,11 +79,9 @@
                     <SolidColorBrush x:Key="OverlayBackgroundBrush">#66000000</SolidColorBrush>
                     <SolidColorBrush x:Key="SurfaceBackgroundBrush">#1E293B</SolidColorBrush>
                     <SolidColorBrush x:Key="BorderBrush">#334155</SolidColorBrush>
-
                 </ResourceDictionary>
 
             </ResourceDictionary.ThemeDictionaries>
-
         </ResourceDictionary>
     </Application.Resources>
 </Application>

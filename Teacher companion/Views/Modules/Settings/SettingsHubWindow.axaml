@@ -67,14 +67,15 @@
 
         <Button VerticalAlignment="Bottom" HorizontalAlignment="Left" 
                 Command="{Binding GoBackToLaunchCommand}"
-                Classes="BackBtn" Width="60" Height="60" CornerRadius="16">
-            <Viewbox Width="30" Height="30" Margin="2">
-                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                      Fill="White" 
-                      Stretch="Uniform"/>
-            </Viewbox>
+                Classes="BackBtn" Width="46" Height="46"  CornerRadius="14">
+            <Viewbox Width="20" Height="20">
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
+                          Fill="{DynamicResource AppTextBrush}" 
+                          Stretch="Uniform"/>
+                </Viewbox>
         </Button>
     </Grid>
+
 
     <Window.Styles>
         <!-- Settings Nav Button Style -->
@@ -95,12 +96,5 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/>
         </Style>
 
-        <!-- Back Button Style -->
-        <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#3B82F6"/>
-        </Style>
-        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#2563EB"/>
-        </Style>
     </Window.Styles>
 </Window>

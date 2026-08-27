@@ -111,21 +111,7 @@
 
                     <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
-                    <!-- Row 3: Display Resolution -->
-                    <Grid ColumnDefinitions="*,300">
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Display Resolution" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
-                            <TextBlock Text="Configure window and screen display settings" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding AvailableResolutions}" 
-                                  SelectedItem="{Binding SelectedResolution}" 
-                                  HorizontalAlignment="Stretch"/>
-                    </Grid>
-
-                    <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
-
-                    <!-- Row 4: Application Language -->
+                    <!-- Row 3: Application Language -->
                     <Grid ColumnDefinitions="*,300">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                             <TextBlock Text="Application Language" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
@@ -139,7 +125,7 @@
 
                     <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
-                    <!-- Row 5: Master Audio Volume (Slider) -->
+                    <!-- Row 4: Master Audio Volume (Slider) -->
                     <Grid ColumnDefinitions="*,300">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                             <TextBlock Text="Master Audio Volume" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>

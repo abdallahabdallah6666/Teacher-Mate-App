@@ -25,9 +25,7 @@ namespace TeacherCompanion.Models
 
     public enum AppLanguage
     {
-        English,
-        French,
-        Arabic
+        English
     }
 
     public enum AppTheme

@@ -105,7 +105,6 @@ namespace Teacher_companion
                 SettingsApplierService.ApplyTheme(initialSettings.Theme);
                 SettingsApplierService.ApplyColorStyle(initialSettings.ColorStyle);
                 SettingsApplierService.ApplyAudioVolume(initialSettings.MasterAudioVolume);
-                SettingsApplierService.ApplyLanguage(initialSettings.Language);
             }
 
             // ==============================================================

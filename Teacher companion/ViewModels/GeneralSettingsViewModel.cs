@@ -88,7 +88,6 @@ namespace Teacher_companion.ViewModels
         {
             if (_isInitialLoading) return;
             _currentSettings.Language = value;
-            _settingsApplierService?.ApplyLanguage(value);
             SaveSettings();
         }
 
@@ -136,7 +135,6 @@ namespace Teacher_companion.ViewModels
         {
             if (_isInitialLoading) return;
             _currentSettings.Resolution = value;
-            _settingsApplierService?.ApplyResolution(value);
             SaveSettings();
         }
 
