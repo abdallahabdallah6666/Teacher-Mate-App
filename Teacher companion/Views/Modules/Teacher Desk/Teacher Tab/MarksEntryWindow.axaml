@@ -7,8 +7,8 @@
         WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         Title="Marks Entry"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource SystemWindowBackgroundBrush}"
+        Foreground="{DynamicResource TextControlForeground}"
         Width="1200"
         Height="750">
 
@@ -24,14 +24,14 @@
         </Style>
 
         <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
-            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
             <Setter Property="MinHeight" Value="60"/>
             <Setter Property="Rows" Value="1"/>
         </Style>
 
         <Style Selector="TabItem">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="Foreground" Value="#EFF6FF"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAltListForegroundBrush}"/>
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -47,44 +47,44 @@
         </Style>
 
         <Style Selector="TabItem:selected">
-            <Setter Property="Background" Value="#2563EB"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource AccentDarkBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAltListHighBrush}"/>
         </Style>
 
         <Style Selector="TabItem:pointerover">
-            <Setter Property="Background" Value="#60A5FA"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource AccentLightBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAltListHighBrush}"/>
         </Style>
 
 
         <!-- PANELS -->
         <Style Selector="Border.Frame">
-            <Setter Property="Background" Value="#111827"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="20"/>
             <Setter Property="Margin" Value="0,0,0,15"/>
-            <Setter Property="BorderBrush" Value="#1F2937"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
         <Style Selector="TextBlock.Header">
-            <Setter Property="Foreground" Value="#60A5FA"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentLightBrush}"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
 
         <!-- INPUTS -->
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
         </Style>
 
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}"/>
             <Setter Property="Margin" Value="0,5"/>
         </Style>
 
@@ -102,7 +102,7 @@
 
 
         <!-- ========================================================= -->
-        <!-- TAB BAR - KEPT AS IS                                     -->
+        <!-- TAB BAR                                                   -->
         <!-- ========================================================= -->
 
         <TabControl Grid.Row="0"
@@ -135,7 +135,7 @@
 
 
             <!-- ===================================================== -->
-            <!-- LEFT SIDE                                              -->
+            <!-- LEFT SIDE                                             -->
             <!-- ===================================================== -->
 
             <ScrollViewer Grid.Column="0"
@@ -163,14 +163,14 @@
                     <TextBlock Grid.Row="0"
                                Grid.Column="0"
                                Text="Area"
-                               Foreground="#60A5FA"
+                               Foreground="{DynamicResource AccentLightBrush}"
                                FontWeight="SemiBold"
                                Margin="0,0,0,10"/>
 
                     <TextBlock Grid.Row="0"
                                Grid.Column="1"
                                Text="Mark ( /10 )"
-                               Foreground="#60A5FA"
+                               Foreground="{DynamicResource AccentLightBrush}"
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center"
                                Margin="0,0,0,10"/>
@@ -253,14 +253,14 @@
                     <TextBlock Grid.Row="0"
                                Grid.Column="0"
                                Text="Assessment"
-                               Foreground="#60A5FA"
+                               Foreground="{DynamicResource AccentLightBrush}"
                                FontWeight="SemiBold"
                                Margin="0,0,0,10"/>
 
                     <TextBlock Grid.Row="0"
                                Grid.Column="1"
                                Text="Mark ( /10 )"
-                               Foreground="#60A5FA"
+                               Foreground="{DynamicResource AccentLightBrush}"
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center"
                                Margin="0,0,0,10"/>
@@ -299,7 +299,7 @@
 
                     <TextBlock Text="Overall Observation"
                                FontSize="12"
-                               Foreground="#9CA3AF"/>
+                               Foreground="{DynamicResource SecondaryTextBrush}"/>
 
                     <ComboBox HorizontalAlignment="Stretch"
                               ItemsSource="{Binding Observations}"
@@ -317,14 +317,14 @@
 
 
             <!-- ===================================================== -->
-            <!-- RIGHT SIDE - ROSTER                                    -->
+            <!-- RIGHT SIDE - ROSTER                                   -->
             <!-- Starts at exactly the same vertical point as left     -->
-            <!-- workspace.                                             -->
+            <!-- workspace.                                            -->
             <!-- ===================================================== -->
 
             <Border Grid.Column="1"
-                    Background="#111827"
-                    BorderBrush="#1F2937"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8"
                     ClipToBounds="True"
@@ -350,16 +350,16 @@
 
                                     <Ellipse Width="6"
                                              Height="6"
-                                             Fill="#60A5FA"
+                                             Fill="{DynamicResource AccentLightBrush}"
                                              VerticalAlignment="Center"/>
 
                                     <TextBlock Text="{Binding LastName}"
                                                FontWeight="Bold"
-                                               Foreground="White"
+                                               Foreground="{DynamicResource TextControlForeground}"
                                                VerticalAlignment="Center"/>
 
                                     <TextBlock Text="{Binding FirstName}"
-                                               Foreground="#E2E8F0"
+                                               Foreground="{DynamicResource SystemControlHighlightAltListForegroundBrush}"
                                                VerticalAlignment="Center"/>
 
                                 </StackPanel>
@@ -382,8 +382,8 @@
         <!-- ========================================================= -->
 
         <Border Grid.Row="2"
-        Background="#0b0e14"
-        BorderBrush="#1F2937"
+        Background="{DynamicResource SystemWindowBackgroundBrush}"
+        BorderBrush="{DynamicResource CardBorderBrush}"
         BorderThickness="0,0,0,0"
         MinHeight="80"
         HorizontalAlignment="Stretch"
@@ -407,7 +407,7 @@
                      Height="24">
 
                 <Path Data="M19,13H7.8l4.6,4.6L11,19l1.4,1.4L3,12l7.2-7.4L11,6l-4.6,5H19V13z"
-                      Fill="White"
+                      Fill="{DynamicResource TextControlForeground}"
                       Stretch="Uniform"/>
 
             </Viewbox>
@@ -430,8 +430,8 @@
                     Height="50"
                     Padding="22,0"
                     CornerRadius="12"
-                    Background="#2563EB"
-                    Foreground="White"
+                    Background="{DynamicResource AccentDarkBrush}"
+                    Foreground="{DynamicResource SystemControlHighlightAltListHighBrush}"
                     FontWeight="SemiBold"
                     FontSize="14"
                     HorizontalContentAlignment="Center"
@@ -445,8 +445,8 @@
                     Height="50"
                     Padding="22,0"
                     CornerRadius="12"
-                    Background="#16A34A"
-                    Foreground="White"
+                    Background="{DynamicResource SuccessBrush}"
+                    Foreground="{DynamicResource SystemControlHighlightAltListHighBrush}"
                     FontWeight="SemiBold"
                     FontSize="14"
                     HorizontalContentAlignment="Center"
@@ -465,7 +465,7 @@
 
         <Grid Grid.Row="0"
               Grid.RowSpan="3"
-              Background="#E5070A14"
+              Background="{DynamicResource OverlayBackgroundBrush}"
               IsVisible="{Binding IsExitPromptVisible}"
               ZIndex="100"
               HorizontalAlignment="Stretch"
@@ -473,8 +473,8 @@
 
             <Border Width="520"
                     Height="240"
-                    Background="#111827"
-                    BorderBrush="#1F2937"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="16"
                     Padding="30"
@@ -488,12 +488,12 @@
                                 Spacing="6">
 
                         <TextBlock Text="Unsaved Changes Detected"
-                                   Foreground="White"
+                                   Foreground="{DynamicResource TextControlForeground}"
                                    FontSize="18"
                                    FontWeight="Bold"/>
 
                         <TextBlock Text="Would you like to save your committed mark entries before closing this panel ledger?"
-                                   Foreground="#9CA3AF"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
                                    FontSize="13"
                                    TextWrapping="Wrap"/>
 
@@ -506,8 +506,8 @@
                         <Button Grid.Column="0"
                                 Content="Save &amp; Quit"
                                 Command="{Binding ConfirmSaveAndQuitCommand}"
-                                Background="#2563EB"
-                                Foreground="White"
+                                Background="{DynamicResource AccentDarkBrush}"
+                                Foreground="{DynamicResource SystemControlHighlightAltListHighBrush}"
                                 FontWeight="SemiBold"
                                 FontSize="12"
                                 Height="42"
@@ -521,8 +521,8 @@
                         <Button Grid.Column="1"
                                 Content="Discard &amp; Quit"
                                 Command="{Binding DiscardChangesAndQuitCommand}"
-                                Background="#EF4444"
-                                Foreground="White"
+                                Background="{DynamicResource DangerBrush}"
+                                Foreground="{DynamicResource SystemControlHighlightAltListHighBrush}"
                                 FontWeight="SemiBold"
                                 FontSize="12"
                                 Height="42"
@@ -536,8 +536,8 @@
                         <Button Grid.Column="2"
                                 Content="Cancel"
                                 Command="{Binding CancelExitPromptCommand}"
-                                Background="#374151"
-                                Foreground="#E2E8F0"
+                                Background="{DynamicResource InputBackgroundBrush}"
+                                Foreground="{DynamicResource TextControlForeground}"
                                 FontWeight="SemiBold"
                                 FontSize="12"
                                 Height="42"

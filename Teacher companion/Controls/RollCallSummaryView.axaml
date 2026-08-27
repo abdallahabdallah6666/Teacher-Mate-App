@@ -5,17 +5,16 @@
              x:DataType="vm:RollCallViewModel">
   
   <!-- Full screen background overlay layer -->
-  <!-- FIX: Kept to Transparent so the soft #66030712 behind-the-scenes tint bleeds through cleanly -->
-  <Grid Background="Transparent" IsHitTestVisible="True" Focusable="True">
+  <Grid Background="{DynamicResource OverlayBrush}" IsHitTestVisible="True" Focusable="True">
   
   <!-- Medium-sized Modal Validation Frame styled to match App layout -->
   <Border CornerRadius="8" 
-          Background="#0F172A" 
+          Background="{DynamicResource InfoPanelBrush}" 
           Width="580" 
           Height="480" 
           HorizontalAlignment="Center" 
           VerticalAlignment="Center"
-          BorderBrush="#1E293B"
+          BorderBrush="{DynamicResource ControlHoverBrush}"
           BorderThickness="1"
           BoxShadow="0 10 30 0 #A0000000">
     
@@ -24,16 +23,16 @@
       <!-- 1. Real-Time Metrics Header Panel -->
       <UniformGrid Grid.Row="0" Columns="3" Margin="0,20,0,10">
         <StackPanel HorizontalAlignment="Center">
-          <TextBlock Text="TOTAL PUPILS" FontSize="11" Foreground="#64748B" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Center"/>
-          <TextBlock Text="{Binding TotalPupilsCount}" FontSize="22" FontWeight="Bold" Foreground="White" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+          <TextBlock Text="TOTAL PUPILS" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Center"/>
+          <TextBlock Text="{Binding TotalPupilsCount}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
         </StackPanel>
         <StackPanel HorizontalAlignment="Center">
-          <TextBlock Text="PRESENTS" FontSize="11" Foreground="#64748B" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Center"/>
-          <TextBlock Text="{Binding PresentCount}" FontSize="22" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+          <TextBlock Text="PRESENTS" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Center"/>
+          <TextBlock Text="{Binding PresentCount}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
         </StackPanel>
         <StackPanel HorizontalAlignment="Center">
-          <TextBlock Text="ABSENTS" FontSize="11" Foreground="#64748B" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Center"/>
-          <TextBlock Text="{Binding AbsentCount}" FontSize="22" FontWeight="Bold" Foreground="#F43F5E" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+          <TextBlock Text="ABSENTS" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Center"/>
+          <TextBlock Text="{Binding AbsentCount}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
         </StackPanel>
       </UniformGrid>
 
@@ -41,9 +40,9 @@
       <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="20,10,20,20">
         
         <!-- Present Column List (Left) -->
-        <Border Grid.Column="0" Margin="0,0,10,0" Background="#111827" CornerRadius="6" Padding="10" BorderBrush="#1E293B" BorderThickness="1">
+        <Border Grid.Column="0" Margin="0,0,10,0" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="10" BorderBrush="{DynamicResource ControlHoverBrush}" BorderThickness="1">
           <DockPanel>
-            <TextBlock Text="PRESENT LIST (Tap to change)" DockPanel.Dock="Top" Foreground="#10B981" FontWeight="Bold" FontSize="11" Margin="5,0,0,8" LetterSpacing="0.5"/>
+            <TextBlock Text="PRESENT LIST (Tap to change)" DockPanel.Dock="Top" Foreground="{DynamicResource SuccessBrush}" FontWeight="Bold" FontSize="11" Margin="5,0,0,8" LetterSpacing="0.5"/>
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <ListBox ItemsSource="{Binding PresentPupils}" 
                        SelectedItem="{Binding SelectedSummaryPupil, Mode=TwoWay}"
@@ -53,8 +52,8 @@
                   <DataTemplate>
                     <Border Padding="4">
                       <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="#10B981" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding FirstName}" Foreground="White" FontSize="14" VerticalAlignment="Center"/>
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding FirstName}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="14" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Border>
                   </DataTemplate>
@@ -65,9 +64,9 @@
         </Border>
 
         <!-- Absent Column List (Right) -->
-        <Border Grid.Column="1" Margin="10,0,0,0" Background="#111827" CornerRadius="6" Padding="10" BorderBrush="#1E293B" BorderThickness="1">
+        <Border Grid.Column="1" Margin="10,0,0,0" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="10" BorderBrush="{DynamicResource ControlHoverBrush}" BorderThickness="1">
           <DockPanel>
-            <TextBlock Text="ABSENT LIST (Tap to change)" DockPanel.Dock="Top" Foreground="#F43F5E" FontWeight="Bold" FontSize="11" Margin="5,0,0,8" LetterSpacing="0.5"/>
+            <TextBlock Text="ABSENT LIST (Tap to change)" DockPanel.Dock="Top" Foreground="{DynamicResource DangerBrush}" FontWeight="Bold" FontSize="11" Margin="5,0,0,8" LetterSpacing="0.5"/>
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <ListBox ItemsSource="{Binding AbsentPupils}" 
                        SelectedItem="{Binding SelectedSummaryPupil, Mode=TwoWay}"
@@ -77,8 +76,8 @@
                   <DataTemplate>
                     <Border Padding="4">
                       <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="#F43F5E" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding FirstName}" Foreground="White" FontSize="14" VerticalAlignment="Center"/>
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource DangerBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding FirstName}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="14" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Border>
                   </DataTemplate>
@@ -93,8 +92,8 @@
       <Button Grid.Row="2" 
               Content="SUBMIT ATTENDANCE LOG" 
               Command="{Binding SubmitAttendanceCommand}"
-              Background="#3B82F6" 
-              Foreground="White" 
+              Background="{DynamicResource AccentSelectedBrush}" 
+              Foreground="{DynamicResource AccentTextBrush}" 
               FontWeight="Bold"
               FontSize="13"
               LetterSpacing="1"

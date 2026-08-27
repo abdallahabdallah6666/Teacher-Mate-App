@@ -18,8 +18,6 @@ namespace Teacher_companion.ViewModels
     {
         #region Fields & Dependencies
 
-        private readonly IWindowService _windowService;
-
         private int _currentSequenceIndex = 0;
 
         // 0 = Section 1
@@ -50,10 +48,8 @@ namespace Teacher_companion.ViewModels
 
         #region Constructor & Initialization
 
-        public AnnualDistribution5APViewModel(IWindowService windowService)
+        public AnnualDistribution5APViewModel()
         {
-            _windowService = windowService;
-
             Dispatcher.UIThread.Post(async () =>
             {
                 await InitializeSyllabusAsync();
@@ -278,14 +274,6 @@ namespace Teacher_companion.ViewModels
 
 
         #region Commands & Navigation
-
-        [RelayCommand]
-        private void GoBack()
-        {
-            _windowService.OpenWindow<TeacherDeskViewModel>();
-            _windowService.CloseCurrentWindow(this);
-        }
-
 
         [RelayCommand]
         private void GoToPreviousSequence()

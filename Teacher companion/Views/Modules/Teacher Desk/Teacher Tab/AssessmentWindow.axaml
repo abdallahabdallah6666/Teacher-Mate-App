@@ -5,8 +5,8 @@
         x:DataType="vm:AssessmentViewModel"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Title="Assessment Tracking"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource SystemWindowBackgroundBrush}"
+        Foreground="{DynamicResource TextControlForeground}"
         Width="1200" Height="750">
 
     <Window.Styles>
@@ -17,13 +17,13 @@
             <Setter Property="IsVisible" Value="False"/>
         </Style>
         <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
-            <Setter Property="Background" Value="#3B82F6"/> 
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/> 
             <Setter Property="MinHeight" Value="60"/>
             <Setter Property="Rows" Value="1"/>
         </Style>
         <Style Selector="TabItem">
-            <Setter Property="Background" Value="#3B82F6"/> 
-            <Setter Property="Foreground" Value="#EFF6FF"/> 
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/> 
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAltListForegroundBrush}"/> 
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -32,12 +32,12 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="TabItem:selected">
-            <Setter Property="Background" Value="#2563EB"/> 
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource AccentDarkBrush}"/> 
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAltListHighBrush}"/>
         </Style>
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentDarkBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="16"/>
         </Style>
@@ -57,7 +57,7 @@
 
         <Grid Grid.Row="1" ColumnDefinitions="*, 350" Margin="20">
             
-            <Border Grid.Column="0" Margin="0,0,20,0" Background="#111827" CornerRadius="8" Padding="10">
+            <Border Grid.Column="0" Margin="0,0,20,0" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="10">
     <DataGrid x:Name="AssessmentMatrix" 
               ItemsSource="{Binding CriteriaScorecard}" 
               AutoGenerateColumns="False" 
@@ -72,9 +72,9 @@
     </DataGrid>
 </Border>
 
-            <Border Grid.Column="1" Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="8" Padding="10">
+            <Border Grid.Column="1" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
                 <StackPanel>
-                    <TextBlock Text="CLASS ROSTER" Foreground="#9CA3AF" FontSize="12" Margin="0,0,0,10"/>
+                    <TextBlock Text="CLASS ROSTER" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,0,10"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Height="550">
                         <ListBox ItemsSource="{Binding PupilRoster}" 
                                  SelectedItem="{Binding SelectedPupil, Mode=TwoWay}"
@@ -84,9 +84,9 @@
                                 <DataTemplate>
                                     <Border Padding="10,8" Margin="0,2" CornerRadius="4" Background="Transparent">
                                         <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <Ellipse Width="6" Height="6" Fill="#60A5FA" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding LastName}" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding FirstName}" Foreground="#E2E8F0" VerticalAlignment="Center"/>
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentLightBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding LastName}" FontWeight="Bold" Foreground="{DynamicResource TextControlForeground}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding FirstName}" Foreground="{DynamicResource SystemControlHighlightAltListForegroundBrush}" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -97,7 +97,7 @@
             </Border>
         </Grid>
 
-        <Panel Grid.Row="2" Background="#0b0e14">
+        <Panel Grid.Row="2" Background="{DynamicResource SystemWindowBackgroundBrush}">
             <Button Command="{Binding GoBackCommand}" 
                     Margin="30,0,0,0" 
                     VerticalAlignment="Center" 
@@ -107,7 +107,7 @@
                     Height="50" 
                     CornerRadius="12">
                 <Viewbox Width="24" Height="24">
-                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                    <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="{DynamicResource SystemControlHighlightAltListHighBrush}" Stretch="Uniform"/>
                 </Viewbox>
             </Button>
         </Panel>

@@ -64,9 +64,9 @@ namespace Teacher_companion.ViewModels
             _windowService = windowService;
             _context = App.DbContext;
 
-            Distribution3AP = new AnnualDistribution3APViewModel(_windowService);
-            Distribution4AP = new AnnualDistribution4APViewModel(_windowService);
-            Distribution5AP = new AnnualDistribution5APViewModel(_windowService);
+            Distribution3AP = new AnnualDistribution3APViewModel();
+            Distribution4AP = new AnnualDistribution4APViewModel();
+            Distribution5AP = new AnnualDistribution5APViewModel();
 
             
 

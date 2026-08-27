@@ -11,8 +11,8 @@
         WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         Title="Roll Call"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif">
 
     <Window.Resources>
@@ -21,86 +21,149 @@
 
     <Window.Styles>
 
+        <!-- ============================================================= -->
+        <!-- TAB CONTROL                                                    -->
+        <!-- ============================================================= -->
+
         <Style Selector="TabControl">
-            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Background"
+                    Value="Transparent"/>
         </Style>
 
         <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
-            <Setter Property="IsVisible" Value="False"/>
+            <Setter Property="IsVisible"
+                    Value="False"/>
         </Style>
 
         <Style Selector="TabControl /template/ UniformGrid#PART_TabHeaderPanel">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="MinHeight" Value="60"/>
-            <Setter Property="Rows" Value="1"/>
+            <Setter Property="Background"
+                    Value="{DynamicResource AccentSelectedBrush}"/>
+            <Setter Property="MinHeight"
+                    Value="60"/>
+            <Setter Property="Rows"
+                    Value="1"/>
         </Style>
 
         <Style Selector="TabItem">
-            <Setter Property="Background" Value="#3B82F6"/>
-            <Setter Property="Foreground" Value="#EFF6FF"/>
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background"
+                    Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AccentTextBrush}"/>
+            <Setter Property="FontSize"
+                    Value="16"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch"/>
+            <Setter Property="VerticalAlignment"
+                    Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Center"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
 
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Foreground" Duration="0:0:0.2"/>
-                    <BrushTransition Property="Background" Duration="0:0:0.2"/>
+                    <BrushTransition Property="Foreground"
+                                      Duration="0:0:0.2"/>
+                    <BrushTransition Property="Background"
+                                      Duration="0:0:0.2"/>
                 </Transitions>
             </Setter>
         </Style>
 
         <Style Selector="TabItem:selected">
-            <Setter Property="Background" Value="#2563EB"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background"
+                    Value="{DynamicResource AccentSelectedBrush}"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AccentTextBrush}"/>
         </Style>
 
         <Style Selector="TabItem:pointerover">
-            <Setter Property="Background" Value="#60A5FA"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background"
+                    Value="{DynamicResource AccentHoverBrush}"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AccentTextBrush}"/>
         </Style>
+
+
+        <!-- ============================================================= -->
+        <!-- UTILITY BUTTON                                                 -->
+        <!-- ============================================================= -->
 
         <Style Selector="Button.UtilityButton">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#38BDF8"/>
-            <Setter Property="Width" Value="42"/>
-            <Setter Property="Height" Value="42"/>
-            <Setter Property="Margin" Value="0 6"/>
-            <Setter Property="CornerRadius" Value="21"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Background"
+                    Value="Transparent"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Width"
+                    Value="42"/>
+            <Setter Property="Height"
+                    Value="42"/>
+            <Setter Property="Margin"
+                    Value="0 6"/>
+            <Setter Property="CornerRadius"
+                    Value="21"/>
+            <Setter Property="HorizontalAlignment"
+                    Value="Center"/>
         </Style>
 
+
+        <!-- ============================================================= -->
+        <!-- DASHBOARD CARD                                                 -->
+        <!-- ============================================================= -->
+
         <Style Selector="Button.DashboardCard">
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="BorderBrush" Value="#1F2937"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="16"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="24"/>
+            <Setter Property="Background"
+                    Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="1"/>
+            <Setter Property="CornerRadius"
+                    Value="16"/>
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch"/>
+            <Setter Property="VerticalAlignment"
+                    Value="Stretch"/>
+            <Setter Property="Padding"
+                    Value="24"/>
         </Style>
 
         <Style Selector="Button.DashboardCard:pointerover">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="Background"
+                    Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AccentBrush}"/>
         </Style>
 
+
+        <!-- ============================================================= -->
+        <!-- LIST BOX                                                       -->
+        <!-- ============================================================= -->
+
         <Style Selector="ListBoxItem">
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Margin" Value="0,2"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius"
+                    Value="8"/>
+            <Setter Property="Margin"
+                    Value="0,2"/>
+            <Setter Property="Padding"
+                    Value="0"/>
+            <Setter Property="Background"
+                    Value="Transparent"/>
         </Style>
 
     </Window.Styles>
 
+
+    <!-- ================================================================= -->
+    <!-- ROOT                                                              -->
+    <!-- ================================================================= -->
+
     <Grid>
 
-        <!-- Main Tab Control -->
         <TabControl SelectedIndex="{Binding SelectedTabIndex}">
+
             <TabControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <UniformGrid Rows="1"
@@ -110,27 +173,34 @@
             </TabControl.ItemsPanel>
 
             <TabItem Header="Roll Call">
+
                 <Grid>
-                   <!-- Core Content Sub-Grid Layout -->
-                    <Grid ColumnDefinitions="*, 260"
+
+                    <Grid ColumnDefinitions="*,260"
                           Margin="0"
                           IsEnabled="{Binding AreTabContentsEnabled}">
 
-                        <!-- Left Interactive Roll Call Engine -->
+                        <!-- ================================================= -->
+                        <!-- MAIN ROLL CALL AREA                              -->
+                        <!-- ================================================= -->
+
                         <Grid Grid.Column="0"
-                              RowDefinitions="*, Auto, 120, *"
+                              RowDefinitions="*,Auto,120,*"
                               Margin="0,0,0,20">
 
-                            <!-- Row 0: Active Student Typography Display -->
+                            <!-- Current pupil -->
+
                             <TextBlock Grid.Row="0"
                                        Text="{Binding CurrentPupilName, FallbackValue='Active Pupil Name'}"
                                        FontSize="42"
                                        FontWeight="Bold"
-                                       Foreground="#FFFFFF"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
 
-                            <!-- Row 1: Fixed Position Triggers -->
+
+                            <!-- Present / Absent buttons -->
+
                             <StackPanel Grid.Row="1"
                                         Orientation="Horizontal"
                                         HorizontalAlignment="Center"
@@ -139,8 +209,8 @@
                                 <Button Command="{Binding AgreeCommand}"
                                         Width="200"
                                         Height="60"
-                                        Background="#059669"
-                                        Foreground="#FFFFFF"
+                                        Background="{DynamicResource SuccessBrush}"
+                                        Foreground="{DynamicResource AccentTextBrush}"
                                         CornerRadius="12"
                                         Cursor="Hand">
 
@@ -150,7 +220,7 @@
                                                 VerticalAlignment="Center">
 
                                         <Path Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
-                                              Fill="White"
+                                              Fill="{DynamicResource AccentTextBrush}"
                                               Width="18"
                                               Height="18"
                                               Stretch="Uniform"/>
@@ -159,15 +229,17 @@
                                                    FontSize="18"
                                                    FontWeight="Bold"
                                                    VerticalAlignment="Center"/>
+
                                     </StackPanel>
+
                                 </Button>
 
 
                                 <Button Command="{Binding DontAgreeCommand}"
                                         Width="200"
                                         Height="60"
-                                        Background="#DC2626"
-                                        Foreground="#FFFFFF"
+                                        Background="{DynamicResource DangerBrush}"
+                                        Foreground="{DynamicResource AccentTextBrush}"
                                         CornerRadius="12"
                                         Cursor="Hand">
 
@@ -177,7 +249,7 @@
                                                 VerticalAlignment="Center">
 
                                         <Path Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"
-                                              Fill="White"
+                                              Fill="{DynamicResource AccentTextBrush}"
                                               Width="18"
                                               Height="18"
                                               Stretch="Uniform"/>
@@ -186,13 +258,16 @@
                                                    FontSize="18"
                                                    FontWeight="Bold"
                                                    VerticalAlignment="Center"/>
+
                                     </StackPanel>
+
                                 </Button>
 
                             </StackPanel>
 
 
-                            <!-- Row 2: Reserved Toast/Undo Container Space -->
+                            <!-- Undo -->
+
                             <Grid Grid.Row="2"
                                   Height="65"
                                   IsVisible="{Binding IsUndoVisible}"
@@ -200,8 +275,8 @@
                                   VerticalAlignment="Center">
 
                                 <Button Command="{Binding UndoCommand}"
-                                        Background="#0B132B"
-                                        BorderBrush="#1E293B"
+                                        Background="{DynamicResource InfoPanelBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="14"
                                         Padding="24,0,16,0"
@@ -211,8 +286,10 @@
 
                                     <Button.Styles>
                                         <Style Selector="Button:pointerover /template/ ContentPresenter">
-                                            <Setter Property="Background" Value="#0F1A3A"/>
-                                            <Setter Property="BorderBrush" Value="#334155"/>
+                                            <Setter Property="Background"
+                                                    Value="{DynamicResource ControlBackgroundBrush}"/>
+                                            <Setter Property="BorderBrush"
+                                                    Value="{DynamicResource ControlHoverBrush}"/>
                                         </Style>
                                     </Button.Styles>
 
@@ -221,7 +298,7 @@
                                                 Spacing="32">
 
                                         <TextBlock Text="Undo last action"
-                                                   Foreground="#FFFFFF"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
                                                    FontWeight="Normal"
                                                    FontSize="26"
                                                    VerticalAlignment="Center"/>
@@ -232,10 +309,10 @@
 
                                             <Ellipse Width="44"
                                                      Height="44"
-                                                     Fill="#00D2FF"/>
+                                                     Fill="{DynamicResource AccentBrush}"/>
 
                                             <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z"
-                                                  Fill="#0B132B"
+                                                  Fill="{DynamicResource AppBackgroundBrush}"
                                                   Width="18"
                                                   Height="18"
                                                   Stretch="Uniform"
@@ -253,21 +330,24 @@
                         </Grid>
 
 
-                        <!-- Right Panel: Sidebar Class Roster Monitoring -->
+                        <!-- ================================================= -->
+                        <!-- CLASS ROSTER                                     -->
+                        <!-- ================================================= -->
+
                         <Border Grid.Column="1"
-                                Background="#111827"
-                                BorderBrush="#1F2937"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
                                 BorderThickness="1,0,0,0"
                                 VerticalAlignment="Stretch"
                                 HorizontalAlignment="Stretch">
 
-                            <Grid RowDefinitions="Auto, *">
+                            <Grid RowDefinitions="Auto,*">
 
                                 <TextBlock Grid.Row="0"
                                            Text="CLASS ROSTER"
                                            FontSize="11"
                                            FontWeight="Bold"
-                                           Foreground="#475569"
+                                           Foreground="{DynamicResource MutedTextBrush}"
                                            Margin="20,24,20,12"
                                            LetterSpacing="1"/>
 
@@ -282,16 +362,21 @@
                                     <ListBox.Styles>
 
                                         <Style Selector="ListBoxItem">
-                                            <Setter Property="CornerRadius" Value="8"/>
-                                            <Setter Property="Padding" Value="10,8"/>
-                                            <Setter Property="Margin" Value="0,2"/>
+                                            <Setter Property="CornerRadius"
+                                                    Value="8"/>
+                                            <Setter Property="Padding"
+                                                    Value="10,8"/>
+                                            <Setter Property="Margin"
+                                                    Value="0,2"/>
                                         </Style>
 
                                         <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-                                            <Setter Property="Background" Value="#1E293B"/>
+                                            <Setter Property="Background"
+                                                    Value="{DynamicResource ControlBackgroundBrush}"/>
                                         </Style>
 
                                     </ListBox.Styles>
+
 
                                     <ListBox.ItemTemplate>
 
@@ -309,7 +394,7 @@
                                                 <TextBlock Grid.Column="1"
                                                            FontSize="13"
                                                            FontWeight="Medium"
-                                                           Foreground="#F8FAFC"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}"
                                                            VerticalAlignment="Center">
 
                                                     <TextBlock.Inlines>
@@ -335,12 +420,15 @@
                     </Grid>
 
 
-                    <!-- Dynamic Summary Overlay -->
-                    <Grid IsVisible="{Binding IsSummaryModalVisible}">
+                    <!-- ===================================================== -->
+                    <!-- SUMMARY MODAL                                         -->
+                    <!-- ===================================================== -->
+
+                    <Grid Margin="-20" IsVisible="{Binding IsSummaryModalVisible}">
 
                         <Grid IsVisible="{Binding !IsFirstRunOfToday}">
 
-                            <Panel Background="#8C030712"/>
+                            <Panel Background="{DynamicResource OverlayBrush}"/>
 
                             <local:RollCallSummaryView/>
 
@@ -349,7 +437,10 @@
                     </Grid>
 
 
-                    <!-- Embedded Back Button -->
+                    <!-- ===================================================== -->
+                    <!-- BACK BUTTON                                           -->
+                    <!-- ===================================================== -->
+
                     <Button Command="{Binding GoBackCommand}"
                             IsEnabled="{Binding AreNavigationControlsEnabled}"
                             Margin="30,0,0,15"
@@ -365,7 +456,7 @@
                                  Height="24">
 
                             <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z"
-                                  Fill="White"
+                                  Fill="{DynamicResource AccentTextBrush}"
                                   Stretch="Uniform"/>
 
                         </Viewbox>
@@ -373,30 +464,35 @@
                     </Button>
 
                 </Grid>
+
             </TabItem>
 
-            <TabItem Name="AbsencesListTab" Header="Absences">
+            <TabItem Name="AbsencesListTab"
+                     Header="Absences">
+
                 <Grid>
-
-                    <!-- Existing Absences Content -->
                     <Grid Margin="24"
-                          RowDefinitions="Auto, *, 60">
+                          RowDefinitions="Auto,*,60">
 
-                        <!-- MONTH NAVIGATION HEADER -->
+
+                        <!-- ================================================= -->
+                        <!-- MONTH NAVIGATION                                  -->
+                        <!-- ================================================= -->
+
                         <Border Grid.Row="0"
-                                Background="#111827"
-                                BorderBrush="#1F2937"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="12"
                                 Padding="16,12"
                                 Margin="0,0,0,16">
 
-                            <Grid ColumnDefinitions="Auto, *, Auto">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
 
                                 <Button Grid.Column="0"
                                         Command="{Binding MoveMonthBackCommand}"
-                                        Background="#1E293B"
-                                        BorderBrush="#334155"
+                                        Background="{DynamicResource SecondaryButtonBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
                                         BorderThickness="1"
                                         Width="40"
                                         Height="40"
@@ -408,7 +504,7 @@
                                              VerticalAlignment="Center">
 
                                         <Path Data="M 14,8 L 6,14 L 14,20"
-                                              Stroke="#E2E8F0"
+                                              Stroke="{DynamicResource AppTextBrush}"
                                               StrokeThickness="2.5"
                                               StrokeLineCap="Round"
                                               StrokeJoin="Round"/>
@@ -427,17 +523,17 @@
                                     <TextBlock Text="{Binding CurrentMonthName, FallbackValue='August 2026'}"
                                                FontSize="18"
                                                FontWeight="Bold"
-                                               Foreground="#FFFFFF"/>
+                                               Foreground="{DynamicResource PrimaryTextBrush}"/>
 
                                     <TextBlock Text="—"
                                                FontSize="14"
-                                               Foreground="#475569"
+                                               Foreground="{DynamicResource MutedTextBrush}"
                                                VerticalAlignment="Center"/>
 
                                     <TextBlock Text="Monthly Teaching Sessions"
                                                FontSize="14"
                                                FontWeight="SemiBold"
-                                               Foreground="#00D2FF"
+                                               Foreground="{DynamicResource AccentBrush}"
                                                VerticalAlignment="Center"/>
 
                                 </StackPanel>
@@ -445,8 +541,8 @@
 
                                 <Button Grid.Column="2"
                                         Command="{Binding MoveMonthForwardCommand}"
-                                        Background="#1E293B"
-                                        BorderBrush="#334155"
+                                        Background="{DynamicResource SecondaryButtonBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
                                         BorderThickness="1"
                                         Width="40"
                                         Height="40"
@@ -458,7 +554,7 @@
                                              VerticalAlignment="Center">
 
                                         <Path Data="M 6,8 L 12,14 L 6,20"
-                                              Stroke="#E2E8F0"
+                                              Stroke="{DynamicResource AppTextBrush}"
                                               StrokeThickness="2.5"
                                               StrokeLineCap="Round"
                                               StrokeJoin="Round"/>
@@ -472,29 +568,34 @@
                         </Border>
 
 
-                        <!-- DYNAMIC MONTHLY SESSIONS ATTENDANCE MATRIX -->
+                        <!-- ================================================= -->
+                        <!-- ATTENDANCE MATRIX                                 -->
+                        <!-- ================================================= -->
+
                         <Border Grid.Row="1"
-                                Background="#111827"
-                                BorderBrush="#1F2937"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="12"
                                 Padding="12"
                                 VerticalAlignment="Stretch">
 
-                            <Grid RowDefinitions="Auto, *">
+                            <Grid RowDefinitions="Auto,*">
 
-                                <!-- HEADER ROW -->
+
+                                <!-- Header -->
+
                                 <Border Grid.Row="0"
                                         Padding="12,8"
                                         Margin="0,0,0,8">
 
-                                    <Grid ColumnDefinitions="*, Auto">
+                                    <Grid ColumnDefinitions="*,Auto">
 
                                         <TextBlock Grid.Column="0"
                                                    Text="STUDENT ROSTER"
                                                    FontSize="11"
                                                    FontWeight="Bold"
-                                                   Foreground="#475569"
+                                                   Foreground="{DynamicResource MutedTextBrush}"
                                                    LetterSpacing="1"
                                                    VerticalAlignment="Center"/>
 
@@ -526,12 +627,12 @@
                                                             <TextBlock Text="{Binding DayLabel}"
                                                                        FontSize="11"
                                                                        FontWeight="Bold"
-                                                                       Foreground="#94A3B8"
+                                                                       Foreground="{DynamicResource SubTextBrush}"
                                                                        HorizontalAlignment="Center"/>
 
                                                             <TextBlock Text="{Binding DateLabel}"
                                                                        FontSize="12"
-                                                                       Foreground="#475569"
+                                                                       Foreground="{DynamicResource MutedTextBrush}"
                                                                        HorizontalAlignment="Center"
                                                                        Margin="0,2,0,0"/>
 
@@ -552,11 +653,12 @@
 
                                 <Separator Grid.Row="0"
                                            VerticalAlignment="Bottom"
-                                           Background="#1F2937"
+                                           Background="{DynamicResource ControlBorderBrush}"
                                            Height="1"/>
 
 
-                                <!-- ROWS -->
+                                <!-- Attendance rows -->
+
                                 <ScrollViewer Grid.Row="1"
                                               VerticalScrollBarVisibility="Auto">
 
@@ -566,17 +668,17 @@
 
                                             <DataTemplate>
 
-                                                <Border BorderBrush="#1F2937"
+                                                <Border BorderBrush="{DynamicResource ControlBorderBrush}"
                                                         BorderThickness="0,0,0,1"
                                                         Padding="12,10"
                                                         Background="Transparent">
 
-                                                    <Grid ColumnDefinitions="*, Auto">
+                                                    <Grid ColumnDefinitions="*,Auto">
 
                                                         <TextBlock Grid.Column="0"
                                                                    FontSize="14"
                                                                    FontWeight="Medium"
-                                                                   Foreground="#F8FAFC"
+                                                                   Foreground="{DynamicResource PrimaryTextBrush}"
                                                                    VerticalAlignment="Center">
 
                                                             <TextBlock.Inlines>
@@ -654,13 +756,15 @@
                         </Border>
 
 
-                        <!-- BOTTOM ACTION BAR -->
+                        <!-- ================================================= -->
+                        <!-- BOTTOM ACTION BAR                                 -->
+                        <!-- ================================================= -->
+
                         <Grid Grid.Row="2"
                               Margin="0,16,0,0">
 
-                            <!-- Back Button -->
                             <Button Command="{Binding $parent[Window].DataContext.GoBackCommand}"
-                                    Margin="30,0,0,0"
+                                    Margin="10,0,0,0"
                                     VerticalAlignment="Center"
                                     HorizontalAlignment="Left"
                                     Classes="BackBtn"
@@ -672,7 +776,7 @@
                                          Height="24">
 
                                     <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z"
-                                          Fill="White"
+                                          Fill="{DynamicResource AccentTextBrush}"
                                           Stretch="Uniform"/>
 
                                 </Viewbox>
@@ -680,17 +784,17 @@
                             </Button>
 
 
-                            <!-- Right Action Buttons -->
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center"
                                         Spacing="12">
 
-                                <!-- Calculate Absence Button -->
+                                <!-- Calculate absence -->
+
                                 <Button Command="{Binding CalculateAbsenceCommand}"
-                                        Background="#1E293B"
-                                        Foreground="#E2E8F0"
-                                        BorderBrush="#334155"
+                                        Background="{DynamicResource SecondaryButtonBrush}"
+                                        Foreground="{DynamicResource AppTextBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="16,10"
@@ -701,7 +805,7 @@
                                                 Spacing="8">
 
                                         <PathIcon Data="M19,3H5C3.9,3,3,3.9,3,5v14c0,1.1,0.9,2,2,2h14c1.1,0,2-0.9,2-2V5C21,3.9,20.1,3,19,3z M19,19H5V5h14V19z M7,7h2v2H7V7z M7,11h2v2H7V11z M7,15h2v2H7V15z M11,7h2v2h-2V7z M11,11h2v2h-2V11z M11,15h2v2h-2V15z M15,7h2v2h-2V7z M15,11h2v6h-2V11z"
-                                                  Foreground="#94A3B8"
+                                                  Foreground="{DynamicResource SubTextBrush}"
                                                   Width="16"
                                                   Height="16"/>
 
@@ -714,10 +818,11 @@
                                 </Button>
 
 
-                                <!-- Print PDF Button -->
+                                <!-- Print PDF -->
+
                                 <Button Command="{Binding PrintPdfCommand}"
-                                        Background="#00D2FF"
-                                        Foreground="#0F172A"
+                                        Background="{DynamicResource AccentBrush}"
+                                        Foreground="{DynamicResource AppBackgroundBrush}"
                                         CornerRadius="8"
                                         Padding="16,10"
                                         Cursor="Hand"
@@ -727,7 +832,7 @@
                                                 Spacing="8">
 
                                         <PathIcon Data="M19,8H5c-1.66,0-3,1.34-3,3v6h4v4h12v-4h4v-6C22,9.34,20.66,8,19,8z M16,19H8v-5h8V19z M19,12c-0.55,0-1-0.45-1-1s0.45-1,1-1s1,0.45,1,1S19.55,12,19,12z M18,3H6v4h12V3z"
-                                                  Foreground="#0F172A"
+                                                  Foreground="{DynamicResource AppBackgroundBrush}"
                                                   Width="16"
                                                   Height="16"/>
 
@@ -743,293 +848,305 @@
 
                         </Grid>
 
+                    </Grid>
+                    
+                    <Grid Margin="-24" IsVisible="{Binding IsStatsPanelVisible}">
 
-                        <!-- ATTENDANCE STATS CALCULATION OVERLAY -->
-<!-- ATTENDANCE STATS CALCULATION OVERLAY -->
-<Grid Grid.Row="0"
-      Grid.RowSpan="3"
-      IsVisible="{Binding IsStatsPanelVisible}">
-
-    <!-- Dim backdrop that quits when clicking the void, with hover effect disabled -->
-    <Button Command="{Binding CloseStatsCommand}"
-            Background="#A6030712"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
-            BorderThickness="0"
-            Cursor="Hand">
-        <Button.Styles>
-            <Style Selector="Button:pointerover /template/ ContentPresenter">
-                <Setter Property="Background" Value="#A6030712"/>
-            </Style>
-        </Button.Styles>
-    </Button>
-
-    <!-- Stats Card -->
-    <Border HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Width="520"
-            Background="#111827"
-            BorderBrush="#1F2937"
-            BorderThickness="1"
-            CornerRadius="16"
-            Padding="24"
-            IsHitTestVisible="True">
-
-        <StackPanel Spacing="20">
-
-            <Grid ColumnDefinitions="*, Auto">
-
-                <StackPanel Grid.Column="0"
-                            Spacing="4">
-
-                    <TextBlock Text="Monthly Attendance Statistics"
-                               FontSize="18"
-                               FontWeight="Bold"
-                               Foreground="#FFFFFF"/>
-
-                    <TextBlock Text="{Binding CurrentMonthName, FallbackValue='August 2026'}"
-                               FontSize="13"
-                               Foreground="#64748B"/>
-
-                </StackPanel>
-
-
-                <Button Grid.Column="1"
-                        Command="{Binding CloseStatsCommand}"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Padding="8"
-                        CornerRadius="6"
-                        Cursor="Hand">
-
-                    <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
-                              Foreground="#94A3B8"
-                              Width="14"
-                              Height="14"/>
-
-                </Button>
-
-            </Grid>
-
-
-            <Separator Background="#1F2937"
-                       Height="1"/>
-
-
-            <UniformGrid Columns="3"
-                         HorizontalAlignment="Stretch">
-
-                <Border Background="#1E293B"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16"
-                        Margin="4">
-
-                    <StackPanel HorizontalAlignment="Center"
-                                Spacing="6">
-
-                        <TextBlock Text="ABSENCES"
-                                   FontSize="10"
-                                   FontWeight="Bold"
-                                   Foreground="#94A3B8"
-                                   HorizontalAlignment="Center"
-                                   LetterSpacing="0.5"/>
-
-                        <TextBlock Text="{Binding TotalAbsencesCount, FallbackValue='0'}"
-                                   FontSize="26"
-                                   FontWeight="Bold"
-                                   Foreground="#F8FAFC"
-                                   HorizontalAlignment="Center"/>
-
-                        <TextBlock Text="Total Sessions"
-                                   FontSize="11"
-                                   Foreground="#64748B"
-                                   HorizontalAlignment="Center"/>
+                        <Button Command="{Binding CloseStatsCommand}"
+                                Background="{DynamicResource OverlayBrush}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                BorderThickness="0"
+                                Cursor="Hand">
 
-                    </StackPanel>
+                            <Button.Styles>
+                                <Style Selector="Button:pointerover /template/ ContentPresenter">
+                                    <Setter Property="Background"
+                                            Value="{DynamicResource OverlayBrush}"/>
+                                </Style>
+                            </Button.Styles>
 
-                </Border>
+                        </Button>
+                        
+                        <Border HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Width="520"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Padding="24"
+                                IsHitTestVisible="True">
 
+                            <StackPanel Spacing="20">
 
-                <Border Background="#1E293B"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16"
-                        Margin="4">
 
-                    <StackPanel HorizontalAlignment="Center"
-                                Spacing="6">
+                                <!-- Statistics header -->
 
-                        <TextBlock Text="ABSENCE RATE"
-                                   FontSize="10"
-                                   FontWeight="Bold"
-                                   Foreground="#94A3B8"
-                                   HorizontalAlignment="Center"
-                                   LetterSpacing="0.5"/>
+                                <Grid ColumnDefinitions="*,Auto">
 
-                        <TextBlock Text="{Binding AbsenceRateText, FallbackValue='0.0%'}"
-                                   FontSize="26"
-                                   FontWeight="Bold"
-                                   Foreground="{Binding AbsenceRateColor, FallbackValue='#10B981'}"
-                                   HorizontalAlignment="Center"/>
+                                    <StackPanel Grid.Column="0"
+                                                Spacing="4">
 
-                        <TextBlock Text="Target: &lt; 5%"
-                                   FontSize="11"
-                                   Foreground="#64748B"
-                                   HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Monthly Attendance Statistics"
+                                                   FontSize="18"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
 
-                    </StackPanel>
+                                        <TextBlock Text="{Binding CurrentMonthName, FallbackValue='August 2026'}"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource SubTextBrush}"/>
 
-                </Border>
+                                    </StackPanel>
 
 
-                <Border Background="#1E293B"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16"
-                        Margin="4">
+                                    <Button Grid.Column="1"
+                                            Command="{Binding CloseStatsCommand}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="8"
+                                            CornerRadius="6"
+                                            Cursor="Hand">
 
-                    <StackPanel HorizontalAlignment="Center"
-                                Spacing="6">
+                                        <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
+                                                  Foreground="{DynamicResource SubTextBrush}"
+                                                  Width="14"
+                                                  Height="14"/>
 
-                        <TextBlock Text="PRESENCE RATE"
-                                   FontSize="10"
-                                   FontWeight="Bold"
-                                   Foreground="#94A3B8"
-                                   HorizontalAlignment="Center"
-                                   LetterSpacing="0.5"/>
-
-                        <TextBlock Text="{Binding PresenceRateText, FallbackValue='100.0%'}"
-                                   FontSize="26"
-                                   FontWeight="Bold"
-                                   Foreground="{Binding PresenceRateColor, FallbackValue='#10B981'}"
-                                   HorizontalAlignment="Center"/>
-
-                        <TextBlock Text="Target: &gt; 95%"
-                                   FontSize="11"
-                                   Foreground="#64748B"
-                                   HorizontalAlignment="Center"/>
-
-                    </StackPanel>
+                                    </Button>
 
-                </Border>
+                                </Grid>
 
-            </UniformGrid>
 
+                                <Separator Background="{DynamicResource ControlBorderBrush}"
+                                           Height="1"/>
 
-            <Border Background="#0F172A"
-                    CornerRadius="8"
-                    Padding="12">
 
-                <Grid ColumnDefinitions="Auto, *">
+                                <!-- Statistics cards -->
 
-                    <PathIcon Grid.Column="0"
-                              Data="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0,0,0 2,12A10,10 0,0,0 12,22A10,10 0,0,0 22,12A10,10 0,0,0 12,2M11,17H13V11H11V17Z"
-                              Foreground="#00D2FF"
-                              Width="16"
-                              Height="16"
-                              Margin="0,0,10,0"/>
+                                <UniformGrid Columns="3"
+                                             HorizontalAlignment="Stretch">
 
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding ActiveSessionsSummaryText, FallbackValue='Calculated over active recorded sessions.'}"
-                               FontSize="12"
-                               Foreground="#94A3B8"
-                               VerticalAlignment="Center"/>
+                                    <!-- Absences -->
 
-                </Grid>
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}"
+                                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="12"
+                                            Padding="16"
+                                            Margin="4">
 
-            </Border>
+                                        <StackPanel HorizontalAlignment="Center"
+                                                    Spacing="6">
 
-        </StackPanel>
+                                            <TextBlock Text="ABSENCES"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource SubTextBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       LetterSpacing="0.5"/>
 
-    </Border>
+                                            <TextBlock Text="{Binding TotalAbsencesCount, FallbackValue='0'}"
+                                                       FontSize="26"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       HorizontalAlignment="Center"/>
 
-</Grid>
+                                            <TextBlock Text="Total Sessions"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       HorizontalAlignment="Center"/>
 
+                                        </StackPanel>
 
-                        <!-- CONFIRMATION DIALOG OVERLAY -->
-                        <Grid Grid.Row="0"
-      Grid.RowSpan="3"
-      IsVisible="{Binding IsConfirmationDialogVisible}">
+                                    </Border>
 
-    <!-- Dim Background that quits when clicking the void -->
-    <Button Command="{Binding CancelConfirmationCommand}"
-            Background="#A6030712"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
-            BorderThickness="0"
-            Cursor="Hand"/>
 
-    <!-- Dialog Card -->
-    <Border HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Width="420"
-            Background="#111827"
-            BorderBrush="#1F2937"
-            BorderThickness="1"
-            CornerRadius="16"
-            Padding="24">
+                                    <!-- Absence rate -->
 
-        <StackPanel Spacing="16">
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}"
+                                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="12"
+                                            Padding="16"
+                                            Margin="4">
 
-            <TextBlock Text="{Binding ConfirmationTitle, FallbackValue='Confirm Action'}"
-                       FontSize="18"
-                       FontWeight="Bold"
-                       Foreground="#FFFFFF"/>
+                                        <StackPanel HorizontalAlignment="Center"
+                                                    Spacing="6">
 
-            <TextBlock Text="{Binding ConfirmationMessage, FallbackValue='Are you sure you want to proceed?'}"
-                       FontSize="14"
-                       Foreground="#94A3B8"
-                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="ABSENCE RATE"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource SubTextBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       LetterSpacing="0.5"/>
 
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Spacing="12"
-                        Margin="0,12,0,0">
+                                            <TextBlock Text="{Binding AbsenceRateText, FallbackValue='0.0%'}"
+                                                       FontSize="26"
+                                                       FontWeight="Bold"
+                                                       Foreground="{Binding AbsenceRateColor, FallbackValue='#10B981'}"
+                                                       HorizontalAlignment="Center"/>
 
-                <Button Command="{Binding CancelConfirmationCommand}"
-                        Content="Cancel"
-                        Background="#1E293B"
-                        Foreground="#E2E8F0"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="16,8"
-                        Cursor="Hand"/>
+                                            <TextBlock Text="Target: &lt; 5%"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       HorizontalAlignment="Center"/>
 
-                <Button Command="{Binding ConfirmActionCommand}"
-                        Content="Confirm"
-                        Background="#DC2626"
-                        Foreground="#FFFFFF"
-                        CornerRadius="8"
-                        Padding="16,8"
-                        Cursor="Hand"/>
+                                        </StackPanel>
 
-            </StackPanel>
+                                    </Border>
 
-        </StackPanel>
 
-    </Border>
+                                    <!-- Presence rate -->
 
-</Grid>
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}"
+                                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="12"
+                                            Padding="16"
+                                            Margin="4">
+
+                                        <StackPanel HorizontalAlignment="Center"
+                                                    Spacing="6">
+
+                                            <TextBlock Text="PRESENCE RATE"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource SubTextBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       LetterSpacing="0.5"/>
+
+                                            <TextBlock Text="{Binding PresenceRateText, FallbackValue='100.0%'}"
+                                                       FontSize="26"
+                                                       FontWeight="Bold"
+                                                       Foreground="{Binding PresenceRateColor, FallbackValue='#10B981'}"
+                                                       HorizontalAlignment="Center"/>
+
+                                            <TextBlock Text="Target: &gt; 95%"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       HorizontalAlignment="Center"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                </UniformGrid>
+
+
+                                <!-- Statistics information -->
+
+                                <Border Background="{DynamicResource InfoPanelBrush}"
+                                        CornerRadius="8"
+                                        Padding="12">
+
+                                    <Grid ColumnDefinitions="Auto,*">
+
+                                        <PathIcon Grid.Column="0"
+                                                  Data="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0,0,0 2,12A10,10 0,0,0 12,22A10,10 0,0,0 22,12A10,10 0,0,0 12,2M11,17H13V11H11V17Z"
+                                                  Foreground="{DynamicResource InfoBrush}"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Margin="0,0,10,0"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding ActiveSessionsSummaryText, FallbackValue='Calculated over active recorded sessions.'}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SubTextBrush}"
+                                                   VerticalAlignment="Center"/>
+
+                                    </Grid>
+
+                                </Border>
+
+                            </StackPanel>
+
+                        </Border>
 
                     </Grid>
 
+                    <Grid Margin="-24" IsVisible="{Binding IsConfirmationDialogVisible}">
+
+                        <Button Command="{Binding CancelConfirmationCommand}"
+                                Background="{DynamicResource OverlayBrush}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                BorderThickness="0"
+                                Cursor="Hand">
+
+                            <Button.Styles>
+                                <Style Selector="Button:pointerover /template/ ContentPresenter">
+                                    <Setter Property="Background"
+                                            Value="{DynamicResource OverlayBrush}"/>
+                                </Style>
+                            </Button.Styles>
+
+                        </Button>
 
 
+                        <Border HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Width="420"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Padding="24">
+
+                            <StackPanel Spacing="16">
+
+                                <TextBlock Text="{Binding ConfirmationTitle, FallbackValue='Confirm Action'}"
+                                           FontSize="18"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
+
+                                <TextBlock Text="{Binding ConfirmationMessage, FallbackValue='Are you sure you want to proceed?'}"
+                                           FontSize="14"
+                                           Foreground="{DynamicResource SubTextBrush}"
+                                           TextWrapping="Wrap"/>
+
+
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            Spacing="12"
+                                            Margin="0,12,0,0">
+
+                                    <Button Command="{Binding CancelConfirmationCommand}"
+                                            Content="Cancel"
+                                            Background="{DynamicResource SecondaryButtonBrush}"
+                                            Foreground="{DynamicResource AppTextBrush}"
+                                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="16,8"
+                                            Cursor="Hand"/>
+
+                                    <Button Command="{Binding ConfirmActionCommand}"
+                                            Content="Confirm"
+                                            Background="{DynamicResource DangerBrush}"
+                                            Foreground="{DynamicResource AccentTextBrush}"
+                                            CornerRadius="8"
+                                            Padding="16,8"
+                                            Cursor="Hand"/>
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                        </Border>
+
+                    </Grid>
                 </Grid>
+
             </TabItem>
+
         </TabControl>
 
-        <!-- First-run Summary Modal -->
         <Grid IsVisible="{Binding IsSummaryModalVisible}">
 
             <Grid IsVisible="{Binding IsFirstRunOfToday}">
 
-                <Panel Background="#8C030712"
+                <Panel Background="{DynamicResource OverlayBrush}"
                        IsHitTestVisible="True"
                        Focusable="True"/>
 
