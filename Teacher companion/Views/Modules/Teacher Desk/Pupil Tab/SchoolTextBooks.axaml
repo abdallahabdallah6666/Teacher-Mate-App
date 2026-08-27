@@ -7,18 +7,18 @@
         x:Class="Teacher_companion.SchoolTextBooks"
         x:DataType="vm:SchoolTextBooksViewModel"
         Title="School Textbooks"
-        Background="#0B0E14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         WindowState="Maximized" 
         WindowStartupLocation="CenterScreen"
         Width="1200" Height="750">
 
     <Window.Styles>
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
@@ -26,8 +26,8 @@
             <Setter Property="CornerRadius" Value="10"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#374151"/>
-            <Setter Property="BorderBrush" Value="#4B5563"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
         <Style Selector="Button.BackBtn:disabled /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Opacity" Value="0.4"/>
@@ -66,8 +66,8 @@
         </Style>
 
         <Style Selector="Button.ExportBtn">
-            <Setter Property="Background" Value="#2563EB"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -76,8 +76,8 @@
             <Setter Property="CornerRadius" Value="8"/>
         </Style>
         <Style Selector="Button.ExportBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#1D4ED8"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
         </Style>
 
         <Style Selector="Button.PrintBtn">
@@ -97,7 +97,7 @@
 
         <!-- Red Delete Button Style -->
         <Style Selector="Button.DeleteBtn">
-            <Setter Property="Background" Value="#DC2626"/>
+            <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -117,24 +117,24 @@
         <!-- Main Content Area with Left Drawer and PDF Workspace -->
         <Border Grid.Row="0" 
                 Margin="20,20,20,10" 
-                Background="#111827" 
+                Background="{DynamicResource CardBackgroundBrush}" 
                 CornerRadius="12" 
-                BorderBrush="#374151" 
+                BorderBrush="{DynamicResource BorderBrush}" 
                 BorderThickness="1"
                 ClipToBounds="True">
             <Grid ColumnDefinitions="260, *">
                 
                 <!-- Left Drawer: Book List & Import Button -->
-                <Border Grid.Column="0" Background="#121824" BorderBrush="#1F2937" BorderThickness="0,0,1,0">
+                <Border Grid.Column="0" Background="{DynamicResource SurfaceBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,1,0">
                     <Grid RowDefinitions="Auto, *, Auto">
                         <!-- Drawer Header -->
-                        <TextBlock Grid.Row="0" Text="Library Books" Foreground="#F8FAFC" FontWeight="Bold" FontSize="16" Margin="16"/>
+                        <TextBlock Grid.Row="0" Text="Library Books" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="16" Margin="16"/>
                         
                         <!-- Books List -->
                         <ListBox Grid.Row="1" ItemsSource="{Binding BooksList}" SelectedItem="{Binding SelectedBook}" Background="Transparent" Margin="8,0">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Title}" Foreground="#E2E8F0" FontSize="13" TextWrapping="Wrap" Margin="4"/>
+                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" TextWrapping="Wrap" Margin="4"/>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
@@ -150,7 +150,7 @@
                 <!-- Main PDF Workspace & Floating Pagination Panel Overlay -->
                 <Grid Grid.Column="1">
                     <ScrollViewer x:Name="PageScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                        <Panel Background="#1E293B" Margin="15">
+                        <Panel Background="{DynamicResource SurfaceBackgroundBrush}" Margin="15">
                             <!-- Rendered PDF Page Image with Layout Transform Zoom -->
                             <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <LayoutTransformControl.LayoutTransform>
@@ -169,7 +169,7 @@
                                         IsVisible="{Binding IsLoading}">
                                 <ProgressBar IsIndeterminate="True" Width="180" Height="6"/>
                                 <TextBlock Text="Loading Textbook..." 
-                                           Foreground="#94A3B8" 
+                                           Foreground="{DynamicResource SubTextBrush}" 
                                            FontSize="16" 
                                            FontWeight="Medium"
                                            HorizontalAlignment="Center"/>
@@ -178,8 +178,8 @@
                     </ScrollViewer>
 
                     <!-- Floating Navigation & Page Indicator Panel -->
-                    <Border Background="#161E2E" 
-                            BorderBrush="#374151" 
+                    <Border Background="{DynamicResource CardBackgroundBrush}" 
+                            BorderBrush="{DynamicResource BorderBrush}" 
                             BorderThickness="1" 
                             CornerRadius="10" 
                             HorizontalAlignment="Center" 
@@ -196,7 +196,7 @@
                             
                             <!-- Page Jump Entry & Counter -->
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-                                <TextBlock Text="Page" Foreground="#94A3B8" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Text="Page" Foreground="{DynamicResource SubTextBrush}" FontSize="13" VerticalAlignment="Center"/>
                                 
                                 <!-- Direct Page Number Input -->
                                 <NumericUpDown Value="{Binding CurrentPage, Mode=TwoWay}"
@@ -205,9 +205,9 @@
                                                FormatString="0"
                                                ShowButtonSpinner="False"
                                                Width="55" Height="32"
-                                               Foreground="#F8FAFC"
-                                               Background="#0F172A"
-                                               BorderBrush="#374151"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               Background="{DynamicResource InputBackgroundBrush}"
+                                               BorderBrush="{DynamicResource ControlBorderBrush}"
                                                BorderThickness="1"
                                                CornerRadius="6"
                                                Padding="4,0"
@@ -216,12 +216,12 @@
                                                VerticalContentAlignment="Center"
                                                HorizontalContentAlignment="Center"/>
 
-                                <TextBlock Text="/" Foreground="#64748B" FontSize="13" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding TotalPages}" Foreground="#F8FAFC" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                <TextBlock Text="/" Foreground="{DynamicResource MutedTextBrush}" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding TotalPages}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <!-- Vertical Separator Line -->
-                            <Rectangle Width="1" Fill="#374151" Margin="0,4"/>
+                            <Rectangle Width="1" Fill="{DynamicResource BorderBrush}" Margin="0,4"/>
 
                             <!-- Zoom Controls -->
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -231,7 +231,7 @@
                                         Width="32" Height="32"/>
                                 
                                 <TextBlock Text="{Binding ZoomFactor, StringFormat='{}{0:P0}'}" 
-                                           Foreground="#F8FAFC" 
+                                           Foreground="{DynamicResource PrimaryTextBrush}" 
                                            FontSize="13" 
                                            Width="45" 
                                            TextAlignment="Center"
@@ -255,7 +255,7 @@
         </Border>
 
         <!-- Window Footer Bar -->
-        <Border Grid.Row="1" Background="#0B0E14" Padding="25,0">
+        <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" Padding="25,0">
             <Grid ColumnDefinitions="Auto, *, Auto">
                 <!-- Back Button (Left) -->
                 <Button Grid.Column="0"
@@ -267,7 +267,7 @@
                         VerticalAlignment="Center">
                     <Viewbox Width="20" Height="20">
                         <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                              Fill="#E2E8F0" 
+                              Fill="{DynamicResource AppTextBrush}" 
                               Stretch="Uniform"/>
                     </Viewbox>
                 </Button>
@@ -315,24 +315,24 @@
 
         <!-- PRINT MODAL DIALOG OVERLAY -->
         <Grid Grid.Row="0" Grid.RowSpan="2" 
-              Background="#B0000000" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
               IsVisible="{Binding IsPrintDialogOpen}" 
               ZIndex="1000">
             <Border Width="420" 
                     HorizontalAlignment="Center" 
                     VerticalAlignment="Center" 
-                    Background="#161E2E" 
-                    BorderBrush="#374151" 
+                    Background="{DynamicResource CardBackgroundBrush}" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
                     BorderThickness="1" 
                     CornerRadius="12" 
                     Padding="24">
                 <StackPanel Spacing="20">
                     <Grid ColumnDefinitions="*, Auto">
-                        <TextBlock Grid.Column="0" Text="Print Options" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock Grid.Column="0" Text="Print Options" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                         <Button Grid.Column="1" Command="{Binding ClosePrintDialogCommand}" Classes="BackBtn" Width="30" Height="30" Content="✕" Padding="0"/>
                     </Grid>
 
-                    <TextBlock Text="Choose what you would like to print:" Foreground="#94A3B8" FontSize="14" TextWrapping="Wrap"/>
+                    <TextBlock Text="Choose what you would like to print:" Foreground="{DynamicResource SubTextBrush}" FontSize="14" TextWrapping="Wrap"/>
 
                     <StackPanel Spacing="12">
                         <!-- Print Current Page Button -->

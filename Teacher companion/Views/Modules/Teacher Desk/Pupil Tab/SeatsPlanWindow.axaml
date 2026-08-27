@@ -8,8 +8,8 @@
         x:Class="Teacher_companion.SeatsPlanWindow"
         x:DataType="vm:SeatsPlanViewModel"
         Title="Seating Arrangement"
-        Background="#0b0e14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Width="1200" Height="750">
@@ -21,18 +21,18 @@
 
     <Window.Styles>
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover">
-            <Setter Property="Background" Value="#374151"/>
-            <Setter Property="BorderBrush" Value="#4B5563"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentLightBrush}"/>
         </Style>
 
         <Style Selector="Button.ConfigBtn">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -40,8 +40,8 @@
         </Style>
         
         <Style Selector="Button.DeskSlotBtn">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="Background" Value="{DynamicResource SecondaryButtonBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Transitions">
@@ -52,11 +52,11 @@
             </Setter>
         </Style>
         <Style Selector="Button.DeskSlotBtn:pointerover">
-            <Setter Property="Background" Value="#334155"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="Button.DeskSlotBtn.Alarming">
-            <Setter Property="Background" Value="#172554"/>
-            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="Background" Value="{DynamicResource InfoPanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
     </Window.Styles>
@@ -71,10 +71,10 @@
                     Margin="20,20,15,20" 
                     HorizontalAlignment="Stretch" 
                     VerticalAlignment="Stretch" 
-                    BorderBrush="#334155" 
+                    BorderBrush="{DynamicResource ControlBorderBrush}" 
                     BorderThickness="4" 
                     CornerRadius="16" 
-                    Background="#070a0e" 
+                    Background="{DynamicResource SystemWindowBackgroundBrush}" 
                     Padding="25"
                     ClipToBounds="True">
         
@@ -84,16 +84,16 @@
                     <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto" Margin="0,0,0,15" VerticalAlignment="Top" HorizontalAlignment="Stretch">
                         <Canvas Grid.Column="0" Width="90" Height="70" Background="Transparent" Margin="5,0,0,0"/>
 
-                        <Border Grid.Column="2" Background="#111827" BorderBrush="#475569" BorderThickness="1.5" CornerRadius="10" Padding="8" Width="210" Height="68" BoxShadow="0 4 12 0 #CC000000">
+                        <Border Grid.Column="2" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1.5" CornerRadius="10" Padding="8" Width="210" Height="68" BoxShadow="0 4 12 0 #CC000000">
                             <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
                                 <Panel Grid.Column="0" Margin="5,0,12,0">
-                                    <Ellipse Width="32" Height="32" Fill="#475569"/>
+                                    <Ellipse Width="32" Height="32" Fill="{DynamicResource CardBorderBrush}"/>
                                     <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
-                                          Fill="#111827" Width="14" Height="14" Stretch="Uniform"/>
+                                          Fill="{DynamicResource CardBackgroundBrush}" Width="14" Height="14" Stretch="Uniform"/>
                                 </Panel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Teacher" FontSize="14" FontWeight="Bold" Foreground="#E2E8F0"/>
-                                    <TextBlock Text="Console Workspace" FontSize="10" Foreground="#64748B"/>
+                                    <TextBlock Text="Teacher" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    <TextBlock Text="Console Workspace" FontSize="10" Foreground="{DynamicResource SubTextBrush}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -109,7 +109,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="10" Padding="8" Margin="8" Width="210" Height="100" BoxShadow="0 4 10 0 #A0000000">
+                                    <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" CornerRadius="10" Padding="8" Margin="8" Width="210" Height="100" BoxShadow="0 4 10 0 #A0000000">
                                         <Grid ColumnDefinitions="*, *">
                                     
                                             <!-- Left Desk Slot -->
@@ -123,7 +123,7 @@
                                                         <Ellipse Width="32" Height="32" IsVisible="{Binding LeftSlot.IsOccupied}"
                                                                  Fill="{Binding LeftSlot.AssignedPupil.IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
                                                         <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
-                                                              Fill="#0b0e14" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding LeftSlot.IsOccupied}"/>
+                                                              Fill="{DynamicResource AppBackgroundBrush}" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding LeftSlot.IsOccupied}"/>
                                                     </Panel>
                                                     <TextBlock Grid.Row="1" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                Text="{Binding LeftSlot.DisplayName}"/>
@@ -141,7 +141,7 @@
                                                         <Ellipse Width="32" Height="32" IsVisible="{Binding RightSlot.IsOccupied}"
                                                                  Fill="{Binding RightSlot.AssignedPupil.IsFemale, Converter={StaticResource GenderToColorConverter}}"/>
                                                         <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
-                                                              Fill="#0b0e14" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding RightSlot.IsOccupied}"/>
+                                                              Fill="{DynamicResource AppBackgroundBrush}" Width="16" Height="16" Stretch="Uniform" IsVisible="{Binding RightSlot.IsOccupied}"/>
                                                     </Panel>
                                                     <TextBlock Grid.Row="1" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                Text="{Binding RightSlot.DisplayName}"/>
@@ -158,7 +158,7 @@
             </Border>
 
             <!-- Bottom Navigation Bar & Centered Configuration Bar -->
-            <Grid Grid.Row="1" Background="#0b0e14" ColumnDefinitions="Auto, *, Auto" Margin="20,0,15,0">
+            <Grid Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" ColumnDefinitions="Auto, *, Auto" Margin="20,0,15,0">
                 
                 <!-- Back Button -->
                 <Button Grid.Column="0"
@@ -171,30 +171,30 @@
                         CornerRadius="12">
                     <Viewbox Width="24" Height="24">
                         <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" 
-                              Fill="White" 
+                              Fill="{DynamicResource AccentTextBrush}" 
                               Stretch="Uniform"/>
                     </Viewbox>
                 </Button>
 
                 <!-- Centered Configuration Bar (Rows & Tables Controls) -->
                 <Border Grid.Column="1" 
-                        Background="#111827" 
+                        Background="{DynamicResource CardBackgroundBrush}" 
                         CornerRadius="12" 
                         Padding="15,10" 
                         HorizontalAlignment="Center" 
                         VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="20">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Rows (Left to Right):" VerticalAlignment="Center" Foreground="#94A3B8"/>
+                            <TextBlock Text="Rows (Left to Right):" VerticalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
                             <Button Classes="ConfigBtn" Content="-" Command="{Binding RemoveColumnCommand}"/>
                             <TextBlock Text="{Binding ColumnCount}" VerticalAlignment="Center" FontWeight="Bold" MinWidth="20" TextAlignment="Center"/>
                             <Button Classes="ConfigBtn" Content="+" Command="{Binding AddColumnCommand}"/>
                         </StackPanel>
 
-                        <Rectangle Width="1" Height="20" Fill="#374151" VerticalAlignment="Center"/>
+                        <Rectangle Width="1" Height="20" Fill="{DynamicResource ControlBorderBrush}" VerticalAlignment="Center"/>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Tables (Top to Bottom):" VerticalAlignment="Center" Foreground="#94A3B8"/>
+                            <TextBlock Text="Tables (Top to Bottom):" VerticalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
                             <Button Classes="ConfigBtn" Content="-" Command="{Binding RemoveRowCommand}"/>
                             <TextBlock Text="{Binding RowCount}" VerticalAlignment="Center" FontWeight="Bold" MinWidth="20" TextAlignment="Center"/>
                             <Button Classes="ConfigBtn" Content="+" Command="{Binding AddRowCommand}"/>
@@ -208,27 +208,27 @@
         </Grid>
 
         <!-- Right Sidebar: Class Roster -->
-        <Border Grid.Column="1" Background="#111827" CornerRadius="12" Padding="15" Margin="15,20,20,20">
+        <Border Grid.Column="1" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12" Padding="15" Margin="15,20,20,20">
             <Grid RowDefinitions="Auto, *">
-                <TextBlock Grid.Row="0" Text="Class Roster" FontSize="18" FontWeight="Bold" Margin="0,0,0,15" Foreground="#94A3B8"/>
+                <TextBlock Grid.Row="0" Text="Class Roster" FontSize="18" FontWeight="Bold" Margin="0,0,0,15" Foreground="{DynamicResource SubTextBrush}"/>
                 
                 <ListBox Grid.Row="1" ItemsSource="{Binding PupilRoster}" SelectedItem="{Binding SelectedPupilForPlacement}" Background="Transparent" BorderThickness="0">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PupilRosterItem">
-                            <Border Background="#1F2937" CornerRadius="8" Padding="12,10" Margin="0,4"
+                            <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="8" Padding="12,10" Margin="0,4"
                                     Opacity="{Binding IsSeated, Converter={StaticResource SeatedOpacityConverter}}">
                                 <Grid ColumnDefinitions="*, Auto">
                                     <!-- Student Full Name -->
                                     <TextBlock Grid.Column="0" Text="{Binding FullName}" VerticalAlignment="Center" FontWeight="Medium"/>
-                    
+                        
                                     <!-- Unseated Indicator Badge (Hidden once seated) -->
                                     <Border Grid.Column="1" 
                                             IsVisible="{Binding !IsSeated}" 
-                                            Background="#374151" 
+                                            Background="{DynamicResource ControlBorderBrush}" 
                                             CornerRadius="4" 
                                             Padding="6,2" 
                                             Margin="8,0,0,0">
-                                        <TextBlock Text="Waiting" FontSize="10" Foreground="#9CA3AF" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Waiting" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                             </Border>
