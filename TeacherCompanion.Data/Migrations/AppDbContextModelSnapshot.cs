@@ -17,656 +17,6 @@ namespace TeacherCompanion.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
 
-            modelBuilder.Entity("Activity", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("GradeLevel")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("ModalType")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("TaskType")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Timing")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Activities");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Description = "Teacher plays audio or makes a sound from a corner. Pupils listen and identify or point to the origin location.",
-                            GradeLevel = 3,
-                            ModalType = "WhereIsTheSoundModal",
-                            TaskType = "Individual",
-                            Timing = "Warm-up",
-                            Title = "أين الصوت؟ (Where is the Sound?)"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Description = "Teacher says a phonics sound or word at varying pitches/volumes; pupils echo back matching the volume and tone.",
-                            GradeLevel = 3,
-                            ModalType = "SoundEchoModal",
-                            TaskType = "Collaborative",
-                            Timing = "Warm-up",
-                            Title = "صدى الأصوات (Sound Echo)"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Description = "Teacher calls out a phonics sound; pupils quickly write the matching letter on their slate and show it.",
-                            GradeLevel = 3,
-                            ModalType = "LetterSoundDictationModal",
-                            TaskType = "Individual",
-                            Timing = "Warm-up",
-                            Title = "إملاء صوت الحرف على اللوح (Letter Sound Slate Dictation)"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Description = "Interactive visual matching game where students link written target words to corresponding images.",
-                            GradeLevel = 3,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Individual",
-                            Timing = "Warm-up",
-                            Title = "اقرأ، قص، وطابق (Read, Cut, Match)"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Description = "A vocabulary picture is revealed tile by tile; pupils guess the English word before it fully uncovers.",
-                            GradeLevel = 4,
-                            ModalType = "GuessHiddenPictureModal",
-                            TaskType = "Individual",
-                            Timing = "Warm-up",
-                            Title = "خمن الصورة المخبأة (Guess the Hidden Picture)"
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Description = "Roll digital or physical letter/word cubes to form target unit vocabulary or simple phrases.",
-                            GradeLevel = 3,
-                            ModalType = "WordCubesModal",
-                            TaskType = "Individual",
-                            Timing = "Warm-up",
-                            Title = "مكعبات الكلمات (Word Cubes)"
-                        },
-                        new
-                        {
-                            Id = 7,
-                            Description = "Spin the interactive alphabet wheel; pupils name an object or sound starting with the selected letter.",
-                            GradeLevel = 4,
-                            ModalType = "AlphabetWheelModal",
-                            TaskType = "Individual",
-                            Timing = "Warm-up",
-                            Title = "عجلة الحروف الأبجدية (Alphabet Wheel)"
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Description = "Quick gesture and action routine where pupils respond physically to target action verbs or commands.",
-                            GradeLevel = 3,
-                            ModalType = "SpeedGestureQuizModal",
-                            TaskType = "Collaborative",
-                            Timing = "Warm-up",
-                            Title = "اختبار السرعة والإيماءات (Speed & Gesture Quiz)"
-                        },
-                        new
-                        {
-                            Id = 9,
-                            Description = "Pupils catch floating or called-out letters to complete a target word before time runs out.",
-                            GradeLevel = 4,
-                            ModalType = "LetterCatchModal",
-                            TaskType = "Collaborative",
-                            Timing = "Warm-up",
-                            Title = "صيد الحروف (Letter Catch)"
-                        },
-                        new
-                        {
-                            Id = 10,
-                            Description = "Build a vocabulary tree by adding sub-words, phonics patterns, or category items onto branches.",
-                            GradeLevel = 4,
-                            ModalType = "WordGrowthTreeModal",
-                            TaskType = "Collaborative",
-                            Timing = "Warm-up",
-                            Title = "شجرة نمو الكلمات (Word Growth Tree)"
-                        },
-                        new
-                        {
-                            Id = 11,
-                            Description = "Two team representatives race to tap the correct target flashcard on the board called out by the teacher.",
-                            GradeLevel = 4,
-                            ModalType = "GuessHiddenPictureModal",
-                            TaskType = "Collaborative",
-                            Timing = "Mid-session",
-                            Title = "صائد الكلمات على السبورة (Fly Swatter / Board Race)"
-                        },
-                        new
-                        {
-                            Id = 12,
-                            Description = "Displays 5 vocabulary cards. Pupils close eyes, teacher removes one card, and pupils identify the missing word.",
-                            GradeLevel = 3,
-                            ModalType = "GuessHiddenPictureModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "ما هو الشيء المفقود؟ (What's Missing? - Kim's Game)"
-                        },
-                        new
-                        {
-                            Id = 13,
-                            Description = "Covers a vocabulary image behind a numbered tile grid. Correct student answers unlock tiles to reveal the hidden image.",
-                            GradeLevel = 3,
-                            ModalType = "GuessHiddenPictureModal",
-                            TaskType = "Collaborative",
-                            Timing = "Mid-session",
-                            Title = "كشف الصورة المخبأة (3x3 Picture Unmask)"
-                        },
-                        new
-                        {
-                            Id = 14,
-                            Description = "Displays digital cards that flip when clicked to reveal picture/text pairs alongside TTS pronunciation.",
-                            GradeLevel = 3,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "بطاقات المفردات تفاعلية (Interactive Visual Flashcards)"
-                        },
-                        new
-                        {
-                            Id = 15,
-                            Description = "A digital card grid where students choose numbers to flip and match audio/images with written words.",
-                            GradeLevel = 4,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Collaborative",
-                            Timing = "Mid-session",
-                            Title = "شريحة الذاكرة التفاعلية (Digital Memory Match Grid)"
-                        },
-                        new
-                        {
-                            Id = 16,
-                            Description = "A student acts out an action verb (swimming, writing, eating) without speaking while the class guesses in English.",
-                            GradeLevel = 4,
-                            ModalType = "SpeedGestureQuizModal",
-                            TaskType = "Collaborative",
-                            Timing = "Mid-session",
-                            Title = "مثل وخمن الحركة (Act & Guess - Charades)"
-                        },
-                        new
-                        {
-                            Id = 17,
-                            Description = "Displays scrambled letter badges. Students reorder them using word cubes to spell target vocabulary.",
-                            GradeLevel = 5,
-                            ModalType = "WordCubesModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "إعادة ترتيب الحروف (Letter / Word Unscramble)"
-                        },
-                        new
-                        {
-                            Id = 18,
-                            Description = "Displays 4 items (three animals and one school item). Students spot the odd item and explain why in English.",
-                            GradeLevel = 5,
-                            ModalType = "SpeedGestureQuizModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "العنصر الدخيل (Odd One Out)"
-                        },
-                        new
-                        {
-                            Id = 19,
-                            Description = "Pupils use a pencil and pencil-case to act out prepositions following teacher commands ('Put pencil ON box').",
-                            GradeLevel = 3,
-                            ModalType = "SpeedGestureQuizModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "تطبيق حروف الجر (Preposition Freeze - TPR)"
-                        },
-                        new
-                        {
-                            Id = 20,
-                            Description = "Digital view displaying images and word labels; teacher matches target pairs based on student answers.",
-                            GradeLevel = 4,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "طابق الكلمة بالصورة (Word-Picture Drag & Match)"
-                        },
-                        new
-                        {
-                            Id = 21,
-                            Description = "Teacher reads a short story; students stand up or raise hands whenever they hear a specific target phonics sound.",
-                            GradeLevel = 4,
-                            ModalType = "WhereIsTheSoundModal",
-                            TaskType = "Individual",
-                            Timing = "Mid-session",
-                            Title = "مكافحة الصوت المستهدف (Phonics Sound Detectives)"
-                        },
-                        new
-                        {
-                            Id = 22,
-                            Description = "Half the class receives picture cards, half receive word cards. They ask questions ('Do you have...?') to find their partner.",
-                            GradeLevel = 5,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Collaborative",
-                            Timing = "Mid-session",
-                            Title = "ابحث عن الشريك (Find Your Partner - Info Gap)"
-                        },
-                        new
-                        {
-                            Id = 23,
-                            Description = "Teacher says a word or sound; every student writes it on their personal mini slate and raises it simultaneously.",
-                            GradeLevel = 3,
-                            ModalType = "LetterSoundDictationModal",
-                            TaskType = "Individual",
-                            Timing = "Conclusion",
-                            Title = "إملاء الألواح السريع (Show-Me Slate Drill)"
-                        },
-                        new
-                        {
-                            Id = 24,
-                            Description = "Before leaving, each pupil must state 1 new English word or sound learned during today's lesson.",
-                            GradeLevel = 3,
-                            ModalType = "WordGrowthTreeModal",
-                            TaskType = "Individual",
-                            Timing = "Conclusion",
-                            Title = "تذكرة الخروج (Exit Ticket - Pass Word)"
-                        },
-                        new
-                        {
-                            Id = 25,
-                            Description = "Students pair up to build short vocabulary branches before presenting summarized answers to the class.",
-                            GradeLevel = 5,
-                            ModalType = "WordGrowthTreeModal",
-                            TaskType = "Collaborative",
-                            Timing = "Conclusion",
-                            Title = "فكر وناقش ثم شارك (Think-Pair-Share Tree)"
-                        },
-                        new
-                        {
-                            Id = 26,
-                            Description = "Teacher displays 3 short sentences based on the lesson; students spot which sentence contains false vocabulary/grammar.",
-                            GradeLevel = 5,
-                            ModalType = "SpeedGestureQuizModal",
-                            TaskType = "Individual",
-                            Timing = "Conclusion",
-                            Title = "حقيقتان وكذبة (Two Truths & One Lie)"
-                        },
-                        new
-                        {
-                            Id = 27,
-                            Description = "Quick activity sheet where students match and color objects based on a short written prompt.",
-                            GradeLevel = 3,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Individual",
-                            Timing = "Conclusion",
-                            Title = "اقرأ ولون (Read & Color Check)"
-                        },
-                        new
-                        {
-                            Id = 28,
-                            Description = "Display simple sentences missing key target letters; students catch missing letters to complete the words.",
-                            GradeLevel = 4,
-                            ModalType = "LetterCatchModal",
-                            TaskType = "Individual",
-                            Timing = "Conclusion",
-                            Title = "أكمل الفراغ السريع (Fill-in-the-Blank Speed Check)"
-                        },
-                        new
-                        {
-                            Id = 29,
-                            Description = "Music plays while pupils pass a paper snowball; when it stops, the holder echoes back a phonics question to answer.",
-                            GradeLevel = 4,
-                            ModalType = "SoundEchoModal",
-                            TaskType = "Collaborative",
-                            Timing = "Conclusion",
-                            Title = "كرة الثلج للمراجعة (Snowball Toss Sound Echo)"
-                        },
-                        new
-                        {
-                            Id = 30,
-                            Description = "Rotates flashcard review prompts on screen every 60 seconds with a chime signaling pupils to swap and quiz.",
-                            GradeLevel = 5,
-                            ModalType = "ReadCutMatchModal",
-                            TaskType = "Collaborative",
-                            Timing = "Conclusion",
-                            Title = "تبادل البطاقات التفاعلي (Digital Quiz-Quiz-Trade)"
-                        });
-                });
-
-            modelBuilder.Entity("ActivityCompetency", b =>
-                {
-                    b.Property<int>("ActivityId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("CompetencyId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("ActivityId", "CompetencyId");
-
-                    b.HasIndex("CompetencyId");
-
-                    b.ToTable("ActivityCompetencies");
-
-                    b.HasData(
-                        new
-                        {
-                            ActivityId = 1,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 1,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 2,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 2,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 3,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 3,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 4,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 4,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 5,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 5,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 6,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 6,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 7,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 7,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 8,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 8,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 9,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 9,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 10,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 10,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 11,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 11,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 12,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 12,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 13,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 13,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 14,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 14,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 15,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 15,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 16,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 17,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 17,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 18,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 18,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 19,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 20,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 21,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 22,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 23,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 23,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 24,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 25,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 26,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 27,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 27,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 28,
-                            CompetencyId = 3
-                        },
-                        new
-                        {
-                            ActivityId = 28,
-                            CompetencyId = 4
-                        },
-                        new
-                        {
-                            ActivityId = 29,
-                            CompetencyId = 2
-                        },
-                        new
-                        {
-                            ActivityId = 29,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 30,
-                            CompetencyId = 1
-                        },
-                        new
-                        {
-                            ActivityId = 30,
-                            CompetencyId = 3
-                        });
-                });
-
-            modelBuilder.Entity("Competency", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Competencies");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Oral Production / Interaction"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Listening Comprehension"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Reading Comprehension"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "Written Production"
-                        });
-                });
-
             modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -723,6 +73,81 @@ namespace TeacherCompanion.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("AccountSettings");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.Activity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Competencies")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FullExplanation")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GradeLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsGroupGame")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MaterialsNeeded")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SvgIcon")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaskType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Timing")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Activities");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Competencies = 3,
+                            Description = "Teacher plays audio or makes a sound from a corner. Pupils listen and identify or point to the origin location.",
+                            FullExplanation = "1. Have students close their eyes.\n2. Move to a corner of the classroom and produce a target sound or phonics word.\n3. Ask students to point to where the sound came from and repeat the sound in English.",
+                            GradeLevel = 3,
+                            IsGroupGame = false,
+                            MaterialsNeeded = "Audio player, bell, or sound producer.",
+                            TaskType = "Individual",
+                            Timing = "Warm-up",
+                            Title = "Where is the Sound?"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Competencies = 6,
+                            Description = "Two team representatives race to tap the correct target flashcard on the board called out by the teacher.",
+                            FullExplanation = "1. Place flashcards spread out on the board.\n2. Split class into Team A and Team B.\n3. Call out a word or sentence. First player to swat the matching card scores a point.",
+                            GradeLevel = 4,
+                            IsGroupGame = true,
+                            MaterialsNeeded = "2 Fly swatters, vocabulary flashcards, magnet pins.",
+                            TaskType = "Collaborative",
+                            Timing = "Mid-session",
+                            Title = "Fly Swatter Board Race"
+                        });
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.Classroom", b =>
@@ -1282,7 +707,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 26, 5, 18, 52, 808, DateTimeKind.Utc).AddTicks(7036),
+                            DateAdded = new DateTime(2026, 8, 28, 1, 2, 47, 839, DateTimeKind.Utc).AddTicks(4004),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1292,7 +717,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 26, 5, 18, 52, 808, DateTimeKind.Utc).AddTicks(7039),
+                            DateAdded = new DateTime(2026, 8, 28, 1, 2, 47, 839, DateTimeKind.Utc).AddTicks(4009),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1302,7 +727,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 26, 5, 18, 52, 808, DateTimeKind.Utc).AddTicks(7041),
+                            DateAdded = new DateTime(2026, 8, 28, 1, 2, 47, 839, DateTimeKind.Utc).AddTicks(4011),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1630,25 +1055,6 @@ namespace TeacherCompanion.Data.Migrations
                     b.ToTable("Worksheets");
                 });
 
-            modelBuilder.Entity("ActivityCompetency", b =>
-                {
-                    b.HasOne("Activity", "Activity")
-                        .WithMany("ActivityCompetencies")
-                        .HasForeignKey("ActivityId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Competency", "Competency")
-                        .WithMany("ActivityCompetencies")
-                        .HasForeignKey("CompetencyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Activity");
-
-                    b.Navigation("Competency");
-                });
-
             modelBuilder.Entity("TeacherCompanion.Models.ClassroomDesk", b =>
                 {
                     b.HasOne("TeacherCompanion.Models.Classroom", null)
@@ -1816,16 +1222,6 @@ namespace TeacherCompanion.Data.Migrations
                         .HasForeignKey("SectionModelId");
 
                     b.Navigation("Section");
-                });
-
-            modelBuilder.Entity("Activity", b =>
-                {
-                    b.Navigation("ActivityCompetencies");
-                });
-
-            modelBuilder.Entity("Competency", b =>
-                {
-                    b.Navigation("ActivityCompetencies");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>

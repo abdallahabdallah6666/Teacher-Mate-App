@@ -2,79 +2,35 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
         xmlns:services="using:Teacher_companion.Services"
+        xmlns:converters="clr-namespace:Teacher_companion"
         xmlns:modals="using:Teacher_companion.Views.Modals"
         x:Class="Teacher_companion.Activities"
         x:DataType="vm:ActivitiesViewModel"
         Title="Activities Browser"
-        Background="#0B0F17"
+        Background="{DynamicResource AppBackgroundBrush}"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized">
 
-        <Window.Resources>
-    <services:ModalTemplateSelector x:Key="ActivityModalSelector">
-
-        <!-- Activity Modals -->
-        <DataTemplate x:Key="WhereIsTheSoundModal">
-            <modals:WhereIsTheSoundModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="SoundEchoModal">
-            <modals:SoundEchoModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="LetterSoundDictationModal">
-            <modals:LetterSoundDictationModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="ReadCutMatchModal">
-            <modals:ReadCutMatchModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="GuessHiddenPictureModal">
-            <modals:GuessHiddenPictureModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="WordCubesModal">
-            <modals:WordCubesModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="AlphabetWheelModal">
-            <modals:AlphabetWheelModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="SpeedGestureQuizModal">
-            <modals:SpeedGestureQuizModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="LetterCatchModal">
-            <modals:LetterCatchModal />
-        </DataTemplate>
-
-        <DataTemplate x:Key="WordGrowthTreeModal">
-            <modals:WordGrowthTreeModal />
-        </DataTemplate>
-
-    </services:ModalTemplateSelector>
-</Window.Resources>
-
     <Window.Styles>
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        
         <Style Selector="Button.BackBtn">
             <Setter Property="Background" Value="#3B82F6"/>
             <Setter Property="BorderBrush" Value="#2563EB"/>
@@ -104,20 +60,23 @@
             <Setter Property="Width" Value="8" />
         </Style>
         <Style Selector="ScrollBar /template/ Thumb">
-            <Setter Property="Background" Value="#374151" />
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="MinHeight" Value="40" />
         </Style>
         <Style Selector="ScrollBar /template/ Thumb:pointerover">
-            <Setter Property="Background" Value="#4B5563" />
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
         </Style>
         <Style Selector="ScrollBar /template/ RepeatButton">
             <Setter Property="IsVisible" Value="False" />
         </Style>
     </Window.Styles>
 
-    <Grid>
+    <Window.Resources>
+        <converters:SvgStringToImageConverter x:Key="SvgStringToImageConverter" />
+    </Window.Resources>
 
+    <Grid>
         <Grid Margin="30" RowDefinitions="Auto,*,80">
 
             <!-- Header Section -->
@@ -125,10 +84,10 @@
                 <TextBlock Text="Classroom Activities" 
                            FontSize="28" 
                            FontWeight="Bold" 
-                           Foreground="White"/>
+                           Foreground="{DynamicResource PrimaryTextBrush}"/>
                 <TextBlock Text="Filter, select, and launch gamified tasks tailored to your active session." 
                            FontSize="14" 
-                           Foreground="#9CA3AF" 
+                           Foreground="{DynamicResource SubTextBrush}" 
                            Margin="0,5,0,0"/>
             </StackPanel>
 
@@ -137,32 +96,32 @@
 
                 <!-- LEFT SIDE: Filtering Panel -->
                 <Border Grid.Column="0" 
-                        Background="#111827" 
-                        BorderBrush="#374151" 
+                        Background="{DynamicResource CardBackgroundBrush}" 
+                        BorderBrush="{DynamicResource BorderBrush}" 
                         BorderThickness="1" 
                         CornerRadius="12" 
                         Padding="20">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="20">
-                            <TextBlock Text="Filter Activities" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="Filter Activities" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
 
                             <!-- Timing Filter -->
                             <StackPanel Spacing="8">
-                                <TextBlock Text="Session Timing" Foreground="#D1D5DB" FontWeight="Medium"/>
+                                <TextBlock Text="Session Timing" Foreground="{DynamicResource SubTextBrush}" FontWeight="Medium"/>
                                 <ComboBox ItemsSource="{Binding TimingFilters}" 
                                           SelectedItem="{Binding SelectedTimingFilter, Mode=TwoWay}"/>
                             </StackPanel>
 
                             <!-- Competency Filter -->
                             <StackPanel Spacing="8">
-                                <TextBlock Text="Competency" Foreground="#D1D5DB" FontWeight="Medium"/>
+                                <TextBlock Text="Competency" Foreground="{DynamicResource SubTextBrush}" FontWeight="Medium"/>
                                 <ComboBox ItemsSource="{Binding CompetencyFilters}" 
                                           SelectedItem="{Binding SelectedCompetencyFilter, Mode=TwoWay}"/>
                             </StackPanel>
 
                             <!-- Task Type Filter -->
                             <StackPanel Spacing="8">
-                                <TextBlock Text="Task Type" Foreground="#D1D5DB" FontWeight="Medium"/>
+                                <TextBlock Text="Task Type" Foreground="{DynamicResource SubTextBrush}" FontWeight="Medium"/>
                                 <ComboBox ItemsSource="{Binding TaskTypeFilters}" 
                                           SelectedItem="{Binding SelectedTaskTypeFilter, Mode=TwoWay}"/>
                             </StackPanel>
@@ -171,7 +130,8 @@
                             <Button Classes="ActionBtn" 
                                     Content="Reset Filters" 
                                     Command="{Binding ResetFiltersCommand}" 
-                                    Background="#374151"/>
+                                    Background="{DynamicResource SecondaryButtonBrush}"
+                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
@@ -187,23 +147,23 @@
                         <ItemsControl.ItemTemplate>
                              <DataTemplate>
                                 <!-- Activity Card Template with Hover Effect & Action Button -->
-                                <Border Background="#1F2937" 
-                                        BorderBrush="#374151" 
+                                <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                        BorderBrush="{DynamicResource BorderBrush}" 
                                         BorderThickness="1" 
                                         CornerRadius="12" 
                                         Margin="0,0,15,15" 
                                         Padding="16">
                                     <Grid RowDefinitions="Auto,*,Auto,Auto">
-            
+                                        
                                         <!-- Card Header: Title & Timing Badge -->
                                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                                             <TextBlock Grid.Column="0" 
                                                        Text="{Binding Title}" 
                                                        FontWeight="Bold" 
-                                                       Foreground="White" 
+                                                       Foreground="{DynamicResource PrimaryTextBrush}" 
                                                        FontSize="15"
                                                        TextTrimming="CharacterEllipsis"/>
-                
+                                                
                                             <Border Grid.Column="1" 
                                                     Background="#3B82F6" 
                                                     CornerRadius="4" 
@@ -216,7 +176,7 @@
                                         <!-- Card Body: Description -->
                                         <TextBlock Grid.Row="1" 
                                                    Text="{Binding Description}" 
-                                                   Foreground="#9CA3AF" 
+                                                   Foreground="{DynamicResource SubTextBrush}" 
                                                    FontSize="12" 
                                                    TextWrapping="Wrap" 
                                                    Margin="0,10,0,10"
@@ -225,7 +185,7 @@
 
                                         <!-- Metadata Row -->
                                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-                                            <Border Background="#1F2937" BorderBrush="#60A5FA" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                            <Border Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="#60A5FA" BorderThickness="1" CornerRadius="4" Padding="6,2">
                                                 <TextBlock Text="{Binding TaskType}" Foreground="#60A5FA" FontSize="11"/>
                                             </Border>
                                         </StackPanel>
@@ -269,80 +229,164 @@
 
         </Grid>
 
-        <Border Background="#C0000000"
-                IsVisible="{Binding IsModalOpen}"
-                HorizontalAlignment="Stretch"
-                VerticalAlignment="Stretch">
+        <!-- MODAL OVERLAY -->
+        <Grid Grid.RowSpan="3"
+              Background="{DynamicResource OverlayBackgroundBrush}"
+              IsVisible="{Binding IsModalOpen}">
 
-            <!-- Modal Panel Box -->
-            <Border Margin="40"
-                    Background="#111827"
-                    BorderBrush="#374151"
+            <!-- MODAL CONTAINER -->
+            <Border HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Margin="30"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16"
-                    Padding="30"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch">
+                    CornerRadius="12"
+                    Padding="24"
+                    BoxShadow="0 10 30 0 #60000000">
 
-                <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Outer Grid: Row 0 takes ~1/3 of height, Row 1 takes remaining ~2/3 -->
+                <Grid RowDefinitions="1*,2*" RowSpacing="16">
 
-                    <!-- SHARED HEADER (Title, Tags, Red X Button) -->
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="{Binding SelectedActivity.Title}"
-                                       FontSize="26"
-                                       FontWeight="Bold"
-                                       Foreground="White"/>
+                    <!-- TOP ROW: HERO SECTION (1/3 Width Icon | 2/3 Width Header Details) -->
+                    <Grid Grid.Row="0"
+                          ColumnDefinitions="1*,2*"
+                          ColumnSpacing="20">
 
-                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
-                                <Border Background="#1E3A8A" CornerRadius="6" Padding="10,4">
-                                    <TextBlock Text="{Binding SelectedActivity.Timing}"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="#60A5FA"/>
-                                </Border>
-                                <Border Background="#374151" CornerRadius="6" Padding="10,4">
-                                    <TextBlock Text="{Binding SelectedActivity.TaskType}"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="#D1D5DB"/>
-                                </Border>
-                                <Border Background="#065F46" CornerRadius="6" Padding="10,4">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="Grade" FontSize="12" Foreground="#34D399"/>
-                                        <TextBlock Text="{Binding SelectedActivity.GradeLevel}" FontSize="12" FontWeight="Bold" Foreground="#34D399"/>
-                                    </StackPanel>
-                                </Border>
+                        <!-- TOP LEFT IMAGE HOLDER -->
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="16"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch">
+                            <Image Source="{Binding SelectedActivity.SvgIcon, Converter={StaticResource SvgStringToImageConverter}}"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        </Border>
+
+                        <!-- TOP RIGHT DETAILS -->
+                        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                            <!-- Title & Close Button Header -->
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding SelectedActivity.Title}"
+                                           FontSize="22"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           TextWrapping="Wrap" />
+
+                                <!-- CLOSE BUTTON -->
+                                <Button Grid.Column="1"
+                                        Command="{Binding CloseModalCommand}"
+                                        Width="34" Height="34" Padding="0"
+                                        Background="{DynamicResource ControlBackgroundBrush}" 
+                                        BorderBrush="{DynamicResource BorderBrush}" 
+                                        BorderThickness="1"
+                                        CornerRadius="17"
+                                        HorizontalContentAlignment="Center"
+                                        VerticalContentAlignment="Center"
+                                        VerticalAlignment="Top">
+                                    <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
+                                              Foreground="{DynamicResource SubTextBrush}" />
+                                </Button>
+                            </Grid>
+
+                            <!-- Quick Stats & Badges Stacked Below Title -->
+                            <StackPanel Grid.Row="1" Spacing="12" VerticalAlignment="Center" Margin="0,10,0,0">
+                                <!-- Badges -->
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <!-- Competency -->
+                                    <Border Background="#3B82F6" CornerRadius="5" Padding="8,4">
+                                        <TextBlock Text="{Binding SelectedActivity.Competencies}"
+                                                   Foreground="White"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+
+                                    <!-- Grade -->
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4">
+                                        <TextBlock Text="{Binding SelectedActivity.GradeLevel}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+
+                                    <!-- Timing -->
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4">
+                                        <TextBlock Text="{Binding SelectedActivity.Timing}"
+                                                   Foreground="#60A5FA"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Quick Stats Grid -->
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                    <!-- Duration -->
+                                    <Border Grid.Column="0" Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="DURATION" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" />
+                                            <TextBlock Text="{Binding SelectedActivity.Timing, StringFormat='{}{0} Mins'}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Skill Focus -->
+                                    <Border Grid.Column="1" Background="{DynamicResource ControlBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="SKILL FOCUS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" />
+                                            <TextBlock Text="{Binding SelectedActivity.Competencies}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
                             </StackPanel>
-                        </StackPanel>
-
-                        <!-- Top-Right Red 'X' Button -->
-                        <Button Grid.Column="1"
-                                Command="{Binding CloseModalCommand}"
-                                Background="#DC2626"
-                                Foreground="White"
-                                FontSize="16"
-                                FontWeight="Bold"
-                                CornerRadius="8"
-                                Width="36" Height="36"
-                                HorizontalContentAlignment="Center"
-                                VerticalContentAlignment="Center"
-                                Cursor="Hand">
-                            ✕
-                        </Button>
+                        </Grid>
                     </Grid>
 
-                    <Separator Grid.Row="0" VerticalAlignment="Bottom" Background="#1F2937"/>
+                    <!-- BOTTOM ROW: EXPLANATION & MATERIALS -->
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto">
 
-                    <!-- DYNAMIC MODAL BODY -->
-                    <!-- Automatically loads UserControl based on SelectedActivity.ModalType -->
-                    <ContentControl Grid.Row="1"
-                                    Content="{Binding SelectedActivity}"
-                                    ContentTemplate="{StaticResource ActivityModalSelector}" />
+                        <StackPanel Spacing="18">
 
+                            <!-- DIVIDER -->
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                            <!-- INSTRUCTIONS -->
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Instructions &amp; Procedure" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                                    <TextBlock Text="{Binding SelectedActivity.FullExplanation}"
+                                               TextWrapping="Wrap" LineHeight="20" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                </Border>
+                            </StackPanel>
+
+                            <!-- MATERIALS -->
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Required Materials" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                                    <ItemsControl ItemsSource="{Binding ModalMaterialsList}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,4">
+                                                    <Ellipse Width="6" Height="6" Fill="#3B82F6" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </StackPanel>
+
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
-        </Border>
+        </Grid>
 
     </Grid>
+
 </Window>

@@ -1,14 +1,14 @@
-﻿using System;
-using System.Globalization;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using Avalonia.Svg.Skia;
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
 
 namespace Teacher_companion
 {
-    /// <summary>
-    /// Converts a true/false attendance state into green (Present) or red (Absent) brushes.
-    /// </summary>
     public class AttendanceToBrushConverter : IValueConverter
     {
         public static readonly AttendanceToBrushConverter Instance = new();
@@ -30,9 +30,6 @@ namespace Teacher_companion
             => throw new NotImplementedException();
     }
 
-    /// <summary>
-    /// Gray-mutes cells if it is a non-studying day (weekend/holiday).
-    /// </summary>
     public class StudyDayToBackgroundConverter : IValueConverter
     {
         public static readonly StudyDayToBackgroundConverter Instance = new();
@@ -132,6 +129,34 @@ namespace Teacher_companion
                 return Enum.Parse(Nullable.GetUnderlyingType(targetType) ?? targetType, parameter.ToString()!, ignoreCase: true);
             }
             return AvaloniaProperty.UnsetValue;
+        }
+    }
+
+    public class SvgStringToImageConverter : IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            if (value is string svgString && !string.IsNullOrWhiteSpace(svgString))
+            {
+                try
+                {
+                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes(svgString));
+                    // Use SvgSource.LoadFromStream instead of constructor + Load()
+                    var svgSource = SvgSource.LoadFromStream(stream);
+                    return new SvgImage { Source = svgSource };
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+
+            return null;
+        }
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
         }
     }
 }

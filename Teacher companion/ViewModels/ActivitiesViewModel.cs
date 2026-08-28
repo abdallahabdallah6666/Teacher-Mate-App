@@ -11,6 +11,9 @@ using Microsoft.EntityFrameworkCore;
 using TeacherCompanion.Models;
 using Teacher_companion.Services;
 
+// Explicitly resolve ambiguity between TeacherCompanion.Models.Activity and System.Diagnostics.Activity
+using Activity = TeacherCompanion.Models.Activity;
+
 namespace Teacher_companion.ViewModels
 {
     public partial class ActivitiesViewModel : ViewModelBase
@@ -52,7 +55,17 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private bool _isModalOpen;
 
-        public ActivitiesViewModel(IWindowService? windowService = null)
+        // Modal Specific Collection Bindings
+        [ObservableProperty]
+        private ObservableCollection<string> _modalCompetenciesList = new();
+
+        [ObservableProperty]
+        private ObservableCollection<string> _modalMaterialsList = new();
+
+        [ObservableProperty]
+        private ObservableCollection<string> _modalStepsList = new();
+
+        public ActivitiesViewModel(IWindowService? windowService)
         {
             _windowService = windowService ?? App.WindowService;
 
@@ -67,6 +80,11 @@ namespace Teacher_companion.ViewModels
         partial void OnSelectedTimingFilterChanged(string value) => OnFilterChanged();
         partial void OnSelectedCompetencyFilterChanged(string value) => OnFilterChanged();
         partial void OnSelectedTaskTypeFilterChanged(string value) => OnFilterChanged();
+
+        partial void OnSelectedActivityChanged(Activity? value)
+        {
+            PopulateModalDetails(value);
+        }
 
         private async void OnFilterChanged()
         {
@@ -93,8 +111,6 @@ namespace Teacher_companion.ViewModels
                 {
                     var query = db.Activities
                         .AsNoTracking()
-                        .Include(a => a.ActivityCompetencies)
-                        .ThenInclude(ac => ac.Competency)
                         .Where(a => a.GradeLevel <= gradeLevel);
 
                     if (!string.IsNullOrEmpty(timingFilter) && timingFilter != "All Timings")
@@ -109,10 +125,14 @@ namespace Teacher_companion.ViewModels
 
                     if (!string.IsNullOrEmpty(competencyFilter) && competencyFilter != "All Competencies")
                     {
-                        query = query.Where(a => a.ActivityCompetencies.Any(ac => ac.Competency.Name == competencyFilter));
+                        var targetCompetency = MapCompetencyFilterToEnum(competencyFilter);
+                        if (targetCompetency.HasValue)
+                        {
+                            query = query.Where(a => (a.Competencies & targetCompetency.Value) == targetCompetency.Value);
+                        }
                     }
 
-                    // Materialize synchronously inside the Task.Run wrapper
+                    // Pull full entities including the database SvgIcon string
                     return query.ToList();
                 });
 
@@ -132,6 +152,76 @@ namespace Teacher_companion.ViewModels
             {
                 _isFiltering = false;
             }
+        }
+
+        private static ActivityCompetencies? MapCompetencyFilterToEnum(string filterText)
+        {
+            return filterText switch
+            {
+                "Oral Production / Interaction" => ActivityCompetencies.OralProductionInteraction,
+                "Listening Comprehension" => ActivityCompetencies.ListeningComprehension,
+                "Reading Comprehension" => ActivityCompetencies.ReadingComprehension,
+                "Written Production" => ActivityCompetencies.WrittenProduction,
+                _ => null
+            };
+        }
+
+        private void PopulateModalDetails(Activity? activity)
+        {
+            ModalCompetenciesList.Clear();
+            ModalMaterialsList.Clear();
+            ModalStepsList.Clear();
+
+            if (activity == null) return;
+
+            // Extract Competency Flags into displayable strings using generic type Enum.GetValues<T>()
+            foreach (ActivityCompetencies flag in Enum.GetValues<ActivityCompetencies>())
+            {
+                if (flag != ActivityCompetencies.None && activity.Competencies.HasFlag(flag))
+                {
+                    ModalCompetenciesList.Add(FormatCompetencyEnum(flag));
+                }
+            }
+
+            // Populate Materials List (splits by comma or newline)
+            if (!string.IsNullOrWhiteSpace(activity.MaterialsNeeded))
+            {
+                var materials = activity.MaterialsNeeded.Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var material in materials)
+                {
+                    var trimmed = material.Trim();
+                    if (!string.IsNullOrEmpty(trimmed))
+                    {
+                        ModalMaterialsList.Add(trimmed);
+                    }
+                }
+            }
+
+            // Parse steps safely from Description
+            if (!string.IsNullOrWhiteSpace(activity.Description))
+            {
+                var sentences = activity.Description.Split(new[] { '.', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var sentence in sentences)
+                {
+                    var trimmed = sentence.Trim();
+                    if (!string.IsNullOrEmpty(trimmed))
+                    {
+                        ModalStepsList.Add(trimmed);
+                    }
+                }
+            }
+        }
+
+        private static string FormatCompetencyEnum(ActivityCompetencies competency)
+        {
+            return competency switch
+            {
+                ActivityCompetencies.OralProductionInteraction => "Oral Production / Interaction",
+                ActivityCompetencies.ListeningComprehension => "Listening Comprehension",
+                ActivityCompetencies.ReadingComprehension => "Reading Comprehension",
+                ActivityCompetencies.WrittenProduction => "Written Production",
+                _ => competency.ToString()
+            };
         }
 
         [RelayCommand]
@@ -162,9 +252,6 @@ namespace Teacher_companion.ViewModels
             return 3;
         }
 
-        /// <summary>
-        /// Opens the overlay modal and binds the clicked activity data.
-        /// </summary>
         [RelayCommand]
         private void OpenActivityDetails(Activity? activity)
         {
@@ -173,9 +260,6 @@ namespace Teacher_companion.ViewModels
             IsModalOpen = true;
         }
 
-        /// <summary>
-        /// Closes the overlay modal.
-        /// </summary>
         [RelayCommand]
         private void CloseModal()
         {
