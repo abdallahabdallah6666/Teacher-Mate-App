@@ -80,39 +80,39 @@ namespace Teacher_companion.Services
             sb.AppendLine(
                 $"<tr>" +
                 $"<td width='30%'><b>Domains</b></td>" +
-                $"<td>{vm.Domains}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Target Competence</b></td>" +
-                $"<td>{vm.TargetCompetence}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Session Objective</b></td>" +
-                $"<td>{vm.SessionObjective}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Subsidiary Objective</b></td>" +
-                $"<td>{vm.SubsidiaryObjective}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Materials</b></td>" +
-                $"<td>{vm.Materials}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Anticipated Problems & Solutions</b></td>" +
                 $"<td>" +
-                $"<b>Problems:</b> {vm.AnticipatedProblems}<br>" +
-                $"<b>Solutions:</b> {vm.Solutions}" +
+                $"<td></td>" +
+                $"<b>Solutions:</b>" +
                 $"</td>" +
                 $"</tr>");
 
@@ -132,25 +132,25 @@ namespace Teacher_companion.Services
             sb.AppendLine(
                 $"<tr>" +
                 $"<td width='30%'><b>Intellectual</b></td>" +
-                $"<td>{vm.IntellectualCompetency}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Methodological</b></td>" +
-                $"<td>{vm.MethodologicalCompetency}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Communicative</b></td>" +
-                $"<td>{vm.CommunicativeCompetency}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine(
                 $"<tr>" +
                 $"<td><b>Personal & Social</b></td>" +
-                $"<td>{vm.PersonalSocialCompetency}</td>" +
+                $"<td></td>" +
                 $"</tr>");
 
             sb.AppendLine("</table>");
@@ -174,14 +174,14 @@ namespace Teacher_companion.Services
             sb.AppendLine(
                 $"<td>" +
                 $"<b>Warmer</b><br>" +
-                $"{vm.WarmerTiming}" +
+                $"" +
                 $"</td>");
 
             sb.AppendLine(
-                $"<td>{vm.WarmerActivities}</td>");
+                $"<td></td>");
 
             sb.AppendLine(
-                $"<td>{vm.WarmerInteraction}</td>");
+                $"<td></td>");
 
             sb.AppendLine("</tr>");
 
@@ -191,14 +191,14 @@ namespace Teacher_companion.Services
             sb.AppendLine(
                 $"<td>" +
                 $"<b>Install / Practice</b><br>" +
-                $"{vm.InstallTiming}" +
+                $"" +
                 $"</td>");
 
             sb.AppendLine(
-                $"<td>{vm.InstallActivities}</td>");
+                $"<td></td>");
 
             sb.AppendLine(
-                $"<td>{vm.InstallInteraction}</td>");
+                $"<td></td>");
 
             sb.AppendLine("</tr>");
 
@@ -208,14 +208,14 @@ namespace Teacher_companion.Services
             sb.AppendLine(
                 $"<td>" +
                 $"<b>Assessment</b><br>" +
-                $"{vm.AssessmentTiming}" +
+                $"" +
                 $"</td>");
 
             sb.AppendLine(
-                $"<td>{vm.AssessmentActivities}</td>");
+                $"<td></td>");
 
             sb.AppendLine(
-                $"<td>{vm.AssessmentInteraction}</td>");
+                $"<td></td>");
 
             sb.AppendLine("</tr>");
 

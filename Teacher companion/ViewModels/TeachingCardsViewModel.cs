@@ -18,13 +18,15 @@ namespace Teacher_companion.ViewModels
     {
         #region Fields & Services
 
-        private readonly IWindowService _windowService;
-        private readonly AppDbContext _dbContext;
-        private readonly PdfPrinterService _pdfService = new();
-        private readonly TeachingCardHtmlBuilderService _htmlBuilder = new();
-        private TeachingCardModel? _cardToRename;
+            private readonly IWindowService _windowService;
+                private readonly AppDbContext _dbContext;
+                private readonly PdfPrinterService _pdfService = new();
+                private readonly TeachingCardHtmlBuilderService _htmlBuilder = new();
+                private TeachingCardModel? _cardToRename;
 
-        #endregion
+                private bool _isAiBusy;
+
+                #endregion
 
         #region Constructor
 
@@ -83,100 +85,13 @@ namespace Teacher_companion.ViewModels
         [ObservableProperty]
         private string _activeSessionTitle = "Select a session from tree";
 
-        [ObservableProperty]
-        private string _statusMessage = string.Empty;
-
-        #endregion
-
-        #region Observable Properties - UI & View State
-
-        [ObservableProperty]
-        private bool _isPdfCustomizerVisible = false;
-
-        [ObservableProperty]
-        private bool _isEditMode = false;
-
-        [ObservableProperty]
-        private bool _isDrawerOpen = true;
-
-        // Compatibility getters for TeachingCardsWindow.axaml
-        public bool IsInEditMode => IsEditMode;
-        public string EditButtonText => IsEditMode ? "Save" : "Edit";
-
-        #endregion
-
-        #region Observable Properties - Part 2: Objectives & Framework
-
-        [ObservableProperty]
-        private string _domains = "Oral Comprehension / Oral Production";
-
-        [ObservableProperty]
-        private string _targetCompetence = string.Empty;
-
-        [ObservableProperty]
-        private string _sessionObjective = string.Empty;
-
-        [ObservableProperty]
-        private string _subsidiaryObjective = string.Empty;
-
-        [ObservableProperty]
-        private string _anticipatedProblems = string.Empty;
-
-        [ObservableProperty]
-        private string _solutions = string.Empty;
-
-        [ObservableProperty]
-        private string _materials = "Flashcards - White Board - Audio Speakers";
-
-        [ObservableProperty]
-        private string _intellectualCompetency = string.Empty;
-
-        [ObservableProperty]
-        private string _methodologicalCompetency = string.Empty;
-
-        [ObservableProperty]
-        private string _communicativeCompetency = string.Empty;
-
-        [ObservableProperty]
-        private string _personalSocialCompetency = string.Empty;
-
-        #endregion
-
-        #region Observable Properties - Part 3: Procedure Timeline Steps
-
-        // Warmer Stage
-        [ObservableProperty]
-        private string _warmerTiming = "10 mn";
-
-        [ObservableProperty]
-        private string _warmerActivities = string.Empty;
-
-        [ObservableProperty]
-        private string _warmerInteraction = "T-L";
-
-        // Install Stage
-        [ObservableProperty]
-        private string _installTiming = "25 mn";
-
-        [ObservableProperty]
-        private string _installActivities = string.Empty;
-
-        [ObservableProperty]
-        private string _installInteraction = "T-L / L-L";
-
-        // Assessment Stage
-        [ObservableProperty]
-        private string _assessmentTiming = "10 mn";
-
-        [ObservableProperty]
-        private string _assessmentActivities = string.Empty;
-
-        [ObservableProperty]
-        private string _assessmentInteraction = "T-L";
-
         #endregion
 
         #region Observable Properties - Syllabus Drawer Tree
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isDrawerOpen = true;
 
         [ObservableProperty]
         private CurriculumNodeViewModel? _selectedCurriculumNode;
@@ -192,6 +107,7 @@ namespace Teacher_companion.ViewModels
         #region Observable Properties - Library & Cards Overlay
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
         private bool _isLibraryOverlayOpen = false;
 
         [ObservableProperty]
@@ -218,33 +134,11 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        #region Observable Properties - PDF Preview
-
-        [ObservableProperty]
-        private ObservableCollection<Bitmap> _previewPages = new();
-
-        [ObservableProperty]
-        private string _previewStatusText = "Generating PDF preview...";
-
-        [ObservableProperty]
-        private bool _isPreviewLoading = false;
-
-        #endregion
-
         #region Property Change Handlers
 
-        partial void OnIsEditModeChanged(bool value)
-        {
-            OnPropertyChanged(nameof(IsInEditMode));
-            OnPropertyChanged(nameof(EditButtonText));
-
-            // Trigger preview generation when switching to Preview mode (IsEditMode = false)
-            if (!value)
-            {
-                SyncCanvasToActiveCard();
-                _ = GeneratePdfPreviewAsync();
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isEditorLoading = true;
 
         partial void OnSelectedCurriculumNodeChanged(CurriculumNodeViewModel? value)
         {
@@ -256,92 +150,15 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        // Live automatic updates when switching cards, headers, or curriculum nodes
         partial void OnActiveCardChanged(TeachingCardModel? value)
         {
             if (value != null)
             {
-                HydrateWorkspaceFromCard(value);
-            }
-            InvalidatePdfPreview();
-        }
 
-        partial void OnTeacherNameChanged(string value) => InvalidatePdfPreview();
-        partial void OnSchoolNameChanged(string value) => InvalidatePdfPreview();
-        partial void OnSelectedGradeChanged(string value) => InvalidatePdfPreview();
-        partial void OnActiveSequenceTitleChanged(string value) => InvalidatePdfPreview();
-        partial void OnActiveSectionTitleChanged(string value) => InvalidatePdfPreview();
-        partial void OnActiveSessionTitleChanged(string value) => InvalidatePdfPreview();
-
-        #endregion
-
-        #region PDF Preview Generation
-
-        private void InvalidatePdfPreview()
-        {
-            // Re-render automatically to ensure image holder is always updated
-            _ = GeneratePdfPreviewAsync();
-        }
-
-        private async Task GeneratePdfPreviewAsync()
-        {
-            if (ActiveCard == null)
-            {
-                PreviewStatusText = "No active card selected for preview.";
-                ClearAndDisposePreviewPages();
-                return;
-            }
-
-            try
-            {
-                IsPreviewLoading = true;
-                PreviewStatusText = "Rendering PDF pages...";
-
-                // 1. Sync canvas fields to ActiveCard before generating
-                SyncCanvasToActiveCard();
-
-                // 2. Generate PDF file silently using _pdfService
-                string filePath = await Task.Run(() => _pdfService.GeneratePdfSilent(
-                    ActiveCard,
-                    TeacherName,
-                    SchoolName,
-                    SelectedGrade,
-                    ActiveSequenceTitle,
-                    ActiveSectionTitle,
-                    ActiveSessionTitle
-                ));
-
-                // 3. Render page bitmaps directly from the generated PDF file path
-                var pageImages = await Task.Run(() => PdfRasterizerService.RenderPdfFromFile(filePath));
-
-                // 4. Dispose old bitmaps and update preview collection
-                ClearAndDisposePreviewPages();
-
-                foreach (var bmp in pageImages)
-                {
-                    PreviewPages.Add(bmp);
-                }
-
-                PreviewStatusText = string.Empty;
-            }
-            catch (Exception ex)
-            {
-                PreviewStatusText = $"Failed to render preview: {ex.Message}";
-            }
-            finally
-            {
-                IsPreviewLoading = false;
             }
         }
 
-        private void ClearAndDisposePreviewPages()
-        {
-            foreach (var page in PreviewPages)
-            {
-                page.Dispose();
-            }
-            PreviewPages.Clear();
-        }
+        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen) && !IsEditorLoading;
 
         #endregion
 
@@ -366,65 +183,6 @@ namespace Teacher_companion.ViewModels
 
         [RelayCommand]
         private void CloseDrawer() => IsDrawerOpen = false;
-
-        #endregion
-
-        #region View Mode Commands (Edit / Preview)
-
-        [RelayCommand]
-        private void OpenPdfCustomizer()
-        {
-            if (ActiveCard == null)
-                return;
-
-            IsPdfCustomizerVisible = true;
-        }
-
-        [RelayCommand]
-        private void ClosePdfCustomizer()
-        {
-            IsPdfCustomizerVisible = false;
-        }
-
-        [RelayCommand]
-        private void SwitchToPreviewMode()
-        {
-            if (IsEditMode)
-            {
-                SyncCanvasToActiveCard();
-            }
-            IsEditMode = false;
-            StatusMessage = "Switched to Preview Mode";
-            _ = GeneratePdfPreviewAsync();
-        }
-
-        [RelayCommand]
-        private void SwitchToEditMode()
-        {
-            IsEditMode = true;
-            StatusMessage = "Switched to Edit Mode";
-        }
-
-        [RelayCommand]
-        private void Edit()
-        {
-            if (IsEditMode)
-            {
-                SyncCanvasToActiveCard();
-                SwitchToPreviewMode();
-            }
-            else
-            {
-                if (ActiveCard != null)
-                {
-                    OpenPdfCustomizer();
-                }
-                else
-                {
-                    SwitchToEditMode();
-                }
-            }
-        }
 
         #endregion
 
@@ -460,16 +218,19 @@ namespace Teacher_companion.ViewModels
                                 Title = sess.SessionTypeName,
                                 SessionId = sess.Id
                             };
+
                             secNode.Children.Add(sessNode);
                         }
+
                         seqNode.Children.Add(secNode);
                     }
+
                     CurriculumNodes.Add(seqNode);
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                StatusMessage = $"Error loading syllabus: {ex.Message}";
+                // Error intentionally ignored because StatusMessage has been removed.
             }
         }
 
@@ -492,22 +253,21 @@ namespace Teacher_companion.ViewModels
 
                 await FetchCardsForCurrentSessionAsync();
 
-                var defaultCard = AvailableCards.FirstOrDefault(c => c.IsActiveCard) ?? AvailableCards.FirstOrDefault();
+                var defaultCard = AvailableCards.FirstOrDefault(c => c.IsActiveCard)
+                                  ?? AvailableCards.FirstOrDefault();
+
                 if (defaultCard != null)
                 {
                     SelectCard(defaultCard);
                 }
                 else
                 {
-                    ClearWorkspaceFields();
                     ActiveCard = null;
-                    ClearAndDisposePreviewPages(); // Instantly clear the image holder if session has no cards
-                    StatusMessage = $"Session selected: '{ActiveSessionTitle}'. No card yet. Create one in Library!";
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                StatusMessage = $"Error loading session metadata: {ex.Message}";
+                // Error intentionally ignored because StatusMessage has been removed.
             }
         }
 
@@ -520,7 +280,6 @@ namespace Teacher_companion.ViewModels
         {
             if (SelectedSessionId <= 0)
             {
-                StatusMessage = "Please select a lesson session from the syllabus drawer first!";
                 return;
             }
 
@@ -561,10 +320,7 @@ namespace Teacher_companion.ViewModels
             await _dbContext.SaveChangesAsync();
 
             await FetchCardsForCurrentSessionAsync();
-            SelectCard(newCard);
-
-            IsLibraryOverlayOpen = false;
-            SwitchToEditMode();
+            //SelectCard(newCard);
         }
 
         [RelayCommand]
@@ -574,14 +330,7 @@ namespace Teacher_companion.ViewModels
 
             ActiveCard = card;
 
-            // Hydrate workspace fields from the card
-            HydrateWorkspaceFromCard(card);
-
             IsLibraryOverlayOpen = false;
-            StatusMessage = $"Loaded Card: '{card.CardTitle}'";
-
-            // Update image holder immediately on card selection
-            _ = GeneratePdfPreviewAsync();
         }
 
         [RelayCommand]
@@ -602,12 +351,10 @@ namespace Teacher_companion.ViewModels
 
                 await _dbContext.SaveChangesAsync();
                 await FetchCardsForCurrentSessionAsync();
-
-                StatusMessage = $"Set '{card.CardTitle}' as Default Card for live class!";
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                StatusMessage = $"Error setting default card: {ex.Message}";
+                // Error intentionally ignored because StatusMessage has been removed.
             }
         }
 
@@ -618,6 +365,7 @@ namespace Teacher_companion.ViewModels
 
             string dupTitle = $"{card.CardTitle} (Copy)";
             int counter = 1;
+
             while (AvailableCards.Any(c => c.CardTitle.Equals(dupTitle, StringComparison.OrdinalIgnoreCase)))
             {
                 counter++;
@@ -636,7 +384,6 @@ namespace Teacher_companion.ViewModels
             await _dbContext.SaveChangesAsync();
 
             await FetchCardsForCurrentSessionAsync();
-            StatusMessage = $"Duplicated card to '{dupTitle}'";
         }
 
         [RelayCommand]
@@ -649,7 +396,7 @@ namespace Teacher_companion.ViewModels
 
             await FetchCardsForCurrentSessionAsync();
 
-            if (ActiveCard?.Id == card.Id)
+            /*if (ActiveCard?.Id == card.Id)
             {
                 var nextCard = AvailableCards.FirstOrDefault();
                 if (nextCard != null)
@@ -662,9 +409,7 @@ namespace Teacher_companion.ViewModels
                     ClearWorkspaceFields();
                     ClearAndDisposePreviewPages();
                 }
-            }
-
-            StatusMessage = "Card removed successfully.";
+            }*/
         }
 
         private async Task FetchCardsForCurrentSessionAsync()
@@ -673,6 +418,7 @@ namespace Teacher_companion.ViewModels
             {
                 AvailableCards.Clear();
                 OnPropertyChanged(nameof(SessionWorksheets));
+
                 var cards = await _dbContext.Set<TeachingCardModel>()
                     .Where(c => c.SessionModelId == SelectedSessionId)
                     .ToListAsync();
@@ -682,9 +428,9 @@ namespace Teacher_companion.ViewModels
                     AvailableCards.Add(card);
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                StatusMessage = $"Error fetching cards: {ex.Message}";
+                // Error intentionally ignored because StatusMessage has been removed.
             }
         }
 
@@ -726,8 +472,10 @@ namespace Teacher_companion.ViewModels
                 return;
             }
 
-            bool exists = AvailableCards.Any(c => c.Id != cardToRename.Id &&
-                                                  c.CardTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+            bool exists = AvailableCards.Any(c =>
+                c.Id != cardToRename.Id &&
+                c.CardTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+
             if (exists)
             {
                 RenameErrorMessage = "A card with this title already exists in this lesson!";
@@ -736,7 +484,9 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                var dbCard = await _dbContext.Set<TeachingCardModel>().FindAsync(cardToRename.Id);
+                var dbCard = await _dbContext.Set<TeachingCardModel>()
+                    .FindAsync(cardToRename.Id);
+
                 if (dbCard != null)
                 {
                     dbCard.CardTitle = cleanName;
@@ -750,8 +500,8 @@ namespace Teacher_companion.ViewModels
 
                 IsRenameModalOpen = false;
                 _cardToRename = null;
+
                 await FetchCardsForCurrentSessionAsync();
-                StatusMessage = $"Renamed card to '{cleanName}'";
             }
             catch (Exception ex)
             {
@@ -761,250 +511,19 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        #region AI Commands
-
-        [RelayCommand]
-        public async Task GenerateWarmerAiAsync()
-        {
-            if (IsAiBusy()) return;
-
-            try
-            {
-                StatusMessage = "Initializing AI Model for Warmer...";
-                string prompt = BuildAiPrompt("Warmer / Hook Stage", "5-10 minutes", "Generate 1 short, engaging lead-in activity or quick review game to activate prior knowledge.");
-
-                StatusMessage = "Generating Warmer stage with AI...";
-
-                string generatedContent = string.Empty;
-                await foreach (var token in LocalQwenAiService.Instance.GenerateContentStreamAsync(prompt))
-                {
-                    generatedContent += token;
-                }
-
-                WarmerActivities = generatedContent;
-                SyncCanvasToActiveCard();
-
-                StatusMessage = "Warmer activities generated successfully!";
-            }
-            catch (FileNotFoundException)
-            {
-                StatusMessage = "AI Model file missing. Please check model path in Settings.";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Warmer AI Error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        public async Task GenerateInstallActivitiesAiAsync()
-        {
-            if (IsAiBusy()) return;
-
-            try
-            {
-                StatusMessage = "Initializing AI Model for Practice Activities...";
-                string prompt = BuildAiPrompt("Install / Practice Stage", "20-25 minutes", "Generate 2-3 step-by-step core practice activities or interactive tasks suitable for young learners.");
-
-                StatusMessage = "Generating Installation Activities with AI...";
-
-                string generatedContent = string.Empty;
-                await foreach (var token in LocalQwenAiService.Instance.GenerateContentStreamAsync(prompt))
-                {
-                    generatedContent += token;
-                }
-
-                InstallActivities = generatedContent;
-                SyncCanvasToActiveCard();
-
-                StatusMessage = "Install activities generated successfully!";
-            }
-            catch (FileNotFoundException)
-            {
-                StatusMessage = "AI Model file missing. Please check model path in Settings.";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Install AI Error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        public async Task GenerateAssessmentAiAsync()
-        {
-            if (IsAiBusy()) return;
-
-            try
-            {
-                StatusMessage = "Initializing AI Model for Assessment...";
-                string prompt = BuildAiPrompt("Assessment / Closure Stage", "5-10 minutes", "Generate 1 quick exit ticket, wrap-up check for understanding, or short formative assessment task.");
-
-                StatusMessage = "Generating Assessment stage with AI...";
-
-                string generatedContent = string.Empty;
-                await foreach (var token in LocalQwenAiService.Instance.GenerateContentStreamAsync(prompt))
-                {
-                    generatedContent += token;
-                }
-
-                AssessmentActivities = generatedContent;
-                SyncCanvasToActiveCard();
-
-                StatusMessage = "Assessment activities generated successfully!";
-            }
-            catch (FileNotFoundException)
-            {
-                StatusMessage = "AI Model file missing. Please check model path in Settings.";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Assessment AI Error: {ex.Message}";
-            }
-        }
-
-        #region Helper Prompt Builders & Guards
-
-        private bool IsAiBusy()
-        {
-            if (StatusMessage.StartsWith("Generating", StringComparison.OrdinalIgnoreCase) ||
-                StatusMessage.StartsWith("Initializing AI", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-            return false;
-        }
-
-        private string BuildAiPrompt(string stageName, string duration, string specificInstructions)
-        {
-            var sb = new System.Text.StringBuilder();
-
-            sb.AppendLine($"Target Grade: {SelectedGrade}");
-            sb.AppendLine($"Sequence/Unit: {ActiveSequenceTitle}");
-            sb.AppendLine($"Section: {ActiveSectionTitle}");
-            sb.AppendLine($"Lesson Session: {ActiveSessionTitle}");
-
-            sb.AppendLine();
-            sb.AppendLine($"Stage: {stageName} ({duration})");
-            sb.AppendLine($"Instructions: {specificInstructions}");
-            sb.AppendLine("Format: Clear bullet points using concise, age-appropriate English.");
-
-            return sb.ToString();
-        }
-
-        #endregion
-
-        #endregion
-
-        #region PDF Export Commands
-
-        [RelayCommand]
-        private async Task ExportAndPrintPdfAsync()
-        {
-            if (SelectedSessionId <= 0)
-            {
-                StatusMessage = "Please select a session from the drawer first!";
-                return;
-            }
-
-            try
-            {
-                if (ActiveCard == null)
-                {
-                    ActiveCard = new TeachingCardModel
-                    {
-                        SessionModelId = SelectedSessionId,
-                        CardTitle = "Default Card",
-                        IsActiveCard = true,
-                        HtmlContent = string.Empty
-                    };
-                    _dbContext.Set<TeachingCardModel>().Add(ActiveCard);
-                }
-
-                SyncCanvasToActiveCard();
-                await _dbContext.SaveChangesAsync();
-
-                string filePath = _pdfService.GeneratePdfSilent(
-                    ActiveCard,
-                    TeacherName,
-                    SchoolName,
-                    SelectedGrade,
-                    ActiveSequenceTitle,
-                    ActiveSectionTitle,
-                    ActiveSessionTitle);
-
-                StatusMessage = $"PDF Generated: {Path.GetFileName(filePath)}";
-                _pdfService.OpenPdf(filePath);
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"PDF Export Error: {ex.Message}";
-            }
-        }
-
-        #endregion
-
-        #region Alias & Compatibility Commands
-
-        [RelayCommand]
-        private async Task SetActiveStarWorksheetAsync(TeachingCardModel? card) => await ToggleSetActiveCardAsync(card);
-
-        [RelayCommand]
-        private void SelectAndLoadWorksheet(TeachingCardModel? card) => SelectCard(card);
-
-        [RelayCommand]
-        private async Task DuplicateWorksheetAsync(TeachingCardModel? card) => await DuplicateCardAsync(card);
-
-        [RelayCommand]
-        private void OpenRenameDialogForWorksheet(TeachingCardModel? card) => OpenRenameDialog(card);
-
-        [RelayCommand]
-        private async Task DeleteWorksheetFromLibraryAsync(TeachingCardModel? card) => await RemoveCardAsync(card);
-
-        [RelayCommand]
-        private void RenameCardAsync(TeachingCardModel? card) => OpenRenameDialog(card);
-
-        [RelayCommand]
-        private async Task PrintAsync() => await ExportAndPrintPdfAsync();
-
-        #endregion
-
         #region Private Helper Methods
 
         private string NormalizeGradeToDbLevel(string? rawGrade)
         {
             if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
+
             string clean = rawGrade.Trim().ToUpper();
+
             if (clean.Contains("3")) return "3AP";
             if (clean.Contains("4")) return "4AP";
             if (clean.Contains("5")) return "5AP";
+
             return "3AP";
-        }
-
-        private void ClearWorkspaceFields()
-        {
-            SessionObjective = string.Empty;
-            SubsidiaryObjective = string.Empty;
-            TargetCompetence = string.Empty;
-            AnticipatedProblems = string.Empty;
-            Solutions = string.Empty;
-            WarmerActivities = string.Empty;
-            InstallActivities = string.Empty;
-            AssessmentActivities = string.Empty;
-
-            if (ActiveCard != null)
-            {
-                ActiveCard.HtmlContent = string.Empty;
-            }
-        }
-
-        private void HydrateWorkspaceFromCard(TeachingCardModel card)
-        {
-            if (card == null) return;
-
-            if (string.IsNullOrWhiteSpace(card.HtmlContent))
-            {
-                ClearWorkspaceFields();
-            }
         }
 
         private void SyncCanvasToActiveCard()

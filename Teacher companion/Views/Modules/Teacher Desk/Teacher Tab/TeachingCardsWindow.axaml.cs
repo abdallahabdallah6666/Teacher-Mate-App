@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -10,13 +12,25 @@ namespace Teacher_companion
 {
     public partial class TeachingCardsWindow : Window
     {
+        private string _editorContent = string.Empty;
+        private bool _isEditorLoaded = false;
+        private bool _isWindowLoaded = false;
+
         private TeachingCardsViewModel? ViewModel => DataContext as TeachingCardsViewModel;
-        private bool _isMiniEditorLoaded = false;
 
         public TeachingCardsWindow()
         {
             InitializeComponent();
-            LoadMiniEditor();
+
+            // Defer loading the editor until the View is fully loaded in the visual tree
+            Loaded += TeachingCardsWindow_Loaded;
+        }
+
+        private void TeachingCardsWindow_Loaded(object? sender, RoutedEventArgs e)
+        {
+            Loaded -= TeachingCardsWindow_Loaded;
+            _isWindowLoaded = true;
+            LoadEditor();
         }
 
         protected override void OnDataContextChanged(EventArgs e)
@@ -27,110 +41,119 @@ namespace Teacher_companion
             {
                 vm.PropertyChanged -= ViewModel_PropertyChanged;
                 vm.PropertyChanged += ViewModel_PropertyChanged;
+
+                // Sync initial active card content if window and editor are ready
+                if (_isWindowLoaded)
+                {
+                    _ = RefreshEditorContent();
+                }
             }
         }
 
-        private void LoadMiniEditor()
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
+            base.OnPropertyChanged(change);
+
+            if (change.Property == IsVisibleProperty)
+            {
+                bool isVisible = change.GetNewValue<bool>();
+
+                if (EditorWebView != null)
+                {
+                    EditorWebView.IsVisible = isVisible;
+                    EditorWebView.IsHitTestVisible = isVisible;
+                }
+
+                if (isVisible && _isWindowLoaded)
+                {
+                    _ = RefreshEditorContent();
+                }
+            }
+        }
+
+        // ============================================================
+        // WEBVIEW INITIALIZATION & SYNCING
+        // ============================================================
+
+        private void LoadEditor()
+        {
+            if (ViewModel != null)
+            {
+                ViewModel.IsEditorLoading = true;
+            }
+
             string editorPath = Path.Combine(
                 AppContext.BaseDirectory,
                 "Assets",
-                "mini_editor.html");
+                "editor.html");
 
             if (File.Exists(editorPath))
             {
-                InstallActivitiesWebView.Source = new Uri(editorPath);
+                EditorWebView.Source = new Uri(editorPath);
+            }
+            else if (ViewModel != null)
+            {
+                ViewModel.IsEditorLoading = false;
             }
         }
 
-        private void MainScrollViewer_ScrollChanged(object? sender, ScrollChangedEventArgs e)
-        {
-            InstallActivitiesWebView.InvalidateArrange();
-            InstallActivitiesWebView.InvalidateMeasure();
-        }
-
-        private async void InstallActivitiesWebView_NavigationCompleted(
+        private async void EditorWebView_NavigationCompleted(
             object? sender,
             WebViewNavigationCompletedEventArgs e)
         {
-            if (!e.IsSuccess)
-                return;
-
-            _isMiniEditorLoaded = true;
-
-            if (ViewModel?.ActiveCard != null && !string.IsNullOrEmpty(ViewModel.ActiveCard.HtmlContent))
+            try
             {
-                await PushContentToMiniEditorAsync(ViewModel.ActiveCard.HtmlContent);
+                if (!e.IsSuccess)
+                    return;
+
+                _isEditorLoaded = true;
+                await RefreshEditorContent();
+            }
+            finally
+            {
+                if (ViewModel != null)
+                {
+                    ViewModel.IsEditorLoading = false;
+                }
             }
         }
 
-        private async void InstallActivitiesWebView_WebMessageReceived(object? sender, WebMessageReceivedEventArgs e)
+        private void EditorWebView_WebMessageReceived(
+            object? sender,
+            WebMessageReceivedEventArgs e)
         {
-            if (ViewModel == null)
+            if (ViewModel?.ActiveCard == null)
                 return;
 
-            string message = e.Body?.Trim('"', ' ', '\r', '\n') ?? string.Empty;
-
-            if (message.Equals("generateInstallActivitiesAi", StringComparison.OrdinalIgnoreCase) ||
-                message.Equals("generateAi", StringComparison.OrdinalIgnoreCase))
-            {
-                await ViewModel.GenerateInstallActivitiesAiAsync();
-
-                if (ViewModel.ActiveCard != null)
-                {
-                    string html = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
-                    await PushContentToMiniEditorAsync(html);
-                }
-            }
-            else if (ViewModel.ActiveCard != null)
-            {
-                string updatedHtml = e.Body ?? string.Empty;
-                ViewModel.ActiveCard.HtmlContent = updatedHtml;
-            }
+            _editorContent = e.Body ?? string.Empty;
+            ViewModel.ActiveCard.HtmlContent = _editorContent;
         }
 
         private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(TeachingCardsViewModel.ActiveCard))
             {
-                if (ViewModel?.ActiveCard != null)
-                {
-                    string html = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
-
-                    if (InstallActivitiesWebView != null && _isMiniEditorLoaded)
-                    {
-                        await PushContentToMiniEditorAsync(html);
-                    }
-                }
-            }
-
-            if (e.PropertyName == nameof(TeachingCardsViewModel.IsPdfCustomizerVisible) ||
-                e.PropertyName == "IsPdfCustomizerOpen")
-            {
-                bool isCustomizerOpen = ViewModel?.IsPdfCustomizerVisible ?? false;
-
-                if (ViewModel != null && isCustomizerOpen && ViewModel.ActiveCard != null)
-                {
-                    PdfCustomizerModal.InitializeData(
-                        ViewModel.ActiveCard,
-                        ViewModel.TeacherName,
-                        ViewModel.SchoolName,
-                        ViewModel.SelectedGrade,
-                        ViewModel.ActiveSequenceTitle,
-                        ViewModel.ActiveSectionTitle,
-                        ViewModel.ActiveSessionTitle
-                    );
-                }
+                await RefreshEditorContent();
             }
         }
 
-        private async Task PushContentToMiniEditorAsync(string content)
+        private async Task RefreshEditorContent()
         {
-            if (!_isMiniEditorLoaded || InstallActivitiesWebView == null)
+            if (!IsVisible || !_isEditorLoaded || !_isWindowLoaded || EditorWebView == null || ViewModel?.ActiveCard == null)
                 return;
 
-            string json = JsonSerializer.Serialize(content);
-            await InstallActivitiesWebView.InvokeScript(string.Format("setHtmlContent({0})", json));
+            string htmlContent = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
+            await SetEditorContent(htmlContent);
+        }
+
+        private async Task SetEditorContent(string html)
+        {
+            if (!IsVisible || !_isEditorLoaded || !_isWindowLoaded || EditorWebView == null)
+                return;
+
+            string json = JsonSerializer.Serialize(html);
+
+            await EditorWebView.InvokeScript($"setContent({json})");
         }
     }
 }

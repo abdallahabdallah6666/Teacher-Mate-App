@@ -91,6 +91,7 @@
 	<!-- Project References -->
 	<ItemGroup>
 		<ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
+		<ProjectReference Include="..\Teacher_companion.Pdf\Teacher_companion.Pdf.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<Compile Update="Views\Modules\Extra\CreditsWindow.axaml.cs">
