@@ -79,17 +79,6 @@ namespace Teacher_companion.ViewModels
             _dbContext.Set<TeachingCardModel>().Update(ActiveCard);
             await _dbContext.SaveChangesAsync();
 
-            // Generate cached PDF silently
-            _pdfService.GeneratePdfSilent(
-                ActiveCard,
-                TeacherName,
-                SchoolName,
-                GradeLevel,
-                SequenceTitle,
-                SectionTitle,
-                SessionTitle
-            );
-
             // Request the view/overlay to close
             RequestClose?.Invoke(this, EventArgs.Empty);
         }

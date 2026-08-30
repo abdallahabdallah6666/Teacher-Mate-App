@@ -646,54 +646,6 @@ namespace Teacher_companion.ViewModels
                     ActiveLessonBreadcrumb = $"{CurrentGrade} : Selected Session";
                 }
 
-                var activeCard = await _dbContext.Set<TeachingCardModel>()
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.SessionModelId == _selectedSessionId && c.IsActiveCard);
-
-                activeCard ??= await _dbContext.Set<TeachingCardModel>()
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.SessionModelId == _selectedSessionId);
-
-                if (activeCard != null)
-                {
-                    ActiveCardTitle = activeCard.CardTitle ?? "Official Teaching Card";
-
-                    string expectedPdfPath = Path.Combine(
-                        AppDomain.CurrentDomain.BaseDirectory,
-                        "Resources",
-                        "TeachingCards",
-                        $"Session_{_selectedSessionId}_Card_{activeCard.Id}.pdf"
-                    );
-
-                    if (File.Exists(expectedPdfPath))
-                    {
-                        ActiveCardPdfPath = expectedPdfPath;
-                    }
-                    else
-                    {
-                        var pdfService = new PdfPrinterService();
-                        ActiveCardPdfPath = pdfService.GeneratePdfSilent(
-                            activeCard,
-                            "Teacher",
-                            "Primary School",
-                            CurrentGrade ?? "3AP",
-                            sequenceTitle,
-                            sectionTitle,
-                            sessionTypeName
-                        );
-                    }
-
-                    _cardPdfDocument = fpdfview.FPDF_LoadDocument(ActiveCardPdfPath, null);
-                    RenderPdfPage(1);
-                }
-                else
-                {
-                    ActiveCardTitle = "No Teaching Card Available";
-                    ActiveCardPdfPath = string.Empty;
-                    _cardPdfDocument = null;
-                    CurrentPdfPageImage = null;
-                }
-
                 var activeWorksheet = await _dbContext.Set<WorksheetModel>()
                     .AsNoTracking()
                     .FirstOrDefaultAsync(w => w.SessionModelId == _selectedSessionId && w.IsActiveWorksheet);

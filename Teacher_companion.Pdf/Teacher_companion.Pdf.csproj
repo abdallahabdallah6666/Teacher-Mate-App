@@ -7,15 +7,22 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<None Include="win-x64\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 
-		<None Include="win-x86\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+		<!-- Windows 64-bit -->
+		<None Include="win-x64\**\*"
+			  CopyToOutputDirectory="PreserveNewest"
+			  CopyToPublishDirectory="PreserveNewest" />
 
-		<None Include="osx-x64\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-	</ItemGroup>
+		<!-- Windows 32-bit -->
+		<None Include="win-x86\**\*"
+			  CopyToOutputDirectory="PreserveNewest"
+			  CopyToPublishDirectory="PreserveNewest" />
 
-	<ItemGroup>
-	  <Folder Include="win-x64\" />
+		<!-- macOS Intel 64-bit -->
+		<None Include="osx-x64\**\*"
+			  CopyToOutputDirectory="PreserveNewest"
+			  CopyToPublishDirectory="PreserveNewest" />
+
 	</ItemGroup>
 
 </Project>
