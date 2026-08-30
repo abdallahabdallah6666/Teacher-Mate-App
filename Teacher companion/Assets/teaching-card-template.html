@@ -1,0 +1,470 @@
+﻿<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+
+<style>
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    html,
+    body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        background: #ffffff;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        color: #333333;
+        line-height: 1.35;
+    }
+
+    .page {
+        width: 210mm;
+        min-height: 297mm;
+        box-sizing: border-box;
+        padding: 12mm;
+        margin: 0 auto;
+        background: #ffffff;
+    }
+
+    /* ============================================================
+       MAIN TITLE
+       ============================================================ */
+
+    h2 {
+        text-align: center;
+        color: #1a365d;
+        margin: 0 0 5px 0;
+        padding: 0;
+        font-size: 20px;
+    }
+
+    .subtitle {
+        text-align: center;
+        font-size: 11px;
+        color: #555555;
+        margin: 0 0 15px 0;
+        padding: 0;
+    }
+
+    /* ============================================================
+       TABLE BASE
+       ============================================================ */
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        margin: 0 0 12px 0;
+    }
+
+    th,
+    td {
+        border: 1px solid #b0c4de;
+        padding: 7px;
+        vertical-align: top;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+    }
+
+    th {
+        background-color: #f0f4f8;
+        color: #1a365d;
+        text-align: left;
+        font-weight: bold;
+    }
+
+    /* ============================================================
+       APP-CONTROLLED INFORMATION
+       These values will later be filled by the application.
+       ============================================================ */
+
+    .app-field {
+        background-color: #fafbfc;
+        font-weight: bold;
+    }
+
+    .app-value {
+        font-weight: normal;
+    }
+
+    /* ============================================================
+       HEADER TABLE
+       ============================================================ */
+
+    .header-table col.label-column {
+        width: 18%;
+    }
+
+    .header-table col.value-column {
+        width: 32%;
+    }
+
+    .header-table col.label-column-wide {
+        width: 18%;
+    }
+
+    .header-table col.value-column-wide {
+        width: 32%;
+    }
+
+    /* ============================================================
+       TWO-COLUMN CONTENT TABLES
+       ============================================================ */
+
+    .two-column-table col.label-column {
+        width: 30%;
+    }
+
+    .two-column-table col.content-column {
+        width: 70%;
+    }
+
+    /* ============================================================
+       PROCEDURE TABLE
+       ============================================================ */
+
+    .procedure-table col.stage-column {
+        width: 20%;
+    }
+
+    .procedure-table col.activity-column {
+        width: 60%;
+    }
+
+    .procedure-table col.interaction-column {
+        width: 20%;
+    }
+
+    /* ============================================================
+       EDITABLE REGIONS
+       ============================================================ */
+
+    .editable {
+        min-height: 24px;
+    }
+
+    /* ============================================================
+       PRINT BEHAVIOR
+       ============================================================ */
+
+    @media print {
+        html,
+        body {
+            width: 210mm;
+            min-height: 297mm;
+        }
+
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0;
+            padding: 12mm;
+        }
+
+        table {
+            page-break-inside: auto;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+    }
+</style>
+
+</head>
+
+<body>
+
+<div class="page">
+
+<!-- ============================================================
+     MAIN HEADER
+     ============================================================ -->
+
+<h2>TEACHING PREPARATION CARD</h2>
+
+<!-- App-controlled information -->
+<div class="subtitle">
+    <b>Teacher:</b>
+    <span class="app-value" data-app-field="TeacherName">{{TeacherName}}</span>
+    &nbsp;|&nbsp;
+
+    <b>School:</b>
+    <span class="app-value" data-app-field="SchoolName">{{SchoolName}}</span>
+    &nbsp;|&nbsp;
+
+    <b>Grade:</b>
+    <span class="app-value" data-app-field="SelectedGrade">{{SelectedGrade}}</span>
+</div>
+
+<!-- ============================================================
+     CARD INFORMATION
+     ============================================================ -->
+
+<table class="header-table">
+
+    <colgroup>
+        <col class="label-column">
+        <col class="value-column">
+        <col class="label-column-wide">
+        <col class="value-column-wide">
+    </colgroup>
+
+    <tr>
+        <td class="app-field">
+            Sequence
+        </td>
+
+        <td class="app-field">
+            <span class="app-value"
+                  data-app-field="ActiveSequenceTitle">
+                {{ActiveSequenceTitle}}
+            </span>
+        </td>
+
+        <td class="app-field">
+            Section
+        </td>
+
+        <td class="app-field">
+            <span class="app-value"
+                  data-app-field="ActiveSectionTitle">
+                {{ActiveSectionTitle}}
+            </span>
+        </td>
+    </tr>
+
+    <tr>
+        <td class="app-field">
+            Session
+        </td>
+
+        <td class="app-field" colspan="3">
+            <span class="app-value"
+                  data-app-field="ActiveSessionTitle">
+                {{ActiveSessionTitle}}
+            </span>
+        </td>
+    </tr>
+
+</table>
+
+<!-- ============================================================
+     LESSON FRAMEWORK & OBJECTIVES
+     ============================================================ -->
+
+<table class="two-column-table">
+
+    <colgroup>
+        <col class="label-column">
+        <col class="content-column">
+    </colgroup>
+
+    <tr>
+        <th colspan="2">
+            LESSON FRAMEWORK &amp; OBJECTIVES
+        </th>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Domains</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Target Competence</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Session Objective</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Subsidiary Objective</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Materials</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Anticipated Problems</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Solutions</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+</table>
+
+<!-- ============================================================
+     CROSS-CURRICULAR COMPETENCIES
+     ============================================================ -->
+
+<table class="two-column-table">
+
+    <colgroup>
+        <col class="label-column">
+        <col class="content-column">
+    </colgroup>
+
+    <tr>
+        <th colspan="2">
+            CROSS-CURRICULAR COMPETENCIES
+        </th>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Intellectual</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Methodological</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Communicative</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <b>Personal &amp; Social</b>
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+</table>
+
+<!-- ============================================================
+     PROCEDURE / ACTIVITIES
+     ============================================================ -->
+
+<table class="procedure-table">
+
+    <colgroup>
+        <col class="stage-column">
+        <col class="activity-column">
+        <col class="interaction-column">
+    </colgroup>
+
+    <tr>
+        <th>
+            Stage &amp; Timing
+        </th>
+
+        <th>
+            Procedure / Activities
+        </th>
+
+        <th>
+            Interaction
+        </th>
+    </tr>
+
+    <!-- Warmer -->
+
+    <tr>
+        <td>
+            <b>Warmer</b>
+        </td>
+
+        <td class="editable">
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <!-- Install / Practice -->
+
+    <tr>
+        <td>
+            <b>Install / Practice</b>
+        </td>
+
+        <td class="editable">
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+    <!-- Assessment -->
+
+    <tr>
+        <td>
+            <b>Assessment</b>
+        </td>
+
+        <td class="editable">
+        </td>
+
+        <td class="editable">
+        </td>
+    </tr>
+
+</table>
+
+</div>
+
+</body>
+</html>

@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Teacher_companion.Data;
 using Teacher_companion.Pdf;
 using Teacher_companion.Services;
-using Teacher_companion.Services.Pdf;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
@@ -297,32 +296,70 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private async Task CreateNewCardAsync()
         {
-            if (SelectedSessionId <= 0) return;
+            if (SelectedSessionId <= 0)
+                return;
 
             string baseTitle = "Card Version";
             int count = AvailableCards.Count + 1;
             string newTitle = $"{baseTitle} {count}";
 
-            while (AvailableCards.Any(c => c.CardTitle.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
+            while (AvailableCards.Any(c =>
+                c.CardTitle.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
             {
                 count++;
                 newTitle = $"{baseTitle} {count}";
             }
+
+            // ============================================================
+            // LOAD DEFAULT TEMPLATE
+            // ============================================================
+
+            string templatePath = Path.Combine(
+                AppContext.BaseDirectory,
+                "Assets",
+                "teaching-card-template.html");
+
+            if (!File.Exists(templatePath))
+            {
+                throw new FileNotFoundException(
+                    "The Teaching Card template could not be found.",
+                    templatePath);
+            }
+
+            string templateHtml = await File.ReadAllTextAsync(templatePath);
+
+            // ============================================================
+            // FILL APP-CONTROLLED FIELDS
+            // ============================================================
+
+            templateHtml = templateHtml
+                .Replace("{{TeacherName}}", System.Net.WebUtility.HtmlEncode(TeacherName))
+                .Replace("{{SchoolName}}", System.Net.WebUtility.HtmlEncode(SchoolName))
+                .Replace("{{SelectedGrade}}", System.Net.WebUtility.HtmlEncode(SelectedGrade))
+                .Replace("{{ActiveSequenceTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSequenceTitle))
+                .Replace("{{ActiveSectionTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSectionTitle))
+                .Replace("{{ActiveSessionTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSessionTitle));
+
+            // ============================================================
+            // CREATE CARD
+            // ============================================================
 
             var newCard = new TeachingCardModel
             {
                 SessionModelId = SelectedSessionId,
                 CardTitle = newTitle,
                 IsActiveCard = AvailableCards.Count == 0,
-                HtmlContent = string.Empty
+                HtmlContent = templateHtml
             };
 
             _dbContext.Set<TeachingCardModel>().Add(newCard);
             await _dbContext.SaveChangesAsync();
 
             await FetchCardsForCurrentSessionAsync();
-            //SelectCard(newCard);
+
         }
+
+
 
         [RelayCommand]
         private void SelectCard(TeachingCardModel? card)
@@ -512,11 +549,65 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        [RelayCommand]
-        private void Print()
-        {
+        #region Print Command
 
+        [RelayCommand]
+        private async Task PrintAsync()
+        {
+            if (ActiveCard == null ||
+            string.IsNullOrWhiteSpace(ActiveCard.HtmlContent))
+                return;
+
+            try
+            {
+                var options = new PdfEngineOptions();
+                var engine = new WkHtmlToPdfEngine(options);
+
+                // Create temporary HTML file
+                string htmlPath = Path.Combine(
+                    Path.GetTempPath(),
+                    $"teaching-card-{Guid.NewGuid():N}.html");
+
+                // Save PDF to Desktop
+                string desktopPath = Environment.GetFolderPath(
+                    Environment.SpecialFolder.Desktop);
+
+                string pdfPath = Path.Combine(
+                    desktopPath,
+                    $"{ActiveCard.CardTitle}.pdf");
+
+                await File.WriteAllTextAsync(
+                    htmlPath,
+                    ActiveCard.HtmlContent);
+
+                await engine.ConvertAsync(
+                    htmlPath,
+                    pdfPath);
+
+                // Remove temporary HTML file
+                try
+                {
+                    File.Delete(htmlPath);
+                }
+                catch
+                {
+                    // Ignore cleanup failure
+                }
+
+                // Open generated PDF
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = pdfPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+            }
         }
+
+        #endregion 
 
         #region Private Helper Methods
 
