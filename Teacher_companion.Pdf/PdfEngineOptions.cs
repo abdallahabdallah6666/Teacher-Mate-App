@@ -1,12 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿namespace Teacher_companion.Pdf;
 
-namespace Teacher_companion.Pdf
+public sealed class PdfEngineOptions
 {
-    internal class PdfEngineOptions
-    {
-    }
+    public string PageSize { get; set; } = "A4";
+
+    public int MarginTop { get; set; } = 0;
+
+    public int MarginRight { get; set; } = 0;
+
+    public int MarginBottom { get; set; } = 0;
+
+    public int MarginLeft { get; set; } = 0;
+
+    public string Encoding { get; set; } = "utf-8";
 }

@@ -1,13 +1,14 @@
-﻿using Avalonia.Media.Imaging;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
+using Teacher_companion.Pdf;
 using Teacher_companion.Services;
 using Teacher_companion.Services.Pdf;
 using TeacherCompanion.Models;
@@ -179,7 +180,139 @@ namespace Teacher_companion.ViewModels
         private void ToggleDrawer() => IsDrawerOpen = !IsDrawerOpen;
 
         [RelayCommand]
-        private void OpenDrawer() => IsDrawerOpen = true;
+        private async Task OpenDrawer()
+        {
+            IsDrawerOpen = true;
+
+            try
+            {
+                var options = new PdfEngineOptions();
+
+                var engine = new WkHtmlToPdfEngine(options);
+
+                string html = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+
+            <style>
+                @page {
+                    size: A4;
+                    margin: 0;
+                }
+
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                }
+
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 20mm;
+                    color: #333;
+                }
+
+                h1 {
+                    text-align: center;
+                    color: #1a365d;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 20px;
+                }
+
+                th, td {
+                    border: 1px solid #b0c4de;
+                    padding: 10px;
+                }
+
+                th {
+                    background: #f0f4f8;
+                }
+            </style>
+        </head>
+
+        <body>
+
+            <h1>TEACHING PREPARATION CARD</h1>
+
+            <p>
+                This PDF was generated directly from Teacher Companion.
+            </p>
+
+            <table>
+                <tr>
+                    <th>Stage</th>
+                    <th>Procedure / Activities</th>
+                    <th>Interaction</th>
+                </tr>
+
+                <tr>
+                    <td>Warmer</td>
+                    <td>Greeting and classroom interaction</td>
+                    <td>T ↔ Ps</td>
+                </tr>
+
+                <tr>
+                    <td>Practice</td>
+                    <td>Students practise the target language.</td>
+                    <td>Pair work</td>
+                </tr>
+
+                <tr>
+                    <td>Assessment</td>
+                    <td>Teacher checks student performance.</td>
+                    <td>T ↔ Ps</td>
+                </tr>
+            </table>
+
+        </body>
+        </html>
+        """;
+
+                // Create temporary HTML file
+                string htmlPath = Path.Combine(
+                    Path.GetTempPath(),
+                    $"teaching-card-{Guid.NewGuid():N}.html");
+
+                // PDF destination
+                string desktopPath =
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.Desktop);
+
+                string pdfPath = Path.Combine(
+                    desktopPath,
+                    "TeachingCard-Test.pdf");
+
+                // Write HTML
+                await File.WriteAllTextAsync(
+                    htmlPath,
+                    html);
+
+                // Convert HTML → PDF
+                await engine.ConvertAsync(
+                    htmlPath,
+                    pdfPath);
+
+                // Open generated PDF
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = pdfPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+
+                // Useful while testing:
+                System.Diagnostics.Debug.WriteLine(
+                    $"PDF conversion failed:\n{ex}");
+            }
+        }
 
         [RelayCommand]
         private void CloseDrawer() => IsDrawerOpen = false;
