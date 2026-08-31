@@ -122,6 +122,7 @@ namespace Teacher_companion.Services
                 AppTheme.System => ThemeVariant.Default,
                 _ => ThemeVariant.Default
             };
+            ApplyColorStyle(ColorStyle.Blue);
         }
 
         public void ApplyColorStyle(ColorStyle style)

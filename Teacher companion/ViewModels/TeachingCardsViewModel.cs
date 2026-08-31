@@ -1,17 +1,17 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HtmlAgilityPack;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
-using Teacher_companion.Data;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
-using HtmlAgilityPack;
-using System.Net;
 
 namespace Teacher_companion.ViewModels
 {
@@ -19,12 +19,8 @@ namespace Teacher_companion.ViewModels
     {
         #region Fields & Services
 
-            private readonly IWindowService _windowService;
-            private readonly AppDbContext _dbContext;
-            private readonly PdfPrinterService _pdfService = new();
-            private TeachingCardModel? _cardToRename;
-
-            private bool _isAiBusy;
+        private readonly IWindowService _windowService;
+        private TeachingCardModel? _cardToRename;
 
         #endregion
 
@@ -33,7 +29,6 @@ namespace Teacher_companion.ViewModels
         public TeachingCardsViewModel(IWindowService windowService)
         {
             _windowService = windowService;
-            _dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
             TeacherName = App.AccountService.FullName;
             SchoolName = App.AccountService.Schools[0];
@@ -65,7 +60,7 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        #region Observable Propreties - AI alert
+        #region Observable Propreties - AI Overlays
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
@@ -76,6 +71,13 @@ namespace Teacher_companion.ViewModels
 
         [ObservableProperty]
         private string _alertTitleText = "Notice";
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isAiGenerating;
+
+        [ObservableProperty]
+        private string _aiStatusMessage = "Generating teaching card content...";
 
         #endregion
 
@@ -154,6 +156,8 @@ namespace Teacher_companion.ViewModels
         [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
         private bool _isEditorLoading = true;
 
+        private CancellationTokenSource? _autoSaveCts;
+
         partial void OnSelectedCurriculumNodeChanged(CurriculumNodeViewModel? value)
         {
             if (value != null && value.SessionId > 0)
@@ -168,11 +172,11 @@ namespace Teacher_companion.ViewModels
         {
             if (value != null)
             {
-
+                ActiveCard = value;
             }
         }
 
-        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsAlertModalOpen) && !IsEditorLoading;
+        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsAlertModalOpen || IsAiGenerating) && !IsEditorLoading;
 
         #endregion
 
@@ -209,13 +213,15 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                var sequences = await _dbContext.Set<SequenceModel>()
-                    .AsNoTracking()
-                    .Where(s => s.Level == SelectedGrade)
-                    .Include(s => s.Sections)
-                        .ThenInclude(sec => sec.Sessions)
-                    .OrderBy(s => s.SequenceIndex)
-                    .ToListAsync();
+                var sequences = await RunDbAsync(async db =>
+                    await db.Set<SequenceModel>()
+                        .AsNoTracking()
+                        .Where(s => s.Level == SelectedGrade)
+                        .Include(s => s.Sections)
+                            .ThenInclude(sec => sec.Sessions)
+                        .OrderBy(s => s.SequenceIndex)
+                        .ToListAsync()
+                );
 
                 foreach (var seq in sequences)
                 {
@@ -252,11 +258,13 @@ namespace Teacher_companion.ViewModels
         {
             try
             {
-                var sessionEntity = await _dbContext.Set<SessionModel>()
-                    .AsNoTracking()
-                    .Include(s => s.Section!)
-                        .ThenInclude(sec => sec!.Sequence)
-                    .FirstOrDefaultAsync(s => s.Id == sessionId);
+                var sessionEntity = await RunDbAsync(async db =>
+                    await db.Set<SessionModel>()
+                        .AsNoTracking()
+                        .Include(s => s.Section!)
+                            .ThenInclude(sec => sec!.Sequence)
+                        .FirstOrDefaultAsync(s => s.Id == sessionId)
+                );
 
                 if (sessionEntity?.Section?.Sequence != null)
                 {
@@ -276,7 +284,8 @@ namespace Teacher_companion.ViewModels
                 }
                 else
                 {
-                    ActiveCard = null;
+                    await CreateNewCardAsync();
+                    ActiveCard = AvailableCards[0];
                 }
             }
             catch (Exception)
@@ -302,11 +311,14 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
-        private async Task CloseLibraryAsync() 
+        private async Task CloseLibraryAsync()
         {
-            foreach(var card in AvailableCards)
+            if (ActiveCard == null)
+                return;
+
+            foreach (var card in AvailableCards)
             {
-                if(card.CardTitle == ActiveCard.CardTitle)
+                if (card.CardTitle == ActiveCard.CardTitle)
                 {
                     IsLibraryOverlayOpen = false;
                     return;
@@ -324,7 +336,7 @@ namespace Teacher_companion.ViewModels
                 ActiveCard = AvailableCards[0];
                 IsLibraryOverlayOpen = false;
             }
-        } 
+        }
 
         [RelayCommand]
         private async Task CreateNewCardAsync()
@@ -393,8 +405,11 @@ namespace Teacher_companion.ViewModels
                 HtmlContent = templateHtml
             };
 
-            _dbContext.Set<TeachingCardModel>().Add(newCard);
-            await _dbContext.SaveChangesAsync();
+            await RunDbAsync(async db =>
+            {
+                db.Set<TeachingCardModel>().Add(newCard);
+                await db.SaveChangesAsync();
+            });
 
             await FetchCardsForCurrentSessionAsync();
 
@@ -417,16 +432,20 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                var allSessionCards = await _dbContext.Set<TeachingCardModel>()
-                    .Where(c => c.SessionModelId == SelectedSessionId)
-                    .ToListAsync();
-
-                foreach (var c in allSessionCards)
+                await RunDbAsync(async db =>
                 {
-                    c.IsActiveCard = (c.Id == card.Id);
-                }
+                    var allSessionCards = await db.Set<TeachingCardModel>()
+                        .Where(c => c.SessionModelId == SelectedSessionId)
+                        .ToListAsync();
 
-                await _dbContext.SaveChangesAsync();
+                    foreach (var c in allSessionCards)
+                    {
+                        c.IsActiveCard = (c.Id == card.Id);
+                    }
+
+                    await db.SaveChangesAsync();
+                });
+
                 await FetchCardsForCurrentSessionAsync();
             }
             catch (Exception)
@@ -457,8 +476,11 @@ namespace Teacher_companion.ViewModels
                 HtmlContent = card.HtmlContent
             };
 
-            _dbContext.Set<TeachingCardModel>().Add(duplicate);
-            await _dbContext.SaveChangesAsync();
+            await RunDbAsync(async db =>
+            {
+                db.Set<TeachingCardModel>().Add(duplicate);
+                await db.SaveChangesAsync();
+            });
 
             await FetchCardsForCurrentSessionAsync();
         }
@@ -468,19 +490,27 @@ namespace Teacher_companion.ViewModels
         {
             if (card == null) return;
 
-            if (card.IsActiveCard)
+            await RunDbAsync(async db =>
             {
-                foreach(var teachingcard in AvailableCards)
+                if (card.IsActiveCard)
                 {
-                    if (!teachingcard.IsActiveCard)
+                    var activeReplacement = await db.Set<TeachingCardModel>()
+                        .Where(c => c.SessionModelId == SelectedSessionId && c.Id != card.Id)
+                        .FirstOrDefaultAsync();
+
+                    if (activeReplacement != null)
                     {
-                        teachingcard.IsActiveCard = true;
-                        break;
+                        activeReplacement.IsActiveCard = true;
                     }
                 }
-            }
-            _dbContext.Set<TeachingCardModel>().Remove(card);
-            await _dbContext.SaveChangesAsync();
+
+                var entityToRemove = await db.Set<TeachingCardModel>().FindAsync(card.Id);
+                if (entityToRemove != null)
+                {
+                    db.Set<TeachingCardModel>().Remove(entityToRemove);
+                    await db.SaveChangesAsync();
+                }
+            });
 
             await FetchCardsForCurrentSessionAsync();
         }
@@ -492,9 +522,12 @@ namespace Teacher_companion.ViewModels
                 AvailableCards.Clear();
                 OnPropertyChanged(nameof(SessionWorksheets));
 
-                var cards = await _dbContext.Set<TeachingCardModel>()
-                    .Where(c => c.SessionModelId == SelectedSessionId)
-                    .ToListAsync();
+                var cards = await RunDbAsync(async db =>
+                    await db.Set<TeachingCardModel>()
+                        .AsNoTracking()
+                        .Where(c => c.SessionModelId == SelectedSessionId)
+                        .ToListAsync()
+                );
 
                 foreach (var card in cards)
                 {
@@ -534,8 +567,7 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private async Task ConfirmRenameAsync()
         {
-            var cardToRename = _cardToRename;
-            if (cardToRename == null) return;
+            if (_cardToRename == null) return;
 
             string cleanName = RenameInputText.Trim();
 
@@ -545,8 +577,9 @@ namespace Teacher_companion.ViewModels
                 return;
             }
 
+            // Check for duplicates within the current lesson/session (case-insensitive)
             bool exists = AvailableCards.Any(c =>
-                c.Id != cardToRename.Id &&
+                c.Id != _cardToRename.Id &&
                 c.CardTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
 
             if (exists)
@@ -557,24 +590,29 @@ namespace Teacher_companion.ViewModels
 
             try
             {
-                var dbCard = await _dbContext.Set<TeachingCardModel>()
-                    .FindAsync(cardToRename.Id);
+                int cardId = _cardToRename.Id;
 
-                if (dbCard != null)
+                // 1. Persist to Database
+                await RunDbAsync(async db =>
                 {
-                    dbCard.CardTitle = cleanName;
-                    await _dbContext.SaveChangesAsync();
-                }
+                    var dbCard = await db.Set<TeachingCardModel>().FindAsync(cardId);
+                    if (dbCard != null)
+                    {
+                        dbCard.CardTitle = cleanName;
+                        await db.SaveChangesAsync();
+                    }
+                });
 
-                if (ActiveCard?.Id == cardToRename.Id)
-                {
-                    ActiveCard.CardTitle = cleanName;
-                }
+                // 2. Update memory reference directly
+                // Because TeachingCardModel uses [ObservableProperty], setting this updates the UI,
+                // side lists, and ActiveCard simultaneously without needing a full DB fetch!
+                _cardToRename.CardTitle = cleanName;
 
+                // 3. Reset Modal State
                 IsRenameModalOpen = false;
                 _cardToRename = null;
-
-                await FetchCardsForCurrentSessionAsync();
+                RenameInputText = string.Empty;
+                RenameErrorMessage = string.Empty;
             }
             catch (Exception ex)
             {
@@ -587,18 +625,103 @@ namespace Teacher_companion.ViewModels
         #region Generate With Ai Command
 
         [RelayCommand]
-        private void GenerateWithAi()
+        private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
         {
             if (ActiveCard == null)
                 return;
 
-            if(IsCellEmptyById(ActiveCard.HtmlContent, "SessionObj"))
+            // 1. Guard check for empty Session Objective
+            if (IsCellEmptyById(ActiveCard.HtmlContent, "SessionObj"))
             {
                 IsAlertModalOpen = true;
                 return;
             }
 
+            IsAiGenerating = true;
+            // 2. Extract objective text from the SessionObj HTML cell
+            string sessionObj = GetCellInnerTextById(ActiveCard.HtmlContent, "SessionObj");
+
+            // 3. Prompt tuned for structured step-by-step installing resources and compact outputs
+            string userPrompt =
+                $$"""
+Target Grade: {{SelectedGrade}} (Algerian Primary Syllabus)
+Sequence: {{ActiveSequenceTitle}}
+Section: {{ActiveSectionTitle}}
+Session Title: {{ActiveSessionTitle}}
+Lesson Objective: {{sessionObj.Trim()}}
+
+Task: Create a concise, engaging classroom procedure breakdown tailored specifically to the lesson objective above. Keep descriptions direct and roughly 5% shorter and more compact than standard outputs.
+
+STRICT STRUCTURAL REQUIREMENTS:
+- For "warmer": Provide a quick activity using bold sub-headers (e.g., **Warm-Up Activity**, **Additional Activity**) and bullet points (*).
+- For "installing_resources": Provide a detailed, progressive teaching sequence explicitly structured as **Step 1: ...**, **Step 2: ...**, **Step 3: ...**, **Step 4: ...**, **Step 5: ...**, **Step 6: ...** with bullet points (*) detailing teacher instructions, examples, and pupil tasks under each step.
+- For "assessment": Provide evaluation tasks using bold sub-headers and bullet points (*).
+- Put EACH Step header and EACH bullet point on its own distinct line using line breaks (\n).
+- Do NOT include conversational intros/outros (e.g., "Sure, here is..."). Start immediately with the structured activities.
+
+Return ONLY a JSON object matching this exact schema:
+{
+  "warmer": "**Warm-Up Activity**\n* Step 1 description...\n* Step 2 description...\n\n**Additional Activity**\n* Step 1...",
+  "installing_resources": "**Step 1: Introduce the concept**\n* Point 1...\n* Point 2...\n\n**Step 3: Practice**\n* Point 1...",
+  "assessment": "**Evaluation Task**\n* Step 1...\n* Step 2..."
+}
+""";
+
+            // 4. Call LocalQwenAiService with TeachingCard context
+            string jsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+                prompt: userPrompt,
+                context: SystemPromptContext.TeachingCard,
+                cancellationToken: cancellationToken
+            );
+
+            // 5. Variables to store generated steps
+            string warmerText = string.Empty;
+            string installingResourcesText = string.Empty;
+            string assessmentText = string.Empty;
+
+            // 6. Clean JSON syntax wrapper, format line breaks, and parse fields
+            try
+            {
+                string cleanJson = CleanRawAiResponse(jsonResponse);
+
+                using var doc = System.Text.Json.JsonDocument.Parse(cleanJson);
+                var root = doc.RootElement;
+
+                warmerText = CleanTextFormatting(root.GetProperty("warmer").GetString());
+                installingResourcesText = CleanTextFormatting(root.GetProperty("installing_resources").GetString());
+                assessmentText = CleanTextFormatting(root.GetProperty("assessment").GetString());
+
+                string updatedHtml = ActiveCard.HtmlContent;
+
+                updatedHtml = UpdateCellContentById(updatedHtml, "WarmerCell", warmerText);
+                updatedHtml = UpdateCellContentById(updatedHtml, "InstallingResourcesCell", installingResourcesText);
+                updatedHtml = UpdateCellContentById(updatedHtml, "AssessmentCell", assessmentText);
+
+                ActiveCard.HtmlContent = updatedHtml;
+                int cardId = ActiveCard.Id;
+                await RunDbAsync(async db =>
+                {
+                    var dbCard = await db.Set<TeachingCardModel>().FindAsync(cardId);
+                    if (dbCard != null)
+                    {
+                        dbCard.HtmlContent = updatedHtml;
+                        await db.SaveChangesAsync();
+                    }
+                });
+                IsAiGenerating = false;
+            }
+            catch (Exception)
+            {
+                // Fallback in case of parse failure
+                IsAiGenerating = false;
+                warmerText = CleanTextFormatting(jsonResponse);
+                installingResourcesText = "See main procedure above.";
+                assessmentText = "Formative observation during practice.";
+            }
+
+            // Local variables warmerText, installingResourcesText, and assessmentText are ready.
         }
+
 
         [RelayCommand]
         private void AcknowledgeAlert() { IsAlertModalOpen = false; }
@@ -606,6 +729,36 @@ namespace Teacher_companion.ViewModels
         #endregion
 
         #region Private Helper Methods
+
+        private string CleanRawAiResponse(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return string.Empty;
+
+            return raw.Replace("```json", "", StringComparison.OrdinalIgnoreCase)
+                      .Replace("```", "")
+                      .Replace("json", "", StringComparison.OrdinalIgnoreCase)
+                      .Replace("'", "")
+                      .Trim();
+        }
+
+        private string CleanTextFormatting(string? input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return string.Empty;
+
+            string cleaned = input.Replace("`", "")
+                                  .Replace("'", "")
+                                  .Trim();
+
+            // Convert newlines into line breaks for UI/table cell rendering while maintaining line structure
+            cleaned = cleaned.Replace("\r\n", "<br/>")
+                             .Replace("\n", "<br/>")
+                             .Replace("\r", "<br/>");
+
+            // Prevent more than two consecutive break tags
+            return System.Text.RegularExpressions.Regex.Replace(cleaned, @"(<br\s*/?>\s*){3,}", "<br/><br/>");
+        }
 
         private string NormalizeGradeToDbLevel(string? rawGrade)
         {
@@ -623,21 +776,22 @@ namespace Teacher_companion.ViewModels
         private string GradeNameParser(string? rawGrade)
         {
             string GradeName = NormalizeGradeToDbLevel(rawGrade);
-            if(NormalizeGradeToDbLevel(rawGrade).Contains("3"))
+            if (NormalizeGradeToDbLevel(rawGrade).Contains("3"))
             {
                 GradeName = "3PS";
             }
-            else if(NormalizeGradeToDbLevel(rawGrade).Contains("4"))
+            else if (NormalizeGradeToDbLevel(rawGrade).Contains("4"))
             {
                 GradeName = "4PS";
             }
-            else if(NormalizeGradeToDbLevel(rawGrade).Contains("5"))
+            else if (NormalizeGradeToDbLevel(rawGrade).Contains("5"))
             {
                 GradeName = "5PS";
             }
 
             return GradeName;
         }
+
         public static bool IsCellEmptyById(string htmlContent, string elementId)
         {
             if (string.IsNullOrWhiteSpace(htmlContent)) return true;
@@ -654,6 +808,88 @@ namespace Teacher_companion.ViewModels
             // Decode HTML entities (e.g. &nbsp;) and check for whitespace
             string decodedText = WebUtility.HtmlDecode(cellNode.InnerText);
             return string.IsNullOrWhiteSpace(decodedText);
+        }
+
+        private string GetCellInnerTextById(string html, string elementId)
+        {
+            if (string.IsNullOrWhiteSpace(html) || string.IsNullOrWhiteSpace(elementId))
+                return string.Empty;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var node = doc.GetElementbyId(elementId);
+            if (node == null)
+                return string.Empty;
+
+            // Decode HTML entities (e.g., &nbsp;, &amp;) and trim white space
+            string innerText = HtmlEntity.DeEntitize(node.InnerText ?? string.Empty);
+            return innerText.Trim();
+        }
+
+        private string UpdateCellContentById(string htmlContent, string elementId, string newContent)
+        {
+            if (string.IsNullOrWhiteSpace(htmlContent) || string.IsNullOrWhiteSpace(elementId))
+                return htmlContent ?? string.Empty;
+
+            var htmlDoc = new HtmlDocument();
+            htmlDoc.LoadHtml(htmlContent);
+
+            // Attempt ID lookup, fallback to XPath lookup
+            var node = htmlDoc.GetElementbyId(elementId)
+                       ?? htmlDoc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
+
+            if (node != null)
+            {
+                node.InnerHtml = newContent ?? string.Empty;
+                return htmlDoc.DocumentNode.OuterHtml;
+            }
+
+            return htmlContent;
+        }
+
+        public void DebounceAutoSaveActiveCard(string newHtml)
+        {
+            if (ActiveCard == null) return;
+
+            // 1. Update in-memory property
+            ActiveCard.HtmlContent = newHtml;
+
+            // 2. Cancel previous timer if user is still typing
+            _autoSaveCts?.Cancel();
+            _autoSaveCts = new CancellationTokenSource();
+            var token = _autoSaveCts.Token;
+
+            // 3. Wait 1 second after last keystroke before persisting to SQLite
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(1000, token);
+                    if (token.IsCancellationRequested) return;
+
+                    await SaveActiveCardContentAsync(ActiveCard.Id, newHtml);
+                }
+                catch (TaskCanceledException)
+                {
+                    // Expected when user continues typing
+                }
+            }, token);
+        }
+
+        public async Task SaveActiveCardContentAsync(int cardId, string htmlContent)
+        {
+            if (cardId <= 0) return;
+
+            await RunDbAsync(async db =>
+            {
+                var card = await db.Set<TeachingCardModel>().FindAsync(cardId);
+                if (card != null)
+                {
+                    card.HtmlContent = htmlContent;
+                    await db.SaveChangesAsync();
+                }
+            });
         }
 
         #endregion

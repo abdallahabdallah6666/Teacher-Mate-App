@@ -1,665 +1,707 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teaching Card Editor</title>
-    <script src="tinymce/tinymce.min.js"></script>
-    <style>
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            background: #e5e7eb;
-            overflow: hidden;
-        }
-
-        #word-editor {
-            width: 100%;
-            height: 100%;
-        }
-
-        .tox-tinymce {
-            border: none !important;
-        }
-
-        /* Toolbar styling */
-        .tox .tox-toolbar,
-        .tox .tox-toolbar__primary,
-        .tox .tox-toolbar-overlord {
-            background: #f9fafb !important;
-            border-bottom: 1px solid #e5e7eb !important;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-            padding: 4px 8px !important;
-        }
-
-        .tox .tox-toolbar__group {
-            padding: 0 8px !important;
-            margin: 0 2px !important;
-            border-right: 1px solid #e5e7eb !important;
-        }
-
-        .tox .tox-toolbar__group:last-child {
-            border-right: none !important;
-        }
-
-        .tox .tox-tbtn {
-            border-radius: 5px !important;
-            margin: 0 1px !important;
-            color: #374151 !important;
-        }
-
-        .tox .tox-tbtn:hover {
-            background-color: #e5e7eb !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
-        }
-
-        .tox .tox-tbtn--enabled,
-        .tox .tox-tbtn--enabled:hover {
-            background-color: #dbeafe !important;
-            color: #1d4ed8 !important;
-        }
-
-        .tox .tox-tbtn svg {
-            fill: #4b5563 !important;
-        }
-
-        .tox .tox-tbtn--enabled svg {
-            fill: #1d4ed8 !important;
-        }
-
-        .tox .tox-menubar {
-            background: #f9fafb !important;
-            border-bottom: 1px solid #e5e7eb !important;
-        }
-
-        .tox .tox-edit-area__iframe {
-            background-color: #d1d5db !important;
-        }
-    </style>
-</head>
-<body>
-
-<textarea id="word-editor"></textarea>
-
-<script>
-    function setContent(html) {
-        var editor = tinymce.get('word-editor');
-        if (!editor) return;
-        editor.setContent(html || '');
-        editor.undoManager.clear();
-        editor.setDirty(false);
-    }
-
-    function sendContentToCSharp() {
-        var editor = tinymce.get('word-editor');
-        if (!editor) return;
-
-        var content = editor.getContent();
-
-        var pageStyle = `
-<style id="tcm-page-settings">
-@page {
-    size: A4;
-    margin: 0;
-}
-
-html, body {
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    box-sizing: border-box;
-    width: 210mm;
-    min-height: 297mm;
-
-    padding-top: ${pageProps.marginTop}mm;
-    padding-right: ${pageProps.marginRight}mm;
-    padding-bottom: ${pageProps.marginBottom}mm;
-    padding-left: ${pageProps.marginLeft}mm;
-
-    ${pageProps.borderEnabled
-        ? `border: ${pageProps.borderWidth}px ${pageProps.borderStyle} ${pageProps.borderColor};`
-        : 'border: none;'}
-}
-</style>
-`;
-
-        var finalContent = pageStyle + content;
-
-        if (typeof invokeCSharpAction === 'function') {
-            invokeCSharpAction(finalContent);
-        }
-    }
-
-/* ============================================================
-   PAGE PROPERTIES — DEFAULTS RESTORED
-   ============================================================ */
-var pageProps = {
-    marginTop:    5,
-    marginBottom: 5,
-    marginLeft:   5,
-    marginRight:  5,
-    borderEnabled: false,
-    borderWidth:   1,
-    borderStyle:   'solid',
-    borderColor:   '#000000'
-};
-
-function applyPageProps(editor) {
-    var doc = editor.getDoc();
-    if (!doc) return;
-
-    var style = doc.getElementById('tcm-page-props');
-    if (!style) {
-        style = doc.createElement('style');
-        style.id = 'tcm-page-props';
-        doc.head.appendChild(style);
-    }
-
-    var b = pageProps.borderEnabled
-        ? pageProps.borderWidth + 'px ' +
-          pageProps.borderStyle + ' ' +
-          pageProps.borderColor
-        : 'none';
-
-    style.textContent = `
-        :root {
-            --tcm-margin-top: ${pageProps.marginTop}mm;
-            --tcm-margin-right: ${pageProps.marginRight}mm;
-            --tcm-margin-bottom: ${pageProps.marginBottom}mm;
-            --tcm-margin-left: ${pageProps.marginLeft}mm;
-        }
-
-        @page {
-            size: A4;
-            margin: 0 !important;
-        }
-
-        body {
-            padding-top: var(--tcm-margin-top) !important;
-            padding-right: var(--tcm-margin-right) !important;
-            padding-bottom: var(--tcm-margin-bottom) !important;
-            padding-left: var(--tcm-margin-left) !important;
-
-            border: ${b} !important;
-        }
-
-        @media print {
-            html {
-                margin: 0 !important;
-                padding: 0 !important;
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Teaching Card Editor</title>
+        <script src="tinymce/tinymce.min.js"></script>
+        <style>
+            html, body {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                background: #e5e7eb;
+                overflow: hidden;
             }
 
-            body {
-                width: 210mm !important;
-                min-height: 297mm !important;
-
-                margin: 0 !important;
-
-                padding-top: var(--tcm-margin-top) !important;
-                padding-right: var(--tcm-margin-right) !important;
-                padding-bottom: var(--tcm-margin-bottom) !important;
-                padding-left: var(--tcm-margin-left) !important;
-
-                box-sizing: border-box !important;
-
-                border: ${b} !important;
+            #word-editor {
+                width: 100%;
+                height: 100%;
             }
-        }
-    `;
-}
-
-tinymce.init({
-    selector: '#word-editor',
-    license_key: 'gpl',
-    height: '100%',
-    menubar: false,
-    branding: false,
-    promotion: false,
-    resize: false,
-    statusbar: false,
-
-    plugins: [
-        'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
-        'searchreplace', 'visualblocks', 'fullscreen',
-        'insertdatetime', 'media', 'table', 'wordcount'
-    ],
-
-    toolbar:
-        'undo redo | ' +
-        'blocks | ' +
-        'bold italic underline strikethrough | ' +
-        'alignleft aligncenter alignright alignjustify | ' +
-        'bullist numlist | ' +
-        'outdent indent | ' +
-        'forecolor backcolor | ' +
-        'table | ' +
-        'uploadimage | ' +
-        'pageprops | ' +
-        'removeformat',
-
-    content_css: false,
-
-    content_style: `
-        /* ============================================================
-        A4 PAGE / PRINT SETUP
-        ============================================================ */
-
-        @page {
-        size: A4;
-        margin: 0;
-        }
-
-        html {
-        margin: 0 !important;
-        padding: 0 !important;
-        background-color: #d1d5db !important;
-        overflow-y: auto !important;
-        height: 100%;
-        }
-
-        body {
-        background-color: #ffffff !important;
-
-        font-family: Arial, sans-serif;
-        font-size: 12pt;
-        line-height: 1.2;
-        color: #000000;
-
-        /* Exact A4 sheet */
-        width: 210mm;
-        min-height: 297mm;
-
-        /* Default padding matched to pageProps */
-        padding: 5mm 5mm 5mm 5mm;
-        margin: 16px auto !important;
-
-        box-sizing: border-box;
-
-        /* Editor-only appearance */
-        box-shadow:
-            0 4px 6px -1px rgba(0, 0, 0, 0.1),
-            0 2px 4px -1px rgba(0, 0, 0, 0.06),
-            0 0 0 1px rgba(0, 0, 0, 0.05);
-
-        overflow: visible;
-        }
-
-        /* ============================================================
-        PRINT MODE
-        ============================================================ */
-
-        @media print {
-
-        html {
-            width: 100% !important;
-            height: auto !important;
-
-            margin: 0 !important;
-            padding: 0 !important;
-
-            background: #ffffff !important;
-            overflow: visible !important;
-        }
-
-        body {
-            width: 210mm !important;
-            min-height: 297mm !important;
-
-            margin: 0 !important;
-
-            padding-top: var(--tcm-margin-top) !important;
-            padding-right: var(--tcm-margin-right) !important;
-            padding-bottom: var(--tcm-margin-bottom) !important;
-            padding-left: var(--tcm-margin-left) !important;
-
-            background: #ffffff !important;
-
-            box-shadow: none !important;
-
-            overflow: visible !important;
-
-            box-sizing: border-box !important;
-        }
 
-        body::after {
-            display: none !important;
-            content: none !important;
-        }
-
-        table {
-            page-break-inside: auto;
-            break-inside: auto;
-        }
-
-        tr {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-        img {
-            max-width: 100%;
-            height: auto;
-        }
-
-        }
-
-        /* ============================================================
-        NORMAL EDITOR CONTENT
-        ============================================================ */
-
-        p,
-        li {
-        margin: 0 0 0.5em 0;
-        }
-
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-        margin: 1em 0 0.5em 0;
-        font-weight: bold;
-        color: #111827;
-        }
-
-        h1 {
-        font-size: 18pt;
-        }
-
-        h2 {
-        font-size: 16pt;
-        }
-
-        h3 {
-        font-size: 14pt;
-        }
-
-        /* Make all labels bold */
-        .card-info-table td {
-            font-weight: bold;
-        }
-
-        /* Keep placeholders normal */
-        .card-info-table .app-value {
-            font-weight: normal;
-        }
-
-        /* Make all labels bold */
-        .lesson-table .lesson-label,
-        .lesson-table .competency-label,
-        .lesson-table .competency-title {
-          font-weight: bold;
-        }
-
-        /* Keep placeholders/content normal */
-        .lesson-table .lesson-content,
-        .lesson-table .competency-content {
-          font-weight: normal;
-        }
-
-        /* ============================================================
-        TABLES
-        ============================================================ */
-
-        table {
-        border-collapse: collapse !important;
-        border-spacing: 0 !important;
-
-        width: 100% !important;
-        max-width: 100% !important;
-
-        table-layout: fixed !important;
-
-        margin-top: 0 !important;
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-
-        border: 1px solid #000000 !important;
-
-        color: #000000 !important;
-        }
-
-        /* Space between separate tables */
-        table:not(:last-child) {
-        margin-bottom: 10px !important;
-        }
-
-        /* BLACK SOLID BORDERS ON ALL SIDES */
-        table,
-        table tr,
-        table td,
-        table th {
-        border: 1px solid #000000 !important;
-        border-top: 1px solid #000000 !important;
-        border-bottom: 1px solid #000000 !important;
-        border-left: 1px solid #000000 !important;
-        border-right: 1px solid #000000 !important;
-        }
-
-        td,
-        th {
-        padding: 4px 5px !important;
-        box-sizing: border-box !important;
-        color: #000000 !important;
-        vertical-align: middle;
-        overflow-wrap: break-word;
-        word-wrap: break-word;
-        }
-
-        /* Top Table / Standard 4-Column Row Widths */
-        .lesson-label {
-        width: 22% !important;
-        height: 26px !important;
-        min-height: 26px !important;
-        }
-
-        .lesson-content {
-        width: 28% !important;
-        height: 26px !important;
-        min-height: 26px !important;
-        }
-
-        /* ============================================================
-        Procedure Table / 3-Column Row Widths
-        ============================================================ */
-
-        .procedure-table td {
-          height: 100px !important;      /* fixed row height */
-          min-height: 100px !important;  /* prevents shrinking */
-          vertical-align: middle;       /* keeps text centered vertically */
-        }
-
-
-        .stage-column {
-          width: 20% !important;
-          height: 26px !important;
-          min-height: 26px !important;
-        }
-
-        .activity-column {
-          width: 60% !important;
-          height: 26px !important;
-          min-height: 26px !important;
-        }
-
-        .interaction-column {
-          width: 20% !important;
-          height: 26px !important;
-          min-height: 26px !important;
-        }
-
-        /* Bottom Table / Competency Table Row & Column Layout */
-        .competency-label {
-        width: 28% !important; /* Aligned exactly with top table .lesson-label */
-        min-height: 26px !important;
-        }
-
-        .competency-content {
-        height: 26px !important;
-        min-height: 26px !important;
-        }
-
-        .competency-title {
-        width: 4% !important; /* Narrow vertical label column */
-        padding: 4px 1px !important;
-        text-align: center;
-        vertical-align: middle !important;
-        font-weight: bold;
-        font-size: 10pt;
-        writing-mode: vertical-rl;
-        transform: rotate(180deg);
-        white-space: nowrap;
-        }
-
-        img {
-        max-width: 100%;
-        height: auto;
-        }
-
-        blockquote {
-        border-left: 3px solid #d1d5db;
-        margin-left: 0;
-        padding-left: 1em;
-        color: #4b5563;
-        }
-        `,
-
-    setup: function (editor) {
-        /* --------------------------------------------------------
-           PAGE PROPERTIES DIALOG
-           -------------------------------------------------------- */
-        editor.ui.registry.addButton('pageprops', {
-            icon: 'preferences',
-            tooltip: 'Page properties (margins & border)',
-            onAction: function () {
-                editor.windowManager.open({
-                    title: 'Page Properties',
-                    body: {
-                        type: 'panel',
-                        items: [
-                            {
-                                type: 'grid',
-                                columns: 2,
-                                items: [
-                                    { type: 'input', name: 'marginTop',    label: 'Top margin (mm)',    inputMode: 'numeric' },
-                                    { type: 'input', name: 'marginBottom', label: 'Bottom margin (mm)', inputMode: 'numeric' },
-                                    { type: 'input', name: 'marginLeft',   label: 'Left margin (mm)',   inputMode: 'numeric' },
-                                    { type: 'input', name: 'marginRight',  label: 'Right margin (mm)',  inputMode: 'numeric' }
-                                ]
-                            },
-                            { type: 'bar', items: [] },
-                            {
-                                type: 'grid',
-                                columns: 2,
-                                items: [
-                                    { type: 'checkbox', name: 'borderEnabled', label: 'Show page border' },
-                                    { type: 'input',    name: 'borderWidth',   label: 'Border width (px)', inputMode: 'numeric' },
-                                    {
-                                        type: 'selectbox',
-                                        name: 'borderStyle',
-                                        label: 'Border style',
-                                        items: [
-                                            { value: 'solid',  text: 'Solid' },
-                                            { value: 'dashed', text: 'Dashed' },
-                                            { value: 'dotted', text: 'Dotted' },
-                                            { value: 'double', text: 'Double' }
-                                        ]
-                                    },
-                                    { type: 'colorinput', name: 'borderColor', label: 'Border color' }
-                                ]
-                            }
-                        ]
-                    },
-                    buttons: [
-                        { type: 'cancel', text: 'Cancel' },
-                        { type: 'submit', text: 'Apply', primary: true }
-                    ],
-                    initialData: {
-                        marginTop:      String(pageProps.marginTop),
-                        marginBottom:   String(pageProps.marginBottom),
-                        marginLeft:    String(pageProps.marginLeft),
-                        marginRight:   String(pageProps.marginRight),
-                        borderEnabled: pageProps.borderEnabled,
-                        borderWidth:    String(pageProps.borderWidth),
-                        borderStyle:    pageProps.borderStyle,
-                        borderColor:    pageProps.borderColor
-                    },
-                    onSubmit: function (api) {
-                        var data = api.getData();
-
-                        pageProps.marginTop    = parseFloat(data.marginTop)    || 0;
-                        pageProps.marginBottom = parseFloat(data.marginBottom) || 0;
-                        pageProps.marginLeft   = parseFloat(data.marginLeft)   || 0;
-                        pageProps.marginRight  = parseFloat(data.marginRight)  || 0;
-                        pageProps.borderEnabled = data.borderEnabled;
-                        pageProps.borderWidth   = parseFloat(data.borderWidth) || 0;
-                        pageProps.borderStyle   = data.borderStyle;
-                        pageProps.borderColor   = data.borderColor;
-
-                        applyPageProps(editor);
-                        api.close();
-
+            .tox-tinymce {
+                border: none !important;
+            }
+
+            /* Toolbar styling */
+            .tox .tox-toolbar,
+            .tox .tox-toolbar__primary,
+            .tox .tox-toolbar-overlord {
+                background: #f9fafb !important;
+                border-bottom: 1px solid #e5e7eb !important;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+                padding: 4px 8px !important;
+            }
+
+            .tox .tox-toolbar__group {
+                padding: 0 8px !important;
+                margin: 0 2px !important;
+                border-right: 1px solid #e5e7eb !important;
+            }
+
+            .tox .tox-toolbar__group:last-child {
+                border-right: none !important;
+            }
+
+            .tox .tox-tbtn {
+                border-radius: 5px !important;
+                margin: 0 1px !important;
+                color: #374151 !important;
+            }
+
+            .tox .tox-tbtn:hover {
+                background-color: #e5e7eb !important;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+            }
+
+            .tox .tox-tbtn--enabled,
+            .tox .tox-tbtn--enabled:hover {
+                background-color: #dbeafe !important;
+                color: #1d4ed8 !important;
+            }
+
+            .tox .tox-tbtn svg {
+                fill: #4b5563 !important;
+            }
+
+            .tox .tox-tbtn--enabled svg {
+                fill: #1d4ed8 !important;
+            }
+
+            .tox .tox-menubar {
+                background: #f9fafb !important;
+                border-bottom: 1px solid #e5e7eb !important;
+            }
+
+            .tox .tox-edit-area__iframe {
+                background-color: #d1d5db !important;
+            }
+        </style>
+    </head>
+
+    <body>
+        <textarea id="word-editor"></textarea>
+        <script>
+            var pageProps = {
+                marginTop:    5,
+                marginBottom: 5,
+                marginLeft:   5,
+                marginRight:  5,
+                borderEnabled: false,
+                borderWidth:   1,
+                borderStyle:   'solid',
+                borderColor:   '#000000'
+            };
+
+            function parseAndExtractPageProps(html) {
+                if (!html) return html;
+
+                // Try to match the saved <style id="tcm-page-settings">
+                var match = html.match(/<style\s+id="tcm-page-settings"[^>]*>([\s\S]*?)<\/style>/i);
+                if (match && match[1]) {
+                    var css = match[1];
+
+                    // Extract margin padding-top/right/bottom/left in mm
+                    var top = css.match(/padding-top:\s*([\d.]+)mm/i);
+                    var right = css.match(/padding-right:\s*([\d.]+)mm/i);
+                    var bottom = css.match(/padding-bottom:\s*([\d.]+)mm/i);
+                    var left = css.match(/padding-left:\s*([\d.]+)mm/i);
+
+                    if (top) pageProps.marginTop = parseFloat(top[1]);
+                    if (right) pageProps.marginRight = parseFloat(right[1]);
+                    if (bottom) pageProps.marginBottom = parseFloat(bottom[1]);
+                    if (left) pageProps.marginLeft = parseFloat(left[1]);
+
+                    // Extract border properties
+                    var borderMatch = css.match(/border:\s*([\d.]+)px\s+(\w+)\s+(#[0-9a-fA-F]{3,6}|rgba?\(.*?\));/i);
+                    if (borderMatch) {
+                        pageProps.borderEnabled = true;
+                        pageProps.borderWidth = parseFloat(borderMatch[1]);
+                        pageProps.borderStyle = borderMatch[2];
+                        pageProps.borderColor = borderMatch[3];
+                    } else if (css.indexOf('border: none;') !== -1) {
+                        pageProps.borderEnabled = false;
+                    }
+                }
+
+                // Return clean HTML with style block removed
+                return html.replace(/<style\s+id="tcm-page-settings"[^>]*>[\s\S]*?<\/style>/gi, '').trim();
+            }
+
+            function setContent(html) {
+                var editor = tinymce.get('word-editor');
+                if (!editor) return;
+
+                // Extract saved properties and clean the HTML
+                var cleanHtml = parseAndExtractPageProps(html || '');
+
+                // Set ONLY the body HTML into TinyMCE
+                editor.setContent(cleanHtml);
+                editor.undoManager.clear();
+                editor.setDirty(false);
+
+                // Apply extracted or default page properties to iframe preview
+                applyPageProps(editor);
+            }
+
+            function sendContentToCSharp() {
+                var editor = tinymce.get('word-editor');
+                if (!editor) return;
+
+                // Get body content from TinyMCE
+                var content = editor.getContent();
+
+                // Fallback safeguard: If TinyMCE returns empty content, do NOT overwrite C#
+                if (!content || content.trim() === '') {
+                    return;
+                }
+
+                var pageStyle = `
+                    <style id="tcm-page-settings">
+                    @page {
+                        size: A4;
+                        margin: 0;
+                    }
+
+                    html, body {
+                        margin: 0;
+                        padding: 0;
+                    }
+
+                    body {
+                        box-sizing: border-box;
+                        width: 210mm;
+                        min-height: 297mm;
+
+                        padding-top: ${pageProps.marginTop}mm;
+                        padding-right: ${pageProps.marginRight}mm;
+                        padding-bottom: ${pageProps.marginBottom}mm;
+                        padding-left: ${pageProps.marginLeft}mm;
+
+                        ${pageProps.borderEnabled
+                            ? `border: ${pageProps.borderWidth}px ${pageProps.borderStyle} ${pageProps.borderColor};`
+                            : 'border: none;'}
+                    }
+                    </style>
+                `;
+
+                var finalContent = pageStyle + content;
+
+                if (typeof invokeCSharpAction === 'function') {
+                    invokeCSharpAction(finalContent);
+                }
+            }
+
+            function applyPageProps(editor) {
+                var doc = editor.getDoc();
+                if (!doc) return;
+
+                var style = doc.getElementById('tcm-page-props');
+                if (!style) {
+                    style = doc.createElement('style');
+                    style.id = 'tcm-page-props';
+                    doc.head.appendChild(style);
+                }
+
+                var b = pageProps.borderEnabled
+                    ? pageProps.borderWidth + 'px ' +
+                      pageProps.borderStyle + ' ' +
+                      pageProps.borderColor
+                    : 'none';
+
+                style.textContent = `
+                    :root {
+                        --tcm-margin-top: ${pageProps.marginTop}mm;
+                        --tcm-margin-right: ${pageProps.marginRight}mm;
+                        --tcm-margin-bottom: ${pageProps.marginBottom}mm;
+                        --tcm-margin-left: ${pageProps.marginLeft}mm;
+                    }
+
+                    @page {
+                        size: A4;
+                        margin: 0 !important;
+                    }
+
+                    body {
+                        padding-top: var(--tcm-margin-top) !important;
+                        padding-right: var(--tcm-margin-right) !important;
+                        padding-bottom: var(--tcm-margin-bottom) !important;
+                        padding-left: var(--tcm-margin-left) !important;
+
+                        border: ${b} !important;
+                    }
+
+                    @media print {
+                        html {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
+
+                        body {
+                            width: 210mm !important;
+                            min-height: 297mm !important;
+
+                            margin: 0 !important;
+
+                            padding-top: var(--tcm-margin-top) !important;
+                            padding-right: var(--tcm-margin-right) !important;
+                            padding-bottom: var(--tcm-margin-bottom) !important;
+                            padding-left: var(--tcm-margin-left) !important;
+
+                            box-sizing: border-box !important;
+
+                            border: ${b} !important;
+                        }
+                    }
+                `;
+            }
+
+            tinymce.init({
+                selector: '#word-editor',
+                license_key: 'gpl',
+                height: '100%',
+                menubar: false,
+                branding: false,
+                promotion: false,
+                resize: false,
+                statusbar: false,
+
+                plugins: [
+                    'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
+                    'searchreplace', 'visualblocks', 'fullscreen',
+                    'insertdatetime', 'media', 'table', 'wordcount'
+                ],
+
+                toolbar:
+                    'undo redo | ' +
+                    'blocks | ' +
+                    'bold italic underline strikethrough | ' +
+                    'alignleft aligncenter alignright alignjustify | ' +
+                    'bullist numlist | ' +
+                    'outdent indent | ' +
+                    'forecolor backcolor | ' +
+                    'table | ' +
+                    'uploadimage | ' +
+                    'pageprops | ' +
+                    'removeformat',
+
+                content_css: false,
+
+                content_style: `
+                    /* ============================================================
+                    A4 PAGE / PRINT SETUP
+                    ============================================================ */
+
+                    @page {
+                    size: A4;
+                    margin: 0;
+                    }
+
+                    html {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background-color: #d1d5db !important;
+                    overflow-y: auto !important;
+                    height: 100%;
+                    }
+
+                    body {
+                    background-color: #ffffff !important;
+
+                    font-family: Arial, sans-serif;
+                    font-size: 12pt;
+                    line-height: 1.2;
+                    color: #000000;
+
+                    /* Exact A4 sheet */
+                    width: 210mm;
+                    min-height: 297mm;
+
+                    /* Default padding matched to pageProps */
+                    padding: 5mm 5mm 5mm 5mm;
+                    margin: 16px auto !important;
+
+                    box-sizing: border-box;
+
+                    /* Editor-only appearance */
+                    box-shadow:
+                        0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                        0 2px 4px -1px rgba(0, 0, 0, 0.06),
+                        0 0 0 1px rgba(0, 0, 0, 0.05);
+
+                    overflow: visible;
+                    }
+
+                    /* ============================================================
+                    PRINT MODE
+                    ============================================================ */
+
+                    @media print {
+
+                    html {
+                        width: 100% !important;
+                        height: auto !important;
+
+                        margin: 0 !important;
+                        padding: 0 !important;
+
+                        background: #ffffff !important;
+                        overflow: visible !important;
+                    }
+
+                    body {
+                        width: 210mm !important;
+                        min-height: 297mm !important;
+
+                        margin: 0 !important;
+
+                        padding-top: var(--tcm-margin-top) !important;
+                        padding-right: var(--tcm-margin-right) !important;
+                        padding-bottom: var(--tcm-margin-bottom) !important;
+                        padding-left: var(--tcm-margin-left) !important;
+
+                        background: #ffffff !important;
+
+                        box-shadow: none !important;
+
+                        overflow: visible !important;
+
+                        box-sizing: border-box !important;
+                    }
+
+                    body::after {
+                        display: none !important;
+                        content: none !important;
+                    }
+
+                    table {
+                        page-break-inside: auto;
+                        break-inside: auto;
+                    }
+
+                    tr {
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+
+                    img {
+                        max-width: 100%;
+                        height: auto;
+                    }
+
+                    }
+
+                    /* ============================================================
+                    NORMAL EDITOR CONTENT
+                    ============================================================ */
+
+                    p,
+                    li {
+                    margin: 0 0 0.5em 0;
+                    }
+
+                    h1,
+                    h2,
+                    h3,
+                    h4,
+                    h5,
+                    h6 {
+                    margin: 1em 0 0.5em 0;
+                    font-weight: bold;
+                    color: #111827;
+                    }
+
+                    h1 {
+                    font-size: 18pt;
+                    }
+
+                    h2 {
+                    font-size: 16pt;
+                    }
+
+                    h3 {
+                    font-size: 14pt;
+                    }
+
+                    /* Make all labels bold */
+                    .card-info-table td {
+                        font-weight: bold;
+                    }
+
+                    /* Keep placeholders normal */
+                    .card-info-table .app-value {
+                        font-weight: normal;
+                    }
+
+                    /* Make all labels bold */
+                    .lesson-table .lesson-label,
+                    .lesson-table .competency-label,
+                    .lesson-table .competency-title {
+                      font-weight: bold;
+                    }
+
+                    /* Keep placeholders/content normal */
+                    .lesson-table .lesson-content,
+                    .lesson-table .competency-content {
+                      font-weight: normal;
+                    }
+
+                    /* ============================================================
+                    TABLES
+                    ============================================================ */
+
+                    table {
+                    border-collapse: collapse !important;
+                    border-spacing: 0 !important;
+
+                    width: 100% !important;
+                    max-width: 100% !important;
+
+                    table-layout: fixed !important;
+
+                    margin-top: 0 !important;
+                    margin-left: 0 !important;
+                    margin-right: 0 !important;
+
+                    border: 1px solid #000000 !important;
+
+                    color: #000000 !important;
+                    }
+
+                    /* Space between separate tables */
+                    table:not(:last-child) {
+                    margin-bottom: 10px !important;
+                    }
+
+                    /* BLACK SOLID BORDERS ON ALL SIDES */
+                    table,
+                    table tr,
+                    table td,
+                    table th {
+                    border: 1px solid #000000 !important;
+                    border-top: 1px solid #000000 !important;
+                    border-bottom: 1px solid #000000 !important;
+                    border-left: 1px solid #000000 !important;
+                    border-right: 1px solid #000000 !important;
+                    }
+
+                    td,
+                    th {
+                    padding: 4px 5px !important;
+                    box-sizing: border-box !important;
+                    color: #000000 !important;
+                    vertical-align: middle;
+                    overflow-wrap: break-word;
+                    word-wrap: break-word;
+                    }
+
+                    /* Top Table / Standard 4-Column Row Widths */
+                    .lesson-label {
+                    width: 22% !important;
+                    height: 26px !important;
+                    min-height: 26px !important;
+                    }
+
+                    .lesson-content {
+                    width: 28% !important;
+                    height: 26px !important;
+                    min-height: 26px !important;
+                    }
+
+                    /* ============================================================
+                    Procedure Table / 3-Column Row Widths
+                    ============================================================ */
+
+                    .procedure-table td {
+                      height: 100px !important;      /* fixed row height */
+                      min-height: 100px !important;  /* prevents shrinking */
+                      vertical-align: middle;       /* keeps text centered vertically */
+                    }
+
+                    .stage-column {
+                      width: 20% !important;
+                      height: 26px !important;
+                      min-height: 26px !important;
+                    }
+
+                    .activity-column {
+                      width: 60% !important;
+                      height: 26px !important;
+                      min-height: 26px !important;
+                    }
+
+                    .interaction-column {
+                      width: 20% !important;
+                      height: 26px !important;
+                      min-height: 26px !important;
+                    }
+
+                    /* Bottom Table / Competency Table Row & Column Layout */
+                    .competency-label {
+                    width: 28% !important; /* Aligned exactly with top table .lesson-label */
+                    min-height: 26px !important;
+                    }
+
+                    .competency-content {
+                    height: 26px !important;
+                    min-height: 26px !important;
+                    }
+
+                    .competency-title {
+                    width: 4% !important; /* Narrow vertical label column */
+                    padding: 4px 1px !important;
+                    text-align: center;
+                    vertical-align: middle !important;
+                    font-weight: bold;
+                    font-size: 10pt;
+                    writing-mode: vertical-rl;
+                    transform: rotate(180deg);
+                    white-space: nowrap;
+                    }
+
+                    img {
+                    max-width: 100%;
+                    height: auto;
+                    }
+
+                    blockquote {
+                    border-left: 3px solid #d1d5db;
+                    margin-left: 0;
+                    padding-left: 1em;
+                    color: #4b5563;
+                    }
+                    `,
+
+                setup: function (editor) {
+                    /* --------------------------------------------------------
+                       PAGE PROPERTIES DIALOG
+                       -------------------------------------------------------- */
+                    editor.ui.registry.addButton('pageprops', {
+                        icon: 'preferences',
+                        tooltip: 'Page properties (margins & border)',
+                        onAction: function () {
+                            editor.windowManager.open({
+                                title: 'Page Properties',
+                                body: {
+                                    type: 'panel',
+                                    items: [
+                                        {
+                                            type: 'grid',
+                                            columns: 2,
+                                            items: [
+                                                { type: 'input', name: 'marginTop',    label: 'Top margin (mm)',    inputMode: 'numeric' },
+                                                { type: 'input', name: 'marginBottom', label: 'Bottom margin (mm)', inputMode: 'numeric' },
+                                                { type: 'input', name: 'marginLeft',   label: 'Left margin (mm)',   inputMode: 'numeric' },
+                                                { type: 'input', name: 'marginRight',  label: 'Right margin (mm)',  inputMode: 'numeric' }
+                                            ]
+                                        },
+                                        { type: 'bar', items: [] },
+                                        {
+                                            type: 'grid',
+                                            columns: 2,
+                                            items: [
+                                                { type: 'checkbox', name: 'borderEnabled', label: 'Show page border' },
+                                                { type: 'input',    name: 'borderWidth',   label: 'Border width (px)', inputMode: 'numeric' },
+                                                {
+                                                    type: 'selectbox',
+                                                    name: 'borderStyle',
+                                                    label: 'Border style',
+                                                    items: [
+                                                        { value: 'solid',  text: 'Solid' },
+                                                        { value: 'dashed', text: 'Dashed' },
+                                                        { value: 'dotted', text: 'Dotted' },
+                                                        { value: 'double', text: 'Double' }
+                                                    ]
+                                                },
+                                                { type: 'colorinput', name: 'borderColor', label: 'Border color' }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                buttons: [
+                                    { type: 'cancel', text: 'Cancel' },
+                                    { type: 'submit', text: 'Apply', primary: true }
+                                ],
+                                initialData: {
+                                    marginTop:    String(pageProps.marginTop),
+                                    marginBottom: String(pageProps.marginBottom),
+                                    marginLeft:   String(pageProps.marginLeft),
+                                    marginRight:  String(pageProps.marginRight),
+                                    borderEnabled: pageProps.borderEnabled,
+                                    borderWidth:  String(pageProps.borderWidth),
+                                    borderStyle:  pageProps.borderStyle,
+                                    borderColor:  pageProps.borderColor
+                                },
+                                onSubmit: function (api) {
+                                    var data = api.getData();
+
+                                    pageProps.marginTop    = parseFloat(data.marginTop)    || 0;
+                                    pageProps.marginBottom = parseFloat(data.marginBottom) || 0;
+                                    pageProps.marginLeft   = parseFloat(data.marginLeft)   || 0;
+                                    pageProps.marginRight  = parseFloat(data.marginRight)  || 0;
+                                    pageProps.borderEnabled = data.borderEnabled;
+                                    pageProps.borderWidth   = parseFloat(data.borderWidth) || 0;
+                                    pageProps.borderStyle   = data.borderStyle;
+                                    pageProps.borderColor   = data.borderColor;
+
+                                    applyPageProps(editor);
+                                    api.close();
+
+                                    sendContentToCSharp();
+                                }
+                            });
+                        }
+                    });
+
+                    /* --------------------------------------------------------
+                       NATIVE IMAGE PICKER
+                       -------------------------------------------------------- */
+                    editor.ui.registry.addButton('uploadimage', {
+                        icon: 'image',
+                        tooltip: 'Insert image from file',
+                        onAction: function () {
+                            var input = document.createElement('input');
+                            input.setAttribute('type', 'file');
+                            input.setAttribute('accept', 'image/*');
+                            input.style.display = 'none';
+                            document.body.appendChild(input);
+
+                            input.addEventListener('change', function () {
+                                var file = input.files[0];
+                                if (!file) {
+                                    document.body.removeChild(input);
+                                    return;
+                                }
+
+                                var reader = new FileReader();
+                                reader.onload = function (e) {
+                                    editor.insertContent(
+                                        '<img src="' + e.target.result +
+                                        '" alt="' + file.name +
+                                        '" style="max-width:100%;height:auto;" />'
+                                    );
+                                    document.body.removeChild(input);
+                                };
+                                reader.readAsDataURL(file);
+                            });
+
+                            input.click();
+                        }
+                    });
+
+                    /* --------------------------------------------------------
+                       EVENTS
+                       -------------------------------------------------------- */
+                    editor.on('input change keyup undo redo', function () {
                         sendContentToCSharp();
-                    }
-                });
-            }
-        });
+                    });
 
-        /* --------------------------------------------------------
-           NATIVE IMAGE PICKER
-           -------------------------------------------------------- */
-        editor.ui.registry.addButton('uploadimage', {
-            icon: 'image',
-            tooltip: 'Insert image from file',
-            onAction: function () {
-                var input = document.createElement('input');
-                input.setAttribute('type', 'file');
-                input.setAttribute('accept', 'image/*');
-                input.style.display = 'none';
-                document.body.appendChild(input);
-
-                input.addEventListener('change', function () {
-                    var file = input.files[0];
-                    if (!file) {
-                        document.body.removeChild(input);
-                        return;
-                    }
-
-                    var reader = new FileReader();
-                    reader.onload = function (e) {
-                        editor.insertContent(
-                            '<img src="' + e.target.result +
-                            '" alt="' + file.name +
-                            '" style="max-width:100%;height:auto;" />'
-                        );
-                        document.body.removeChild(input);
-                    };
-                    reader.readAsDataURL(file);
-                });
-
-                input.click();
-            }
-        });
-
-        /* --------------------------------------------------------
-           EVENTS
-           -------------------------------------------------------- */
-        editor.on('input change keyup undo redo', function () {
-            sendContentToCSharp();
-        });
-
-        editor.on('init', function () {
-            applyPageProps(editor);
-            sendContentToCSharp();
-        });
-    }
-});
-</script>
-
-</body>
+                    editor.on('init', function () {
+                        applyPageProps(editor);
+                    });
+                }
+            });
+        </script>
+    </body>
 </html>

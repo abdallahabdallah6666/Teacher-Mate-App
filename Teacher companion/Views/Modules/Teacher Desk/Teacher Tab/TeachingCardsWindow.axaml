@@ -9,8 +9,8 @@
         x:Class="Teacher_companion.TeachingCardsWindow"
         x:DataType="vm:TeachingCardsViewModel"
         Title="Teaching Card Studio"
-        Background="#0B0E14"
-        Foreground="#E2E8F0"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif"
         WindowState="Maximized" 
         WindowStartupLocation="CenterScreen"
@@ -23,21 +23,21 @@
     <Window.Styles>
         <!-- Icon/Action Button Base Styles -->
         <Style Selector="Button.BackBtn">
-            <Setter Property="Background" Value="#1F2937"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#374151"/>
-            <Setter Property="BorderBrush" Value="#4B5563"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         </Style>
 
         <Style Selector="Button.LibraryBtn">
-            <Setter Property="Background" Value="#4338CA"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SecondaryButtonBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="42"/>
@@ -45,13 +45,13 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.LibraryBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#3730A3"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SecondaryButtonHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
         </Style>
 
         <Style Selector="Button.PrintBtn">
-            <Setter Property="Background" Value="#0D9488"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource PrintButtonBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrintButtonTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="42"/>
@@ -59,13 +59,14 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.PrintBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0F766E"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource PrintButtonBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrintButtonTextBrush}"/>
+            <Setter Property="Opacity" Value="0.9"/>
         </Style>
 
         <Style Selector="Button.SaveBtn">
-            <Setter Property="Background" Value="#22C55E"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ButtonIconBrush}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Height" Value="42"/>
@@ -73,34 +74,34 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.SaveBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#16A34A"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ButtonIconBrush}"/>
+            <Setter Property="Opacity" Value="0.9"/>
         </Style>
 
-        <!-- Global Dark Theme Inputs -->
+        <!-- Dynamic Theme Inputs -->
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#111827"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="FontSize" Value="14"/>
-            <Setter Property="CaretBrush" Value="#38BDF8"/>
-            <Setter Property="SelectionBrush" Value="#0284C7"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-            <Setter Property="Background" Value="#0F172A"/>
-            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1.5"/>
         </Style>
 
         <Style Selector="Button.BackdropBtn">
-            <Setter Property="Background" Value="#66000000"/>
+            <Setter Property="Background" Value="{DynamicResource OverlayBackgroundBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <!-- Template overrides to eliminate click/hover feedback -->
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Background="{TemplateBinding Background}" />
@@ -113,7 +114,7 @@
         <!-- Main Application Layout -->
         <Grid RowDefinitions="70, *, 70">
             <!-- Header Bar -->
-            <Border Grid.Row="0" Background="#0B0E14" Padding="20,12" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <Border Grid.Row="0" Background="{DynamicResource BottomBarBrush}" Padding="20,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="Auto, *, Auto" VerticalAlignment="Center">
                     <!-- Left: Drawer Toggle -->
                     <Button Grid.Column="0"
@@ -121,25 +122,25 @@
                             Classes="BackBtn"
                             ToolTip.Tip="Toggle Syllabus">
                         <Viewbox Width="24" Height="24">
-                            <Path Data="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" Fill="White" Stretch="Uniform"/>
+                            <Path Data="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" Fill="{DynamicResource PrimaryTextBrush}" Stretch="Uniform"/>
                         </Viewbox>
                     </Button>
 
                     <!-- Center: Title -->
-                    <TextBlock Grid.Column="1" Text="Teaching Card Studio" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Margin="18,0,0,0"/>
+                    <TextBlock Grid.Column="1" Text="Teaching Card Studio" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" Margin="18,0,0,0"/>
 
                     <!-- Right: Generate with AI Button -->
                     <Button Grid.Column="2"
                             Command="{Binding GenerateWithAiCommand}"
-                            Background="#6366F1"
-                            Foreground="White"
+                            Background="{DynamicResource SecondaryButtonBrush}"
+                            Foreground="{DynamicResource PrimaryTextBrush}"
                             CornerRadius="6"
                             Padding="12,8"
                             Cursor="Hand"
                             ToolTip.Tip="Generate card content using local AI">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Viewbox Width="16" Height="16">
-                                <Path Data="M12,2L14.39,8.26L20.65,10.65L14.39,13.04L12,19.3L9.61,13.04L3.35,10.65L9.61,8.26L12,2Z" Fill="White" Stretch="Uniform"/>
+                                <Path Data="M12,2L14.39,8.26L20.65,10.65L14.39,13.04L12,19.3L9.61,13.04L3.35,10.65L9.61,8.26L12,2Z" Fill="{DynamicResource PrimaryTextBrush}" Stretch="Uniform"/>
                             </Viewbox>
                             <TextBlock Text="Generate with AI" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -149,29 +150,29 @@
 
             <!-- Central Workspace Canvas -->
             <Grid Grid.Row="1" Margin="10">
-                <Border Background="#111827" 
-                        BorderBrush="#1F2937" 
-                        BorderThickness="0"
+                <Border Background="{DynamicResource CardBackgroundBrush}" 
+                        BorderBrush="{DynamicResource CardBorderBrush}" 
+                        BorderThickness="1"
                         CornerRadius="16"
                         Padding="16">
         
                     <Grid>
-                        <!-- Loading Indicator (visible behind or while webview is loading) -->
+                        <!-- Loading Indicator -->
                         <StackPanel HorizontalAlignment="Center" 
                                     VerticalAlignment="Center" 
                                     Orientation="Horizontal"
                                     Spacing="8"
                                     IsVisible="{Binding IsEditorLoading}">
                             <TextBlock Text="Loading editor..." 
-                                       Foreground="#9CA3AF" 
+                                       Foreground="{DynamicResource MutedTextBrush}" 
                                        FontSize="14" 
                                        FontWeight="Medium" 
                                        VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <!-- WebView Container -->
-                        <Border Background="White" 
-                                BorderBrush="#374151" 
+                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                BorderBrush="{DynamicResource ControlBorderBrush}" 
                                 BorderThickness="0" 
                                 CornerRadius="10" 
                                 ClipToBounds="True"
@@ -188,12 +189,12 @@
             </Grid>
 
             <!-- Bottom Control Footer Bar -->
-            <Border Grid.Row="2" Background="#0B0E14" Padding="12" BorderBrush="#1E293B" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Background="{DynamicResource BottomBarBrush}" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid ColumnDefinitions="Auto, *, Auto">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <Button Command="{Binding GoBackCommand}" Classes="BackBtn" Width="46" Height="46">
                             <Viewbox Width="24" Height="24">
-                                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="White" Stretch="Uniform"/>
+                                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="{DynamicResource PrimaryTextBrush}" Stretch="Uniform"/>
                             </Viewbox>
                         </Button>
                     </StackPanel>
@@ -222,13 +223,13 @@
         <!-- Syllabus Drawer Layer -->
         <Grid Grid.RowSpan="3" IsVisible="{Binding IsDrawerOpen}">
             <Button Classes="BackdropBtn" Command="{Binding ToggleDrawerCommand}"/>
-            <Border Background="#1E293B" CornerRadius="0,12,12,0" Width="360" HorizontalAlignment="Left" VerticalAlignment="Stretch" Padding="20" BorderBrush="#334155" BorderThickness="0,0,1,0">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="0,12,12,0" Width="360" HorizontalAlignment="Left" VerticalAlignment="Stretch" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
                 <Grid RowDefinitions="Auto, *">
-                    <TextBlock Grid.Row="0" Text="Syllabus Sessions" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,16"/>
-                    <TreeView Grid.Row="1" ItemsSource="{Binding CurriculumNodes}" SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}" Background="Transparent" Foreground="#E2E8F0">
+                    <TextBlock Grid.Row="0" Text="Syllabus Sessions" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,16"/>
+                    <TreeView Grid.Row="1" ItemsSource="{Binding CurriculumNodes}" SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}">
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate ItemsSource="{Binding Children}">
-                                <TextBlock Text="{Binding Title}" Foreground="White" Padding="4,2"/>
+                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource PrimaryTextBrush}" Padding="4,2"/>
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>
                     </TreeView>
@@ -237,43 +238,43 @@
         </Grid>
 
         <!-- Cards Library Modal Overlay -->
-        <Grid Grid.RowSpan="3" Background="#A0000000" IsVisible="{Binding IsLibraryOverlayOpen}">
-            <Border Background="#1E293B" CornerRadius="12" Width="720" Height="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="#334155" BorderThickness="1">
+        <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsLibraryOverlayOpen}">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="720" Height="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                 <Grid RowDefinitions="Auto, *, Auto">
                     <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
-                        <TextBlock Text="Saved Teaching Cards Library" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Content="✕" Command="{Binding CloseLibraryCommand}" Background="Transparent" Foreground="#94A3B8" FontSize="16" Padding="6"/>
+                        <TextBlock Text="Saved Teaching Cards Library" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="✕" Command="{Binding CloseLibraryCommand}" Background="Transparent" Foreground="{DynamicResource SubTextBrush}" FontSize="16" Padding="6"/>
                     </Grid>
 
                     <ListBox Grid.Row="1" ItemsSource="{Binding SessionWorksheets}" Background="Transparent">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#0F172A" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="#334155" BorderThickness="1">
+                                <Border Background="{DynamicResource InfoPanelBrush}" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                                     <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
                                         <Button Grid.Column="0" Command="{Binding $parent[Window].DataContext.ToggleSetActiveCardCommand}" CommandParameter="{Binding}" Background="Transparent" Padding="4" VerticalAlignment="Center">
                                             <Panel Width="16" Height="16">
-                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" Fill="#FBBF24" Stretch="Uniform" IsVisible="{Binding IsActiveCard}"/>
-                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" Stroke="#64748B" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform" IsVisible="{Binding !IsActiveCard}"/>
+                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" Fill="{DynamicResource PrintButtonBrush}" Stretch="Uniform" IsVisible="{Binding IsActiveCard}"/>
+                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" Stroke="{DynamicResource SubTextBrush}" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform" IsVisible="{Binding !IsActiveCard}"/>
                                             </Panel>
                                         </Button>
 
                                         <Button Grid.Column="1" Command="{Binding $parent[Window].DataContext.SelectCardCommand}" CommandParameter="{Binding}" Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="8,0" Padding="4">
                                             <StackPanel Spacing="2">
-                                                <TextBlock Text="{Binding CardTitle}" Foreground="White" FontWeight="Bold" FontSize="14"/>
-                                                <TextBlock Text="Click to load teaching card on canvas" Foreground="#64748B" FontSize="11"/>
+                                                <TextBlock Text="{Binding CardTitle}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="14"/>
+                                                <TextBlock Text="Click to load teaching card on canvas" Foreground="{DynamicResource SubTextBrush}" FontSize="11"/>
                                             </StackPanel>
                                         </Button>
 
                                         <Button Grid.Column="2" Command="{Binding $parent[Window].DataContext.DuplicateCardCommand}" CommandParameter="{Binding}" Background="Transparent" Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center" ToolTip.Tip="Duplicate">
-                                            <Path Data="M4,2 H16 A2,2 0 0,1 18,4 V16 A2,2 0 0,1 16,18 H4 A2,2 0 0,1 2,16 V4 A2,2 0 0,1 4,2 Z M6,6 V14 H14 V6 H6 Z M1,6 H0 V18 A2,2 0 0,0 2,20 H14 V19 H2 A1,1 0 0,1 1,18 V6 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                            <Path Data="M4,2 H16 A2,2 0 0,1 18,4 V16 A2,2 0 0,1 16,18 H4 A2,2 0 0,1 2,16 V4 A2,2 0 0,1 4,2 Z M6,6 V14 H14 V6 H6 Z M1,6 H0 V18 A2,2 0 0,0 2,20 H14 V19 H2 A1,1 0 0,1 1,18 V6 Z" Fill="{DynamicResource PrimaryTextBrush}" Width="14" Height="14" Stretch="Uniform"/>
                                         </Button>
 
                                         <Button Grid.Column="3" Command="{Binding $parent[Window].DataContext.OpenRenameDialogCommand}" CommandParameter="{Binding}" Background="Transparent" Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center" ToolTip.Tip="Rename">
-                                            <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/>
+                                            <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z" Fill="{DynamicResource PrimaryTextBrush}" Width="14" Height="14" Stretch="Uniform"/>
                                         </Button>
 
                                         <Button Grid.Column="4" Command="{Binding $parent[Window].DataContext.RemoveCardCommand}" CommandParameter="{Binding}" Background="Transparent" Padding="6" Margin="2,0" CornerRadius="4" VerticalAlignment="Center" ToolTip.Tip="Delete">
-                                            <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z" Fill="#F87171" Width="14" Height="14" Stretch="Uniform"/>
+                                            <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 19,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z" Fill="{DynamicResource DangerBrush}" Width="14" Height="14" Stretch="Uniform"/>
                                         </Button>
                                     </Grid>
                                 </Border>
@@ -281,78 +282,122 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <Button Grid.Row="2" Content="➕ Create New Teaching Card" Command="{Binding CreateNewCardCommand}" HorizontalAlignment="Right" Background="#38BDF8" Foreground="Black" FontWeight="Bold" Padding="16,8" CornerRadius="6" Margin="0,16,0,0"/>
+                    <Button Grid.Row="2" Content="➕ Create New Teaching Card" Command="{Binding CreateNewCardCommand}" HorizontalAlignment="Right" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" Padding="16,8" CornerRadius="6" Margin="0,16,0,0"/>
                 </Grid>
             </Border>
         </Grid>
 
         <!-- Rename Modal Overlay -->
-        <Grid Grid.RowSpan="3" Background="#B0000000" IsVisible="{Binding IsRenameModalOpen}">
-            <Border Background="#1E293B" CornerRadius="12" Width="420" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="#38BDF8" BorderThickness="1.5">
+        <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsRenameModalOpen}">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="420" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="Rename Teaching Card" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="Rename Teaching Card" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                     <TextBox Text="{Binding RenameInputText, Mode=TwoWay}" PlaceholderText="Enter card title..."/>
-                    <TextBlock Text="{Binding RenameErrorMessage}" Foreground="#EF4444" FontSize="12" IsVisible="{Binding RenameErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock Text="{Binding RenameErrorMessage}" Foreground="{DynamicResource DangerBrush}" FontSize="12" IsVisible="{Binding RenameErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <Grid ColumnDefinitions="*, *" ColumnSpacing="12" Margin="0,8,0,0">
-                        <Button Grid.Column="0" Content="Cancel" Command="{Binding CancelRenameCommand}" Background="#334155" Foreground="White" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
-                        <Button Grid.Column="1" Content="Save" Command="{Binding ConfirmRenameCommand}" Background="#38BDF8" Foreground="#0F172A" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
+                        <Button Grid.Column="0" Content="Cancel" Command="{Binding CancelRenameCommand}" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
+                        <Button Grid.Column="1" Content="Save" Command="{Binding ConfirmRenameCommand}" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"/>
                     </Grid>
                 </StackPanel>
             </Border>
         </Grid>
 
+        <!-- AI Alert Overlay -->
         <Grid Grid.RowSpan="3" 
-      Background="#B0000000" 
-      IsVisible="{Binding IsAlertModalOpen}">
-    
-    <Border Background="#1E293B" 
-            CornerRadius="12" 
-            Width="400" 
-            Padding="24" 
-            HorizontalAlignment="Center" 
-            VerticalAlignment="Center" 
-            BorderBrush="#38BDF8" 
-            BorderThickness="1.5">
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsAlertModalOpen}">
         
-        <Border.BoxShadow>
-            0 20 25 0 #80000000
-        </Border.BoxShadow>
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="12" 
+                    Width="400" 
+                    Padding="24" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1.5">
+        
+                <Border.BoxShadow>
+                    0 20 25 0 #80000000
+                </Border.BoxShadow>
 
-        <!-- Focusable container to capture Enter/Escape key bindings -->
-        <Grid RowDefinitions="Auto, *, Auto" Focusable="True">
-            <Grid.KeyBindings>
-                <KeyBinding Gesture="Enter" Command="{Binding AcknowledgeAlertCommand}" />
-                <KeyBinding Gesture="Escape" Command="{Binding AcknowledgeAlertCommand}" />
-            </Grid.KeyBindings>
+                <StackPanel Spacing="14">
+                    <!-- Header Title -->
+                    <TextBlock Text="{Binding AlertTitleText, FallbackValue='Notice'}" 
+                               FontSize="18" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource PrimaryTextBrush}"/>
 
-            <StackPanel Grid.Row="0" Spacing="14">
-                <!-- Header Title -->
-                <TextBlock Text="{Binding AlertTitleText, FallbackValue='Notice'}" 
-                           FontSize="18" 
-                           FontWeight="Bold" 
-                           Foreground="White"/>
+                    <!-- Message Body -->
+                    <TextBlock Text="{Binding AlertMessageText}" 
+                               Foreground="{DynamicResource SubTextBrush}" 
+                               FontSize="14" 
+                               TextWrapping="Wrap" 
+                               LineHeight="20"/>
 
-                <!-- Message Body -->
-                <TextBlock Text="{Binding AlertMessageText}" 
-                           Foreground="#94A3B8" 
-                           FontSize="14" 
-                           TextWrapping="Wrap" 
-                           LineHeight="20"/>
-            </StackPanel>
-
-            <!-- Action Button -->
-            <Button Grid.Row="2"
-                    Content="OK" 
-                    Command="{Binding AcknowledgeAlertCommand}" 
-                    Background="#38BDF8" 
-                    Foreground="#0F172A" 
-                    FontWeight="Bold" 
-                    HorizontalAlignment="Stretch" 
-                    HorizontalContentAlignment="Center" 
-                    Margin="0,20,0,0"
-                    Padding="10"/>
+                    <!-- Action Button -->
+                    <Button x:Name="AlertOkButton"
+                            Content="OK" 
+                            Command="{Binding AcknowledgeAlertCommand}" 
+                            IsDefault="True"
+                            IsCancel="True"
+                            Background="{DynamicResource SecondaryButtonBrush}" 
+                            Foreground="{DynamicResource PrimaryTextBrush}" 
+                            FontWeight="Bold" 
+                            HorizontalAlignment="Stretch" 
+                            HorizontalContentAlignment="Center" 
+                            Margin="0,10,0,0"
+                            Padding="10"/>
+                </StackPanel>
+            </Border>
         </Grid>
-    </Border>
-</Grid>
+
+        <!-- AI Generation Loading Overlay -->
+        <Grid Grid.RowSpan="3"
+              Background="{DynamicResource OverlayBackgroundBrush}"
+              IsVisible="{Binding IsAiGenerating}"
+              ZIndex="100">
+
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}"
+                    CornerRadius="16"
+                    Padding="32,28"
+                    Width="380"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1.5">
+
+                <Border.BoxShadow>
+                    0 20 25 0 #80000000
+                </Border.BoxShadow>
+
+                <StackPanel Spacing="18" HorizontalAlignment="Center">
+            
+                    <!-- Animated Loading Spinner -->
+                    <ProgressBar IsIndeterminate="True"
+                                 Width="50"
+                                 Height="50"
+                                 HorizontalAlignment="Center"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 Theme="{StaticResource {x:Type ProgressBar}}" />
+
+                    <!-- Title & Status Text -->
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <TextBlock Text="AI Assistant at Work"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   HorizontalAlignment="Center" />
+
+                        <TextBlock Text="{Binding AiStatusMessage, FallbackValue='Generating content, please wait...'}"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource SubTextBrush}"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center" />
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

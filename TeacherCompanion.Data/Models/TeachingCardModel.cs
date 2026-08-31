@@ -1,9 +1,10 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TeacherCompanion.Models
 {
-    public class TeachingCardModel
+    public partial class TeachingCardModel : ObservableObject
     {
         [Key]
         public int Id { get; set; }
@@ -15,14 +16,13 @@ namespace TeacherCompanion.Models
         public virtual SessionModel? Session { get; set; }
 
         // Card Identification Metadata
-        public string CardTitle { get; set; } = "Card Version 1";
-        public bool IsActiveCard { get; set; } = false;
+        [ObservableProperty]
+        private string _cardTitle = "Card Version 1";
 
-        /// <summary>
-        /// Stores the complete HTML content (structure, text, and CSS styles) 
-        /// for this teaching card. This is what gets rendered, edited in the modal, 
-        /// and compiled into PDF.
-        /// </summary>
-        public string HtmlContent { get; set; } = string.Empty;
+        [ObservableProperty]
+        private bool _isActiveCard = false;
+
+        [ObservableProperty]
+        private string _htmlContent = string.Empty;
     }
 }

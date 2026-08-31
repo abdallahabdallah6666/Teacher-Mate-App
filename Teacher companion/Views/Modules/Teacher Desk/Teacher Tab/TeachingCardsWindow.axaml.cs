@@ -1,65 +1,105 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
+using TeacherCompanion.Models;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion
 {
     public partial class TeachingCardsWindow : Window
     {
+        #region Private Fields
+
         private string _editorContent = string.Empty;
         private bool _isEditorLoaded = false;
         private bool _isWindowLoaded = false;
+        private bool _isUpdatingFromWebView = false;
+        private TeachingCardModel? _subscribedCard;
 
+        #endregion
 
-    private TeachingCardsViewModel? ViewModel =>
-        DataContext as TeachingCardsViewModel;
+        #region Properties & Helpers
+
+        private TeachingCardsViewModel? ViewModel => DataContext as TeachingCardsViewModel;
+
+        #endregion
+
+        #region Constructor & Lifecycle
 
         public TeachingCardsWindow()
         {
             InitializeComponent();
 
-            // Defer loading the editor until the View is fully loaded
-            // in the visual tree.
+            // Defer loading the editor until the View is fully attached to the visual tree.
             Loaded += TeachingCardsWindow_Loaded;
+            Unloaded += TeachingCardsWindow_Unloaded;
         }
 
-        private void TeachingCardsWindow_Loaded(
-            object? sender,
-            RoutedEventArgs e)
+        private void TeachingCardsWindow_Loaded(object? sender, RoutedEventArgs e)
         {
             Loaded -= TeachingCardsWindow_Loaded;
 
             _isWindowLoaded = true;
-
             LoadEditor();
+        }
+
+        private void TeachingCardsWindow_Unloaded(object? sender, RoutedEventArgs e)
+        {
+            Unloaded -= TeachingCardsWindow_Unloaded;
+
+            // Unsubscribe from active card events
+            if (_subscribedCard != null)
+            {
+                _subscribedCard.PropertyChanged -= ActiveCard_PropertyChanged;
+                _subscribedCard = null;
+            }
+
+            // Unsubscribe from ViewModel events
+            if (DataContext is TeachingCardsViewModel vm)
+            {
+                vm.PropertyChanged -= ViewModel_PropertyChanged;
+            }
         }
 
         protected override void OnDataContextChanged(EventArgs e)
         {
             base.OnDataContextChanged(e);
 
-            if (DataContext is TeachingCardsViewModel vm)
+            // Clean up old DataContext & ActiveCard listeners if present
+            if (_subscribedCard != null)
             {
-                vm.PropertyChanged -= ViewModel_PropertyChanged;
-                vm.PropertyChanged += ViewModel_PropertyChanged;
+                _subscribedCard.PropertyChanged -= ActiveCard_PropertyChanged;
+                _subscribedCard = null;
+            }
 
-                // Sync initial active card content if window and editor are ready.
+            if (DataContext is TeachingCardsViewModel oldVm)
+            {
+                oldVm.PropertyChanged -= ViewModel_PropertyChanged;
+            }
+
+            // Attach to new DataContext
+            if (DataContext is TeachingCardsViewModel newVm)
+            {
+                newVm.PropertyChanged += ViewModel_PropertyChanged;
+
+                // Bind to active card if already set
+                SubscribeToActiveCard(newVm.ActiveCard);
+
                 if (_isWindowLoaded)
                 {
-                    _ = RefreshEditorContent();
+                    _ = RefreshEditorContentAsync();
                 }
             }
         }
 
-        protected override void OnPropertyChanged(
-            AvaloniaPropertyChangedEventArgs change)
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
 
@@ -75,14 +115,62 @@ namespace Teacher_companion
 
                 if (isVisible && _isWindowLoaded)
                 {
-                    _ = RefreshEditorContent();
+                    _ = RefreshEditorContentAsync();
                 }
             }
         }
 
-        // ============================================================
-        // WEBVIEW INITIALIZATION & SYNCING
-        // ============================================================
+        #endregion
+
+        #region ViewModel & Model Subscriptions
+
+        private async void ViewModel_PropertyChanged(
+            object? sender,
+            PropertyChangedEventArgs e)
+        {
+            if (_isUpdatingFromWebView)
+                return;
+
+            if (e.PropertyName == nameof(TeachingCardsViewModel.ActiveCard))
+            {
+                SubscribeToActiveCard(ViewModel?.ActiveCard);
+                await RefreshEditorContentAsync();
+            }
+        }
+
+        private void SubscribeToActiveCard(TeachingCardModel? newCard)
+        {
+            if (_subscribedCard != null)
+            {
+                _subscribedCard.PropertyChanged -= ActiveCard_PropertyChanged;
+            }
+
+            _subscribedCard = newCard;
+
+            if (_subscribedCard != null)
+            {
+                _subscribedCard.PropertyChanged += ActiveCard_PropertyChanged;
+            }
+        }
+
+        private async void ActiveCard_PropertyChanged(
+            object? sender,
+            PropertyChangedEventArgs e)
+        {
+            // Ignore updates initiated by user typing inside WebView
+            if (_isUpdatingFromWebView)
+                return;
+
+            // Trigger JS update when C# code modifies HtmlContent directly
+            if (e.PropertyName == nameof(TeachingCardModel.HtmlContent))
+            {
+                await RefreshEditorContentAsync();
+            }
+        }
+
+        #endregion
+
+        #region WebView Initialization & Synchronization
 
         private void LoadEditor()
         {
@@ -117,7 +205,10 @@ namespace Teacher_companion
 
                 _isEditorLoaded = true;
 
-                await RefreshEditorContent();
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await RefreshEditorContentAsync();
+                });
             }
             finally
             {
@@ -137,21 +228,19 @@ namespace Teacher_companion
 
             _editorContent = e.Body ?? string.Empty;
 
-            ViewModel.ActiveCard.HtmlContent = _editorContent;
-        }
-
-        private async void ViewModel_PropertyChanged(
-            object? sender,
-            PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName ==
-                nameof(TeachingCardsViewModel.ActiveCard))
+            try
             {
-                await RefreshEditorContent();
+                // Flag prevents cyclic re-push back to JS when typing triggers INotifyPropertyChanged
+                _isUpdatingFromWebView = true;
+                ViewModel.DebounceAutoSaveActiveCard(_editorContent);
+            }
+            finally
+            {
+                _isUpdatingFromWebView = false;
             }
         }
 
-        private async Task RefreshEditorContent()
+        private async Task RefreshEditorContentAsync()
         {
             if (!IsVisible ||
                 !_isEditorLoaded ||
@@ -162,13 +251,11 @@ namespace Teacher_companion
                 return;
             }
 
-            string htmlContent =
-                ViewModel.ActiveCard.HtmlContent ?? string.Empty;
-
-            await SetEditorContent(htmlContent);
+            string htmlContent = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
+            await SetEditorContentAsync(htmlContent);
         }
 
-        private async Task SetEditorContent(string html)
+        private async Task SetEditorContentAsync(string html)
         {
             if (!IsVisible ||
                 !_isEditorLoaded ||
@@ -180,19 +267,17 @@ namespace Teacher_companion
 
             string json = JsonSerializer.Serialize(html);
 
-            await EditorWebView.InvokeScript(
-                $"setContent({json})");
+            await EditorWebView.InvokeScript($"setContent({json});");
         }
 
-        // ============================================================
-        // PDF EXPORT
-        // ============================================================
+        #endregion
+
+        #region PDF Export
 
         private async Task ExportEditorToPdfAsync()
         {
             if (ViewModel?.ActiveCard == null ||
-                string.IsNullOrWhiteSpace(
-                    ViewModel.ActiveCard.HtmlContent))
+                string.IsNullOrWhiteSpace(ViewModel.ActiveCard.HtmlContent))
             {
                 return;
             }
@@ -202,58 +287,38 @@ namespace Teacher_companion
 
             try
             {
-                // Generate the PDF directly from the currently
-                // rendered NativeWebView.
-                await using Stream pdfStream =
-                    await EditorWebView.PrintToPdfStreamAsync();
+                await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
 
-                // Save PDF to Desktop.
-                string desktopPath =
-                    Environment.GetFolderPath(
-                        Environment.SpecialFolder.Desktop);
+                string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                string title = ViewModel.ActiveCard.CardTitle ?? "Teaching Card";
 
-                string title =
-                    ViewModel.ActiveCard.CardTitle
-                    ?? "Teaching Card";
-
-                // Remove invalid filename characters.
-                foreach (char invalidChar
-                         in Path.GetInvalidFileNameChars())
+                foreach (char invalidChar in Path.GetInvalidFileNameChars())
                 {
                     title = title.Replace(invalidChar, '_');
                 }
 
-                string pdfPath = Path.Combine(
-                    desktopPath,
-                    $"{title}.pdf");
+                string pdfPath = Path.Combine(desktopPath, $"{title}.pdf");
 
-                // Save the PDF stream.
-                await using FileStream fileStream =
-                    File.Create(pdfPath);
-
+                await using FileStream fileStream = File.Create(pdfPath);
                 await pdfStream.CopyToAsync(fileStream);
 
-                // Open the generated PDF using the
-                // operating system's default PDF application.
-                Process.Start(
-                    new ProcessStartInfo
-                    {
-                        FileName = pdfPath,
-                        UseShellExecute = true
-                    });
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = pdfPath,
+                    UseShellExecute = true
+                });
             }
             catch (Exception ex)
             {
-                Console.WriteLine(
-                    $"PDF export failed: {ex}");
+                Debug.WriteLine($"PDF export failed: {ex}");
             }
         }
 
-        private async void ExportPdfButton_Click(
-            object? sender,
-            RoutedEventArgs e)
+        private async void ExportPdfButton_Click(object? sender, RoutedEventArgs e)
         {
             await ExportEditorToPdfAsync();
         }
+
+        #endregion
     }
 }

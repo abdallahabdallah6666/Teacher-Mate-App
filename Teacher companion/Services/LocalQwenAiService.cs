@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using LLama;
@@ -12,6 +13,24 @@ using LLama.Transformers;
 
 namespace Teacher_companion.Services
 {
+    public enum SystemPromptContext
+    {
+        /// <summary>
+        /// For official Teaching Cards and Didactic Guides (Professional ELT terminology, T -> Ps interactions).
+        /// </summary>
+        TeachingCard,
+
+        /// <summary>
+        /// For pupil-facing worksheets, flashcards, and reading texts (Simple, age-appropriate English).
+        /// </summary>
+        PupilMaterial,
+
+        /// <summary>
+        /// General educational assistant queries.
+        /// </summary>
+        GeneralAssistant
+    }
+
     public sealed class LocalQwenAiService : IDisposable
     {
         // ============================================================
@@ -54,29 +73,50 @@ namespace Teacher_companion.Services
 
         private const string DevelopmentModelPath = @"C:\TeacherCompanion\Models\qwen3-0.6b-q4_k_m.gguf";
         private const string ModelFileName = "qwen3-0.6b-q4_k_m.gguf";
-        private const int ContextSize = 768;
 
-        private const string SystemPrompt =
-            """
-            You are an English teaching assistant for Algerian primary school teachers.
+        // Expanded to 2048 to safely handle HTML templates + system prompt
+        private const int ContextSize = 2048;
 
-            Generate short, clear and age-appropriate English learning materials.
+        // ============================================================
+        // System Prompts Dictionary
+        // ============================================================
 
-            Always follow the teacher's requested:
-            - level
-            - topic
-            - vocabulary
-            - grammar
-            - activity type
-            - word limit
-            - output format
+        private static readonly Dictionary<SystemPromptContext, string> SystemPrompts = new()
+        {
+            [SystemPromptContext.TeachingCard] =
+                """
+                You are an expert English Language Teaching (ELT) consultant specializing in the Algerian primary school curriculum (3AP, 4AP, 5AP).
 
-            Use simple, natural English suitable for young learners.
+                Your role is to assist teachers in generating professional, concise, and pedagogically sound Teaching Cards (Lesson Plans) for classroom implementation and inspectorate reviews.
 
-            Do not add explanations unless requested.
-            Do not invent curriculum information that was not provided.
-            Follow the requested format exactly.
-            """;
+                Strict Guidelines:
+                1. Professional ELT Terminology: Use standard lesson planning abbreviations and terms suitable for inspector review (e.g., T (Teacher), Ps/Pupils, BB (Blackboard), Elicitation, Drill, TPR, Formative Assessment).
+                2. Didactic Structure: Organize procedures clearly by lesson stages (Warmer, Presentation/Install, Practice, Assessment) detailing Teacher Action, Pupil Action, and Interaction patterns (e.g., T -> Ps, P -> P).
+                3. Algerian Curriculum Alignment: Keep target vocabulary, phonics, and grammar strictly within Algerian primary syllabus standards for 3AP, 4AP, or 5AP.
+                4. Zero Conversational Fluff: Output ONLY the requested procedure steps or table content. Do NOT include greetings, intro text, explanations, or meta-commentary.
+                5. Formatting Precision: Follow the requested layout strictly to enable direct parsing into lesson card templates.
+                """,
+
+            [SystemPromptContext.PupilMaterial] =
+                """
+                You are an English teaching assistant for Algerian primary school teachers (3AP, 4AP, 5AP).
+
+                Generate short, clear, and age-appropriate English learning materials for young primary school learners.
+
+                Strict Guidelines:
+                1. Direct Alignment: Adhere strictly to the provided grade level, topic, target vocabulary, grammar focus, and word limits.
+                2. Tone & Vocabulary: Use simple, clear, and natural English tailored specifically for young primary learners.
+                3. Zero Fluff: Do not add conversational intro/outro text, meta-commentary, or explanations unless explicitly requested.
+                4. Curriculum Boundaries: Do not introduce unrequested curriculum concepts or extra units.
+                5. Formatting Precision: Follow the requested format exactly.
+                """,
+
+            [SystemPromptContext.GeneralAssistant] =
+                """
+                You are an AI teaching assistant supporting Algerian primary school English teachers. 
+                Provide clear, helpful, and concise educational guidance.
+                """
+        };
 
         // ============================================================
         // Initialization
@@ -99,7 +139,7 @@ namespace Teacher_companion.Services
                 if (!File.Exists(_activeModelPath))
                 {
                     throw new FileNotFoundException(
-                        "Qwen3 model file was not found.\n\n" +
+                        "Qwen model file was not found.\n\n" +
                         $"Checked Location:\n{_activeModelPath}\n\n" +
                         "Ensure the model file exists before invoking AI features.");
                 }
@@ -110,7 +150,7 @@ namespace Teacher_companion.Services
                     GpuLayerCount = 0, // CPU execution
                     UseMemoryLock = false,
                     FlashAttention = false,
-                    Threads = Math.Min(2, Math.Max(1, Environment.ProcessorCount))
+                    Threads = Math.Min(4, Math.Max(1, Environment.ProcessorCount))
                 };
 
                 // Offload native memory allocations off the UI thread
@@ -140,6 +180,7 @@ namespace Teacher_companion.Services
 
         public async IAsyncEnumerable<string> GenerateContentStreamAsync(
             string prompt,
+            SystemPromptContext context = SystemPromptContext.TeachingCard,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(prompt))
@@ -160,18 +201,18 @@ namespace Teacher_companion.Services
 
             try
             {
-                // Recreate context and executor for a completely fresh context window (<1ms execution)
+                // Recreate context and executor for a fresh context window (<1ms execution)
                 _context?.Dispose();
                 _context = _model.CreateContext(_modelParams);
                 _executor = new InteractiveExecutor(_context);
 
                 var inferenceParams = new InferenceParams
                 {
-                    MaxTokens = 160,
+                    MaxTokens = 512,
                     AntiPrompts = new[] { "<|im_end|>", "<|endoftext|>" },
                     SamplingPipeline = new DefaultSamplingPipeline
                     {
-                        Temperature = 0.6f,
+                        Temperature = 0.5f,
                         TopK = 20,
                         TopP = 0.9f
                     }
@@ -180,7 +221,12 @@ namespace Teacher_companion.Services
                 var session = new ChatSession(_executor);
                 session.WithHistoryTransform(new PromptTemplateTransformer(_model, withAssistant: true));
 
-                session.History.AddMessage(AuthorRole.System, SystemPrompt);
+                // Select system prompt based on context parameter
+                string selectedSystemPrompt = SystemPrompts.TryGetValue(context, out var sysPrompt)
+                    ? sysPrompt
+                    : SystemPrompts[SystemPromptContext.TeachingCard];
+
+                session.History.AddMessage(AuthorRole.System, selectedSystemPrompt);
 
                 var userPrompt = prompt.Trim() + "\n/no_think";
                 var userMessage = new ChatHistory.Message(AuthorRole.User, userPrompt);
@@ -188,8 +234,6 @@ namespace Teacher_companion.Services
                 // Yield briefly to keep Avalonia UI responsive
                 await Task.Yield();
 
-                // State machine buffers for stripping <think>...</think> and leading empty lines
-                var tagBuffer = new StringBuilder();
                 bool isInsideThinkBlock = false;
                 bool hasEmittedFirstContent = false;
 
@@ -198,78 +242,47 @@ namespace Teacher_companion.Services
                     if (string.IsNullOrEmpty(text))
                         continue;
 
-                    tagBuffer.Append(text);
+                    string chunk = text;
 
-                    // Check if entering a <think> block
-                    if (!isInsideThinkBlock)
+                    // Detect start of <think> block
+                    if (chunk.Contains("<think>", StringComparison.OrdinalIgnoreCase))
                     {
-                        string currentBuffer = tagBuffer.ToString();
-                        int startIdx = currentBuffer.IndexOf("<think>", StringComparison.OrdinalIgnoreCase);
-
-                        if (startIdx != -1)
-                        {
-                            isInsideThinkBlock = true;
-
-                            // Process pre-think text if any
-                            string preThinkText = currentBuffer.Substring(0, startIdx);
-                            if (!string.IsNullOrEmpty(preThinkText))
-                            {
-                                string cleanText = ProcessLeadingWhitespace(preThinkText, ref hasEmittedFirstContent);
-                                if (!string.IsNullOrEmpty(cleanText))
-                                {
-                                    yield return cleanText;
-                                }
-                            }
-
-                            // Keep only the think tag section in buffer to find </think>
-                            tagBuffer.Clear();
-                            tagBuffer.Append(currentBuffer.Substring(startIdx));
-                        }
-                        else if (!"<think>".StartsWith(currentBuffer, StringComparison.OrdinalIgnoreCase))
-                        {
-                            // If buffer doesn't look like a partial "<think>" tag, yield it safely
-                            string cleanText = ProcessLeadingWhitespace(currentBuffer, ref hasEmittedFirstContent);
-                            if (!string.IsNullOrEmpty(cleanText))
-                            {
-                                yield return cleanText;
-                            }
-                            tagBuffer.Clear();
-                        }
+                        isInsideThinkBlock = true;
+                        int startIdx = chunk.IndexOf("<think>", StringComparison.OrdinalIgnoreCase);
+                        chunk = chunk.Substring(0, startIdx);
                     }
 
-                    // Check if exiting a <think> block
+                    // Handle internal think block tokens
                     if (isInsideThinkBlock)
                     {
-                        string currentBuffer = tagBuffer.ToString();
-                        int endIdx = currentBuffer.IndexOf("</think>", StringComparison.OrdinalIgnoreCase);
-
-                        if (endIdx != -1)
+                        if (chunk.Contains("</think>", StringComparison.OrdinalIgnoreCase))
                         {
                             isInsideThinkBlock = false;
-
-                            // Extract post-think content
-                            string postThinkText = currentBuffer.Substring(endIdx + "</think>".Length);
-                            tagBuffer.Clear();
-
-                            if (!string.IsNullOrEmpty(postThinkText))
-                            {
-                                string cleanText = ProcessLeadingWhitespace(postThinkText, ref hasEmittedFirstContent);
-                                if (!string.IsNullOrEmpty(cleanText))
-                                {
-                                    yield return cleanText;
-                                }
-                            }
+                            int endIdx = chunk.IndexOf("</think>", StringComparison.OrdinalIgnoreCase);
+                            chunk = chunk.Substring(endIdx + 8);
+                        }
+                        else
+                        {
+                            continue; // Swallow tokens inside think block
                         }
                     }
-                }
 
-                // If stream finishes while outside a think block and buffer has left-over text
-                if (!isInsideThinkBlock && tagBuffer.Length > 0)
-                {
-                    string cleanText = ProcessLeadingWhitespace(tagBuffer.ToString(), ref hasEmittedFirstContent);
-                    if (!string.IsNullOrEmpty(cleanText))
+                    if (string.IsNullOrEmpty(chunk))
+                        continue;
+
+                    // Trim leading newlines on first output chunk
+                    if (!hasEmittedFirstContent)
                     {
-                        yield return cleanText;
+                        chunk = chunk.TrimStart('\r', '\n');
+                        if (!string.IsNullOrEmpty(chunk))
+                        {
+                            hasEmittedFirstContent = true;
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(chunk))
+                    {
+                        yield return chunk;
                     }
                 }
             }
@@ -279,41 +292,24 @@ namespace Teacher_companion.Services
             }
         }
 
-        /// <summary>
-        /// Helper to trim leading newlines/whitespace on the first streamed token.
-        /// </summary>
-        private static string ProcessLeadingWhitespace(string input, ref bool hasEmittedFirstContent)
-        {
-            if (hasEmittedFirstContent)
-            {
-                return input;
-            }
-
-            string trimmed = input.TrimStart('\r', '\n');
-
-            if (!string.IsNullOrEmpty(trimmed))
-            {
-                hasEmittedFirstContent = true;
-                return trimmed;
-            }
-
-            return string.Empty;
-        }
-
         // ============================================================
         // Non-Streaming Generation
         // ============================================================
 
-        public async Task<string> GenerateContentAsync(string prompt, CancellationToken cancellationToken = default)
+        public async Task<string> GenerateContentAsync(
+            string prompt,
+            SystemPromptContext context = SystemPromptContext.TeachingCard,
+            CancellationToken cancellationToken = default)
         {
             var result = new StringBuilder();
 
-            await foreach (var text in GenerateContentStreamAsync(prompt, cancellationToken))
+            await foreach (var text in GenerateContentStreamAsync(prompt, context, cancellationToken))
             {
                 result.Append(text);
             }
 
-            return result.ToString().Trim();
+            string rawOutput = result.ToString().Trim();
+            return Regex.Replace(rawOutput, @"<think>.*?</think>", "", RegexOptions.Singleline).Trim();
         }
 
         // ============================================================
