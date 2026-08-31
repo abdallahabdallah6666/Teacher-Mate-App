@@ -8,9 +8,10 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
-using Teacher_companion.Pdf;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
+using HtmlAgilityPack;
+using System.Net;
 
 namespace Teacher_companion.ViewModels
 {
@@ -19,14 +20,13 @@ namespace Teacher_companion.ViewModels
         #region Fields & Services
 
             private readonly IWindowService _windowService;
-                private readonly AppDbContext _dbContext;
-                private readonly PdfPrinterService _pdfService = new();
-                private readonly TeachingCardHtmlBuilderService _htmlBuilder = new();
-                private TeachingCardModel? _cardToRename;
+            private readonly AppDbContext _dbContext;
+            private readonly PdfPrinterService _pdfService = new();
+            private TeachingCardModel? _cardToRename;
 
-                private bool _isAiBusy;
+            private bool _isAiBusy;
 
-                #endregion
+        #endregion
 
         #region Constructor
 
@@ -62,6 +62,20 @@ namespace Teacher_companion.ViewModels
                 await OnSessionSelectedAsync(firstSessionId.Value);
             }
         }
+
+        #endregion
+
+        #region Observable Propreties - AI alert
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isAlertModalOpen = false;
+
+        [ObservableProperty]
+        private string _alertMessageText = "Don't forget to enter a Session Objective first so the AI knows what to generate!";
+
+        [ObservableProperty]
+        private string _alertTitleText = "Notice";
 
         #endregion
 
@@ -158,7 +172,7 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen) && !IsEditorLoading;
+        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsAlertModalOpen) && !IsEditorLoading;
 
         #endregion
 
@@ -288,10 +302,29 @@ namespace Teacher_companion.ViewModels
         }
 
         [RelayCommand]
-        private void CloseLibrary() => IsLibraryOverlayOpen = false;
+        private async Task CloseLibraryAsync() 
+        {
+            foreach(var card in AvailableCards)
+            {
+                if(card.CardTitle == ActiveCard.CardTitle)
+                {
+                    IsLibraryOverlayOpen = false;
+                    return;
+                }
+            }
 
-        [RelayCommand]
-        private void ToggleLibraryOverlay() => IsLibraryOverlayOpen = !IsLibraryOverlayOpen;
+            if (AvailableCards.Count > 0)
+            {
+                ActiveCard = AvailableCards[0];
+                IsLibraryOverlayOpen = false;
+            }
+            else
+            {
+                await CreateNewCardAsync();
+                ActiveCard = AvailableCards[0];
+                IsLibraryOverlayOpen = false;
+            }
+        } 
 
         [RelayCommand]
         private async Task CreateNewCardAsync()
@@ -332,13 +365,21 @@ namespace Teacher_companion.ViewModels
             // FILL APP-CONTROLLED FIELDS
             // ============================================================
 
+            var sessionDetails = SessionCompetencyProvider.GetDetails(ActiveSessionTitle);
+
+            string domain = sessionDetails?.Domain ?? string.Empty;
+            string competence = sessionDetails?.Competence ?? string.Empty;
+
+            // 2. Perform replacements with HTML encoding for all user & provider strings
             templateHtml = templateHtml
-                .Replace("{{TeacherName}}", System.Net.WebUtility.HtmlEncode(TeacherName))
-                .Replace("{{SchoolName}}", System.Net.WebUtility.HtmlEncode(SchoolName))
-                .Replace("{{SelectedGrade}}", System.Net.WebUtility.HtmlEncode(SelectedGrade))
-                .Replace("{{ActiveSequenceTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSequenceTitle))
-                .Replace("{{ActiveSectionTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSectionTitle))
-                .Replace("{{ActiveSessionTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSessionTitle));
+                .Replace("{{TeacherName}}", System.Net.WebUtility.HtmlEncode(TeacherName ?? string.Empty))
+                .Replace("{{SchoolName}}", System.Net.WebUtility.HtmlEncode(SchoolName ?? string.Empty))
+                .Replace("{{SelectedGrade}}", System.Net.WebUtility.HtmlEncode(GradeNameParser(SelectedGrade) ?? string.Empty))
+                .Replace("{{ActiveSequenceTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSequenceTitle ?? string.Empty))
+                .Replace("{{ActiveSectionTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSectionTitle ?? string.Empty))
+                .Replace("{{ActiveSessionTitle}}", System.Net.WebUtility.HtmlEncode(ActiveSessionTitle ?? string.Empty))
+                .Replace("{{Domains}}", System.Net.WebUtility.HtmlEncode(domain))
+                .Replace("{{TargetComptence}}", System.Net.WebUtility.HtmlEncode(competence));
 
             // ============================================================
             // CREATE CARD
@@ -358,8 +399,6 @@ namespace Teacher_companion.ViewModels
             await FetchCardsForCurrentSessionAsync();
 
         }
-
-
 
         [RelayCommand]
         private void SelectCard(TeachingCardModel? card)
@@ -429,25 +468,21 @@ namespace Teacher_companion.ViewModels
         {
             if (card == null) return;
 
+            if (card.IsActiveCard)
+            {
+                foreach(var teachingcard in AvailableCards)
+                {
+                    if (!teachingcard.IsActiveCard)
+                    {
+                        teachingcard.IsActiveCard = true;
+                        break;
+                    }
+                }
+            }
             _dbContext.Set<TeachingCardModel>().Remove(card);
             await _dbContext.SaveChangesAsync();
 
             await FetchCardsForCurrentSessionAsync();
-
-            /*if (ActiveCard?.Id == card.Id)
-            {
-                var nextCard = AvailableCards.FirstOrDefault();
-                if (nextCard != null)
-                {
-                    SelectCard(nextCard);
-                }
-                else
-                {
-                    ActiveCard = null;
-                    ClearWorkspaceFields();
-                    ClearAndDisposePreviewPages();
-                }
-            }*/
         }
 
         private async Task FetchCardsForCurrentSessionAsync()
@@ -549,65 +584,26 @@ namespace Teacher_companion.ViewModels
 
         #endregion
 
-        #region Print Command
+        #region Generate With Ai Command
 
         [RelayCommand]
-        private async Task PrintAsync()
+        private void GenerateWithAi()
         {
-            if (ActiveCard == null ||
-            string.IsNullOrWhiteSpace(ActiveCard.HtmlContent))
+            if (ActiveCard == null)
                 return;
 
-            try
+            if(IsCellEmptyById(ActiveCard.HtmlContent, "SessionObj"))
             {
-                var options = new PdfEngineOptions();
-                var engine = new WkHtmlToPdfEngine(options);
-
-                // Create temporary HTML file
-                string htmlPath = Path.Combine(
-                    Path.GetTempPath(),
-                    $"teaching-card-{Guid.NewGuid():N}.html");
-
-                // Save PDF to Desktop
-                string desktopPath = Environment.GetFolderPath(
-                    Environment.SpecialFolder.Desktop);
-
-                string pdfPath = Path.Combine(
-                    desktopPath,
-                    $"{ActiveCard.CardTitle}.pdf");
-
-                await File.WriteAllTextAsync(
-                    htmlPath,
-                    ActiveCard.HtmlContent);
-
-                await engine.ConvertAsync(
-                    htmlPath,
-                    pdfPath);
-
-                // Remove temporary HTML file
-                try
-                {
-                    File.Delete(htmlPath);
-                }
-                catch
-                {
-                    // Ignore cleanup failure
-                }
-
-                // Open generated PDF
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = pdfPath,
-                    UseShellExecute = true
-                });
+                IsAlertModalOpen = true;
+                return;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-            }
+
         }
 
-        #endregion 
+        [RelayCommand]
+        private void AcknowledgeAlert() { IsAlertModalOpen = false; }
+
+        #endregion
 
         #region Private Helper Methods
 
@@ -624,11 +620,40 @@ namespace Teacher_companion.ViewModels
             return "3AP";
         }
 
-        private void SyncCanvasToActiveCard()
+        private string GradeNameParser(string? rawGrade)
         {
-            if (ActiveCard == null) return;
+            string GradeName = NormalizeGradeToDbLevel(rawGrade);
+            if(NormalizeGradeToDbLevel(rawGrade).Contains("3"))
+            {
+                GradeName = "3PS";
+            }
+            else if(NormalizeGradeToDbLevel(rawGrade).Contains("4"))
+            {
+                GradeName = "4PS";
+            }
+            else if(NormalizeGradeToDbLevel(rawGrade).Contains("5"))
+            {
+                GradeName = "5PS";
+            }
 
-            ActiveCard.HtmlContent = _htmlBuilder.BuildHtml(this);
+            return GradeName;
+        }
+        public static bool IsCellEmptyById(string htmlContent, string elementId)
+        {
+            if (string.IsNullOrWhiteSpace(htmlContent)) return true;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(htmlContent);
+
+            // Find element with matching id attribute
+            var cellNode = doc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
+
+            if (cellNode == null)
+                return true; // Cell missing from HTML
+
+            // Decode HTML entities (e.g. &nbsp;) and check for whitespace
+            string decodedText = WebUtility.HtmlDecode(cellNode.InnerText);
+            return string.IsNullOrWhiteSpace(decodedText);
         }
 
         #endregion

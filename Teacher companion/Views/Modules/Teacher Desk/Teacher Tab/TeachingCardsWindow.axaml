@@ -113,8 +113,9 @@
         <!-- Main Application Layout -->
         <Grid RowDefinitions="70, *, 70">
             <!-- Header Bar -->
-            <Border Grid.Row="0" Background="#0B0E14" Padding="20,0" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
+            <Border Grid.Row="0" Background="#0B0E14" Padding="20,12" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="Auto, *, Auto" VerticalAlignment="Center">
+                    <!-- Left: Drawer Toggle -->
                     <Button Grid.Column="0"
                             Command="{Binding OpenDrawerCommand}" 
                             Classes="BackBtn"
@@ -123,7 +124,26 @@
                             <Path Data="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" Fill="White" Stretch="Uniform"/>
                         </Viewbox>
                     </Button>
+
+                    <!-- Center: Title -->
                     <TextBlock Grid.Column="1" Text="Teaching Card Studio" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Margin="18,0,0,0"/>
+
+                    <!-- Right: Generate with AI Button -->
+                    <Button Grid.Column="2"
+                            Command="{Binding GenerateWithAiCommand}"
+                            Background="#6366F1"
+                            Foreground="White"
+                            CornerRadius="6"
+                            Padding="12,8"
+                            Cursor="Hand"
+                            ToolTip.Tip="Generate card content using local AI">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Viewbox Width="16" Height="16">
+                                <Path Data="M12,2L14.39,8.26L20.65,10.65L14.39,13.04L12,19.3L9.61,13.04L3.35,10.65L9.61,8.26L12,2Z" Fill="White" Stretch="Uniform"/>
+                            </Viewbox>
+                            <TextBlock Text="Generate with AI" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 
@@ -187,19 +207,11 @@
                             </StackPanel>
                         </Button>
 
-                        <Button Command="{Binding PrintCommand}" Classes="PrintBtn">
+                        <Button Click="ExportPdfButton_Click" Classes="PrintBtn">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Path Data="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"
                                       Fill="{Binding $parent[Button].Foreground}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
                                 <TextBlock Text="Print PDF" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <Button Command="{Binding SaveCommand}" Classes="SaveBtn">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Path Data="M3,17.25V21h3.75L17.81,9.94l-3.75-3.75L3,17.25z M20.71,7.04c0.39-0.39,0.39-1.02,0-1.41l-2.34-2.34c-0.39-0.39-1.02-0.39-1.41,0l-1.83,1.83l3.75,3.75L20.71,7.04z"
-                                      Fill="{Binding $parent[Button].Foreground}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center"/>
-                                <TextBlock Text="Save" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -230,7 +242,7 @@
                 <Grid RowDefinitions="Auto, *, Auto">
                     <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
                         <TextBlock Text="Saved Teaching Cards Library" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Content="✕" Command="{Binding ToggleLibraryOverlayCommand}" Background="Transparent" Foreground="#94A3B8" FontSize="16" Padding="6"/>
+                        <Button Grid.Column="1" Content="✕" Command="{Binding CloseLibraryCommand}" Background="Transparent" Foreground="#94A3B8" FontSize="16" Padding="6"/>
                     </Grid>
 
                     <ListBox Grid.Row="1" ItemsSource="{Binding SessionWorksheets}" Background="Transparent">
@@ -288,5 +300,59 @@
                 </StackPanel>
             </Border>
         </Grid>
+
+        <Grid Grid.RowSpan="3" 
+      Background="#B0000000" 
+      IsVisible="{Binding IsAlertModalOpen}">
+    
+    <Border Background="#1E293B" 
+            CornerRadius="12" 
+            Width="400" 
+            Padding="24" 
+            HorizontalAlignment="Center" 
+            VerticalAlignment="Center" 
+            BorderBrush="#38BDF8" 
+            BorderThickness="1.5">
+        
+        <Border.BoxShadow>
+            0 20 25 0 #80000000
+        </Border.BoxShadow>
+
+        <!-- Focusable container to capture Enter/Escape key bindings -->
+        <Grid RowDefinitions="Auto, *, Auto" Focusable="True">
+            <Grid.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding AcknowledgeAlertCommand}" />
+                <KeyBinding Gesture="Escape" Command="{Binding AcknowledgeAlertCommand}" />
+            </Grid.KeyBindings>
+
+            <StackPanel Grid.Row="0" Spacing="14">
+                <!-- Header Title -->
+                <TextBlock Text="{Binding AlertTitleText, FallbackValue='Notice'}" 
+                           FontSize="18" 
+                           FontWeight="Bold" 
+                           Foreground="White"/>
+
+                <!-- Message Body -->
+                <TextBlock Text="{Binding AlertMessageText}" 
+                           Foreground="#94A3B8" 
+                           FontSize="14" 
+                           TextWrapping="Wrap" 
+                           LineHeight="20"/>
+            </StackPanel>
+
+            <!-- Action Button -->
+            <Button Grid.Row="2"
+                    Content="OK" 
+                    Command="{Binding AcknowledgeAlertCommand}" 
+                    Background="#38BDF8" 
+                    Foreground="#0F172A" 
+                    FontWeight="Bold" 
+                    HorizontalAlignment="Stretch" 
+                    HorizontalContentAlignment="Center" 
+                    Margin="0,20,0,0"
+                    Padding="10"/>
+        </Grid>
+    </Border>
+</Grid>
     </Grid>
 </Window>

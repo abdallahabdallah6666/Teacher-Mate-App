@@ -1,2686 +1,665 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <title>Teaching Card Editor</title>
     <script src="tinymce/tinymce.min.js"></script>
-
     <style>
-
-        /* ============================================================
-           PAGE
-           ============================================================ */
-
-        html,
-        body {
+        html, body {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
+            background: #e5e7eb;
             overflow: hidden;
-            background: #111827;
         }
-
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-        }
-
-
-        /* ============================================================
-           TABS
-           ============================================================ */
-
-        #tabs {
-            height: 40px;
-
-            display: flex;
-            align-items: center;
-
-            gap: 4px;
-
-            padding: 0 10px;
-
-            background: #111827;
-
-            border-bottom: 1px solid #374151;
-
-            box-sizing: border-box;
-        }
-
-
-        .tab {
-            height: 32px;
-
-            padding: 0 18px;
-
-            border: none;
-
-            border-radius: 6px 6px 0 0;
-
-            background: transparent;
-
-            color: #9ca3af;
-
-            font-size: 13px;
-
-            cursor: pointer;
-
-            transition:
-                background 0.12s ease,
-                color 0.12s ease;
-        }
-
-
-        .tab:hover {
-            background: #1f2937;
-            color: white;
-        }
-
-
-        .tab.active {
-            background: #1f2937;
-
-            color: white;
-
-            font-weight: 600;
-
-            border-bottom: 2px solid #3b82f6;
-        }
-
-
-        /* ============================================================
-           EDITOR CONTAINER
-           ============================================================ */
-
-        #editor-container {
-            position: absolute;
-
-            top: 40px;
-            left: 0;
-            right: 0;
-            bottom: 0;
-        }
-
 
         #word-editor {
             width: 100%;
             height: 100%;
         }
 
-
-        /* ============================================================
-           TINYMCE MAIN CONTAINER
-           ============================================================ */
-
         .tox-tinymce {
-            width: 100% !important;
-            height: 100% !important;
-
             border: none !important;
-
-            border-radius: 0 !important;
         }
 
-
-        /* ============================================================
-           EDITOR HEADER
-           ============================================================ */
-
-        .tox .tox-editor-header {
-            background: #1f2937 !important;
-
-            border-bottom: 1px solid #374151 !important;
-
-            box-shadow: none !important;
-        }
-
-
+        /* Toolbar styling */
         .tox .tox-toolbar,
-        .tox .tox-toolbar__primary {
-            background: #1f2937 !important;
+        .tox .tox-toolbar__primary,
+        .tox .tox-toolbar-overlord {
+            background: #f9fafb !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+            padding: 4px 8px !important;
         }
-
-
-        /* ============================================================
-           SPACIOUS REAL TINYMCE BUTTONS
-           ============================================================ */
-
-        .tox .tox-tbtn {
-
-            min-width: 34px !important;
-
-            height: 34px !important;
-
-            margin: 0 2px !important;
-
-            padding: 0 7px !important;
-
-            color: #d1d5db !important;
-
-            border-radius: 5px !important;
-
-            transition:
-                background 0.12s ease,
-                color 0.12s ease;
-        }
-
-
-        .tox .tox-tbtn svg {
-            fill: #d1d5db !important;
-        }
-
-
-        .tox .tox-tbtn:hover {
-            background: #374151 !important;
-        }
-
-
-        .tox .tox-tbtn--enabled,
-        .tox .tox-tbtn--enabled:hover {
-            background: #4b5563 !important;
-        }
-
-
-        /* ============================================================
-           DROPDOWN BUTTONS
-           ============================================================ */
-
-        .tox .tox-tbtn--select {
-            padding-left: 10px !important;
-            padding-right: 10px !important;
-        }
-
-
-        /* ============================================================
-           TOOLBAR GROUP SPACING
-           ============================================================ */
 
         .tox .tox-toolbar__group {
-
-            padding: 0 6px !important;
-
-            margin-right: 4px !important;
-
-            border-right: 1px solid #374151 !important;
+            padding: 0 8px !important;
+            margin: 0 2px !important;
+            border-right: 1px solid #e5e7eb !important;
         }
-
 
         .tox .tox-toolbar__group:last-child {
             border-right: none !important;
         }
 
-
-        /* ============================================================
-           TABLE / PAGE TOOLBAR STYLING
-           ============================================================ */
-
-        .tox .tox-toolbar.table-toolbar .tox-tbtn,
-        .tox .tox-toolbar.page-toolbar .tox-tbtn {
-            min-width: 44px !important;
-            padding: 0 9px !important;
-            font-size: 12px !important;
-            margin: 0 3px !important;
+        .tox .tox-tbtn {
+            border-radius: 5px !important;
+            margin: 0 1px !important;
+            color: #374151 !important;
         }
 
-        .tox .tox-toolbar.page-toolbar .tox-tbtn {
-            background: #263244 !important;
-            border: 1px solid #374151 !important;
+        .tox .tox-tbtn:hover {
+            background-color: #e5e7eb !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
         }
 
-        .tox .tox-toolbar.page-toolbar .tox-tbtn:hover {
-            background: #374151 !important;
-            border-color: #4b5563 !important;
+        .tox .tox-tbtn--enabled,
+        .tox .tox-tbtn--enabled:hover {
+            background-color: #dbeafe !important;
+            color: #1d4ed8 !important;
         }
 
-        .tox .tox-toolbar.page-toolbar .tox-tbtn--select {
-            min-width: 78px !important;
+        .tox .tox-tbtn svg {
+            fill: #4b5563 !important;
         }
 
-        .tox .tox-toolbar.table-toolbar .tox-toolbar__group,
-        .tox .tox-toolbar.page-toolbar .tox-toolbar__group {
-            padding: 0 8px !important;
-            margin-right: 5px !important;
+        .tox .tox-tbtn--enabled svg {
+            fill: #1d4ed8 !important;
         }
 
-        /* ============================================================
-           STATUS BAR
-           ============================================================ */
-
-        .tox .tox-statusbar {
-
-            background: #1f2937 !important;
-
-            border-top: 1px solid #374151 !important;
-
-            color: #9ca3af !important;
+        .tox .tox-menubar {
+            background: #f9fafb !important;
+            border-bottom: 1px solid #e5e7eb !important;
         }
-
-
-        .tox .tox-statusbar__path-item,
-        .tox .tox-statusbar__wordcount {
-            color: #9ca3af !important;
-        }
-
-
-        /* ============================================================
-           EDITOR AREA
-           ============================================================ */
 
         .tox .tox-edit-area__iframe {
-            background: white !important;
+            background-color: #d1d5db !important;
         }
-
-
-        /* ============================================================
-           TAB TOOLBAR VISIBILITY
-           ============================================================ */
-
-        .tox-toolbar.tab-toolbar-hidden {
-            display: none !important;
-        }
-
-
-        /* ============================================================
-           TINYMCE POPUPS / MENUS
-           ============================================================ */
-
-        .tox .tox-menu {
-            border-color: #374151 !important;
-        }
-
-        .tox .tox-collection__item {
-            min-height: 34px !important;
-        }
-
-
-
-        /* ============================================================
-           WORD-LIKE PAGE BORDER DIALOG
-           ============================================================ */
-
-        #page-border-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 999999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, .58);
-            font-family: Arial, Helvetica, sans-serif;
-        }
-
-        #page-border-modal.open { display: flex; }
-
-        .page-border-dialog {
-            width: min(920px, calc(100vw - 36px));
-            max-height: calc(100vh - 36px);
-            overflow: auto;
-            background: #1f2937;
-            color: #e5e7eb;
-            border: 1px solid #4b5563;
-            border-radius: 10px;
-            box-shadow: 0 24px 70px rgba(0,0,0,.55);
-        }
-
-        .pbd-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 18px;
-            border-bottom: 1px solid #374151;
-            font-size: 15px;
-            font-weight: 700;
-        }
-
-        .pbd-close {
-            border: 0;
-            background: transparent;
-            color: #9ca3af;
-            font-size: 22px;
-            width: 32px;
-            height: 32px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        .pbd-close:hover { background: #374151; color: #fff; }
-
-        .pbd-body {
-            display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 18px;
-            padding: 18px;
-        }
-
-        .pbd-preview-panel,
-        .pbd-settings-panel {
-            background: #111827;
-            border: 1px solid #374151;
-            border-radius: 8px;
-        }
-
-        .pbd-panel-title {
-            padding: 11px 13px;
-            border-bottom: 1px solid #374151;
-            font-size: 12px;
-            font-weight: 700;
-            color: #d1d5db;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-        }
-
-        .pbd-preview-wrap {
-            min-height: 420px;
-            padding: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .pbd-page {
-            position: relative;
-            box-sizing: border-box;
-            width: 185px;
-            height: 255px;
-            background: #fff;
-            box-shadow: 0 8px 22px rgba(0,0,0,.35);
-            overflow: hidden;
-        }
-
-        .pbd-page-content {
-            position: absolute;
-            left: 25px;
-            right: 25px;
-            top: 25px;
-            bottom: 25px;
-            color: #9ca3af;
-            font-size: 7px;
-            line-height: 1.7;
-        }
-        .pbd-page-content span {
-            display: block;
-            height: 5px;
-            margin-bottom: 5px;
-            background: #e5e7eb;
-            border-radius: 2px;
-        }
-        .pbd-page-content span:nth-child(1) { width: 72%; height: 9px; background: #d1d5db; }
-        .pbd-page-content span:nth-child(2) { width: 94%; }
-        .pbd-page-content span:nth-child(3) { width: 88%; }
-        .pbd-page-content span:nth-child(4) { width: 91%; }
-        .pbd-page-content span:nth-child(5) { width: 67%; }
-
-        .pbd-frame {
-            position: absolute;
-            box-sizing: border-box;
-            pointer-events: none;
-            box-sizing: border-box;
-        }
-        .pbd-side {
-            position: absolute;
-            box-sizing: border-box;
-            pointer-events: none;
-        }
-        .pbd-side.top { left: 0; right: 0; top: 0; }
-        .pbd-side.right { top: 0; bottom: 0; right: 0; }
-        .pbd-side.bottom { left: 0; right: 0; bottom: 0; }
-        .pbd-side.left { top: 0; bottom: 0; left: 0; }
-
-        .pbd-controls { padding: 14px; }
-        .pbd-section { margin-bottom: 16px; }
-        .pbd-section:last-child { margin-bottom: 0; }
-        .pbd-label {
-            display: block;
-            margin-bottom: 7px;
-            font-size: 11px;
-            font-weight: 700;
-            color: #9ca3af;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-        }
-
-        .pbd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .pbd-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-
-        .pbd-btn,
-        .pbd-select,
-        .pbd-input {
-            box-sizing: border-box;
-            min-height: 34px;
-            border: 1px solid #4b5563;
-            border-radius: 6px;
-            background: #1f2937;
-            color: #e5e7eb;
-            font-size: 12px;
-        }
-        .pbd-btn { padding: 0 10px; cursor: pointer; }
-        .pbd-btn:hover { background: #374151; }
-        .pbd-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
-        .pbd-select, .pbd-input { width: 100%; padding: 0 9px; }
-
-        .pbd-check {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 34px;
-            padding: 0 9px;
-            border: 1px solid #4b5563;
-            border-radius: 6px;
-            background: #1f2937;
-            font-size: 12px;
-        }
-        .pbd-check input { accent-color: #3b82f6; }
-
-        .pbd-types {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-        }
-        .pbd-type {
-            min-height: 62px;
-            padding: 7px 5px;
-            border: 1px solid #4b5563;
-            border-radius: 7px;
-            background: #1f2937;
-            color: #d1d5db;
-            cursor: pointer;
-            text-align: center;
-            font-size: 10px;
-        }
-        .pbd-type:hover { background: #374151; }
-        .pbd-type.active { border-color: #3b82f6; background: #1e3a8a; color: #fff; }
-        .pbd-sample {
-            display: block;
-            height: 25px;
-            margin-bottom: 4px;
-            position: relative;
-        }
-        .sample-solid::after { content: ''; position: absolute; left: 8px; right: 8px; top: 11px; border-top: 3px solid #e5e7eb; }
-        .sample-double::after { content: ''; position: absolute; left: 8px; right: 8px; top: 8px; height: 7px; border-top: 2px solid #e5e7eb; border-bottom: 2px solid #e5e7eb; }
-        .sample-dashed::after { content: ''; position: absolute; left: 8px; right: 8px; top: 11px; border-top: 3px dashed #e5e7eb; }
-        .sample-dotted::after { content: ''; position: absolute; left: 8px; right: 8px; top: 11px; border-top: 4px dotted #e5e7eb; }
-        .sample-groove::after { content: ''; position: absolute; left: 8px; right: 8px; top: 9px; height: 5px; border-top: 2px solid #9ca3af; border-bottom: 2px solid #374151; }
-        .sample-ridge::after { content: ''; position: absolute; left: 8px; right: 8px; top: 9px; height: 5px; border-top: 2px solid #374151; border-bottom: 2px solid #9ca3af; }
-        .sample-floral::after { content: '✿ ✿ ✿ ✿'; position: absolute; left: 4px; right: 4px; top: 2px; color: #e5e7eb; font-size: 16px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
-        .sample-vine::after { content: '❧ ❦ ❧ ❦'; position: absolute; left: 3px; right: 3px; top: 2px; color: #e5e7eb; font-size: 15px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
-        .sample-stars::after { content: '✦ ★ ✦ ★'; position: absolute; left: 3px; right: 3px; top: 2px; color: #e5e7eb; font-size: 15px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
-        .sample-hearts::after { content: '♥ ♡ ♥ ♡'; position: absolute; left: 3px; right: 3px; top: 2px; color: #e5e7eb; font-size: 15px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
-
-        .pbd-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-            padding: 12px 18px;
-            border-top: 1px solid #374151;
-        }
-        .pbd-footer .pbd-btn { min-width: 88px; }
-        .pbd-apply { background: #2563eb; border-color: #2563eb; color: white; }
-        .pbd-apply:hover { background: #1d4ed8; }
-
-        .pbd-note {
-            margin-top: 7px;
-            color: #6b7280;
-            font-size: 10px;
-            line-height: 1.4;
-        }
-
-        @media (max-width: 760px) {
-            .pbd-body { grid-template-columns: 1fr; }
-            .pbd-preview-wrap { min-height: 300px; }
-        }
-
     </style>
-
 </head>
-
-
 <body>
 
+<textarea id="word-editor"></textarea>
 
-    <!-- ============================================================
-         CUSTOM TAB BAR
-         ============================================================ -->
+<script>
+    function setContent(html) {
+        var editor = tinymce.get('word-editor');
+        if (!editor) return;
+        editor.setContent(html || '');
+        editor.undoManager.clear();
+        editor.setDirty(false);
+    }
 
-    <div id="tabs">
+    function sendContentToCSharp() {
+        var editor = tinymce.get('word-editor');
+        if (!editor) return;
 
-        <button class="tab active"
-                data-tab="home"
-                onclick="switchTab('home', this)">
-            Home
-        </button>
+        var content = editor.getContent();
 
-        <button class="tab"
-                data-tab="insert"
-                onclick="switchTab('insert', this)">
-            Insert
-        </button>
+        var pageStyle = `
+<style id="tcm-page-settings">
+@page {
+    size: A4;
+    margin: 0;
+}
 
-        <button class="tab"
-                data-tab="format"
-                onclick="switchTab('format', this)">
-            Format
-        </button>
+html, body {
+    margin: 0;
+    padding: 0;
+}
 
-        <button class="tab"
-                data-tab="view"
-                onclick="switchTab('view', this)">
-            View
-        </button>
+body {
+    box-sizing: border-box;
+    width: 210mm;
+    min-height: 297mm;
 
-        <button class="tab"
-                data-tab="table"
-                onclick="switchTab('table', this)">
-            Table
-        </button>
+    padding-top: ${pageProps.marginTop}mm;
+    padding-right: ${pageProps.marginRight}mm;
+    padding-bottom: ${pageProps.marginBottom}mm;
+    padding-left: ${pageProps.marginLeft}mm;
 
+    ${pageProps.borderEnabled
+        ? `border: ${pageProps.borderWidth}px ${pageProps.borderStyle} ${pageProps.borderColor};`
+        : 'border: none;'}
+}
+</style>
+`;
 
-        <button class="tab"
-                data-tab="page"
-                onclick="switchTab('page', this)">
-            Page
-        </button>
-    </div>
+        var finalContent = pageStyle + content;
 
+        if (typeof invokeCSharpAction === 'function') {
+            invokeCSharpAction(finalContent);
+        }
+    }
 
-    <!-- ============================================================
-         MAIN EDITOR
-         ============================================================ -->
+/* ============================================================
+   PAGE PROPERTIES — DEFAULTS RESTORED
+   ============================================================ */
+var pageProps = {
+    marginTop:    5,
+    marginBottom: 5,
+    marginLeft:   5,
+    marginRight:  5,
+    borderEnabled: false,
+    borderWidth:   1,
+    borderStyle:   'solid',
+    borderColor:   '#000000'
+};
 
-    <div id="editor-container">
+function applyPageProps(editor) {
+    var doc = editor.getDoc();
+    if (!doc) return;
 
-        <textarea id="word-editor"></textarea>
+    var style = doc.getElementById('tcm-page-props');
+    if (!style) {
+        style = doc.createElement('style');
+        style.id = 'tcm-page-props';
+        doc.head.appendChild(style);
+    }
 
-    </div>
+    var b = pageProps.borderEnabled
+        ? pageProps.borderWidth + 'px ' +
+          pageProps.borderStyle + ' ' +
+          pageProps.borderColor
+        : 'none';
 
+    style.textContent = `
+        :root {
+            --tcm-margin-top: ${pageProps.marginTop}mm;
+            --tcm-margin-right: ${pageProps.marginRight}mm;
+            --tcm-margin-bottom: ${pageProps.marginBottom}mm;
+            --tcm-margin-left: ${pageProps.marginLeft}mm;
+        }
 
-    <script>
+        @page {
+            size: A4;
+            margin: 0 !important;
+        }
 
+        body {
+            padding-top: var(--tcm-margin-top) !important;
+            padding-right: var(--tcm-margin-right) !important;
+            padding-bottom: var(--tcm-margin-bottom) !important;
+            padding-left: var(--tcm-margin-left) !important;
+
+            border: ${b} !important;
+        }
+
+        @media print {
+            html {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            body {
+                width: 210mm !important;
+                min-height: 297mm !important;
+
+                margin: 0 !important;
+
+                padding-top: var(--tcm-margin-top) !important;
+                padding-right: var(--tcm-margin-right) !important;
+                padding-bottom: var(--tcm-margin-bottom) !important;
+                padding-left: var(--tcm-margin-left) !important;
+
+                box-sizing: border-box !important;
+
+                border: ${b} !important;
+            }
+        }
+    `;
+}
+
+tinymce.init({
+    selector: '#word-editor',
+    license_key: 'gpl',
+    height: '100%',
+    menubar: false,
+    branding: false,
+    promotion: false,
+    resize: false,
+    statusbar: false,
+
+    plugins: [
+        'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
+        'searchreplace', 'visualblocks', 'fullscreen',
+        'insertdatetime', 'media', 'table', 'wordcount'
+    ],
+
+    toolbar:
+        'undo redo | ' +
+        'blocks | ' +
+        'bold italic underline strikethrough | ' +
+        'alignleft aligncenter alignright alignjustify | ' +
+        'bullist numlist | ' +
+        'outdent indent | ' +
+        'forecolor backcolor | ' +
+        'table | ' +
+        'uploadimage | ' +
+        'pageprops | ' +
+        'removeformat',
+
+    content_css: false,
+
+    content_style: `
+        /* ============================================================
+        A4 PAGE / PRINT SETUP
+        ============================================================ */
+
+        @page {
+        size: A4;
+        margin: 0;
+        }
+
+        html {
+        margin: 0 !important;
+        padding: 0 !important;
+        background-color: #d1d5db !important;
+        overflow-y: auto !important;
+        height: 100%;
+        }
+
+        body {
+        background-color: #ffffff !important;
+
+        font-family: Arial, sans-serif;
+        font-size: 12pt;
+        line-height: 1.2;
+        color: #000000;
+
+        /* Exact A4 sheet */
+        width: 210mm;
+        min-height: 297mm;
+
+        /* Default padding matched to pageProps */
+        padding: 5mm 5mm 5mm 5mm;
+        margin: 16px auto !important;
+
+        box-sizing: border-box;
+
+        /* Editor-only appearance */
+        box-shadow:
+            0 4px 6px -1px rgba(0, 0, 0, 0.1),
+            0 2px 4px -1px rgba(0, 0, 0, 0.06),
+            0 0 0 1px rgba(0, 0, 0, 0.05);
+
+        overflow: visible;
+        }
 
         /* ============================================================
-           TOOLBAR DEFINITIONS
-           ============================================================ */
+        PRINT MODE
+        ============================================================ */
 
-        const toolbars = {
+        @media print {
 
+        html {
+            width: 100% !important;
+            height: auto !important;
 
-            /* ========================================================
-               HOME
-               ======================================================== */
+            margin: 0 !important;
+            padding: 0 !important;
 
-            home:
+            background: #ffffff !important;
+            overflow: visible !important;
+        }
 
-                'undo redo | ' +
+        body {
+            width: 210mm !important;
+            min-height: 297mm !important;
 
-                'cut copy paste | ' +
+            margin: 0 !important;
 
-                'selectall | ' +
+            padding-top: var(--tcm-margin-top) !important;
+            padding-right: var(--tcm-margin-right) !important;
+            padding-bottom: var(--tcm-margin-bottom) !important;
+            padding-left: var(--tcm-margin-left) !important;
 
-                'blocks fontfamily fontsize | ' +
+            background: #ffffff !important;
 
-                'bold italic underline strikethrough | ' +
+            box-shadow: none !important;
 
-                'superscript subscript | ' +
+            overflow: visible !important;
 
-                'forecolor backcolor | ' +
+            box-sizing: border-box !important;
+        }
 
-                'alignleft aligncenter alignright alignjustify | ' +
+        body::after {
+            display: none !important;
+            content: none !important;
+        }
 
-                'lineheight | ' +
+        table {
+            page-break-inside: auto;
+            break-inside: auto;
+        }
 
-                'bullist numlist | ' +
+        tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
 
-                'outdent indent',
+        img {
+            max-width: 100%;
+            height: auto;
+        }
 
-
-            /* ========================================================
-               INSERT
-               ======================================================== */
-
-            insert:
-
-                'link image | ' +
-
-                'table | ' +
-
-                'charmap emoticons | ' +
-
-                'hr pagebreak | ' +
-
-                'anchor nonbreaking | ' +
-
-                'insertdatetime',
-
-
-            /* ========================================================
-               FORMAT
-               ======================================================== */
-
-            format:
-
-                'blocks fontfamily fontsize | ' +
-
-                'bold italic underline strikethrough | ' +
-
-                'superscript subscript | ' +
-
-                'forecolor backcolor | ' +
-
-                'alignleft aligncenter alignright alignjustify | ' +
-
-                'lineheight | ' +
-
-                'copyformat pasteformat | ' +
-
-                'removeformat | ' +
-
-                'blockquote',
-
-
-            /* ========================================================
-               VIEW
-               ======================================================== */
-
-            view:
-
-                'searchreplace | ' +
-
-                'visualblocks visualchars | ' +
-
-                'wordcount | ' +
-
-                'fullscreen',
-
-
-            /* ========================================================
-               TABLE
-               ======================================================== */
-
-            table:
-
-                'table | ' +
-
-                'tablepropslabel tablerowpropslabel tablecellpropslabel | ' +
-
-                'insertrowbefore insertrowafter | ' +
-
-                'deleterow | ' +
-
-                'insertcolbefore insertcolafter | ' +
-
-                'deletecol | ' +
-
-                'mergecells splitcells | ' +
-
-                'deletetable | ' +
-
-                'tableborders tablebackground',
-
-            page:
-
-                'pagesetup | ' +
-                'pageportrait pagelandscape | ' +
-                'pagesize pagemargins | ' +
-                'pagebackground | ' +
-                'pageborder'
-
-        };
-
+        }
 
         /* ============================================================
-           TINYMCE
-           ============================================================ */
-
-        tinymce.init({
-
-            selector: '#word-editor',
-
-            license_key: 'gpl',
-
-            height: '100%',
-
-            menubar: false,
-
-
-            /*
-             * IMPORTANT:
-             *
-             * All six REAL TinyMCE toolbars are created once.
-             *
-             * Our tabs only hide/show the real toolbars.
-             *
-             * The editor is NEVER recreated.
-             */
-
-            toolbar: [
-
-                toolbars.home,
-
-                toolbars.insert,
-
-                toolbars.format,
-
-                toolbars.view,
-
-                toolbars.table,
-
-                toolbars.page
-
-            ],
-
-
-            toolbar_mode: 'wrap',
-
-
-            branding: false,
-
-            promotion: false,
-
-            resize: false,
-
-            statusbar: true,
-
-
-            /* ========================================================
-               OFFLINE NATIVE SPELL CHECKING
-               ======================================================== */
-
-            browser_spellcheck: true,
-
-
-            skin: 'oxide-dark',
-
-            content_css: 'dark',
-
-
-            /* ========================================================
-               PLUGINS
-               ======================================================== */
-
-            plugins: [
-
-                'advlist',
-
-                'autolink',
-
-                'lists',
-
-                'link',
-
-                'image',
-
-                'table',
-
-                'charmap',
-
-                'emoticons',
-
-                'hr',
-
-                'pagebreak',
-
-                'anchor',
-
-                'nonbreaking',
-
-                'insertdatetime',
-
-                'searchreplace',
-
-                'wordcount',
-
-                'fullscreen',
-
-                'visualblocks',
-
-                'visualchars'
-
-            ],
-
-
-            /* ========================================================
-               BLOCK FORMATS
-               ======================================================== */
-
-            block_formats:
-
-                'Paragraph=p;' +
-
-                'Heading 1=h1;' +
-
-                'Heading 2=h2;' +
-
-                'Heading 3=h3;' +
-
-                'Heading 4=h4;' +
-
-                'Heading 5=h5;' +
-
-                'Heading 6=h6;' +
-
-                'Quote=blockquote;' +
-
-                'Preformatted=pre',
-
-
-            /* ========================================================
-               FONT FAMILIES
-               ======================================================== */
-
-            font_family_formats:
-
-                'Arial=arial,helvetica,sans-serif;' +
-
-                'Calibri=calibri,sans-serif;' +
-
-                'Cambria=cambria,serif;' +
-
-                'Georgia=georgia,serif;' +
-
-                'Times New Roman=times new roman,times,serif;' +
-
-                'Verdana=verdana,sans-serif;' +
-
-                'Tahoma=tahoma,sans-serif;' +
-
-                'Trebuchet MS=trebuchet ms,sans-serif;' +
-
-                'Courier New=courier new,courier,monospace',
-
-
-            /* ========================================================
-               FONT SIZES
-               ======================================================== */
-
-            font_size_formats:
-
-                '8pt ' +
-
-                '9pt ' +
-
-                '10pt ' +
-
-                '11pt ' +
-
-                '12pt ' +
-
-                '14pt ' +
-
-                '16pt ' +
-
-                '18pt ' +
-
-                '20pt ' +
-
-                '24pt ' +
-
-                '28pt ' +
-
-                '32pt ' +
-
-                '36pt ' +
-
-                '48pt ' +
-
-                '60pt ' +
-
-                '72pt',
-
-
-            /* ========================================================
-               TABLE SETTINGS
-               ======================================================== */
-
-            table_default_attributes: {
-
-                border: '1'
-
-            },
-
-
-            table_default_styles: {
-
-                'border-collapse': 'collapse',
-
-                'width': '100%'
-
-            },
-
-
-            table_sizing_mode: 'relative',
-
-
-            image_advtab: true,
-
-
-            /* ========================================================
-               CONTEXT MENU
-               ======================================================== */
-
-            contextmenu:
-
-                'link image table | ' +
-
-                'cut copy paste | ' +
-
-                'selectall',
-
-
-            /* ========================================================
-               CONTENT STYLE
-               ======================================================== */
-
-            content_style: `
-
-                html {
-                    min-height: 100%;
-                    background: #e5e7eb;
-                }
-
-                body {
-
-                    margin: 24px;
-
-                    font-family:
-                        Arial,
-                        Helvetica,
-                        sans-serif;
-
-                    font-size: 14pt;
-
-                    line-height: 1.6;
-
-                    color: #111827;
-
-                    background: #ffffff;
-                    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
-
-                }
-
-
-                p {
-
-                    margin: 0 0 10px 0;
-
-                }
-
-
-                h1 {
-
-                    font-size: 28pt;
-
-                    margin: 20px 0 12px;
-
-                }
-
-
-                h2 {
-
-                    font-size: 22pt;
-
-                    margin: 18px 0 10px;
-
-                }
-
-
-                h3 {
-
-                    font-size: 18pt;
-
-                    margin: 16px 0 8px;
-
-                }
-
-
-                h4 {
-
-                    font-size: 16pt;
-
-                    margin: 14px 0 8px;
-
-                }
-
-
-                h5 {
-
-                    font-size: 14pt;
-
-                    margin: 12px 0 6px;
-
-                }
-
-
-                h6 {
-
-                    font-size: 12pt;
-
-                    margin: 10px 0 6px;
-
-                }
-
-
-                blockquote {
-
-                    border-left: 4px solid #2563eb;
-
-                    margin: 16px 0;
-
-                    padding-left: 16px;
-
-                    color: #4b5563;
-
-                }
-
-
-                hr {
-
-                    border: 0;
-
-                    border-top: 1px solid #9ca3af;
-
-                    margin: 20px 0;
-
-                }
-
-
-                table {
-
-                    border-collapse: collapse;
-
-                    width: 100%;
-
-                }
-
-
-                table td,
-                table th {
-
-                    border: 1px solid #9ca3af;
-
-                    padding: 8px;
-
-                }
-
-
-                img {
-
-                    max-width: 100%;
-
-                    height: auto;
-
-                }
-
-
-                ul,
-                ol {
-
-                    margin-top: 8px;
-
-                    margin-bottom: 12px;
-
-                }
-
-            `,
-
-
-            /* ========================================================
-               SETUP
-               ======================================================== */
-
-            setup: function (editor) {
-
-
-                /* ====================================================
-                   COPY STYLE STORAGE
-                   ==================================================== */
-
-                let copiedStyle = null;
-
-                function getStyleSource() {
-                    const node = editor.selection.getNode();
-                    if (!node) return null;
-                    return node.nodeType === 3 ? node.parentElement : node;
-                }
-
-                /* ====================================================
-                   COPY STYLE
-                   ==================================================== */
-
-                editor.ui.registry.addButton('copyformat', {
-                    text: 'Copy Style',
-                    icon: 'copy',
-                    tooltip: 'Copy Style — formatting only',
-                    onAction: function () {
-                        const source = getStyleSource();
-                        if (!source) return;
-
-                        const computed = window.getComputedStyle(source);
-                        copiedStyle = {
-                            'font-family': computed.fontFamily,
-                            'font-size': computed.fontSize,
-                            'font-weight': computed.fontWeight,
-                            'font-style': computed.fontStyle,
-                            'text-decoration': computed.textDecoration,
-                            'color': computed.color,
-                            'background-color': computed.backgroundColor,
-                            'vertical-align': computed.verticalAlign,
-                            'letter-spacing': computed.letterSpacing,
-                            'line-height': computed.lineHeight,
-                            'text-align': computed.textAlign
-                        };
-
-                        editor.notificationManager.open({
-                            text: 'Style copied. Select text, then click Paste Style.',
-                            type: 'info',
-                            timeout: 1800
-                        });
-                    }
-                });
-
-                /* ====================================================
-                   PASTE STYLE
-                   ==================================================== */
-
-                editor.ui.registry.addButton('pasteformat', {
-                    text: 'Paste Style',
-                    icon: 'paste',
-                    tooltip: 'Paste Style — apply copied formatting',
-                    onAction: function () {
-                        if (!copiedStyle) {
-                            editor.notificationManager.open({
-                                text: 'Copy a style first.',
-                                type: 'warning',
-                                timeout: 1800
-                            });
-                            return;
-                        }
-
-                        const formatName = 'copied-style-format';
-                        editor.formatter.register(formatName, {
-                            inline: 'span',
-                            styles: copiedStyle
-                        });
-
-                        editor.undoManager.transact(function () {
-                            editor.formatter.apply(formatName);
-                        });
-
-                        editor.nodeChanged();
-                        editor.focus();
-                    }
-                });
-
-                /* ====================================================
-                   CLEAR TABLE TOOL LABELS
-                   ==================================================== */
-
-                editor.ui.registry.addButton('tablepropslabel', {
-                    text: 'Table',
-                    tooltip: 'Table properties — size, alignment and borders',
-                    onAction: function () { editor.execCommand('mceTableProps'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('tablerowpropslabel', {
-                    text: 'Row',
-                    tooltip: 'Row properties — height and alignment',
-                    onAction: function () { editor.execCommand('mceTableRowProps'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('tablecellpropslabel', {
-                    text: 'Cell',
-                    tooltip: 'Cell properties — padding, alignment and background',
-                    onAction: function () { editor.execCommand('mceTableCellProps'); editor.focus(); }
-                });
-
-                /* ====================================================
-                   TABLE EDITING BUTTONS
-                   ==================================================== */
-
-                editor.ui.registry.addButton('insertrowbefore', {
-                    text: 'Row ↑',
-                    tooltip: 'Insert row above',
-                    onAction: function () { editor.execCommand('mceTableInsertRowBefore'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('insertrowafter', {
-                    text: 'Row ↓',
-                    tooltip: 'Insert row below',
-                    onAction: function () { editor.execCommand('mceTableInsertRowAfter'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('deleterow', {
-                    text: 'Delete Row',
-                    tooltip: 'Delete current row',
-                    onAction: function () { editor.execCommand('mceTableDeleteRow'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('insertcolbefore', {
-                    text: 'Col ←',
-                    tooltip: 'Insert column to the left',
-                    onAction: function () { editor.execCommand('mceTableInsertColBefore'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('insertcolafter', {
-                    text: 'Col →',
-                    tooltip: 'Insert column to the right',
-                    onAction: function () { editor.execCommand('mceTableInsertColAfter'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('deletecol', {
-                    text: 'Delete Col',
-                    tooltip: 'Delete current column',
-                    onAction: function () { editor.execCommand('mceTableDeleteCol'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('mergecells', {
-                    text: 'Merge',
-                    tooltip: 'Merge selected cells',
-                    onAction: function () { editor.execCommand('mceTableMergeCells'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('splitcells', {
-                    text: 'Split',
-                    tooltip: 'Split merged cell',
-                    onAction: function () { editor.execCommand('mceTableSplitCells'); editor.focus(); }
-                });
-
-                editor.ui.registry.addButton('deletetable', {
-                    text: 'Delete Table',
-                    tooltip: 'Delete current table',
-                    onAction: function () { editor.execCommand('mceTableDelete'); editor.focus(); }
-                });
-
-                /* ====================================================
-                   TABLE BORDER MENU
-                   ==================================================== */
-
-                editor.ui.registry.addMenuButton(
-                    'tableborders',
-                    {
-
-                        text: 'Borders',
-
-                        tooltip: 'Table Borders',
-
-                        fetch: function (callback) {
-
-                            callback([
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Thin Solid',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '1px',
-                                            'solid',
-                                            '#9ca3af'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Medium Solid',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '2px',
-                                            'solid',
-                                            '#6b7280'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Thick Solid',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '3px',
-                                            'solid',
-                                            '#374151'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Dashed',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '1px',
-                                            'dashed',
-                                            '#6b7280'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Dotted',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '1px',
-                                            'dotted',
-                                            '#6b7280'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Blue Border',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '1px',
-                                            'solid',
-                                            '#2563eb'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Black Border',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '1px',
-                                            'solid',
-                                            '#111827'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Remove Borders',
-
-                                    onAction: function () {
-
-                                        applyTableBorder(
-                                            editor,
-                                            '0px',
-                                            'solid',
-                                            ''
-                                        );
-
-                                    }
-
-                                }
-
-                            ]);
-
-                        }
-
-                    }
-                );
-
-
-                /* ====================================================
-                   TABLE CELL BACKGROUND MENU
-                   ==================================================== */
-
-                editor.ui.registry.addMenuButton(
-                    'tablebackground',
-                    {
-
-                        text: 'Cell Color',
-
-                        tooltip: 'Cell Background Color',
-
-                        fetch: function (callback) {
-
-                            callback([
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'White',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            '#ffffff'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Light Gray',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            '#f3f4f6'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Light Blue',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            '#dbeafe'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Light Green',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            '#dcfce7'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Light Yellow',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            '#fef9c3'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Light Red',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            '#fee2e2'
-                                        );
-
-                                    }
-
-                                },
-
-                                {
-                                    type: 'menuitem',
-
-                                    text: 'Remove Color',
-
-                                    onAction: function () {
-
-                                        applyTableCellBackground(
-                                            editor,
-                                            ''
-                                        );
-
-                                    }
-
-                                }
-
-                            ]);
-
-                        }
-
-                    }
-                );
-
-
-                /* ====================================================
-                   PAGE TOOLBAR CONTROLS
-                   ==================================================== */
-
-                editor.ui.registry.addButton('pagesetup', {
-                    text: 'Page Setup', icon: 'settings', tooltip: 'Page Setup — paper size, orientation and page background',
-                    onAction: function () { openPageSetupDialog(editor); }
-                });
-
-                editor.ui.registry.addButton('pageportrait', {
-                    text: 'Portrait', icon: 'rotate-left', tooltip: 'Set page to Portrait orientation',
-                    onAction: function () { applyPageOrientation(editor, 'portrait'); }
-                });
-
-                editor.ui.registry.addButton('pagelandscape', {
-                    text: 'Landscape', icon: 'rotate-right', tooltip: 'Set page to Landscape orientation',
-                    onAction: function () { applyPageOrientation(editor, 'landscape'); }
-                });
-
-                editor.ui.registry.addMenuButton('pagesize', {
-                    text: 'Paper Size', tooltip: 'Choose the paper size',
-                    fetch: function (callback) { callback([
-                        { type: 'menuitem', text: 'A4', onAction: function () { applyPageSize(editor, 'A4'); } },
-                        { type: 'menuitem', text: 'A3', onAction: function () { applyPageSize(editor, 'A3'); } },
-                        { type: 'menuitem', text: 'A5', onAction: function () { applyPageSize(editor, 'A5'); } },
-                        { type: 'menuitem', text: 'Letter', onAction: function () { applyPageSize(editor, 'Letter'); } },
-                        { type: 'menuitem', text: 'Legal', onAction: function () { applyPageSize(editor, 'Legal'); } },
-                        { type: 'menuitem', text: 'Custom...', onAction: function () { openPageSetupDialog(editor); } }
-                    ]); }
-                });
-
-                editor.ui.registry.addMenuButton('pagemargins', {
-                    text: 'Page Margins', tooltip: 'Set the space between page edge and document content',
-                    fetch: function (callback) { callback([
-                        { type: 'menuitem', text: 'Normal — 20 mm', onAction: function () { applyPageMargins(editor, 20); } },
-                        { type: 'menuitem', text: 'Narrow — 10 mm', onAction: function () { applyPageMargins(editor, 10); } },
-                        { type: 'menuitem', text: 'Moderate — 15 mm', onAction: function () { applyPageMargins(editor, 15); } },
-                        { type: 'menuitem', text: 'Wide — 30 mm', onAction: function () { applyPageMargins(editor, 30); } },
-                        { type: 'menuitem', text: 'Custom...', onAction: function () { openPageSetupDialog(editor); } }
-                    ]); }
-                });
-
-                editor.ui.registry.addMenuButton('pagebackground', {
-                    text: 'Page Color', tooltip: 'Change the page background color',
-                    fetch: function (callback) { callback([
-                        { type: 'menuitem', text: 'White', onAction: function () { applyPageBackground(editor, '#ffffff'); } },
-                        { type: 'menuitem', text: 'Very Light Gray', onAction: function () { applyPageBackground(editor, '#f9fafb'); } },
-                        { type: 'menuitem', text: 'Light Blue', onAction: function () { applyPageBackground(editor, '#eff6ff'); } },
-                        { type: 'menuitem', text: 'Custom...', onAction: function () { openPageSetupDialog(editor); } }
-                    ]); }
-                });
-
-                editor.ui.registry.addButton('pageborder', {
-                    text: 'Page Border', icon: 'border-style', tooltip: 'Page Border — style, sides, color and distance from page edges',
-                    onAction: function () { openPageBorderDialog(editor); }
-                });
-
-                /* ====================================================
-                   SEND CHANGES TO AVALONIA
-                   ==================================================== */
-
-                editor.on(
-
-                    'input change keyup undo redo',
-
-                    function () {
+        NORMAL EDITOR CONTENT
+        ============================================================ */
+
+        p,
+        li {
+        margin: 0 0 0.5em 0;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+        margin: 1em 0 0.5em 0;
+        font-weight: bold;
+        color: #111827;
+        }
+
+        h1 {
+        font-size: 18pt;
+        }
+
+        h2 {
+        font-size: 16pt;
+        }
+
+        h3 {
+        font-size: 14pt;
+        }
+
+        /* Make all labels bold */
+        .card-info-table td {
+            font-weight: bold;
+        }
+
+        /* Keep placeholders normal */
+        .card-info-table .app-value {
+            font-weight: normal;
+        }
+
+        /* Make all labels bold */
+        .lesson-table .lesson-label,
+        .lesson-table .competency-label,
+        .lesson-table .competency-title {
+          font-weight: bold;
+        }
+
+        /* Keep placeholders/content normal */
+        .lesson-table .lesson-content,
+        .lesson-table .competency-content {
+          font-weight: normal;
+        }
+
+        /* ============================================================
+        TABLES
+        ============================================================ */
+
+        table {
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+
+        table-layout: fixed !important;
+
+        margin-top: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+
+        border: 1px solid #000000 !important;
+
+        color: #000000 !important;
+        }
+
+        /* Space between separate tables */
+        table:not(:last-child) {
+        margin-bottom: 10px !important;
+        }
+
+        /* BLACK SOLID BORDERS ON ALL SIDES */
+        table,
+        table tr,
+        table td,
+        table th {
+        border: 1px solid #000000 !important;
+        border-top: 1px solid #000000 !important;
+        border-bottom: 1px solid #000000 !important;
+        border-left: 1px solid #000000 !important;
+        border-right: 1px solid #000000 !important;
+        }
+
+        td,
+        th {
+        padding: 4px 5px !important;
+        box-sizing: border-box !important;
+        color: #000000 !important;
+        vertical-align: middle;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+        }
+
+        /* Top Table / Standard 4-Column Row Widths */
+        .lesson-label {
+        width: 22% !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        }
+
+        .lesson-content {
+        width: 28% !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        }
+
+        /* ============================================================
+        Procedure Table / 3-Column Row Widths
+        ============================================================ */
+
+        .procedure-table td {
+          height: 100px !important;      /* fixed row height */
+          min-height: 100px !important;  /* prevents shrinking */
+          vertical-align: middle;       /* keeps text centered vertically */
+        }
+
+
+        .stage-column {
+          width: 20% !important;
+          height: 26px !important;
+          min-height: 26px !important;
+        }
+
+        .activity-column {
+          width: 60% !important;
+          height: 26px !important;
+          min-height: 26px !important;
+        }
+
+        .interaction-column {
+          width: 20% !important;
+          height: 26px !important;
+          min-height: 26px !important;
+        }
+
+        /* Bottom Table / Competency Table Row & Column Layout */
+        .competency-label {
+        width: 28% !important; /* Aligned exactly with top table .lesson-label */
+        min-height: 26px !important;
+        }
+
+        .competency-content {
+        height: 26px !important;
+        min-height: 26px !important;
+        }
+
+        .competency-title {
+        width: 4% !important; /* Narrow vertical label column */
+        padding: 4px 1px !important;
+        text-align: center;
+        vertical-align: middle !important;
+        font-weight: bold;
+        font-size: 10pt;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        white-space: nowrap;
+        }
+
+        img {
+        max-width: 100%;
+        height: auto;
+        }
+
+        blockquote {
+        border-left: 3px solid #d1d5db;
+        margin-left: 0;
+        padding-left: 1em;
+        color: #4b5563;
+        }
+        `,
+
+    setup: function (editor) {
+        /* --------------------------------------------------------
+           PAGE PROPERTIES DIALOG
+           -------------------------------------------------------- */
+        editor.ui.registry.addButton('pageprops', {
+            icon: 'preferences',
+            tooltip: 'Page properties (margins & border)',
+            onAction: function () {
+                editor.windowManager.open({
+                    title: 'Page Properties',
+                    body: {
+                        type: 'panel',
+                        items: [
+                            {
+                                type: 'grid',
+                                columns: 2,
+                                items: [
+                                    { type: 'input', name: 'marginTop',    label: 'Top margin (mm)',    inputMode: 'numeric' },
+                                    { type: 'input', name: 'marginBottom', label: 'Bottom margin (mm)', inputMode: 'numeric' },
+                                    { type: 'input', name: 'marginLeft',   label: 'Left margin (mm)',   inputMode: 'numeric' },
+                                    { type: 'input', name: 'marginRight',  label: 'Right margin (mm)',  inputMode: 'numeric' }
+                                ]
+                            },
+                            { type: 'bar', items: [] },
+                            {
+                                type: 'grid',
+                                columns: 2,
+                                items: [
+                                    { type: 'checkbox', name: 'borderEnabled', label: 'Show page border' },
+                                    { type: 'input',    name: 'borderWidth',   label: 'Border width (px)', inputMode: 'numeric' },
+                                    {
+                                        type: 'selectbox',
+                                        name: 'borderStyle',
+                                        label: 'Border style',
+                                        items: [
+                                            { value: 'solid',  text: 'Solid' },
+                                            { value: 'dashed', text: 'Dashed' },
+                                            { value: 'dotted', text: 'Dotted' },
+                                            { value: 'double', text: 'Double' }
+                                        ]
+                                    },
+                                    { type: 'colorinput', name: 'borderColor', label: 'Border color' }
+                                ]
+                            }
+                        ]
+                    },
+                    buttons: [
+                        { type: 'cancel', text: 'Cancel' },
+                        { type: 'submit', text: 'Apply', primary: true }
+                    ],
+                    initialData: {
+                        marginTop:      String(pageProps.marginTop),
+                        marginBottom:   String(pageProps.marginBottom),
+                        marginLeft:    String(pageProps.marginLeft),
+                        marginRight:   String(pageProps.marginRight),
+                        borderEnabled: pageProps.borderEnabled,
+                        borderWidth:    String(pageProps.borderWidth),
+                        borderStyle:    pageProps.borderStyle,
+                        borderColor:    pageProps.borderColor
+                    },
+                    onSubmit: function (api) {
+                        var data = api.getData();
+
+                        pageProps.marginTop    = parseFloat(data.marginTop)    || 0;
+                        pageProps.marginBottom = parseFloat(data.marginBottom) || 0;
+                        pageProps.marginLeft   = parseFloat(data.marginLeft)   || 0;
+                        pageProps.marginRight  = parseFloat(data.marginRight)  || 0;
+                        pageProps.borderEnabled = data.borderEnabled;
+                        pageProps.borderWidth   = parseFloat(data.borderWidth) || 0;
+                        pageProps.borderStyle   = data.borderStyle;
+                        pageProps.borderColor   = data.borderColor;
+
+                        applyPageProps(editor);
+                        api.close();
 
                         sendContentToCSharp();
-
                     }
-
-                );
-
-
-                /* ====================================================
-                   INITIALIZATION
-                   ==================================================== */
-
-                editor.on('init', function () {
-
-                    setTimeout(function () {
-
-                        setupToolbarTabs();
-
-                        restorePageSettings(editor);
-
-                        showToolbar('home');
-
-                    }, 150);
-
-
-                    sendContentToCSharp();
-
                 });
-
             }
-
         });
 
+        /* --------------------------------------------------------
+           NATIVE IMAGE PICKER
+           -------------------------------------------------------- */
+        editor.ui.registry.addButton('uploadimage', {
+            icon: 'image',
+            tooltip: 'Insert image from file',
+            onAction: function () {
+                var input = document.createElement('input');
+                input.setAttribute('type', 'file');
+                input.setAttribute('accept', 'image/*');
+                input.style.display = 'none';
+                document.body.appendChild(input);
 
-        /* ============================================================
-           PAGE SETTINGS
-           ============================================================ */
-
-        const PAGE_SIZES = {
-            A4: { width: 210, height: 297 },
-            A3: { width: 297, height: 420 },
-            A5: { width: 148, height: 210 },
-            Letter: { width: 216, height: 279 },
-            Legal: { width: 216, height: 356 }
-        };
-
-        function getPageSettings(editor) {
-            const body = editor.getBody();
-            return {
-                size: body.getAttribute('data-page-size') || 'A4',
-                orientation: body.getAttribute('data-page-orientation') || 'portrait',
-                margin: body.getAttribute('data-page-margin') || '20',
-                marginTop: body.getAttribute('data-page-margin-top') || body.getAttribute('data-page-margin') || '20',
-                marginRight: body.getAttribute('data-page-margin-right') || body.getAttribute('data-page-margin') || '20',
-                marginBottom: body.getAttribute('data-page-margin-bottom') || body.getAttribute('data-page-margin') || '20',
-                marginLeft: body.getAttribute('data-page-margin-left') || body.getAttribute('data-page-margin') || '20',
-                background: body.getAttribute('data-page-background') || '#ffffff',
-                borderEnabled: body.getAttribute('data-page-border-enabled') !== 'false',
-                borderWidth: body.getAttribute('data-page-border-width') || '1px',
-                borderStyle: body.getAttribute('data-page-border-style') || 'solid',
-                borderType: body.getAttribute('data-page-border-type') || 'solid',
-                borderColor: body.getAttribute('data-page-border-color') || '#111827',
-                borderSide: body.getAttribute('data-page-border-side') || 'all',
-                borderMarginTop: body.getAttribute('data-page-border-margin-top') || '0',
-                borderMarginRight: body.getAttribute('data-page-border-margin-right') || '0',
-                borderMarginBottom: body.getAttribute('data-page-border-margin-bottom') || '0',
-                borderMarginLeft: body.getAttribute('data-page-border-margin-left') || '0'
-            };
-        }
-
-        function applyPageOrientation(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), { orientation: value })); }
-        function applyPageSize(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), { size: value })); }
-        function applyPageMargins(editor, value) {
-            const margin = String(value);
-            applyPageSettings(editor, Object.assign({}, getPageSettings(editor), {
-                margin: margin,
-                marginTop: margin,
-                marginRight: margin,
-                marginBottom: margin,
-                marginLeft: margin
-            }));
-        }
-        function applyPageBackground(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), { background: value })); }
-        function applyPageBorder(editor, value) { applyPageSettings(editor, Object.assign({}, getPageSettings(editor), value)); }
-
-        function applyPageSettings(editor, settings) {
-            if (!editor) return;
-            const body = editor.getBody();
-            const size = PAGE_SIZES[settings.size] || PAGE_SIZES.A4;
-            const orientation = settings.orientation || 'portrait';
-            const width = orientation === 'landscape' ? size.height : size.width;
-            const height = orientation === 'landscape' ? size.width : size.height;
-            const legacyMargin = Math.max(0, Number(settings.margin || 20));
-            const marginTop = Math.max(0, Number(settings.marginTop ?? legacyMargin));
-            const marginRight = Math.max(0, Number(settings.marginRight ?? legacyMargin));
-            const marginBottom = Math.max(0, Number(settings.marginBottom ?? legacyMargin));
-            const marginLeft = Math.max(0, Number(settings.marginLeft ?? legacyMargin));
-
-            body.setAttribute('data-page-size', settings.size || 'A4');
-            body.setAttribute('data-page-orientation', orientation);
-            body.setAttribute('data-page-margin', String(legacyMargin));
-            body.setAttribute('data-page-margin-top', String(marginTop));
-            body.setAttribute('data-page-margin-right', String(marginRight));
-            body.setAttribute('data-page-margin-bottom', String(marginBottom));
-            body.setAttribute('data-page-margin-left', String(marginLeft));
-            body.setAttribute('data-page-background', settings.background || '#ffffff');
-            body.setAttribute('data-page-border-enabled', settings.borderEnabled === false ? 'false' : 'true');
-            body.setAttribute('data-page-border-width', settings.borderWidth || '1px');
-            body.setAttribute('data-page-border-style', settings.borderStyle || 'solid');
-            body.setAttribute('data-page-border-type', settings.borderType || 'solid');
-            body.setAttribute('data-page-border-color', settings.borderColor || '#111827');
-            body.setAttribute('data-page-border-side', settings.borderSide || 'all');
-            body.setAttribute('data-page-border-margin-top', String(Math.max(0, Number(settings.borderMarginTop ?? 0))));
-            body.setAttribute('data-page-border-margin-right', String(Math.max(0, Number(settings.borderMarginRight ?? 0))));
-            body.setAttribute('data-page-border-margin-bottom', String(Math.max(0, Number(settings.borderMarginBottom ?? 0))));
-            body.setAttribute('data-page-border-margin-left', String(Math.max(0, Number(settings.borderMarginLeft ?? 0))));
-
-            body.style.width = width + 'mm';
-            body.style.minHeight = height + 'mm';
-            body.style.boxSizing = 'border-box';
-            body.style.padding = marginTop + 'mm ' + marginRight + 'mm ' + marginBottom + 'mm ' + marginLeft + 'mm';
-            body.style.margin = '20px auto';
-            body.style.backgroundColor = settings.background || '#ffffff';
-            body.style.border = 'none';
-
-            renderPageBorder(editor, settings);
-
-            updatePrintPageStyle(editor, width, height, marginTop, marginRight, marginBottom, marginLeft, settings);
-            persistPageSettings(editor);
-            editor.nodeChanged();
-            sendContentToCSharp();
-            editor.focus();
-        }
-
-        function updatePrintPageStyle(editor, width, height, marginTop, marginRight, marginBottom, marginLeft, settings) {
-            const doc = editor.getDoc();
-            let style = doc.getElementById('offline-page-print-settings');
-
-            if (!style) {
-                style = doc.createElement('style');
-                style.id = 'offline-page-print-settings';
-                doc.head.appendChild(style);
-            }
-
-            const bmt = Math.max(0, Number(settings?.borderMarginTop ?? 0));
-            const bmr = Math.max(0, Number(settings?.borderMarginRight ?? 0));
-            const bmb = Math.max(0, Number(settings?.borderMarginBottom ?? 0));
-            const bml = Math.max(0, Number(settings?.borderMarginLeft ?? 0));
-
-            const borderDisplay = settings?.borderEnabled === false ? 'none' : 'block';
-
-            style.textContent =
-                '@page { size: ' + width + 'mm ' + height + 'mm; margin: 0; }' +
-                '@media print {' +
-                'html { background: white !important; }' +
-                'body {' +
-                    'width: ' + width + 'mm !important;' +
-                    'min-height: ' + height + 'mm !important;' +
-                    'padding: ' + marginTop + 'mm ' + marginRight + 'mm ' + marginBottom + 'mm ' + marginLeft + 'mm !important;' +
-                    'margin: 0 !important;' +
-                    'position: relative !important;' +
-                    'box-sizing: border-box !important;' +
-                '}' +
-                '.offline-page-border-frame {' +
-                    'display: ' + borderDisplay + ' !important;' +
-                    'position: absolute !important;' +
-                    'top: ' + bmt + 'mm !important;' +
-                    'right: ' + bmr + 'mm !important;' +
-                    'bottom: ' + bmb + 'mm !important;' +
-                    'left: ' + bml + 'mm !important;' +
-                    'margin: 0 !important;' +
-                    'padding: 0 !important;' +
-                    'z-index: 0 !important;' +
-                    'pointer-events: none !important;' +
-                '}' +
-                '}' ;
-        }
-
-        function getBorderCss(settings) {
-            const type = settings.borderType || 'solid';
-            const width = settings.borderWidth || '1px';
-            const style = settings.borderStyle || 'solid';
-            const color = settings.borderColor || '#111827';
-            if (type === 'solid' || type === 'double' || type === 'dashed' || type === 'dotted' || type === 'groove' || type === 'ridge') {
-                return 'border: none;';
-            }
-            return 'border: none;';
-        }
-
-        function getDecorativeBackground(type, color) {
-            const c = color || '#111827';
-            if (type === 'floral') return 'radial-gradient(circle at 4px 50%, ' + c + ' 0 2px, transparent 2.6px), radial-gradient(circle at 8px 50%, ' + c + ' 0 2px, transparent 2.6px), radial-gradient(circle at 6px 43%, ' + c + ' 0 2px, transparent 2.6px), radial-gradient(circle at 6px 57%, ' + c + ' 0 2px, transparent 2.6px)';
-            if (type === 'vine') return 'radial-gradient(ellipse at 30% 30%, ' + c + ' 0 2px, transparent 2.5px), radial-gradient(ellipse at 70% 70%, ' + c + ' 0 2px, transparent 2.5px)';
-            if (type === 'stars') return 'radial-gradient(circle, ' + c + ' 0 1.8px, transparent 2px)';
-            if (type === 'hearts') return 'radial-gradient(circle at 35% 35%, ' + c + ' 0 2px, transparent 2.4px), radial-gradient(circle at 65% 35%, ' + c + ' 0 2px, transparent 2.4px)';
-            return 'none';
-        }
-
-        function getClassicBorderStyle(type, selectedStyle) {
-            const classic = ['solid','double','dashed','dotted','groove','ridge'];
-            return classic.indexOf(type) >= 0 ? type : (selectedStyle || 'solid');
-        }
-
-        function getPrintDecorativeCss(type, settings) {
-            const c = settings.borderColor || '#111827';
-            const w = settings.borderWidth || '1px';
-            const st = settings.borderStyle || 'solid';
-            const common = 'box-sizing: border-box;';
-            if (type === 'solid' || type === 'double' || type === 'dashed' || type === 'dotted' || type === 'groove' || type === 'ridge') {
-                let out = '.offline-page-border-frame { ' + common;
-                out += 'border: ' + w + ' ' + getClassicBorderStyle(type, st) + ' ' + c + '; }';
-                return out;
-            }
-            return '.offline-page-border-frame { ' + common + 'background-image: ' + getDecorativeBackground(type, c) + '; background-size: 14px 14px; background-repeat: repeat; }';
-        }
-
-        function renderPageBorder(editor, settings) {
-            if (!editor) return;
-
-            const body = editor.getBody();
-            const doc = editor.getDoc();
-            if (!body || !doc) return;
-
-            /*
-             * The document BODY is the physical page.
-             * The border is therefore drawn INSIDE that page, never on
-             * TinyMCE's outer editor/iframe area.
-             */
-            body.style.position = 'relative';
-            body.style.overflow = 'visible';
-
-            let frame = body.querySelector('.offline-page-border-frame');
-            if (!frame) {
-                frame = doc.createElement('div');
-                frame.className = 'offline-page-border-frame';
-                frame.setAttribute('aria-hidden', 'true');
-
-                /* Put it before the document content so it cannot cover text. */
-                body.insertBefore(frame, body.firstChild);
-            }
-
-            frame.innerHTML =
-                '<div class="pbd-side top"></div>' +
-                '<div class="pbd-side right"></div>' +
-                '<div class="pbd-side bottom"></div>' +
-                '<div class="pbd-side left"></div>';
-
-            const top = Math.max(0, Number(settings.borderMarginTop ?? 0));
-            const right = Math.max(0, Number(settings.borderMarginRight ?? 0));
-            const bottom = Math.max(0, Number(settings.borderMarginBottom ?? 0));
-            const left = Math.max(0, Number(settings.borderMarginLeft ?? 0));
-
-            frame.style.position = 'absolute';
-            frame.style.top = top + 'mm';
-            frame.style.right = right + 'mm';
-            frame.style.bottom = bottom + 'mm';
-            frame.style.left = left + 'mm';
-            frame.style.margin = '0';
-            frame.style.padding = '0';
-            frame.style.boxSizing = 'border-box';
-            frame.style.pointerEvents = 'none';
-            frame.style.zIndex = '0';
-            frame.style.display = settings.borderEnabled === false ? 'none' : 'block';
-
-            const type = settings.borderType || 'solid';
-            const color = settings.borderColor || '#111827';
-            const width = settings.borderWidth || '1px';
-            const lineStyle = getClassicBorderStyle(type, settings.borderStyle || 'solid');
-            const side = settings.borderSide || 'all';
-
-            const classicTypes = ['solid', 'double', 'dashed', 'dotted', 'groove', 'ridge'];
-            const sides = frame.querySelectorAll('.pbd-side');
-
-            sides.forEach(function(sideEl) {
-                const name = ['top', 'right', 'bottom', 'left'].find(function(n) {
-                    return sideEl.classList.contains(n);
-                });
-
-                const enabled = side === 'all' || side === name;
-
-                sideEl.style.position = 'absolute';
-                sideEl.style.boxSizing = 'border-box';
-                sideEl.style.margin = '0';
-                sideEl.style.padding = '0';
-                sideEl.style.display = enabled ? 'block' : 'none';
-                sideEl.style.border = 'none';
-                sideEl.style.background = 'none';
-                sideEl.style.backgroundImage = '';
-
-                if (!enabled) return;
-
-                if (classicTypes.indexOf(type) >= 0) {
-                    if (name === 'top') {
-                        sideEl.style.left = '0';
-                        sideEl.style.right = '0';
-                        sideEl.style.top = '0';
-                        sideEl.style.height = width;
-                        sideEl.style.borderTop = width + ' ' + lineStyle + ' ' + color;
+                input.addEventListener('change', function () {
+                    var file = input.files[0];
+                    if (!file) {
+                        document.body.removeChild(input);
+                        return;
                     }
 
-                    if (name === 'right') {
-                        sideEl.style.top = '0';
-                        sideEl.style.bottom = '0';
-                        sideEl.style.right = '0';
-                        sideEl.style.width = width;
-                        sideEl.style.borderRight = width + ' ' + lineStyle + ' ' + color;
-                    }
-
-                    if (name === 'bottom') {
-                        sideEl.style.left = '0';
-                        sideEl.style.right = '0';
-                        sideEl.style.bottom = '0';
-                        sideEl.style.height = width;
-                        sideEl.style.borderBottom = width + ' ' + lineStyle + ' ' + color;
-                    }
-
-                    if (name === 'left') {
-                        sideEl.style.top = '0';
-                        sideEl.style.bottom = '0';
-                        sideEl.style.left = '0';
-                        sideEl.style.width = width;
-                        sideEl.style.borderLeft = width + ' ' + lineStyle + ' ' + color;
-                    }
-                } else {
-                    const px = Math.max(3, Number.parseFloat(width) || 3);
-                    const decorative = getDecorativeBackground(type, color);
-
-                    if (name === 'top' || name === 'bottom') {
-                        sideEl.style.left = '0';
-                        sideEl.style.right = '0';
-                        sideEl.style[name] = '0';
-                        sideEl.style.height = px + 'px';
-                    } else {
-                        sideEl.style.top = '0';
-                        sideEl.style.bottom = '0';
-                        sideEl.style[name] = '0';
-                        sideEl.style.width = px + 'px';
-                    }
-
-                    sideEl.style.backgroundImage = decorative;
-                    sideEl.style.backgroundSize = '14px 14px';
-                    sideEl.style.backgroundRepeat = 'repeat';
-                }
-            });
-        }
-
-        function persistPageSettings(editor) {
-            const body = editor.getBody();
-            const settings = getPageSettings(editor);
-            let marker = body.querySelector('meta[data-page-settings]');
-            if (!marker) { marker = editor.getDoc().createElement('meta'); marker.setAttribute('data-page-settings', 'true'); marker.style.display = 'none'; body.insertBefore(marker, body.firstChild); }
-            marker.setAttribute('content', JSON.stringify(settings));
-        }
-
-        function restorePageSettings(editor) {
-            const marker = editor.getBody().querySelector('meta[data-page-settings]');
-            if (!marker) { applyPageSettings(editor, getPageSettings(editor)); return; }
-            try { applyPageSettings(editor, JSON.parse(marker.getAttribute('content') || '{}')); }
-            catch (e) { applyPageSettings(editor, getPageSettings(editor)); }
-        }
-
-        function openPageSetupDialog(editor) {
-            const current = getPageSettings(editor);
-            editor.windowManager.open({
-                title: 'Page Setup',
-                size: 'normal',
-                body: { type: 'panel', items: [
-                    { type: 'selectbox', name: 'size', label: 'Paper size', items: [
-                        { text: 'A4', value: 'A4' }, { text: 'A3', value: 'A3' }, { text: 'A5', value: 'A5' }, { text: 'Letter', value: 'Letter' }, { text: 'Legal', value: 'Legal' }
-                    ]},
-                    { type: 'selectbox', name: 'orientation', label: 'Orientation', items: [
-                        { text: 'Portrait', value: 'portrait' }, { text: 'Landscape', value: 'landscape' }
-                    ]},
-                    { type: 'input', name: 'marginTop', label: 'Top page margin (mm)', inputMode: 'numeric' },
-                    { type: 'input', name: 'marginRight', label: 'Right page margin (mm)', inputMode: 'numeric' },
-                    { type: 'input', name: 'marginBottom', label: 'Bottom page margin (mm)', inputMode: 'numeric' },
-                    { type: 'input', name: 'marginLeft', label: 'Left page margin (mm)', inputMode: 'numeric' },
-                    { type: 'colorinput', name: 'background', label: 'Page background' }
-                ]},
-                initialData: current,
-                buttons: [ { type: 'cancel', text: 'Cancel' }, { type: 'submit', text: 'Apply', primary: true } ],
-                onSubmit: function (api) { applyPageSettings(editor, Object.assign({}, current, api.getData())); api.close(); }
-            });
-        }
-
-        function openPageBorderDialog(editor) {
-            const current = getPageSettings(editor);
-            let modal = document.getElementById('page-border-modal');
-            if (!modal) {
-                modal = document.createElement('div');
-                modal.id = 'page-border-modal';
-                modal.innerHTML = `
-                    <div class="page-border-dialog" role="dialog" aria-modal="true" aria-label="Page Border">
-                        <div class="pbd-header">
-                            <span>Page Border</span>
-                            <button class="pbd-close" type="button" data-pbd-close>×</button>
-                        </div>
-                        <div class="pbd-body">
-                            <div class="pbd-preview-panel">
-                                <div class="pbd-panel-title">Preview</div>
-                                <div class="pbd-preview-wrap">
-                                    <div class="pbd-page" id="pbd-preview-page">
-                                        <div class="pbd-page-content"><span></span><span></span><span></span><span></span><span></span></div>
-                                        <div class="pbd-frame" id="pbd-preview-frame">
-                                            <div class="pbd-side top"></div><div class="pbd-side right"></div><div class="pbd-side bottom"></div><div class="pbd-side left"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="pbd-settings-panel">
-                                <div class="pbd-panel-title">Border settings</div>
-                                <div class="pbd-controls">
-                                    <div class="pbd-section">
-                                        <label class="pbd-check"><input id="pbd-enabled" type="checkbox"> Show page border</label>
-                                    </div>
-                                    <div class="pbd-section">
-                                        <span class="pbd-label">Border type</span>
-                                        <div class="pbd-types">
-                                            <button class="pbd-type" data-type="solid"><span class="pbd-sample sample-solid"></span>Solid</button>
-                                            <button class="pbd-type" data-type="double"><span class="pbd-sample sample-double"></span>Double</button>
-                                            <button class="pbd-type" data-type="dashed"><span class="pbd-sample sample-dashed"></span>Dashed</button>
-                                            <button class="pbd-type" data-type="dotted"><span class="pbd-sample sample-dotted"></span>Dotted</button>
-                                            <button class="pbd-type" data-type="groove"><span class="pbd-sample sample-groove"></span>Groove</button>
-                                            <button class="pbd-type" data-type="ridge"><span class="pbd-sample sample-ridge"></span>Ridge</button>
-                                            <button class="pbd-type" data-type="floral"><span class="pbd-sample sample-floral"></span>Floral</button>
-                                            <button class="pbd-type" data-type="vine"><span class="pbd-sample sample-vine"></span>Vines</button>
-                                            <button class="pbd-type" data-type="stars"><span class="pbd-sample sample-stars"></span>Stars</button>
-                                            <button class="pbd-type" data-type="hearts"><span class="pbd-sample sample-hearts"></span>Hearts</button>
-                                        </div>
-                                    </div>
-                                    <div class="pbd-section">
-                                        <span class="pbd-label">Apply to</span>
-                                        <div class="pbd-grid-2">
-                                            <select class="pbd-select" id="pbd-side">
-                                                <option value="all">All four sides</option>
-                                                <option value="top">Top only</option>
-                                                <option value="right">Right only</option>
-                                                <option value="bottom">Bottom only</option>
-                                                <option value="left">Left only</option>
-                                            </select>
-                                            <input class="pbd-input" id="pbd-color" type="color" title="Border color">
-                                        </div>
-                                    </div>
-                                    <div class="pbd-section">
-                                        <span class="pbd-label">Line options</span>
-                                        <div class="pbd-grid-2">
-                                            <select class="pbd-select" id="pbd-width">
-                                                <option value="1px">1 px</option><option value="2px">2 px</option><option value="3px">3 px</option><option value="4px">4 px</option><option value="6px">6 px</option>
-                                            </select>
-                                            <select class="pbd-select" id="pbd-style">
-                                                <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="double">Double</option><option value="groove">Groove</option><option value="ridge">Ridge</option>
-                                            </select>
-                                        </div>
-                                        <div class="pbd-note">Line style and width apply to classic line borders. Decorative borders use the selected motif.</div>
-                                    </div>
-                                    <div class="pbd-section">
-                                        <span class="pbd-label">Distance from page edge</span>
-                                        <div class="pbd-grid-4">
-                                            <input class="pbd-input" id="pbd-top" type="number" min="0" step="1" placeholder="Top" title="Top distance in mm">
-                                            <input class="pbd-input" id="pbd-right" type="number" min="0" step="1" placeholder="Right" title="Right distance in mm">
-                                            <input class="pbd-input" id="pbd-bottom" type="number" min="0" step="1" placeholder="Bottom" title="Bottom distance in mm">
-                                            <input class="pbd-input" id="pbd-left" type="number" min="0" step="1" placeholder="Left" title="Left distance in mm">
-                                        </div>
-                                        <div class="pbd-note">These distances control the border itself. They are independent from the document's text margins.</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="pbd-footer">
-                            <button class="pbd-btn" type="button" data-pbd-cancel>Cancel</button>
-                            <button class="pbd-btn pbd-apply" type="button" data-pbd-apply>Apply Border</button>
-                        </div>
-                    </div>`;
-                document.body.appendChild(modal);
-
-                modal.querySelector('[data-pbd-close]').onclick = function(){ closePageBorderModal(); };
-                modal.querySelector('[data-pbd-cancel]').onclick = function(){ closePageBorderModal(); };
-                modal.querySelector('[data-pbd-apply]').onclick = function(){
-                    const settings = readPageBorderModal(current);
-                    applyPageSettings(editor, Object.assign({}, current, settings));
-                    closePageBorderModal();
-                };
-
-                modal.querySelectorAll('.pbd-type').forEach(function(btn){
-                    btn.onclick = function(){
-                        modal.querySelectorAll('.pbd-type').forEach(function(b){ b.classList.remove('active'); });
-                        btn.classList.add('active');
-                        const selectedType = btn.getAttribute('data-type');
-                        const classic = ['solid','double','dashed','dotted','groove','ridge'];
-                        if (classic.indexOf(selectedType) >= 0) {
-                            modal.querySelector('#pbd-style').value = selectedType;
-                        }
-                        updatePageBorderPreview(readPageBorderModal(current));
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        editor.insertContent(
+                            '<img src="' + e.target.result +
+                            '" alt="' + file.name +
+                            '" style="max-width:100%;height:auto;" />'
+                        );
+                        document.body.removeChild(input);
                     };
-                });
-                ['pbd-enabled','pbd-side','pbd-color','pbd-width','pbd-style','pbd-top','pbd-right','pbd-bottom','pbd-left'].forEach(function(id){
-                    modal.querySelector('#'+id).addEventListener('input', function(){ updatePageBorderPreview(readPageBorderModal(current)); });
-                    modal.querySelector('#'+id).addEventListener('change', function(){ updatePageBorderPreview(readPageBorderModal(current)); });
-                });
-                modal.addEventListener('click', function(e){ if(e.target === modal) closePageBorderModal(); });
-            }
-
-            fillPageBorderModal(current);
-            modal.classList.add('open');
-            updatePageBorderPreview(current);
-        }
-
-        function closePageBorderModal(){
-            const modal = document.getElementById('page-border-modal');
-            if (modal) modal.classList.remove('open');
-        }
-
-        function fillPageBorderModal(s){
-            const modal = document.getElementById('page-border-modal');
-            if (!modal) return;
-            modal.querySelector('#pbd-enabled').checked = s.borderEnabled !== false;
-            modal.querySelector('#pbd-side').value = s.borderSide || 'all';
-            modal.querySelector('#pbd-color').value = normalizeColor(s.borderColor || '#111827');
-            modal.querySelector('#pbd-width').value = s.borderWidth || '1px';
-            modal.querySelector('#pbd-style').value = s.borderStyle || 'solid';
-            modal.querySelector('#pbd-top').value = s.borderMarginTop || 0;
-            modal.querySelector('#pbd-right').value = s.borderMarginRight || 0;
-            modal.querySelector('#pbd-bottom').value = s.borderMarginBottom || 0;
-            modal.querySelector('#pbd-left').value = s.borderMarginLeft || 0;
-            modal.querySelectorAll('.pbd-type').forEach(function(btn){ btn.classList.toggle('active', btn.getAttribute('data-type') === (s.borderType || 'solid')); });
-        }
-
-        function normalizeColor(value){
-            return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#111827';
-        }
-
-        function readPageBorderModal(fallback){
-            const modal = document.getElementById('page-border-modal');
-            if (!modal) return fallback;
-            const active = modal.querySelector('.pbd-type.active');
-            return Object.assign({}, fallback, {
-                borderEnabled: modal.querySelector('#pbd-enabled').checked,
-                borderType: active ? active.getAttribute('data-type') : (fallback.borderType || 'solid'),
-                borderSide: modal.querySelector('#pbd-side').value,
-                borderColor: modal.querySelector('#pbd-color').value,
-                borderWidth: modal.querySelector('#pbd-width').value,
-                borderStyle: modal.querySelector('#pbd-style').value,
-                borderMarginTop: Math.max(0, Number(modal.querySelector('#pbd-top').value || 0)),
-                borderMarginRight: Math.max(0, Number(modal.querySelector('#pbd-right').value || 0)),
-                borderMarginBottom: Math.max(0, Number(modal.querySelector('#pbd-bottom').value || 0)),
-                borderMarginLeft: Math.max(0, Number(modal.querySelector('#pbd-left').value || 0))
-            });
-        }
-
-        function updatePageBorderPreview(settings){
-            const modal = document.getElementById('page-border-modal');
-            if (!modal) return;
-
-            const frame = modal.querySelector('#pbd-preview-frame');
-            if (!frame) return;
-
-            const page = modal.querySelector('#pbd-preview-page');
-            if (!page) return;
-
-            /* Preview uses the same coordinate model as the real page. */
-            frame.style.position = 'absolute';
-            frame.style.boxSizing = 'border-box';
-            frame.style.top = Math.max(0, Number(settings.borderMarginTop || 0) * 0.55) + 'px';
-            frame.style.right = Math.max(0, Number(settings.borderMarginRight || 0) * 0.55) + 'px';
-            frame.style.bottom = Math.max(0, Number(settings.borderMarginBottom || 0) * 0.55) + 'px';
-            frame.style.left = Math.max(0, Number(settings.borderMarginLeft || 0) * 0.55) + 'px';
-            frame.style.display = settings.borderEnabled === false ? 'none' : 'block';
-
-            const side = settings.borderSide || 'all';
-            const color = settings.borderColor || '#111827';
-            const widthPx = Math.max(1, Number.parseFloat(settings.borderWidth) || 1);
-            const type = settings.borderType || 'solid';
-            const lineStyle = getClassicBorderStyle(type, settings.borderStyle || 'solid');
-            const classicTypes = ['solid','double','dashed','dotted','groove','ridge'];
-
-            frame.querySelectorAll('.pbd-side').forEach(function(el){
-                const name = ['top','right','bottom','left'].find(function(n){
-                    return el.classList.contains(n);
+                    reader.readAsDataURL(file);
                 });
 
-                const enabled = side === 'all' || side === name;
-                el.style.display = enabled ? 'block' : 'none';
-                el.style.border = 'none';
-                el.style.backgroundImage = '';
-                el.style.backgroundSize = '';
-                el.style.backgroundRepeat = '';
-                el.style.backgroundColor = 'transparent';
-                el.style.position = 'absolute';
-                el.style.top = 'auto';
-                el.style.right = 'auto';
-                el.style.bottom = 'auto';
-                el.style.left = 'auto';
-                el.style.width = 'auto';
-                el.style.height = 'auto';
-                el.style.boxSizing = 'border-box';
-
-                if (!enabled) return;
-
-                if (classicTypes.indexOf(type) >= 0) {
-                    const value = widthPx + 'px ' + lineStyle + ' ' + color;
-
-                    if (name === 'top') {
-                        el.style.left='0'; el.style.right='0'; el.style.top='0';
-                        el.style.height=widthPx+'px'; el.style.borderTop=value;
-                    }
-                    if (name === 'right') {
-                        el.style.top='0'; el.style.bottom='0'; el.style.right='0';
-                        el.style.width=widthPx+'px'; el.style.borderRight=value;
-                    }
-                    if (name === 'bottom') {
-                        el.style.left='0'; el.style.right='0'; el.style.bottom='0';
-                        el.style.height=widthPx+'px'; el.style.borderBottom=value;
-                    }
-                    if (name === 'left') {
-                        el.style.top='0'; el.style.bottom='0'; el.style.left='0';
-                        el.style.width=widthPx+'px'; el.style.borderLeft=value;
-                    }
-                } else {
-                    const decorative = getDecorativeBackground(type, color);
-                    const thickness = Math.max(3, widthPx);
-
-                    if (name === 'top' || name === 'bottom') {
-                        el.style.left='0'; el.style.right='0'; el.style[name]='0';
-                        el.style.height=thickness+'px';
-                    } else {
-                        el.style.top='0'; el.style.bottom='0'; el.style[name]='0';
-                        el.style.width=thickness+'px';
-                    }
-
-                    el.style.backgroundImage = decorative;
-                    el.style.backgroundSize = '12px 12px';
-                    el.style.backgroundRepeat = 'repeat';
-                }
-            });
-        }
-
-        /* ============================================================
-           APPLY TABLE BORDER
-           ============================================================ */
-
-        function applyTableBorder(
-            editor,
-            width,
-            style,
-            color
-        ) {
-
-            if (!editor) {
-                return;
+                input.click();
             }
-
-
-            editor.execCommand(
-
-                'mceTableApplyCellStyle',
-
-                false,
-
-                {
-
-                    'border-width': width,
-
-                    'border-style': style,
-
-                    'border-color': color
-
-                }
-
-            );
-
-
-            editor.focus();
-
-        }
-
-
-        /* ============================================================
-           APPLY TABLE CELL BACKGROUND
-           ============================================================ */
-
-        function applyTableCellBackground(
-            editor,
-            color
-        ) {
-
-            if (!editor) {
-                return;
-            }
-
-
-            editor.execCommand(
-
-                'mceTableApplyCellStyle',
-
-                false,
-
-                {
-
-                    'background-color': color
-
-                }
-
-            );
-
-
-            editor.focus();
-
-        }
-
-
-        /* ============================================================
-           FIND THE SIX REAL TINYMCE TOOLBARS
-           ============================================================ */
-
-        function setupToolbarTabs() {
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (!editor) {
-                return;
-            }
-
-
-            var toolbars =
-                editor
-                    .getContainer()
-                    .querySelectorAll(
-                        '.tox-toolbar'
-                    );
-
-
-            /*
-             * TinyMCE creates them in the same
-             * order as the toolbar array:
-             *
-             * 0 = Home
-             * 1 = Insert
-             * 2 = Format
-             * 3 = View
-             * 4 = Table
-             * 5 = Page
-             */
-
-            toolbars.forEach(
-
-                function (toolbar, index) {
-
-                    toolbar.setAttribute(
-
-                        'data-toolbar-index',
-
-                        index
-
-                    );
-
-                    toolbar.classList.remove('table-toolbar', 'page-toolbar');
-
-                    if (index === 4) {
-                        toolbar.classList.add('table-toolbar');
-                    }
-
-                    if (index === 5) {
-                        toolbar.classList.add('page-toolbar');
-                    }
-
-                }
-
-            );
-
-        }
-
-
-        /* ============================================================
-           SHOW ONLY ONE REAL TOOLBAR
-           ============================================================ */
-
-        function showToolbar(tabName) {
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (!editor) {
-                return;
-            }
-
-
-            var indexMap = {
-
-                home: 0,
-
-                insert: 1,
-
-                format: 2,
-
-                view: 3,
-
-                table: 4,
-
-                page: 5
-
-            };
-
-
-            var selectedIndex =
-                indexMap[tabName];
-
-
-            if (
-                selectedIndex === undefined
-            ) {
-
-                return;
-
-            }
-
-
-            var toolbars =
-
-                editor
-                    .getContainer()
-                    .querySelectorAll(
-                        '.tox-toolbar'
-                    );
-
-
-            toolbars.forEach(
-
-                function (toolbar, index) {
-
-                    if (
-                        index === selectedIndex
-                    ) {
-
-                        toolbar.classList.remove(
-                            'tab-toolbar-hidden'
-                        );
-
-                    }
-
-                    else {
-
-                        toolbar.classList.add(
-                            'tab-toolbar-hidden'
-                        );
-
-                    }
-
-                }
-
-            );
-
-        }
-
-
-        /* ============================================================
-           SWITCH TAB
-           ============================================================ */
-
-        function switchTab(
-            tabName,
-            button
-        ) {
-
-            /*
-             * Update active tab
-             */
-
-            document
-                .querySelectorAll('.tab')
-                .forEach(
-
-                    function (tab) {
-
-                        tab.classList.remove(
-                            'active'
-                        );
-
-                    }
-
-                );
-
-
-            button.classList.add(
-                'active'
-            );
-
-
-            /*
-             * Show corresponding
-             * REAL TinyMCE toolbar.
-             */
-
-            showToolbar(
-                tabName
-            );
-
-
-            /*
-             * Keep editor focused.
-             */
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (editor) {
-
-                editor.focus();
-
-            }
-
-        }
-
-
-        /* ============================================================
-           SEND CONTENT TO AVALONIA
-           ============================================================ */
-
-        function sendContentToCSharp() {
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (!editor) {
-                return;
-            }
-
-
-            var content =
-                editor.getContent();
-
-
-            if (
-                typeof invokeCSharpAction ===
-                'function'
-            ) {
-
-                invokeCSharpAction(
-                    content
-                );
-
-            }
-
-        }
-
-
-        /* ============================================================
-           SET CONTENT FROM AVALONIA
-           ============================================================ */
-
-        function setContent(html) {
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (!editor) {
-                return;
-            }
-
-
-            editor.setContent(
-                html || ''
-            );
-
-
-            editor.undoManager.clear();
-
-
-            editor.setDirty(
-                false
-            );
-
-        }
-
-
-        /* ============================================================
-           GET CONTENT
-           ============================================================ */
-
-        function getContent() {
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (!editor) {
-
-                return '';
-
-            }
-
-
-            return editor.getContent();
-
-        }
-
-
-        /* ============================================================
-           FOCUS EDITOR
-           ============================================================ */
-
-        function focusEditor() {
-
-            var editor =
-                tinymce.get('word-editor');
-
-
-            if (editor) {
-
-                editor.focus();
-
-            }
-
-        }
-
-    </script>
+        });
+
+        /* --------------------------------------------------------
+           EVENTS
+           -------------------------------------------------------- */
+        editor.on('input change keyup undo redo', function () {
+            sendContentToCSharp();
+        });
+
+        editor.on('init', function () {
+            applyPageProps(editor);
+            sendContentToCSharp();
+        });
+    }
+});
+</script>
 
 </body>
 </html>
