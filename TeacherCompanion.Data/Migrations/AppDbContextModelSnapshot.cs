@@ -707,7 +707,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 31, 6, 35, 37, 513, DateTimeKind.Utc).AddTicks(4221),
+                            DateAdded = new DateTime(2026, 8, 31, 22, 31, 23, 314, DateTimeKind.Utc).AddTicks(9159),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -717,7 +717,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 31, 6, 35, 37, 513, DateTimeKind.Utc).AddTicks(4225),
+                            DateAdded = new DateTime(2026, 8, 31, 22, 31, 23, 314, DateTimeKind.Utc).AddTicks(9164),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -727,7 +727,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 31, 6, 35, 37, 513, DateTimeKind.Utc).AddTicks(4227),
+                            DateAdded = new DateTime(2026, 8, 31, 22, 31, 23, 314, DateTimeKind.Utc).AddTicks(9166),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1017,33 +1017,17 @@ namespace TeacherCompanion.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HtmlContent")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsActiveWorksheet")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("LayoutMode")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("RawTasksJson")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("SessionModelId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("ShowDateField")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("ShowMarkField")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("ShowPupilNameField")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("TargetGrade")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("TotalMarkScore")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("WorksheetTitle")
@@ -1051,6 +1035,8 @@ namespace TeacherCompanion.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SessionModelId");
 
                     b.ToTable("Worksheets");
                 });
@@ -1222,6 +1208,17 @@ namespace TeacherCompanion.Data.Migrations
                         .HasForeignKey("SectionModelId");
 
                     b.Navigation("Section");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.WorksheetModel", b =>
+                {
+                    b.HasOne("TeacherCompanion.Models.SessionModel", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionModelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>

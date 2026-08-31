@@ -646,54 +646,6 @@ namespace Teacher_companion.ViewModels
                     ActiveLessonBreadcrumb = $"{CurrentGrade} : Selected Session";
                 }
 
-                var activeWorksheet = await _dbContext.Set<WorksheetModel>()
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(w => w.SessionModelId == _selectedSessionId && w.IsActiveWorksheet);
-
-                activeWorksheet ??= await _dbContext.Set<WorksheetModel>()
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(w => w.SessionModelId == _selectedSessionId);
-
-                if (activeWorksheet != null)
-                {
-                    ActiveWorksheetTitle = activeWorksheet.WorksheetTitle ?? "Official Worksheet";
-
-                    string expectedWorksheetPath = Path.Combine(
-                        AppDomain.CurrentDomain.BaseDirectory,
-                        "Resources",
-                        "Worksheets",
-                        $"Session_{_selectedSessionId}_Worksheet_{activeWorksheet.Id}.pdf"
-                    );
-
-                    if (File.Exists(expectedWorksheetPath))
-                    {
-                        ActiveWorksheetPath = expectedWorksheetPath;
-                    }
-                    else
-                    {
-                        var pdfService = new PdfPrinterService();
-                        ActiveWorksheetPath = pdfService.GenerateWorksheetPdfSilent(
-                            activeWorksheet,
-                            "Pupil",
-                            "Primary School",
-                            CurrentGrade ?? "3AP",
-                            sequenceTitle,
-                            sectionTitle,
-                            sessionTypeName
-                        );
-                    }
-
-                    _worksheetPdfDocument = fpdfview.FPDF_LoadDocument(ActiveWorksheetPath, null);
-                    RenderWorksheetPage(1);
-                }
-                else
-                {
-                    ActiveWorksheetTitle = "No Worksheet Available";
-                    ActiveWorksheetPath = string.Empty;
-                    _worksheetPdfDocument = null;
-                    CurrentWorksheetPageImage = null;
-                }
-
                 var allResources = await _dbContext.LessonResources
                     .AsNoTracking()
                     .Where(r => r.SessionModelId == _selectedSessionId)

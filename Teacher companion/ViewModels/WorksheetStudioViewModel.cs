@@ -1,1102 +1,759 @@
 ﻿using Avalonia.Controls;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HtmlAgilityPack;
 using Microsoft.EntityFrameworkCore;
-using QuestPDF.Fluent;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
-using Teacher_companion.Data;
-using Teacher_companion.Pdf;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
-    public class WorksheetSyllabusNode
-    {
-        public string Title { get; set; } = string.Empty;
-        public int? SessionId { get; set; }
-        public ObservableCollection<WorksheetSyllabusNode> Children { get; set; } = new();
-    }
-
     public partial class WorksheetStudioViewModel : ViewModelBase
     {
-        private readonly PdfPrinterService _pdfService = new();
-        // --- Font & PDF Customization Settings ---
-        [ObservableProperty]
-        private string _selectedFontFamily = "Arial";
+        #region Fields & Services
+
+        private readonly IWindowService _windowService;
+        private WorksheetModel? _cardToRename;
+        private CancellationTokenSource? _autoSaveCts;
+
+        #endregion
+
+        #region Constructor
+
+        public WorksheetStudioViewModel(IWindowService windowService)
+        {
+            _windowService = windowService;
+
+            TeacherName = App.AccountService.FullName;
+            SchoolName = App.AccountService.Schools.FirstOrDefault() ?? string.Empty;
+
+            string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
+            SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
+            IsDrawerOpen = false;
+
+            _ = InitializeSyllabusAndSelectFirstSessionAsync();
+        }
+
+        private async Task InitializeSyllabusAndSelectFirstSessionAsync()
+        {
+            await LoadSyllabusTreeAsync();
+
+            // Traverse the loaded tree hierarchy to find the first valid SessionId
+            var firstSessionId = CurriculumNodes
+                .SelectMany(seq => seq.Children)      // Traverse Sections
+                .SelectMany(sec => sec.Children)      // Traverse Sessions
+                .FirstOrDefault(sess => sess.SessionId > 0)
+                ?.SessionId;
+
+            if (firstSessionId.HasValue && firstSessionId.Value > 0)
+            {
+                SelectedSessionId = firstSessionId.Value;
+                await OnSessionSelectedAsync(firstSessionId.Value);
+            }
+        }
+
+        #endregion
+
+        #region Observable Properties - AI Overlays
 
         [ObservableProperty]
-        private string _primaryAccentHex = "#2563EB";
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isAlertModalOpen = false;
 
         [ObservableProperty]
-        private int _bodyFontSize = 10;
+        private string _alertMessageText = "Don't forget to enter a Session Objective first so the AI knows what to generate!";
 
         [ObservableProperty]
-        private string _taskBorderHex = "#CBD5E1";
-
-        // --- Live PDF Preview Overlay State ---
-        [ObservableProperty]
-        private bool _isPdfPreviewOpen = false;
+        private string _alertTitleText = "Notice";
 
         [ObservableProperty]
-        private Bitmap? _previewPageBitmap;
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isAiGenerating;
 
         [ObservableProperty]
-        private int _currentPreviewPage = 1;
+        private string _aiStatusMessage = "Generating teaching card content...";
+
+        #endregion
+
+        #region Observable Properties - Header & Metadata
 
         [ObservableProperty]
-        private int _totalPreviewPages = 1;
+        private string _teacherName = string.Empty;
 
         [ObservableProperty]
-        private string _currentPreviewPageText = "Page 1 of 1";
-
-        private List<byte[]> _renderedPagePdfImages = new();
-        private readonly AppDbContext _dbContext;
-        private readonly IWindowService _WindowService;
-
-        // --- Grade & Session State ---
-        [ObservableProperty]
-        private string _currentGrade = "3AP";
+        private string _schoolName = string.Empty;
 
         [ObservableProperty]
-        private int _selectedSessionId;
+        private string _selectedGrade = "3AP";
 
         [ObservableProperty]
-        private string _activeSessionTitle = "Select a Session from Drawer";
-
-        // --- Syllabus Tree Collection ---
-        [ObservableProperty]
-        private ObservableCollection<WorksheetSyllabusNode> _curriculumNodes = new();
+        private string _activeSequenceTitle = "Sequence One";
 
         [ObservableProperty]
-        private WorksheetSyllabusNode? _selectedCurriculumNode;
-
-        // --- Active Worksheet State ---
-        [ObservableProperty]
-        private WorksheetModel? _activeWorksheet;
+        private string _activeSectionTitle = "Section 01";
 
         [ObservableProperty]
-        private ObservableCollection<TaskBlockBase> _activeWorksheetTasks = new();
+        private string _activeSessionTitle = "Select a session from tree";
+
+        #endregion
+
+        #region Observable Properties - Syllabus Drawer Tree
 
         [ObservableProperty]
-        private string _worksheetTitle = "Worksheet 01";
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isDrawerOpen = true;
 
         [ObservableProperty]
-        private WorksheetLayoutMode _layoutMode = WorksheetLayoutMode.PortraitSingleA4;
+        private CurriculumNodeViewModel? _selectedCurriculumNode;
 
         [ObservableProperty]
-        private bool _isTwoPupilsMode;
-
-        // --- Dynamic Canvas Width ---
-        [ObservableProperty]
-        private double _canvasPaperWidth = 720;
-
-        // --- Overlays & Drawers Controls ---
-        [ObservableProperty]
-        private bool _isSyllabusDrawerOpen;
+        private ObservableCollection<CurriculumNodeViewModel> _curriculumNodes = new();
 
         [ObservableProperty]
-        private bool _isTaskTypePickerOpen;
+        private int _selectedSessionId = -1;
+
+        #endregion
+
+        #region Observable Properties - Library & Cards Overlay
 
         [ObservableProperty]
-        private bool _isTaskEditorOpen;
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isLibraryOverlayOpen = false;
 
         [ObservableProperty]
-        private bool _isLibraryOverlayOpen;
+        private ObservableCollection<WorksheetModel> _availableCards = new();
 
         [ObservableProperty]
-        private bool _isRenameDialogOpen;
+        private WorksheetModel? _activeCard;
+
+        // Alias getter for XAML bindings using SessionWorksheets
+        public ObservableCollection<WorksheetModel> SessionWorksheets => AvailableCards;
+
+        #endregion
+
+        #region Observable Properties - Rename Modal
+
+        [ObservableProperty]
+        private bool _isRenameModalOpen = false;
 
         [ObservableProperty]
         private string _renameInputText = string.Empty;
 
         [ObservableProperty]
-        private WorksheetModel? _targetRenamingSheet;
+        private string _renameErrorMessage = string.Empty;
 
-        // --- Active Editing Task State & Inputs ---
-        [ObservableProperty]
-        private TaskBlockBase? _editingTaskBlock;
+        #endregion
 
-        // ⚡ 10 EXPLICIT BOOLEAN FLAGS FOR THE 10 SEPARATE PANELS
-        [ObservableProperty] private bool _isMatchEditorOpen;
-        [ObservableProperty] private bool _isFillGapsEditorOpen;
-        [ObservableProperty] private bool _isCircleOddEditorOpen;
-        [ObservableProperty] private bool _isHandwritingEditorOpen;
-        [ObservableProperty] private bool _isColorCodeEditorOpen;
-        [ObservableProperty] private bool _isPictureOrderEditorOpen;
-        [ObservableProperty] private bool _isLabelPictureEditorOpen;
-        [ObservableProperty] private bool _isWordUnscrambleEditorOpen;
-        [ObservableProperty] private bool _isWordSearchEditorOpen;
-        [ObservableProperty] private bool _isSentenceJumbleEditorOpen;
-
-        // Dedicated Sub-Collections for Editors
-        [ObservableProperty]
-        private ObservableCollection<MatchPair> _editingMatchPairs = new();
+        #region Property Change Handlers
 
         [ObservableProperty]
-        private ObservableCollection<CircleQuestionGroup> _editingCircleGroups = new();
+        [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+        private bool _isEditorLoading = true;
 
-        [ObservableProperty]
-        private ObservableCollection<string> _editingTargetWords = new();
-
-        [ObservableProperty]
-        private ObservableCollection<string> _editingListItems = new();
-
-        [ObservableProperty]
-        private string _newTargetWordInput = string.Empty;
-
-        [ObservableProperty]
-        private string _newItemInputText = string.Empty;
-
-        [ObservableProperty]
-        private string _editingDiagramImagePath = string.Empty;
-
-        // --- Library Collection ---
-        [ObservableProperty]
-        private ObservableCollection<WorksheetModel> _sessionWorksheets = new();
-
-        [ObservableProperty]
-        private string _statusMessage = string.Empty;
-
-        public WorksheetStudioViewModel(IWindowService windowService)
+        partial void OnSelectedCurriculumNodeChanged(CurriculumNodeViewModel? value)
         {
-            _dbContext = App.DbContext;
-            _WindowService = windowService;
-
-            CurrentGrade = App.ClassData?.SelectedGrade ?? "3AP";
-
-            _ = LoadCurriculumTreeAsync();
+            if (value != null && value.SessionId > 0)
+            {
+                SelectedSessionId = value.SessionId;
+                _ = OnSessionSelectedAsync(SelectedSessionId);
+                IsDrawerOpen = false;
+            }
         }
 
-        private string NormalizeGradeToDbLevel(string? rawGrade)
+        partial void OnActiveCardChanged(WorksheetModel? value)
         {
-            if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
-            string clean = rawGrade.Trim().ToUpper();
-            if (clean.Contains("3")) return "3AP";
-            if (clean.Contains("4")) return "4AP";
-            if (clean.Contains("5")) return "5AP";
-            return "3AP";
+            if (value != null)
+            {
+                ActiveCard = value;
+            }
         }
 
-        public async Task LoadCurriculumTreeAsync()
+        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsAlertModalOpen || IsAiGenerating) && !IsEditorLoading;
+
+        #endregion
+
+        #region Navigation Commands
+
+        [RelayCommand]
+        private void GoBack()
+        {
+            _windowService.OpenWindow<TeacherDeskViewModel>();
+            _windowService.CloseCurrentWindow(this);
+        }
+
+        #endregion
+
+        #region Drawer Commands
+
+        [RelayCommand]
+        private void ToggleDrawer() => IsDrawerOpen = !IsDrawerOpen;
+
+        [RelayCommand]
+        private void OpenDrawer() => IsDrawerOpen = true;
+
+        [RelayCommand]
+        private void CloseDrawer() => IsDrawerOpen = false;
+
+        #endregion
+
+        #region Syllabus & Session Management Commands
+
+        [RelayCommand]
+        public async Task LoadSyllabusTreeAsync()
         {
             CurriculumNodes.Clear();
 
             try
             {
-                string dbLevel = NormalizeGradeToDbLevel(CurrentGrade);
-
-                var sequences = await _dbContext.Set<SequenceModel>()
-                    .AsNoTracking()
-                    .Where(s => s.Level == dbLevel)
-                    .Include(s => s.Sections)
-                        .ThenInclude(sec => sec.Sessions)
-                    .OrderBy(s => s.SequenceIndex)
-                    .ToListAsync();
+                var sequences = await RunDbAsync(async db =>
+                    await db.Set<SequenceModel>()
+                        .AsNoTracking()
+                        .Where(s => s.Level == SelectedGrade)
+                        .Include(s => s.Sections)
+                            .ThenInclude(sec => sec.Sessions)
+                        .OrderBy(s => s.SequenceIndex)
+                        .ToListAsync());
 
                 foreach (var seq in sequences)
                 {
-                    var seqNode = new WorksheetSyllabusNode { Title = seq.SequenceTitle };
+                    var seqNode = new CurriculumNodeViewModel { Title = seq.SequenceTitle };
 
-                    if (seq.Sections != null)
+                    foreach (var sec in seq.Sections)
                     {
-                        foreach (var sec in seq.Sections.OrderBy(sec => sec.SectionTitle))
-                        {
-                            var secNode = new WorksheetSyllabusNode { Title = sec.SectionTitle };
+                        var secNode = new CurriculumNodeViewModel { Title = sec.SectionTitle };
 
-                            if (sec.Sessions != null)
+                        foreach (var sess in sec.Sessions)
+                        {
+                            var sessNode = new CurriculumNodeViewModel
                             {
-                                foreach (var sess in sec.Sessions.OrderBy(sess => sess.SessionTypeName))
-                                {
-                                    var sessNode = new WorksheetSyllabusNode
-                                    {
-                                        Title = sess.SessionTypeName,
-                                        SessionId = sess.Id
-                                    };
-                                    secNode.Children.Add(sessNode);
-                                }
-                            }
-                            seqNode.Children.Add(secNode);
+                                Title = sess.SessionTypeName,
+                                SessionId = sess.Id
+                            };
+
+                            secNode.Children.Add(sessNode);
                         }
+
+                        seqNode.Children.Add(secNode);
                     }
+
                     CurriculumNodes.Add(seqNode);
                 }
-
-                StatusMessage = $"{dbLevel}: Syllabus loaded successfully ({CurriculumNodes.Count} sequences)";
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                StatusMessage = $"Error loading syllabus: {ex.Message}";
+                // Intentionally ignored
             }
         }
 
-        partial void OnSelectedCurriculumNodeChanged(WorksheetSyllabusNode? value)
+        private async Task OnSessionSelectedAsync(int sessionId)
         {
-            if (value?.SessionId != null && value.SessionId.Value > 0)
-            {
-                _ = SelectSessionAsync(value.SessionId.Value);
-            }
-        }
-
-        public async Task SelectSessionAsync(int sessionId)
-        {
-            SelectedSessionId = sessionId;
-            IsSyllabusDrawerOpen = false;
-
             try
             {
-                var sessionEntity = await _dbContext.Set<SessionModel>()
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(s => s.Id == SelectedSessionId);
+                var sessionEntity = await RunDbAsync(async db =>
+                    await db.Set<SessionModel>()
+                        .AsNoTracking()
+                        .Include(s => s.Section!)
+                            .ThenInclude(sec => sec!.Sequence)
+                        .FirstOrDefaultAsync(s => s.Id == sessionId));
 
-                ActiveSessionTitle = sessionEntity?.SessionTypeName ?? "Active Session";
-
-                await LoadSessionWorksheetsAsync(SelectedSessionId);
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error selecting session: {ex.Message}";
-            }
-        }
-
-        public async Task RefreshLibraryListOnlyAsync(int sessionId)
-        {
-            if (sessionId <= 0) return;
-
-            var dbWorksheets = await _dbContext.Set<WorksheetModel>()
-                .AsNoTracking()
-                .Where(w => w.SessionModelId == sessionId)
-                .ToListAsync();
-
-            var unsavedForThisSession = SessionWorksheets
-                .Where(w => w.Id == 0 && w.SessionModelId == sessionId)
-                .ToList();
-
-            var combined = new List<WorksheetModel>(dbWorksheets);
-            foreach (var unsaved in unsavedForThisSession)
-            {
-                if (!combined.Contains(unsaved))
+                if (sessionEntity?.Section?.Sequence != null)
                 {
-                    combined.Add(unsaved);
+                    ActiveSequenceTitle = sessionEntity.Section.Sequence.SequenceTitle;
+                    ActiveSectionTitle = sessionEntity.Section.SectionTitle;
+                    ActiveSessionTitle = sessionEntity.SessionTypeName;
                 }
-            }
 
-            SessionWorksheets = new ObservableCollection<WorksheetModel>(combined);
-        }
+                await FetchCardsForCurrentSessionAsync();
 
-        public async Task LoadSessionWorksheetsAsync(int sessionId)
-        {
-            try
-            {
-                SessionWorksheets.Clear();
-                await RefreshLibraryListOnlyAsync(sessionId);
+                var defaultCard = AvailableCards.FirstOrDefault(c => c.IsActiveWorksheet)
+                                  ?? AvailableCards.FirstOrDefault();
 
-                var active = SessionWorksheets.FirstOrDefault(w => w.IsActiveWorksheet)
-                          ?? SessionWorksheets.FirstOrDefault();
-
-                if (active != null)
+                if (defaultCard != null)
                 {
-                    LoadWorksheetToCanvas(active, closeOverlay: false);
+                    SelectCard(defaultCard);
                 }
                 else
                 {
-                    CreateNewWorksheetInternal(closeOverlay: false);
+                    await CreateNewCardAsync();
+                    if (AvailableCards.Count > 0)
+                    {
+                        ActiveCard = AvailableCards[0];
+                    }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                StatusMessage = $"Error loading worksheets: {ex.Message}";
+                // Intentionally ignored
             }
         }
 
-        // =========================================================================
-        // 2. LIBRARY ACTIONS
-        // =========================================================================
-        public void LoadWorksheetToCanvas(WorksheetModel worksheet, bool closeOverlay = true)
+        #endregion
+
+        #region Library & Card Operations Commands
+
+        [RelayCommand]
+        private void OpenLibrary()
         {
-            if (worksheet == null) return;
+            if (SelectedSessionId <= 0) return;
 
-            ActiveWorksheet = worksheet;
-            WorksheetTitle = worksheet.WorksheetTitle;
-            SetLayoutMode(worksheet.LayoutMode);
+            _ = FetchCardsForCurrentSessionAsync();
+            IsLibraryOverlayOpen = true;
+        }
 
-            ActiveWorksheetTasks = new ObservableCollection<TaskBlockBase>(worksheet.Tasks ?? new List<TaskBlockBase>());
-            RenumberTasks();
-            StatusMessage = $"Loaded sheet: '{WorksheetTitle}'";
+        [RelayCommand]
+        private async Task CloseLibraryAsync()
+        {
+            if (ActiveCard == null) return;
 
-            if (closeOverlay)
+            if (AvailableCards.Any(card => card.WorksheetTitle == ActiveCard.WorksheetTitle))
             {
                 IsLibraryOverlayOpen = false;
-            }
-        }
-
-        [RelayCommand]
-        private void SelectAndLoadWorksheet(WorksheetModel worksheet)
-        {
-            LoadWorksheetToCanvas(worksheet, closeOverlay: true);
-        }
-
-        [RelayCommand]
-        private void CreateNewWorksheet()
-        {
-            CreateNewWorksheetInternal(closeOverlay: false);
-        }
-
-        private void CreateNewWorksheetInternal(bool closeOverlay = false)
-        {
-            if (SelectedSessionId <= 0)
-            {
-                StatusMessage = "Please select a session from the drawer first!";
-                IsSyllabusDrawerOpen = true;
                 return;
             }
 
-            ActiveWorksheet = new WorksheetModel
+            if (AvailableCards.Count > 0)
             {
-                Id = 0,
-                SessionModelId = SelectedSessionId,
-                WorksheetTitle = $"Worksheet {SessionWorksheets.Count + 1}",
-                LayoutMode = LayoutMode,
-                TargetGrade = CurrentGrade,
-                IsActiveWorksheet = false,
-                Tasks = new List<TaskBlockBase>()
-            };
-
-            WorksheetTitle = ActiveWorksheet.WorksheetTitle;
-            ActiveWorksheetTasks.Clear();
-
-            if (!SessionWorksheets.Contains(ActiveWorksheet))
-            {
-                SessionWorksheets.Add(ActiveWorksheet);
-            }
-
-            if (closeOverlay)
-            {
+                ActiveCard = AvailableCards[0];
                 IsLibraryOverlayOpen = false;
             }
-
-            StatusMessage = $"Created fresh blank sheet: '{WorksheetTitle}'";
-        }
-
-        [RelayCommand]
-        private async Task DuplicateWorksheetAsync(WorksheetModel worksheet)
-        {
-            if (worksheet == null || SelectedSessionId <= 0) return;
-
-            try
+            else
             {
-                var duplicated = new WorksheetModel
+                await CreateNewCardAsync();
+                if (AvailableCards.Count > 0)
                 {
-                    SessionModelId = SelectedSessionId,
-                    WorksheetTitle = $"{worksheet.WorksheetTitle} (Copy)",
-                    LayoutMode = worksheet.LayoutMode,
-                    TargetGrade = worksheet.TargetGrade,
-                    IsActiveWorksheet = false,
-                    Tasks = worksheet.Tasks != null ? worksheet.Tasks.Select(t => t).ToList() : new List<TaskBlockBase>()
-                };
-
-                _dbContext.Set<WorksheetModel>().Add(duplicated);
-                await _dbContext.SaveChangesAsync();
-
-                await RefreshLibraryListOnlyAsync(SelectedSessionId);
-                StatusMessage = $"Duplicated '{worksheet.WorksheetTitle}'";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Duplicate error: {ex.Message}";
+                    ActiveCard = AvailableCards[0];
+                }
+                IsLibraryOverlayOpen = false;
             }
         }
 
         [RelayCommand]
-        private async Task SetActiveStarWorksheetAsync(WorksheetModel worksheet)
+        private async Task CreateNewCardAsync()
         {
-            if (worksheet == null || SelectedSessionId <= 0) return;
+            if (SelectedSessionId <= 0) return;
+
+            string baseTitle = "Card Version";
+            int count = AvailableCards.Count + 1;
+            string newTitle = $"{baseTitle} {count}";
+
+            while (AvailableCards.Any(c => c.WorksheetTitle.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
+            {
+                count++;
+                newTitle = $"{baseTitle} {count}";
+            }
+
+            // Load default template
+            string templatePath = Path.Combine(
+                AppContext.BaseDirectory,
+                "Assets",
+                "teaching-card-template.html");
+
+            if (!File.Exists(templatePath))
+            {
+                throw new FileNotFoundException(
+                    "The Teaching Card template could not be found.",
+                    templatePath);
+            }
+
+            string templateHtml = await File.ReadAllTextAsync(templatePath);
+
+            // Fill app-controlled fields
+            var sessionDetails = SessionCompetencyProvider.GetDetails(ActiveSessionTitle);
+            string domain = sessionDetails?.Domain ?? string.Empty;
+            string competence = sessionDetails?.Competence ?? string.Empty;
+
+            templateHtml = templateHtml
+                .Replace("{{TeacherName}}", WebUtility.HtmlEncode(TeacherName ?? string.Empty))
+                .Replace("{{SchoolName}}", WebUtility.HtmlEncode(SchoolName ?? string.Empty))
+                .Replace("{{SelectedGrade}}", WebUtility.HtmlEncode(GradeNameParser(SelectedGrade) ?? string.Empty))
+                .Replace("{{ActiveSequenceTitle}}", WebUtility.HtmlEncode(ActiveSequenceTitle ?? string.Empty))
+                .Replace("{{ActiveSectionTitle}}", WebUtility.HtmlEncode(ActiveSectionTitle ?? string.Empty))
+                .Replace("{{ActiveSessionTitle}}", WebUtility.HtmlEncode(ActiveSessionTitle ?? string.Empty))
+                .Replace("{{Domains}}", WebUtility.HtmlEncode(domain))
+                .Replace("{{TargetComptence}}", WebUtility.HtmlEncode(competence));
+
+            var newCard = new WorksheetModel
+            {
+                SessionModelId = SelectedSessionId,
+                WorksheetTitle = newTitle,
+                IsActiveWorksheet = AvailableCards.Count == 0,
+                HtmlContent = templateHtml
+            };
+
+            await RunDbAsync(async db =>
+            {
+                db.Set<WorksheetModel>().Add(newCard);
+                await db.SaveChangesAsync();
+            });
+
+            await FetchCardsForCurrentSessionAsync();
+        }
+
+        [RelayCommand]
+        private void SelectCard(WorksheetModel? card)
+        {
+            if (card == null) return;
+
+            ActiveCard = card;
+            IsLibraryOverlayOpen = false;
+        }
+
+        [RelayCommand]
+        private async Task ToggleSetActiveCardAsync(WorksheetModel? card)
+        {
+            if (card == null || SelectedSessionId <= 0) return;
 
             try
             {
-                var sheets = await _dbContext.Set<WorksheetModel>()
-                    .Where(w => w.SessionModelId == SelectedSessionId)
-                    .ToListAsync();
-
-                foreach (var s in sheets)
+                await RunDbAsync(async db =>
                 {
-                    s.IsActiveWorksheet = (s.Id == worksheet.Id);
+                    var allSessionCards = await db.Set<WorksheetModel>()
+                        .Where(c => c.SessionModelId == SelectedSessionId)
+                        .ToListAsync();
+
+                    foreach (var c in allSessionCards)
+                    {
+                        c.IsActiveWorksheet = (c.Id == card.Id);
+                    }
+
+                    await db.SaveChangesAsync();
+                });
+
+                await FetchCardsForCurrentSessionAsync();
+            }
+            catch (Exception)
+            {
+                // Intentionally ignored
+            }
+        }
+
+        [RelayCommand]
+        private async Task DuplicateCardAsync(WorksheetModel? card)
+        {
+            if (card == null) return;
+
+            string dupTitle = $"{card.WorksheetTitle} (Copy)";
+            int counter = 1;
+
+            while (AvailableCards.Any(c => c.WorksheetTitle.Equals(dupTitle, StringComparison.OrdinalIgnoreCase)))
+            {
+                counter++;
+                dupTitle = $"{card.WorksheetTitle} (Copy {counter})";
+            }
+
+            var duplicate = new WorksheetModel
+            {
+                SessionModelId = card.SessionModelId,
+                WorksheetTitle = dupTitle,
+                IsActiveWorksheet = false,
+                HtmlContent = card.HtmlContent
+            };
+
+            await RunDbAsync(async db =>
+            {
+                db.Set<WorksheetModel>().Add(duplicate);
+                await db.SaveChangesAsync();
+            });
+
+            await FetchCardsForCurrentSessionAsync();
+        }
+
+        [RelayCommand]
+        private async Task RemoveCardAsync(WorksheetModel? card)
+        {
+            if (card == null) return;
+
+            await RunDbAsync(async db =>
+            {
+                if (card.IsActiveWorksheet)
+                {
+                    var activeReplacement = await db.Set<WorksheetModel>()
+                        .Where(c => c.SessionModelId == SelectedSessionId && c.Id != card.Id)
+                        .FirstOrDefaultAsync();
+
+                    if (activeReplacement != null)
+                    {
+                        activeReplacement.IsActiveWorksheet = true;
+                    }
                 }
 
-                await _dbContext.SaveChangesAsync();
+                var entityToRemove = await db.Set<WorksheetModel>().FindAsync(card.Id);
+                if (entityToRemove != null)
+                {
+                    db.Set<WorksheetModel>().Remove(entityToRemove);
+                    await db.SaveChangesAsync();
+                }
+            });
 
-                await RefreshLibraryListOnlyAsync(SelectedSessionId);
-                StatusMessage = $"Set '{worksheet.WorksheetTitle}' as default star worksheet!";
-            }
-            catch (Exception ex)
+            await FetchCardsForCurrentSessionAsync();
+        }
+
+        private async Task FetchCardsForCurrentSessionAsync()
+        {
+            try
             {
-                StatusMessage = $"Star error: {ex.Message}";
+                AvailableCards.Clear();
+                OnPropertyChanged(nameof(SessionWorksheets));
+
+                var cards = await RunDbAsync(async db =>
+                    await db.Set<WorksheetModel>()
+                        .AsNoTracking()
+                        .Where(c => c.SessionModelId == SelectedSessionId)
+                        .ToListAsync());
+
+                foreach (var card in cards)
+                {
+                    AvailableCards.Add(card);
+                }
+            }
+            catch (Exception)
+            {
+                // Intentionally ignored
             }
         }
 
+        #endregion
+
+        #region Rename Modal Commands
+
         [RelayCommand]
-        private void OpenRenameDialog(WorksheetModel worksheet)
+        private void OpenRenameDialog(WorksheetModel? card)
         {
-            TargetRenamingSheet = worksheet;
-            RenameInputText = worksheet.WorksheetTitle;
-            IsRenameDialogOpen = true;
+            if (card == null) return;
+
+            _cardToRename = card;
+            RenameInputText = card.WorksheetTitle;
+            RenameErrorMessage = string.Empty;
+            IsRenameModalOpen = true;
+        }
+
+        [RelayCommand]
+        private void CancelRename()
+        {
+            IsRenameModalOpen = false;
+            _cardToRename = null;
+            RenameInputText = string.Empty;
+            RenameErrorMessage = string.Empty;
         }
 
         [RelayCommand]
         private async Task ConfirmRenameAsync()
         {
-            if (TargetRenamingSheet != null && !string.IsNullOrWhiteSpace(RenameInputText))
+            if (_cardToRename == null) return;
+
+            string cleanName = RenameInputText.Trim();
+
+            if (string.IsNullOrWhiteSpace(cleanName))
+            {
+                RenameErrorMessage = "Title cannot be empty.";
+                return;
+            }
+
+            bool exists = AvailableCards.Any(c =>
+                c.Id != _cardToRename.Id &&
+                c.WorksheetTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+
+            if (exists)
+            {
+                RenameErrorMessage = "A card with this title already exists in this lesson!";
+                return;
+            }
+
+            try
+            {
+                int cardId = _cardToRename.Id;
+
+                await RunDbAsync(async db =>
+                {
+                    var dbCard = await db.Set<WorksheetModel>().FindAsync(cardId);
+                    if (dbCard != null)
+                    {
+                        dbCard.WorksheetTitle = cleanName;
+                        await db.SaveChangesAsync();
+                    }
+                });
+
+                _cardToRename.WorksheetTitle = cleanName;
+
+                IsRenameModalOpen = false;
+                _cardToRename = null;
+                RenameInputText = string.Empty;
+                RenameErrorMessage = string.Empty;
+            }
+            catch (Exception ex)
+            {
+                RenameErrorMessage = $"Rename error: {ex.Message}";
+            }
+        }
+
+        #endregion
+
+        #region Generate With Ai Command
+
+        [RelayCommand]
+        private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
+        {
+            IsAlertModalOpen = true;
+        }
+
+
+        [RelayCommand]
+        private void AcknowledgeAlert() { IsAlertModalOpen = false; }
+
+        #endregion
+
+        #region Private Helper Methods
+
+        private string CleanRawAiResponse(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return string.Empty;
+
+            return raw.Replace("```json", "", StringComparison.OrdinalIgnoreCase)
+                      .Replace("```", "")
+                      .Replace("json", "", StringComparison.OrdinalIgnoreCase)
+                      .Replace("'", "")
+                      .Trim();
+        }
+
+        private string CleanTextFormatting(string? input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return string.Empty;
+
+            string cleaned = input.Replace("`", "")
+                                  .Replace("'", "")
+                                  .Trim();
+
+            cleaned = cleaned.Replace("\r\n", "<br/>")
+                             .Replace("\n", "<br/>")
+                             .Replace("\r", "<br/>");
+
+            return Regex.Replace(cleaned, @"(<br\s*/?>\s*){3,}", "<br/><br/>");
+        }
+
+        private string NormalizeGradeToDbLevel(string? rawGrade)
+        {
+            if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
+
+            string clean = rawGrade.Trim().ToUpper();
+
+            if (clean.Contains("3")) return "3AP";
+            if (clean.Contains("4")) return "4AP";
+            if (clean.Contains("5")) return "5AP";
+
+            return "3AP";
+        }
+
+        private string GradeNameParser(string? rawGrade)
+        {
+            string gradeLevel = NormalizeGradeToDbLevel(rawGrade);
+            if (gradeLevel.Contains("3")) return "3PS";
+            if (gradeLevel.Contains("4")) return "4PS";
+            if (gradeLevel.Contains("5")) return "5PS";
+
+            return "3PS";
+        }
+
+        public static bool IsCellEmptyById(string htmlContent, string elementId)
+        {
+            if (string.IsNullOrWhiteSpace(htmlContent)) return true;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(htmlContent);
+
+            var cellNode = doc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
+            if (cellNode == null) return true;
+
+            string decodedText = WebUtility.HtmlDecode(cellNode.InnerText);
+            return string.IsNullOrWhiteSpace(decodedText);
+        }
+
+        private string GetCellInnerTextById(string html, string elementId)
+        {
+            if (string.IsNullOrWhiteSpace(html) || string.IsNullOrWhiteSpace(elementId))
+                return string.Empty;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var node = doc.GetElementbyId(elementId);
+            if (node == null) return string.Empty;
+
+            string innerText = HtmlEntity.DeEntitize(node.InnerText ?? string.Empty);
+            return innerText.Trim();
+        }
+
+        private string UpdateCellContentById(string htmlContent, string elementId, string newContent)
+        {
+            if (string.IsNullOrWhiteSpace(htmlContent) || string.IsNullOrWhiteSpace(elementId))
+                return htmlContent ?? string.Empty;
+
+            var htmlDoc = new HtmlDocument();
+            htmlDoc.LoadHtml(htmlContent);
+
+            var node = htmlDoc.GetElementbyId(elementId)
+                       ?? htmlDoc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
+
+            if (node != null)
+            {
+                node.InnerHtml = newContent ?? string.Empty;
+                return htmlDoc.DocumentNode.OuterHtml;
+            }
+
+            return htmlContent;
+        }
+
+        public void DebounceAutoSaveActiveCard(string newHtml)
+        {
+            if (ActiveCard == null) return;
+
+            ActiveCard.HtmlContent = newHtml;
+
+            _autoSaveCts?.Cancel();
+            _autoSaveCts = new CancellationTokenSource();
+            var token = _autoSaveCts.Token;
+
+            _ = Task.Run(async () =>
             {
                 try
                 {
-                    string newTitle = RenameInputText.Trim();
+                    await Task.Delay(1000, token);
+                    if (token.IsCancellationRequested) return;
 
-                    if (TargetRenamingSheet.Id > 0)
-                    {
-                        var trackedEntity = await _dbContext.Set<WorksheetModel>()
-                            .FirstOrDefaultAsync(w => w.Id == TargetRenamingSheet.Id);
-
-                        if (trackedEntity != null)
-                        {
-                            trackedEntity.WorksheetTitle = newTitle;
-                            await _dbContext.SaveChangesAsync();
-                        }
-                    }
-
-                    TargetRenamingSheet.WorksheetTitle = newTitle;
-                    if (ActiveWorksheet?.Id == TargetRenamingSheet.Id || ActiveWorksheet == TargetRenamingSheet)
-                    {
-                        ActiveWorksheet.WorksheetTitle = newTitle;
-                        WorksheetTitle = newTitle;
-                    }
-
-                    await RefreshLibraryListOnlyAsync(SelectedSessionId);
-                    StatusMessage = $"Renamed worksheet to '{newTitle}'!";
+                    await SaveActiveCardContentAsync(ActiveCard.Id, newHtml);
                 }
-                catch (Exception ex)
+                catch (TaskCanceledException)
                 {
-                    StatusMessage = $"Rename error: {ex.Message}";
+                    // Expected when user continues typing
                 }
-            }
-
-            IsRenameDialogOpen = false;
-            TargetRenamingSheet = null;
+            }, token);
         }
 
-        [RelayCommand]
-        private async Task DeleteWorksheetFromLibraryAsync(WorksheetModel worksheet)
+        public async Task SaveActiveCardContentAsync(int cardId, string htmlContent)
         {
-            if (worksheet == null) return;
+            if (cardId <= 0) return;
 
-            try
+            await RunDbAsync(async db =>
             {
-                bool wasActiveOnCanvas = (ActiveWorksheet != null && (ActiveWorksheet.Id == worksheet.Id || ActiveWorksheet == worksheet));
-
-                if (worksheet.Id > 0)
+                var card = await db.Set<WorksheetModel>().FindAsync(cardId);
+                if (card != null)
                 {
-                    var trackedEntity = await _dbContext.Set<WorksheetModel>()
-                        .FirstOrDefaultAsync(w => w.Id == worksheet.Id);
-
-                    if (trackedEntity != null)
-                    {
-                        _dbContext.Set<WorksheetModel>().Remove(trackedEntity);
-                        await _dbContext.SaveChangesAsync();
-                    }
-
-                    string pdfPath = Path.Combine(
-                        AppDomain.CurrentDomain.BaseDirectory,
-                        "Resources", "Worksheets",
-                        $"Session_{SelectedSessionId}_Sheet_{worksheet.Id}.pdf");
-
-                    if (File.Exists(pdfPath)) File.Delete(pdfPath);
+                    card.HtmlContent = htmlContent;
+                    await db.SaveChangesAsync();
                 }
-
-                SessionWorksheets.Remove(worksheet);
-
-                await RefreshLibraryListOnlyAsync(SelectedSessionId);
-
-                if (wasActiveOnCanvas)
-                {
-                    var fallback = SessionWorksheets.FirstOrDefault(w => w.IsActiveWorksheet) ?? SessionWorksheets.FirstOrDefault();
-                    if (fallback != null)
-                    {
-                        LoadWorksheetToCanvas(fallback, closeOverlay: false);
-                    }
-                    else
-                    {
-                        CreateNewWorksheetInternal(closeOverlay: false);
-                    }
-                }
-
-                StatusMessage = $"Deleted worksheet '{worksheet.WorksheetTitle}'";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Delete error: {ex.Message}";
-            }
+            });
         }
 
-        // =========================================================================
-        // 3. NAVIGATION & TOGGLES
-        // =========================================================================
-        [RelayCommand]
-        private void GoBack()
-        {
-            _WindowService.OpenWindow<TeacherDeskViewModel>();
-            _WindowService.CloseCurrentWindow(this);
-        }
-
-        [RelayCommand]
-        private async Task ToggleSyllabusDrawerAsync()
-        {
-            IsSyllabusDrawerOpen = !IsSyllabusDrawerOpen;
-            if (IsSyllabusDrawerOpen && CurriculumNodes.Count == 0)
-            {
-                await LoadCurriculumTreeAsync();
-            }
-        }
-
-        [RelayCommand]
-        private void ToggleLibraryOverlay()
-        {
-            IsLibraryOverlayOpen = !IsLibraryOverlayOpen;
-        }
-
-        [RelayCommand]
-        private void SetLayoutMode(WorksheetLayoutMode mode)
-        {
-            LayoutMode = mode;
-            IsTwoPupilsMode = LayoutMode == WorksheetLayoutMode.LandscapeTwoPupilsSplit;
-            CanvasPaperWidth = IsTwoPupilsMode ? 1150 : 720;
-
-            if (ActiveWorksheet != null)
-            {
-                ActiveWorksheet.LayoutMode = mode;
-            }
-        }
-
-        // =========================================================================
-        // 4. TASK CREATION & DEDICATED PANEL ROUTING
-        // =========================================================================
-        [RelayCommand]
-        private void OpenTaskTypePicker()
-        {
-            if (SelectedSessionId <= 0)
-            {
-                StatusMessage = "Please select a session from the drawer first!";
-                IsSyllabusDrawerOpen = true;
-                return;
-            }
-
-            IsTaskTypePickerOpen = true;
-        }
-
-        [RelayCommand]
-        private void CloseTaskTypePicker()
-        {
-            IsTaskTypePickerOpen = false;
-        }
-
-        [RelayCommand]
-        private void AddNewTask(string taskTypeDiscriminator)
-        {
-            IsTaskTypePickerOpen = false;
-
-            TaskBlockBase newTask = taskTypeDiscriminator switch
-            {
-                "match" => new MatchTaskBlock
-                {
-                    InstructionText = "Match column A with column B:",
-                    Pairs = new List<MatchPair>
-                    {
-                        new() { LeftText = "father", RightText = "dad" },
-                        new() { LeftText = "mother", RightText = "mom" }
-                    }
-                },
-                "fillGaps" => new FillGapsTaskBlock
-                {
-                    InstructionText = "Fill in the blanks with target words:",
-                    RawPassage = "Hello, my name is Akram. I live with my [father] and my [mother]."
-                },
-                "circleOdd" => new CircleOddBlock
-                {
-                    InstructionText = "Circle the odd word out:",
-                    Items = new List<CircleQuestionGroup>
-                    {
-                        new() { Options = new List<string> { "Father", "Mother", "Car" } }
-                    }
-                },
-                "handwriting" => new HandwritingBlock
-                {
-                    InstructionText = "Trace and write the target words:",
-                    TargetWords = new List<string> { "family", "brother" }
-                },
-                "colorCode" => new FreeCustomBlock
-                {
-                    InstructionText = "Color words with 'sh' RED, and words with 'ch' BLUE:",
-                    ContentText = "ship, chair, shoe, chin, shell"
-                },
-                "pictureOrder" => new FreeCustomBlock
-                {
-                    InstructionText = "Number the pictures in the correct order (1, 2, 3, 4):",
-                    ContentText = "1. Wake up\n2. Brush teeth\n3. Eat breakfast\n4. Go to school"
-                },
-                "labelPicture" => new FreeCustomBlock
-                {
-                    InstructionText = "Label the diagram using the word bank:",
-                    ContentText = "Roof, Door, Window, Garden"
-                },
-                "wordUnscramble" => new HandwritingBlock
-                {
-                    InstructionText = "Unscramble the letters to spell correct words:",
-                    TargetWords = new List<string> { "f-a-t-h-e-r", "m-o-t-h-e-r" }
-                },
-                "wordSearch" => new FreeCustomBlock
-                {
-                    InstructionText = "Find and circle the hidden family words in the grid:",
-                    ContentText = "MOTHER\nFATHER\nSISTER\nBROTHER"
-                },
-                "sentenceJumble" => new FreeCustomBlock
-                {
-                    InstructionText = "Put the words in order to form correct sentences:",
-                    ContentText = "[is] [my] [This] [father] .\n[live] [I] [in] [Algiers] ."
-                },
-                _ => new FreeCustomBlock
-                {
-                    InstructionText = "Read the passage carefully:",
-                    ContentText = "My name is Amina. I am 8 years old."
-                }
-            };
-
-            ExecuteEditTask(newTask, taskTypeDiscriminator);
-        }
-
-        [RelayCommand]
-        private void EditTask(TaskBlockBase taskBlock)
-        {
-            ExecuteEditTask(taskBlock, null);
-        }
-
-        private void CloseAllPanels()
-        {
-            IsMatchEditorOpen = false;
-            IsFillGapsEditorOpen = false;
-            IsCircleOddEditorOpen = false;
-            IsHandwritingEditorOpen = false;
-            IsColorCodeEditorOpen = false;
-            IsPictureOrderEditorOpen = false;
-            IsLabelPictureEditorOpen = false;
-            IsWordUnscrambleEditorOpen = false;
-            IsWordSearchEditorOpen = false;
-            IsSentenceJumbleEditorOpen = false;
-        }
-
-        private void ExecuteEditTask(TaskBlockBase taskBlock, string? typeKey)
-        {
-            EditingTaskBlock = taskBlock;
-            CloseAllPanels();
-
-            string key = typeKey ?? taskBlock switch
-            {
-                MatchTaskBlock => "match",
-                FillGapsTaskBlock => "fillGaps",
-                CircleOddBlock => "circleOdd",
-                HandwritingBlock => "handwriting",
-                _ => "fillGaps"
-            };
-
-            // ⚡ ACTIVATE STRICTLY ONE PANEL
-            switch (key)
-            {
-                case "match": IsMatchEditorOpen = true; break;
-                case "fillGaps": IsFillGapsEditorOpen = true; break;
-                case "circleOdd": IsCircleOddEditorOpen = true; break;
-                case "handwriting": IsHandwritingEditorOpen = true; break;
-                case "colorCode": IsColorCodeEditorOpen = true; break;
-                case "pictureOrder": IsPictureOrderEditorOpen = true; break;
-                case "labelPicture": IsLabelPictureEditorOpen = true; break;
-                case "wordUnscramble": IsWordUnscrambleEditorOpen = true; break;
-                case "wordSearch": IsWordSearchEditorOpen = true; break;
-                case "sentenceJumble": IsSentenceJumbleEditorOpen = true; break;
-                default: IsFillGapsEditorOpen = true; break;
-            }
-
-            EditingMatchPairs.Clear();
-            if (taskBlock is MatchTaskBlock matchBlock && matchBlock.Pairs != null)
-            {
-                foreach (var pair in matchBlock.Pairs) EditingMatchPairs.Add(pair);
-            }
-
-            EditingCircleGroups.Clear();
-            if (taskBlock is CircleOddBlock circleBlock && circleBlock.Items != null)
-            {
-                foreach (var grp in circleBlock.Items) EditingCircleGroups.Add(grp);
-            }
-
-            EditingTargetWords.Clear();
-            if (taskBlock is HandwritingBlock writeBlock && writeBlock.TargetWords != null)
-            {
-                foreach (var w in writeBlock.TargetWords) EditingTargetWords.Add(w);
-            }
-
-            EditingListItems.Clear();
-            if (taskBlock is FreeCustomBlock customBlock && !string.IsNullOrEmpty(customBlock.ContentText))
-            {
-                var splitItems = customBlock.ContentText.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-                foreach (var item in splitItems) EditingListItems.Add(item.Trim());
-            }
-
-            IsTaskEditorOpen = true;
-        }
-
-        // Sub-Actions
-        [RelayCommand]
-        private void AddMatchPair()
-        {
-            EditingMatchPairs.Add(new MatchPair { LeftText = "word", RightText = "item" });
-        }
-
-        [RelayCommand]
-        private void DeleteMatchPair(MatchPair pair)
-        {
-            EditingMatchPairs.Remove(pair);
-        }
-
-        [RelayCommand]
-        private async Task BrowsePairImageAsync(MatchPair pair)
-        {
-            try
-            {
-                var topLevel = TopLevel.GetTopLevel(null);
-                if (topLevel == null) return;
-
-                var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-                {
-                    Title = "Select Image for Matching Pair",
-                    AllowMultiple = false,
-                    FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
-                });
-
-                if (files.Count > 0)
-                {
-                    pair.ImagePath = files[0].Path.LocalPath;
-                    pair.RightText = Path.GetFileName(pair.ImagePath);
-                }
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Image error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        private async Task BrowseDiagramImageAsync()
-        {
-            try
-            {
-                var topLevel = TopLevel.GetTopLevel(null);
-                if (topLevel == null) return;
-
-                var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-                {
-                    Title = "Select Central Diagram Image",
-                    AllowMultiple = false,
-                    FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
-                });
-
-                if (files.Count > 0)
-                {
-                    EditingDiagramImagePath = files[0].Path.LocalPath;
-                }
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Diagram image error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        private void AddTargetWord()
-        {
-            if (!string.IsNullOrWhiteSpace(NewTargetWordInput))
-            {
-                EditingTargetWords.Add(NewTargetWordInput.Trim());
-                NewTargetWordInput = string.Empty;
-            }
-        }
-
-        [RelayCommand]
-        private void DeleteTargetWord(string word)
-        {
-            EditingTargetWords.Remove(word);
-        }
-
-        [RelayCommand]
-        private void AddListItem()
-        {
-            if (!string.IsNullOrWhiteSpace(NewItemInputText))
-            {
-                EditingListItems.Add(NewItemInputText.Trim());
-                NewItemInputText = string.Empty;
-            }
-        }
-
-        [RelayCommand]
-        private void DeleteListItem(string item)
-        {
-            EditingListItems.Remove(item);
-        }
-
-        [RelayCommand]
-        private void SaveTaskEdit()
-        {
-            if (EditingTaskBlock == null) return;
-
-            if (EditingTaskBlock is MatchTaskBlock matchBlock)
-            {
-                matchBlock.Pairs = EditingMatchPairs.ToList();
-            }
-            else if (EditingTaskBlock is CircleOddBlock circleBlock)
-            {
-                circleBlock.Items = EditingCircleGroups.ToList();
-            }
-            else if (EditingTaskBlock is HandwritingBlock writeBlock)
-            {
-                writeBlock.TargetWords = EditingTargetWords.ToList();
-            }
-            else if (EditingTaskBlock is FreeCustomBlock customBlock && EditingListItems.Count > 0)
-            {
-                customBlock.ContentText = string.Join("\n", EditingListItems);
-            }
-
-            if (!ActiveWorksheetTasks.Contains(EditingTaskBlock))
-            {
-                ActiveWorksheetTasks.Add(EditingTaskBlock);
-            }
-
-            RenumberTasks();
-            CloseAllPanels();
-            IsTaskEditorOpen = false;
-            EditingTaskBlock = null;
-        }
-
-        [RelayCommand]
-        private void DeleteTask(TaskBlockBase taskBlock)
-        {
-            if (ActiveWorksheetTasks.Contains(taskBlock))
-            {
-                ActiveWorksheetTasks.Remove(taskBlock);
-                RenumberTasks();
-            }
-        }
-
-        [RelayCommand]
-        private void MoveTaskUp(TaskBlockBase taskBlock)
-        {
-            int index = ActiveWorksheetTasks.IndexOf(taskBlock);
-            if (index > 0)
-            {
-                ActiveWorksheetTasks.Move(index, index - 1);
-                RenumberTasks();
-            }
-        }
-
-        [RelayCommand]
-        private void MoveTaskDown(TaskBlockBase taskBlock)
-        {
-            int index = ActiveWorksheetTasks.IndexOf(taskBlock);
-            if (index >= 0 && index < ActiveWorksheetTasks.Count - 1)
-            {
-                ActiveWorksheetTasks.Move(index, index + 1);
-                RenumberTasks();
-            }
-        }
-
-        private void RenumberTasks()
-        {
-            for (int i = 0; i < ActiveWorksheetTasks.Count; i++)
-            {
-                ActiveWorksheetTasks[i].TaskNumber = i + 1;
-            }
-        }
-
-        // =========================================================================
-        // 5. SAVE & PRINT PDF
-        // =========================================================================
-        [RelayCommand]
-        private async Task SaveWorksheetAsync()
-        {
-            if (SelectedSessionId <= 0)
-            {
-                StatusMessage = "Select a session from the drawer first!";
-                IsSyllabusDrawerOpen = true;
-                return;
-            }
-
-            try
-            {
-                RenumberTasks();
-
-                if (ActiveWorksheet == null)
-                {
-                    ActiveWorksheet = new WorksheetModel();
-                }
-
-                ActiveWorksheet.SessionModelId = SelectedSessionId;
-                ActiveWorksheet.WorksheetTitle = WorksheetTitle;
-                ActiveWorksheet.LayoutMode = LayoutMode;
-                ActiveWorksheet.TargetGrade = CurrentGrade;
-                ActiveWorksheet.Tasks = ActiveWorksheetTasks.ToList();
-
-                if (ActiveWorksheet.Id == 0)
-                {
-                    bool hasActive = await _dbContext.Set<WorksheetModel>()
-                        .AnyAsync(w => w.SessionModelId == SelectedSessionId && w.IsActiveWorksheet);
-
-                    ActiveWorksheet.IsActiveWorksheet = !hasActive;
-                    _dbContext.Set<WorksheetModel>().Add(ActiveWorksheet);
-                }
-
-                await _dbContext.SaveChangesAsync();
-
-                string targetDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Worksheets");
-                Directory.CreateDirectory(targetDir);
-                string pdfPath = Path.Combine(targetDir, $"Session_{SelectedSessionId}_Sheet_{ActiveWorksheet.Id}.pdf");
-
-                // Offload CPU-bound PDF generation to background thread
-                await Task.Run(() =>
-                {
-                    var pdfDoc = new WorksheetPdfDocument(ActiveWorksheet, "Primary School");
-                    pdfDoc.GeneratePdf(pdfPath);
-                });
-
-                await RefreshLibraryListOnlyAsync(SelectedSessionId);
-
-                StatusMessage = $"Saved '{WorksheetTitle}' successfully!";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Save error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        private async Task PrintPdfAsync()
-        {
-            await SaveWorksheetAsync();
-
-            if (ActiveWorksheet != null && ActiveWorksheet.Id > 0)
-            {
-                string pdfPath = Path.Combine(
-                    AppDomain.CurrentDomain.BaseDirectory,
-                    "Resources", "Worksheets",
-                    $"Session_{SelectedSessionId}_Sheet_{ActiveWorksheet.Id}.pdf");
-
-                if (File.Exists(pdfPath))
-                {
-                    new Process
-                    {
-                        StartInfo = new ProcessStartInfo(pdfPath) { UseShellExecute = true }
-                    }.Start();
-                }
-            }
-        }
-
-        // =========================================================================
-        // LIVE PDF PREVIEW ENGINE
-        // =========================================================================
-
-        [RelayCommand]
-        private async Task OpenPdfPreviewAsync()
-        {
-            try
-            {
-                if (ActiveWorksheet == null) return;
-                ActiveWorksheet.WorksheetTitle = WorksheetTitle;
-                ActiveWorksheet.TargetGrade = CurrentGrade;
-                ActiveWorksheet.Tasks = ActiveWorksheetTasks.ToList();
-
-                // Offload PDF generation and image rendering to background thread via Task.Run
-                _renderedPagePdfImages = await Task.Run(() => RenderPdfToImages());
-                TotalPreviewPages = Math.Max(1, _renderedPagePdfImages.Count);
-                CurrentPreviewPage = 1;
-
-                DisplayCurrentPreviewPage();
-                IsPdfPreviewOpen = true;
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"PDF Preview Error: {ex.Message}";
-            }
-        }
-
-        private void DisplayCurrentPreviewPage()
-        {
-            if (_renderedPagePdfImages.Count > 0 && CurrentPreviewPage <= _renderedPagePdfImages.Count)
-            {
-                using var ms = new MemoryStream(_renderedPagePdfImages[CurrentPreviewPage - 1]);
-                PreviewPageBitmap = new Bitmap(ms);
-                CurrentPreviewPageText = $"Page {CurrentPreviewPage} of {TotalPreviewPages}";
-            }
-        }
-
-        [RelayCommand]
-        private void PreviousPreviewPage()
-        {
-            if (CurrentPreviewPage > 1)
-            {
-                CurrentPreviewPage--;
-                DisplayCurrentPreviewPage();
-            }
-        }
-
-        [RelayCommand]
-        private void NextPreviewPage()
-        {
-            if (CurrentPreviewPage < TotalPreviewPages)
-            {
-                CurrentPreviewPage++;
-                DisplayCurrentPreviewPage();
-            }
-        }
-
-        [RelayCommand]
-        private void ClosePdfPreview()
-        {
-            IsPdfPreviewOpen = false;
-            PreviewPageBitmap?.Dispose();
-            PreviewPageBitmap = null;
-        }
-
-        private List<byte[]> RenderPdfToImages()
-        {
-            var imageList = new List<byte[]>();
-            try
-            {
-                var images = Document.Create(container =>
-                {
-                    var doc = new WorksheetPdfDocument(ActiveWorksheet!, "Primary School");
-                    doc.Compose(container);
-                }).GenerateImages();
-
-                foreach (var img in images)
-                {
-                    imageList.Add(img);
-                }
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Rendering Error: {ex.Message}";
-            }
-            return imageList;
-        }
+        #endregion
     }
 }
