@@ -253,371 +253,212 @@
             </Border>
         </Grid>
 
-        <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="False">
-            <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="820" MaxHeight="600" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsTaskTypePickerOpen}">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="840" 
+                    MaxHeight="620" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="28" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
                 <Grid RowDefinitions="Auto, *">
-                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
-                        <TextBlock Text="Select Activity Task Type" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <Button Grid.Column="1" Content="✕" Command="{Binding CloseTaskTypePickerCommand}" Background="Transparent" Foreground="{DynamicResource SubTextBrush}" FontSize="16" Padding="6"/>
+                    <!-- Header -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="4,0,4,20">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <TextBlock Text="Select Activity Task Type" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock Text="Choose a task template to insert into your activity sheet" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CloseTaskTypePickerCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"/>
                     </Grid>
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <UniformGrid Columns="3">
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="match">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🧩" FontSize="26" HorizontalAlignment="Center"/>
+                    <!-- Scrollable Grid of Equal-Sized Compact Cards -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <UniformGrid Columns="3" Margin="0,0,0,4">
+
+                            <!-- Matching Pairs -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="match"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.4 0 2.5 1.1 2.5 2.5s-1.1 2.5-2.5 2.5H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.4 1.1-2.5 2.5-2.5s2.5 1.1 2.5 2.5V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z" 
+                                              Width="24" Height="24" Foreground="#38BDF8"/>
                                     <TextBlock Text="Matching Pairs" FontSize="14" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Connect Column A ↔ Column B" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="fillGaps">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="✏️" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Fill in Gaps -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="fillGaps"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" 
+                                              Width="24" Height="24" Foreground="#34D399"/>
                                     <TextBlock Text="Fill in Gaps" FontSize="14" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Word bank &amp; Passage [bracket]" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="circleOdd">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="⭕" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Odd One Out -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="circleOdd"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" 
+                                              Width="24" Height="24" Foreground="#FBBF24"/>
                                     <TextBlock Text="Odd One Out" FontSize="14" FontWeight="Bold" Foreground="#FBBF24" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Word discrimination drill" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="handwriting">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="✍️" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Handwriting Lines -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="handwriting"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M9.4 16.6L4.8 12l-1.4 1.4L9.4 19.4 21 7.8l-1.4-1.4z" 
+                                              Width="24" Height="24" Foreground="#F472B6"/>
                                     <TextBlock Text="Handwriting Lines" FontSize="14" FontWeight="Bold" Foreground="#F472B6" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Cursive word tracing guides" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="colorCode">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🎨" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Color by Rule -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="colorCode"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.22 19.57 10.57 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-3.5 8c-.83 0-1.5-.67-1.5-1.5S7.67 8 8.5 8s1.5.67 1.5 1.5S9.33 11 8.5 11zm3.5-3c-.83 0-1.5-.67-1.5-1.5S11.17 5 12 5s1.5.67 1.5 1.5S12.83 8 12 8zm3.5 3c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" 
+                                              Width="24" Height="24" Foreground="#A78BFA"/>
                                     <TextBlock Text="Color by Rule" FontSize="14" FontWeight="Bold" Foreground="#A78BFA" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Phonics / Category color codes" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="pictureOrder">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🔢" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Picture Order -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="pictureOrder"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z" 
+                                              Width="24" Height="24" Foreground="#FB923C"/>
                                     <TextBlock Text="Picture Order" FontSize="14" FontWeight="Bold" Foreground="#FB923C" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Sequence comic frames (1-4)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="labelPicture">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🏷️" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Label Diagram -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="labelPicture"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z" 
+                                              Width="24" Height="24" Foreground="#38BDF8"/>
                                     <TextBlock Text="Label Diagram" FontSize="14" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Pointer arrows on illustration" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="wordUnscramble">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🔤" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Word Unscramble -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="wordUnscramble"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M12.75 3h-1.5L6.5 14h2.1l1.1-3h4.6l1.1 3h2.1L12.75 3zm-2.6 6.5L12 4.67l1.85 4.83h-3.7zM20 18H4v2h16v-2z" 
+                                              Width="24" Height="24" Foreground="#F43F5E"/>
                                     <TextBlock Text="Word Unscramble" FontSize="14" FontWeight="Bold" Foreground="#F43F5E" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Anagram spelling practice" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="wordSearch">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🔍" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Word Search -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="wordSearch"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" 
+                                              Width="24" Height="24" Foreground="#10B981"/>
                                     <TextBlock Text="Word Search" FontSize="14" FontWeight="Bold" Foreground="#10B981" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Find hidden target words grid" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="taskTypeCard" Command="{Binding AddNewTaskCommand}" CommandParameter="sentenceJumble">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="🧱" FontSize="26" HorizontalAlignment="Center"/>
+                            <!-- Sentence Builder -->
+                            <Button Classes="taskTypeCard" 
+                                    Command="{Binding AddNewTaskCommand}" 
+                                    CommandParameter="sentenceJumble"
+                                    Height="100"
+                                    Margin="6"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" 
+                                    VerticalContentAlignment="Center">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Data="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" 
+                                              Width="24" Height="24" Foreground="#EAB308"/>
                                     <TextBlock Text="Sentence Builder" FontSize="14" FontWeight="Bold" Foreground="#EAB308" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Order scrambled word blocks" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
                                 </StackPanel>
                             </Button>
+
                         </UniformGrid>
                     </ScrollViewer>
                 </Grid>
             </Border>
-        </Grid>
-
-        <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="False">
-            <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
-
-                <Border IsVisible="{Binding IsMatchEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="640" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🧩 Configure Matching Pairs Task" FontSize="18" FontWeight="Bold" Foreground="#38BDF8"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Match column A with column B:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-
-                        <TextBlock Text="Matching Pairs (Left Item ↔ Right Item / Image):" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="13"/>
-                        <ItemsControl ItemsSource="{Binding EditingMatchPairs}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto, *, Auto, Auto" Margin="0,4">
-                                        <TextBox Grid.Column="0" Text="{Binding LeftText, Mode=TwoWay}" PlaceholderText="Left Word"/>
-                                        <TextBlock Grid.Column="1" Text="↔" Foreground="{DynamicResource SubTextBrush}" Margin="8,0" VerticalAlignment="Center"/>
-                                        <TextBox Grid.Column="2" Text="{Binding RightText, Mode=TwoWay}" PlaceholderText="Right Item"/>
-                                        <Button Grid.Column="3" Content="🖼️ Image" Command="{Binding $parent[Window].DataContext.BrowsePairImageCommand}" CommandParameter="{Binding}" Margin="6,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                        <Button Grid.Column="4" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteMatchPairCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="➕ Add Pair Row" Command="{Binding AddMatchPairCommand}" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <Button Content="[ SAVE MATCHING TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsFillGapsEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="600" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="✏️ Configure Fill in Gaps Task" FontSize="18" FontWeight="Bold" Foreground="#34D399"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Fill in the blanks with target words:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                            <TextBlock Text="Passage (Put gap target words inside brackets like [father]):" Foreground="{DynamicResource SubTextBrush}" FontSize="12" Margin="0,6,0,0"/>
-                            <TextBox Text="{Binding RawPassage, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" Height="110"/>
-                        </StackPanel>
-                        <Button Content="[ SAVE FILL GAPS TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsCircleOddEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="600" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="⭕ Configure Odd One Out Task" FontSize="18" FontWeight="Bold" Foreground="#FBBF24"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Circle the odd word out:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Word Groups (Separate words with commas, e.g. Father, Mother, Car):" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. Apple, Banana, Cat, Orange"/>
-                            <Button Grid.Column="1" Content="➕ Add Group" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingListItems}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteListItemCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE ODD ONE OUT TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsHandwritingEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="✍️ Configure Handwriting Lines Task" FontSize="18" FontWeight="Bold" Foreground="#F472B6"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Trace and write the target words:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Target Words List (Renders cursive tracing lines):" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewTargetWordInput, Mode=TwoWay}" PlaceholderText="Type target word (e.g. brother)"/>
-                            <Button Grid.Column="1" Content="➕ Add Word" Command="{Binding AddTargetWordCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingTargetWords}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" FontWeight="Bold"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteTargetWordCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE HANDWRITING TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsColorCodeEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🎨 Configure Color by Code Task" FontSize="18" FontWeight="Bold" Foreground="#A78BFA"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Color words with 'sh' RED, and 'ch' BLUE:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Word Items List:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. ship, chair, shoe, chin"/>
-                            <Button Grid.Column="1" Content="➕ Add Item" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingListItems}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteListItemCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE COLOR CODE TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsPictureOrderEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🔢 Configure Picture Ordering Task" FontSize="18" FontWeight="Bold" Foreground="#FB923C"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Number the pictures in the correct order (1-4):"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Sequence Frame Steps:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. Frame 1: Brush teeth"/>
-                            <Button Grid.Column="1" Content="➕ Add Step" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingListItems}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteListItemCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE PICTURE ORDER TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsLabelPictureEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🏷️ Configure Label Diagram Task" FontSize="18" FontWeight="Bold" Foreground="#38BDF8"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Label the diagram using the word bank:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Central Illustration Diagram:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Button Content="🖼️ Upload Central Image" Command="{Binding BrowseDiagramImageCommand}" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <TextBlock Text="{Binding EditingDiagramImagePath}" Foreground="#38BDF8" FontSize="11" TextWrapping="Wrap"/>
-                        <Button Content="[ SAVE DIAGRAM TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsWordUnscrambleEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🔤 Configure Word Unscramble Task" FontSize="18" FontWeight="Bold" Foreground="#F43F5E"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Unscramble the letters to spell correct words:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Scrambled Words List:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewTargetWordInput, Mode=TwoWay}" PlaceholderText="e.g. f-a-t-h-e-r"/>
-                            <Button Grid.Column="1" Content="➕ Add Word" Command="{Binding AddTargetWordCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingTargetWords}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteTargetWordCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE UNSCRAMBLE TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsWordSearchEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🔍 Configure Word Search Grid Task" FontSize="18" FontWeight="Bold" Foreground="#10B981"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Find and circle the hidden family words in the grid:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Hidden Search Words Bank:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. MOTHER"/>
-                            <Button Grid.Column="1" Content="➕ Add Word" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingListItems}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteListItemCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE WORD SEARCH TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-                <Border IsVisible="{Binding IsSentenceJumbleEditorOpen}"
-                        Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="580" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="🧱 Configure Sentence Builder Task" FontSize="18" FontWeight="Bold" Foreground="#EAB308"/>
-                        <StackPanel DataContext="{Binding EditingTaskBlock}" Spacing="8">
-                            <TextBlock Text="Instruction Header:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <TextBox Text="{Binding InstructionText, Mode=TwoWay}" PlaceholderText="e.g. Put the words in order to form correct sentences:"/>
-                            <TextBlock Text="Points:" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                            <NumericUpDown Value="{Binding Points, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                        <TextBlock Text="Jumbled Sentences (Use brackets around word blocks like [is] [my] [This]):" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBox Text="{Binding NewItemInputText, Mode=TwoWay}" PlaceholderText="e.g. [is] [my] [This] [father] ."/>
-                            <Button Grid.Column="1" Content="➕ Add Sentence" Command="{Binding AddListItemCommand}" Margin="8,0,0,0" Background="{DynamicResource SecondaryButtonBrush}" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EditingListItems}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*, Auto" Margin="0,2">
-                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="🗑️" Command="{Binding $parent[Window].DataContext.DeleteListItemCommand}" CommandParameter="{Binding}" Background="{DynamicResource DangerBrush}" Foreground="White" Padding="6,2"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="[ SAVE SENTENCE BUILDER TASK ]" Command="{Binding SaveTaskEditCommand}" HorizontalAlignment="Right" Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource ButtonIconBrush}" FontWeight="Bold" Padding="20,8"/>
-                    </StackPanel>
-                </Border>
-
-            </Panel>
         </Grid>
 
         <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsLibraryOverlayOpen}">
@@ -773,5 +614,568 @@
                 </StackPanel>
             </Border>
         </Grid>
+
+        <!-- Matching Task Overlay -->
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsMatchEditorOpen}">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="720" 
+                    MaxHeight="660" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
+    
+                    <!-- Modal Header -->
+                    <Grid Grid.ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Data="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.4 0 2.5 1.1 2.5 2.5s-1.1 2.5-2.5 2.5H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.4 1.1-2.5 2.5-2.5s2.5 1.1 2.5 2.5V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z" 
+                                          Width="20" Height="20" Foreground="#38BDF8"/>
+                                <TextBlock Text="Configure Matching Pairs Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Set instruction text and configure left-to-right matching pairs using text or images." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CancelMatchTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,12,0">
+    
+                            <!-- Basic Task Options -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <TextBox Text="{Binding MatchInstructionText, Mode=TwoWay}" PlaceholderText="e.g. Match column A with column B:"/>
+                            </StackPanel>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                            <!-- Action Buttons Bar -->
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="Matching Pairs List" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                        
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <!-- Shuffle Button -->
+                                    <Button Command="{Binding ShuffleMatchPairsCommand}" 
+                                            Background="{DynamicResource SecondaryButtonBrush}" 
+                                            Foreground="{DynamicResource PrimaryTextBrush}"
+                                            Padding="8"
+                                            CornerRadius="6"
+                                            ToolTip.Tip="Shuffle Pairs">
+                                        <PathIcon Data="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" 
+                                                  Width="14" 
+                                                  Height="14" 
+                                                  Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    </Button>
+
+                                    <!-- Add Row Button -->
+                                    <Button Command="{Binding AddMatchPairCommand}" 
+                                            Background="{DynamicResource SecondaryButtonBrush}" 
+                                            Foreground="{DynamicResource PrimaryTextBrush}"
+                                            Padding="8"
+                                            CornerRadius="6"
+                                            ToolTip.Tip="Add Pair Row">
+                                        <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" 
+                                                  Width="14" 
+                                                  Height="14" 
+                                                  Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Items Control for Dynamic Pairs -->
+                            <ItemsControl ItemsSource="{Binding EditingMatchPairs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                CornerRadius="8" 
+                                                Padding="12" 
+                                                Margin="0,0,0,10"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <Grid ColumnDefinitions="*, Auto, *, Auto" VerticalAlignment="Center">
+    
+                                                <!-- LEFT ITEM (Inline Text + Image Button) -->
+                                                <Grid Grid.Column="0" RowDefinitions="Auto, Auto" RowSpacing="6">
+                                                    <TextBlock Text="Left Item" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+    
+                                                    <Grid Grid.Row="1" ColumnDefinitions="*, Auto">
+                                                        <TextBox Grid.Column="0" 
+                                                                 Text="{Binding LeftText, Mode=TwoWay}" 
+                                                                 IsReadOnly="{Binding IsImageLocked}"
+                                                                 PlaceholderText="Enter left text or select image..."/>
+
+                                                        <Button Grid.Column="1" 
+                                                                Command="{Binding $parent[Window].DataContext.BrowseLeftImageCommand}" 
+                                                                CommandParameter="{Binding}"
+                                                                Background="{DynamicResource SecondaryButtonBrush}"
+                                                                Margin="6,0,0,0"
+                                                                Padding="8"
+                                                                CornerRadius="6"
+                                                                VerticalAlignment="Stretch"
+                                                                ToolTip.Tip="Select Left Image">
+                                                            <PathIcon Data="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" 
+                                                                      Width="14" 
+                                                                      Height="14" 
+                                                                      Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </Grid>
+
+                                                <!-- CONNECTOR SYMBOL -->
+                                                <TextBlock Grid.Column="1" 
+                                                           Text="↔" 
+                                                           Foreground="{DynamicResource SubTextBrush}" 
+                                                           Margin="12,18,12,0" 
+                                                           FontSize="18"
+                                                           FontWeight="Bold"
+                                                           VerticalAlignment="Center"/>
+
+                                                <!-- RIGHT ITEM (Inline Text + Image Button) -->
+                                                <Grid Grid.Column="2" RowDefinitions="Auto, Auto" RowSpacing="6">
+                                                    <TextBlock Text="Right Item" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                            
+                                                    <Grid Grid.Row="1" ColumnDefinitions="*, Auto">
+                                                        <TextBox Grid.Column="0" 
+                                                                 Text="{Binding RightText, Mode=TwoWay}" 
+                                                                 IsReadOnly="{Binding IsRightImageLocked}"
+                                                                 PlaceholderText="Enter right text or select image..."/>
+
+                                                        <Button Grid.Column="1" 
+                                                                Command="{Binding $parent[Window].DataContext.BrowseRightImageCommand}" 
+                                                                CommandParameter="{Binding}"
+                                                                Background="{DynamicResource SecondaryButtonBrush}"
+                                                                Margin="6,0,0,0"
+                                                                Padding="8"
+                                                                CornerRadius="6"
+                                                                VerticalAlignment="Stretch"
+                                                                ToolTip.Tip="Select Right Image">
+                                                            <PathIcon Data="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" 
+                                                                      Width="14" 
+                                                                      Height="14" 
+                                                                      Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </Grid>
+
+                                                <!-- DELETE BUTTON WITH SVG X -->
+                                                <Button Grid.Column="3" 
+                                                        Command="{Binding $parent[Window].DataContext.DeleteMatchPairCommand}" 
+                                                        CommandParameter="{Binding}" 
+                                                        Background="{DynamicResource DangerBrush}" 
+                                                        Foreground="White"
+                                                        Margin="12,18,0,0"
+                                                        Padding="8"
+                                                        CornerRadius="6"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="Remove pair">
+                                                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                              Width="14" 
+                                                              Height="14" 
+                                                              Foreground="White"/>
+                                                </Button>
+
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto" Margin="0,16,0,0">
+                        <!-- AI Generate Button on Bottom Left -->
+                        <Button Grid.Column="0"
+                                Command="{Binding GenerateMatchTaskWithAiCommand}"
+                                Background="{DynamicResource AccentButtonBrush}"
+                                Foreground="{DynamicResource PrimaryTextBrush}"
+                                Padding="14,8"
+                                CornerRadius="6">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <PathIcon Data="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 3 6.5 9.5 0 12l6.5 2.5L9 21l2.5-6.5L18 12l-6.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z" 
+                                          Width="14" Height="14" Foreground="#38BDF8"/>
+                                <TextBlock Text="Generate with AI" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Actions on Bottom Right -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelMatchTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"/>
+                            <Button Content="Save Task" 
+                                    Command="{Binding SaveMatchTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"/>
+                        </StackPanel>
+                    </Grid>
+
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Filling-The-Blanks Task Overlay -->
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsFillInTheBlanksEditorOpen}"
+              ZIndex="100">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="720" 
+                    MaxHeight="660" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
+    
+                    <!-- Modal Header -->
+                    <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Data="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v14h14V5H5zm2 2h10v2H7V7zm0 4h10v2H7v-2zm0 4h6v2H7v-2z" 
+                                          Width="20" Height="20" Foreground="#38BDF8"/>
+                                <TextBlock Text="Edit Fill-in-the-Blanks Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Set instruction text and configure full sentences with words to hide." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CancelFillInTheBlanksTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"
+                                Cursor="Hand"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,12,0">
+    
+                            <!-- Basic Task Options -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <TextBox Text="{Binding FillInTheBlanksInstructionText, Mode=TwoWay}" PlaceholderText="Enter task instruction..."/>
+                            </StackPanel>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                            <!-- Action Buttons Bar -->
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="Sentences List" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <!-- Add Row Button -->
+                                    <Button Command="{Binding AddFillInTheBlanksItemCommand}" 
+                                            Background="{DynamicResource SecondaryButtonBrush}" 
+                                            Foreground="{DynamicResource PrimaryTextBrush}"
+                                            Padding="8"
+                                            CornerRadius="6"
+                                            Cursor="Hand"
+                                            ToolTip.Tip="Add Sentence">
+                                        <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" 
+                                                  Width="14" 
+                                                  Height="14" 
+                                                  Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Items Control for Dynamic Sentences -->
+                            <ItemsControl ItemsSource="{Binding EditingFillInTheBlanksItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                CornerRadius="8" 
+                                                Padding="12" 
+                                                Margin="0,0,0,10"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12" VerticalAlignment="Center">
+    
+                                                <!-- SENTENCE & WORDS TO HIDE INPUTS -->
+                                                <StackPanel Grid.Column="0" Spacing="8">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Full Sentence" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding FullSentence, Mode=TwoWay}" 
+                                                                 PlaceholderText="e.g., I have a red apple."/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Words to hide (separated by spaces, commas, or slashes)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding WordsToHide, Mode=TwoWay}" 
+                                                                 PlaceholderText="e.g., red, apple"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <!-- DELETE BUTTON WITH SVG X -->
+                                                <Button Grid.Column="1" 
+                                                        Command="{Binding $parent[Window].DataContext.DeleteFillInTheBlanksItemCommand}" 
+                                                        CommandParameter="{Binding}" 
+                                                        Background="{DynamicResource DangerBrush}" 
+                                                        Foreground="White"
+                                                        Padding="8"
+                                                        CornerRadius="6"
+                                                        VerticalAlignment="Center"
+                                                        Cursor="Hand"
+                                                        ToolTip.Tip="Delete Row">
+                                                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                              Width="14" 
+                                                              Height="14" 
+                                                              Foreground="White"/>
+                                                </Button>
+
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto" Margin="0,16,0,0">
+                        <!-- AI Generate Button on Bottom Left -->
+                        <Button Grid.Column="0"
+                                Command="{Binding GenerateFillInTheBlanksTaskWithAiCommand}"
+                                Background="{DynamicResource AccentButtonBrush}"
+                                Foreground="{DynamicResource PrimaryTextBrush}"
+                                Padding="14,8"
+                                CornerRadius="6"
+                                Cursor="Hand">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <PathIcon Data="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 3 6.5 9.5 0 12l6.5 2.5L9 21l2.5-6.5L18 12l-6.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z" 
+                                          Width="14" Height="14" Foreground="#38BDF8"/>
+                                <TextBlock Text="Generate with AI" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Actions on Bottom Right -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelFillInTheBlanksTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"
+                                    Cursor="Hand"/>
+                            <Button Content="Save to Worksheet" 
+                                    Command="{Binding SaveFillInTheBlanksTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"
+                                    Cursor="Hand"/>
+                        </StackPanel>
+                    </Grid>
+
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Category Sorting / Color by Code Task Editor Overlay -->
+<Grid Grid.RowSpan="3" 
+      Background="{DynamicResource OverlayBackgroundBrush}" 
+      IsVisible="{Binding IsCategorySortingEditorOpen}"
+      ZIndex="100">
+    <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+            CornerRadius="16" 
+            Width="760" 
+            MaxHeight="680" 
+            HorizontalAlignment="Center" 
+            VerticalAlignment="Center" 
+            Padding="24" 
+            BorderBrush="{DynamicResource BorderBrush}" 
+            BorderThickness="1"
+            BoxShadow="0 20 40 0 #40000000">
+        <Grid RowDefinitions="Auto, *, Auto">
+    
+            <!-- Modal Header -->
+            <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                <StackPanel Orientation="Vertical" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <!-- Category/Palette Icon -->
+                        <PathIcon Data="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61.43.53.43 1.28.01 1.83C4.24 20.4 5.07 21 6 21c.55 0 1-.45 1-1v-1c0-1.1.9-2 2-2h1c4.97 0 9-4.03 9-9 0-4.97-4.03-9-9-9zm-4.5 8c-.83 0-1.5-.67-1.5-1.5S6.67 8 7.5 8s1.5.67 1.5 1.5S8.33 11 7.5 11zm3-3c-.83 0-1.5-.67-1.5-1.5S9.67 5 10.5 5s1.5.67 1.5 1.5S11.33 8 10.5 8zm4 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm2.5 3c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" 
+                                  Width="20" Height="20" Foreground="#F59E0B"/>
+                        <TextBlock Text="Edit Sorting / Color by Code Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    </StackPanel>
+                    <TextBlock Text="Define categories, assigned colors/codes, and target words or items." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                </StackPanel>
+
+                <Button Grid.Column="1" 
+                        Content="✕" 
+                        Command="{Binding CancelCategoryTaskCommand}" 
+                        Background="Transparent" 
+                        Foreground="{DynamicResource SubTextBrush}" 
+                        FontSize="16" 
+                        Padding="8"
+                        CornerRadius="20"
+                        Cursor="Hand"/>
+            </Grid>
+
+            <!-- Scrollable Body -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16" Margin="0,0,12,0">
+    
+                    <!-- Main Task Setup -->
+                    <Grid ColumnDefinitions="*, *">
+                        <StackPanel Spacing="6" Margin="0,0,6,0">
+                            <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                            <TextBox Text="{Binding CategoryTaskInstruction, Mode=TwoWay}" PlaceholderText="e.g., Color the fruits RED and vegetables GREEN..."/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6" Margin="6,0,0,0">
+                            <TextBlock Text="Mode / Presentation" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                            <ComboBox SelectedIndex="{Binding SelectedSortingModeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Color Code (Match color to category)"/>
+                                <ComboBoxItem Content="Column Sort (Put items in table)"/>
+                                <ComboBoxItem Content="Bubble / Path Sort"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                    <!-- Category Group Manager -->
+                    <Grid ColumnDefinitions="*, Auto">
+                        <TextBlock Text="Categories &amp; Target Items" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+        
+                        <Button Grid.Column="1"
+                                Command="{Binding AddCategoryGroupCommand}" 
+                                Background="{DynamicResource SecondaryButtonBrush}" 
+                                Foreground="{DynamicResource PrimaryTextBrush}"
+                                Padding="10,6"
+                                CornerRadius="6"
+                                Cursor="Hand">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Width="12" Height="12" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                <TextBlock Text="Add Category Group" FontSize="12" FontWeight="Medium"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- ItemsControl for Categories -->
+                    <ItemsControl ItemsSource="{Binding CategoryGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                        CornerRadius="8" 
+                                        Padding="14" 
+                                        Margin="0,0,0,12"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1">
+                                    <StackPanel Spacing="10">
+                                        
+                                        <!-- Category Bar Header -->
+                                        <Grid ColumnDefinitions="*, 140, Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                            
+                                            <!-- Category Name -->
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Category Label" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                <TextBox Text="{Binding CategoryName, Mode=TwoWay}" PlaceholderText="e.g., Nouns, Red items, Fruits..."/>
+                                            </StackPanel>
+
+                                            <!-- Color / Code Key -->
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="Color / Target Code" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                <TextBox Text="{Binding ColorOrCode, Mode=TwoWay}" PlaceholderText="e.g., Red / Blue / #1"/>
+                                            </StackPanel>
+
+                                            <!-- Delete Group Button -->
+                                            <Button Grid.Column="2" 
+                                                    Command="{Binding $parent[Window].DataContext.DeleteCategoryGroupCommand}" 
+                                                    CommandParameter="{Binding}" 
+                                                    Background="{DynamicResource DangerBrush}" 
+                                                    Foreground="White"
+                                                    Padding="8"
+                                                    CornerRadius="6"
+                                                    VerticalAlignment="Bottom"
+                                                    Cursor="Hand"
+                                                    ToolTip.Tip="Delete Category">
+                                                <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                          Width="14" Height="14" Foreground="White"/>
+                                            </Button>
+                                        </Grid>
+
+                                        <!-- Associated Items Input -->
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Items in this category (comma-separated or items list)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                            <TextBox Text="{Binding CategoryItemsRawText, Mode=TwoWay}" 
+                                                     PlaceholderText="e.g., Apple, Banana, Cherry..." 
+                                                     AcceptsReturn="False"/>
+                                        </StackPanel>
+
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Modal Footer -->
+            <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto" Margin="0,16,0,0">
+                <!-- AI Auto-Sort Helper -->
+                <Button Grid.Column="0"
+                        Command="{Binding GenerateCategoriesWithAiCommand}"
+                        Background="{DynamicResource AccentButtonBrush}"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Padding="14,8"
+                        CornerRadius="6"
+                        Cursor="Hand">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Data="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 3 6.5 9.5 0 12l6.5 2.5L9 21l2.5-6.5L18 12l-6.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z" 
+                                  Width="14" Height="14" Foreground="#38BDF8"/>
+                        <TextBlock Text="Auto-Generate via AI" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- Footer Buttons -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Content="Cancel" 
+                            Command="{Binding CancelCategoryTaskCommand}" 
+                            Background="Transparent" 
+                            Foreground="{DynamicResource SubTextBrush}" 
+                            Padding="16,8"
+                            Cursor="Hand"/>
+                    <Button Content="Save to Worksheet" 
+                            Command="{Binding SaveCategoryTaskCommand}" 
+                            Background="{DynamicResource SuccessBrush}" 
+                            Foreground="{DynamicResource ButtonIconBrush}" 
+                            FontWeight="Bold" 
+                            Padding="20,8"
+                            CornerRadius="6"
+                            Cursor="Hand"/>
+                </StackPanel>
+            </Grid>
+
+        </Grid>
+    </Border>
+</Grid>
     </Grid>
 </Window>

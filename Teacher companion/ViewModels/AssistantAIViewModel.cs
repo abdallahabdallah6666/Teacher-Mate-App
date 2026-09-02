@@ -75,7 +75,7 @@ namespace Teacher_companion.ViewModels
 
                 // 4. Stream response tokens safely into the UI
                 await foreach (var token in LocalSmolLmAIService.Instance
-                    .GenerateContentStreamAsync(promptToSend, _cts.Token))
+                    .GenerateContentStreamAsync(promptToSend, SystemRole.AppSupport, _cts.Token))
                 {
                     sb.Append(token);
                     string updatedText = sb.ToString();

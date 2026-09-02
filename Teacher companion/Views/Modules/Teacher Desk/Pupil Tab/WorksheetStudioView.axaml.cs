@@ -182,7 +182,8 @@ namespace Teacher_companion
             string editorPath = Path.Combine(
                 AppContext.BaseDirectory,
                 "Assets",
-                "editor.html");
+                "Editors",
+                "WorksheetEditor.html");
 
             if (File.Exists(editorPath))
             {

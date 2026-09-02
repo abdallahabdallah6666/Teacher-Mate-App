@@ -362,7 +362,8 @@ namespace Teacher_companion.ViewModels
             string templatePath = Path.Combine(
                 AppContext.BaseDirectory,
                 "Assets",
-                "teaching-card-template.html");
+                "HTMLTemplates",
+                "TeachingCardTemplate.html");
 
             if (!File.Exists(templatePath))
             {
