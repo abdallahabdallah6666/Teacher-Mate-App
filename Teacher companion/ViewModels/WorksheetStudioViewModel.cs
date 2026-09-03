@@ -180,8 +180,8 @@ namespace Teacher_companion.ViewModels
 
         public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsAlertModalOpen || IsAiGenerating || 
             IsTaskTypePickerOpen || IsMatchEditorOpen || IsFillInTheBlanksEditorOpen || IsCategorySortingEditorOpen
-            || IsOddOneOutEditorOpen || IsHandwritingEditorOpen || IsPictureOrderingEditorOpen || IsDiagramLabelingEditorOpen
-			) && !IsEditorLoading;
+            || IsOddOneOutEditorOpen || IsHandwritingEditorOpen || IsPictureOrderingEditorOpen || IsDiagramLabelingEditorOpen ||
+			IsWordUnscrambleEditorOpen || IsSentenceScrambleEditorOpen) && !IsEditorLoading;
 
 		#endregion
 
@@ -243,7 +243,7 @@ namespace Teacher_companion.ViewModels
 						break;
 
 				    case "wordUnscramble":
-					    // Initialize Word Unscramble
+						OpenWordUnscrambleEditorForNewTask();
 					    break;
 
 				    case "wordSearch":
@@ -251,7 +251,7 @@ namespace Teacher_companion.ViewModels
 					    break;
 
 				    case "sentenceJumble":
-					    // Initialize Sentence Builder
+						OpenSentenceScrambleEditorForNewTask();
 					    break;
 
 				    default:
@@ -1613,6 +1613,178 @@ namespace Teacher_companion.ViewModels
 				DiagramImagePath = string.Empty;
 			}
 
+		#endregion
+
+			#region Word Unscramble Task Editor Modal
+
+			[ObservableProperty]
+			[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+			private bool _isWordUnscrambleEditorOpen = false;
+
+			[ObservableProperty]
+			private string _wordUnscrambleInstruction = string.Empty;
+
+			[ObservableProperty]
+			private ObservableCollection<WordUnscrambleItemViewModel> _wordUnscrambleItems = new();
+
+			public void OpenWordUnscrambleEditorForNewTask()
+			{
+				WordUnscrambleInstruction = "Unscramble the letters to write the correct words:";
+				WordUnscrambleItems.Clear();
+
+				WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("APPLE"));
+				WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("SCHOOL"));
+
+				IsWordUnscrambleEditorOpen = true;
+			}
+
+			[RelayCommand]
+			private void AddWordUnscrambleItem()
+			{
+				WordUnscrambleItems.Add(new WordUnscrambleItemViewModel());
+			}
+
+			[RelayCommand]
+			private void DeleteWordUnscrambleItem(WordUnscrambleItemViewModel item)
+			{
+				if (item != null && WordUnscrambleItems.Contains(item))
+				{
+					WordUnscrambleItems.Remove(item);
+				}
+			}
+
+			[RelayCommand]
+			private void CancelWordUnscrambleTask()
+			{
+				WordUnscrambleItems.Clear();
+				IsWordUnscrambleEditorOpen = false;
+			}
+
+			[RelayCommand]
+			private async Task SaveWordUnscrambleTaskAsync()
+			{
+				if (string.IsNullOrWhiteSpace(WordUnscrambleInstruction) || WordUnscrambleItems.Count == 0)
+					return;
+
+				var itemsList = WordUnscrambleItems
+					.Where(i => !string.IsNullOrWhiteSpace(i.OriginalWord))
+					.Select((i, index) => new
+					{
+						number = index + 1,
+						originalWord = i.OriginalWord.Trim(),
+						scrambledWord = string.IsNullOrWhiteSpace(i.ScrambledWord) ? i.OriginalWord.Trim() : i.ScrambledWord.Trim()
+					})
+					.ToList();
+
+				var taskPayload = new
+				{
+					type = "word-unscramble",
+					instruction = WordUnscrambleInstruction.Trim(),
+					items = itemsList
+				};
+
+				string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, new System.Text.Json.JsonSerializerOptions
+				{
+					WriteIndented = true
+				});
+
+				if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+				{
+					ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				}
+
+				WordUnscrambleItems.Clear();
+				IsWordUnscrambleEditorOpen = false;
+
+				await Task.CompletedTask;
+			}
+
+		#endregion
+
+			#region Sentence Scramble Task Editor Modal
+
+			[ObservableProperty]
+			[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+			private bool _isSentenceScrambleEditorOpen = false;
+
+			[ObservableProperty]
+			private string _sentenceScrambleInstruction = string.Empty;
+
+			[ObservableProperty]
+			private ObservableCollection<SentenceScrambleItemViewModel> _sentenceScrambleItems = new();
+
+			public void OpenSentenceScrambleEditorForNewTask()
+			{
+				SentenceScrambleInstruction = "Unscramble the words to make correct sentences:";
+				SentenceScrambleItems.Clear();
+
+				SentenceScrambleItems.Add(new SentenceScrambleItemViewModel("My name is Amine."));
+				SentenceScrambleItems.Add(new SentenceScrambleItemViewModel("I love cats, dogs and bunnies."));
+
+				IsSentenceScrambleEditorOpen = true;
+			}
+
+			[RelayCommand]
+			private void AddSentenceScrambleItem()
+			{
+				SentenceScrambleItems.Add(new SentenceScrambleItemViewModel());
+			}
+
+			[RelayCommand]
+			private void DeleteSentenceScrambleItem(SentenceScrambleItemViewModel item)
+			{
+				if (item != null && SentenceScrambleItems.Contains(item))
+				{
+					SentenceScrambleItems.Remove(item);
+				}
+			}
+
+			[RelayCommand]
+			private void CancelSentenceScrambleTask()
+			{
+				SentenceScrambleItems.Clear();
+				IsSentenceScrambleEditorOpen = false;
+			}
+
+			[RelayCommand]
+			private async Task SaveSentenceScrambleTaskAsync()
+			{
+				if (string.IsNullOrWhiteSpace(SentenceScrambleInstruction) || SentenceScrambleItems.Count == 0)
+					return;
+
+				var itemsList = SentenceScrambleItems
+					.Where(i => !string.IsNullOrWhiteSpace(i.OriginalSentence))
+					.Select((i, index) => new
+					{
+						number = index + 1,
+						originalSentence = i.OriginalSentence.Trim(),
+						scrambledSentence = string.IsNullOrWhiteSpace(i.ScrambledSentence) ? i.OriginalSentence.Trim() : i.ScrambledSentence.Trim()
+					})
+					.ToList();
+
+				var taskPayload = new
+				{
+					type = "sentence-scramble",
+					instruction = SentenceScrambleInstruction.Trim(),
+					items = itemsList
+				};
+
+				string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, new System.Text.Json.JsonSerializerOptions
+				{
+					WriteIndented = true
+				});
+
+				if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+				{
+					ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				}
+
+				SentenceScrambleItems.Clear();
+				IsSentenceScrambleEditorOpen = false;
+
+				await Task.CompletedTask;
+			}
+
 			#endregion
 
 		#endregion
@@ -2756,6 +2928,104 @@ namespace Teacher_companion.ViewModels
 					return sb.ToString();
 				}
 
+				if (type == "word-unscramble" || type == "wordUnscramble" || type == "unscramble")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					// Outer Task Container
+					sb.AppendLine("<div class=\"task-card word-unscramble-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Task Instruction
+					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 13px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+					bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
+
+					if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						sb.AppendLine("  <div class=\"unscramble-grid\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;\">");
+
+						int itemCounter = 1;
+						foreach (var item in itemsProp.EnumerateArray())
+						{
+							int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
+							string scrambled = item.TryGetProperty("scrambledWord", out var s) || item.TryGetProperty("ScrambledWord", out s) ? s.GetString() ?? "" : "";
+
+							sb.AppendLine("    <div class=\"unscramble-item\" style=\"display: flex; align-items: flex-start; gap: 8px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+
+							// Item Number
+							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 13px; min-width: 18px;\">{number}.</span>");
+
+							// Stacked Container: Scrambled Letters (Top) + Answer Line (Bottom)
+							sb.AppendLine("      <div style=\"display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1;\">");
+
+							// Top: Scrambled Letters (Hyphen-separated)
+							sb.AppendLine($"        <span style=\"font-weight: 700; font-size: 15px; letter-spacing: 1px; color: #0f172a; font-family: monospace; text-align: center;\">{System.Net.WebUtility.HtmlEncode(scrambled)}</span>");
+
+							// Bottom: Dashed Write-In Line
+							sb.AppendLine("        <div style=\"width: 100%; max-width: 160px; border-bottom: 1.5px dashed #94a3b8; height: 12px;\"></div>");
+
+							sb.AppendLine("      </div>"); // End stacked container
+							sb.AppendLine("    </div>"); // End item
+
+							itemCounter++;
+						}
+
+						sb.AppendLine("  </div>"); // End grid
+					}
+
+					sb.AppendLine("</div>");
+					return sb.ToString();
+				}
+
+				if (type == "sentence-scramble" || type == "sentenceScramble")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					// Outer Task Container
+					sb.AppendLine("<div class=\"task-card sentence-scramble-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Task Instruction Header
+					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+					bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
+
+					if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						sb.AppendLine("  <div class=\"sentence-scramble-list\" style=\"display: flex; flex-direction: column; gap: 14px;\">");
+
+						int itemCounter = 1;
+						foreach (var item in itemsProp.EnumerateArray())
+						{
+							int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
+							string scrambled = item.TryGetProperty("scrambledSentence", out var s) || item.TryGetProperty("ScrambledSentence", out s) ? s.GetString() ?? "" : "";
+
+							sb.AppendLine("    <div class=\"sentence-scramble-item\" style=\"display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+
+							// Item Number
+							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 13px; min-width: 20px;\">{number}.</span>");
+
+							// Stacked Block: Scrambled Tokens (Top) + Full-width Answer Line (Bottom)
+							sb.AppendLine("      <div style=\"display: flex; flex-direction: column; gap: 10px; flex: 1;\">");
+
+							// Top: Scrambled words and standalone punctuation (no brackets)
+							sb.AppendLine($"        <span style=\"font-weight: 600; font-size: 14px; color: #0f172a; line-height: 1.4;\">{System.Net.WebUtility.HtmlEncode(scrambled)}</span>");
+
+							// Bottom: Dashed write-in line for the student response
+							sb.AppendLine("        <div style=\"width: 100%; border-bottom: 1.5px dashed #94a3b8; height: 14px;\"></div>");
+
+							sb.AppendLine("      </div>"); // End stacked block
+							sb.AppendLine("    </div>"); // End item
+
+							itemCounter++;
+						}
+
+						sb.AppendLine("  </div>"); // End list
+					}
+
+					sb.AppendLine("</div>");
+					return sb.ToString();
+				}
+
 				// Fallback for general tasks
 				return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px;\"><p><b>{System.Net.WebUtility.HtmlEncode(instruction)}</b></p></div>";
 			}
@@ -2764,6 +3034,8 @@ namespace Teacher_companion.ViewModels
 				return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1;\"><pre>{System.Net.WebUtility.HtmlEncode(taskJson)}</pre></div>";
 			}
 		}
+
+		#region Tasks Classes
 
 		public partial class MatchPairItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
         {
@@ -2880,6 +3152,119 @@ namespace Teacher_companion.ViewModels
 			[ObservableProperty]
 			private double _pixelY;
 		}
+
+		public partial class WordUnscrambleItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _originalWord = string.Empty;
+
+			[ObservableProperty]
+			private string _scrambledWord = string.Empty;
+
+			public WordUnscrambleItemViewModel() { }
+
+			public WordUnscrambleItemViewModel(string originalWord, string scrambledWord = "")
+			{
+				OriginalWord = originalWord;
+				ScrambledWord = string.IsNullOrWhiteSpace(scrambledWord) ? ScrambleText(originalWord) : scrambledWord;
+			}
+
+			partial void OnOriginalWordChanged(string value)
+			{
+				ScrambledWord = ScrambleText(value);
+			}
+
+			[RelayCommand]
+			private void GenerateScramble()
+			{
+				ScrambledWord = ScrambleText(OriginalWord);
+			}
+
+			private static string ScrambleText(string input)
+			{
+				if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+
+				var cleanInput = input.Replace(" ", "").Replace("-", "").ToUpper();
+				if (cleanInput.Length <= 1) return cleanInput;
+
+				var chars = cleanInput.ToCharArray();
+				var rng = System.Random.Shared;
+
+				// Shuffle until guaranteed different from the original word (for length > 1)
+				do
+				{
+					for (int i = chars.Length - 1; i > 0; i--)
+					{
+						int k = rng.Next(i + 1);
+						(chars[i], chars[k]) = (chars[k], chars[i]);
+					}
+				} while (new string(chars) == cleanInput && cleanInput.Distinct().Count() > 1);
+
+				// Joins with hyphens (e.g., "P-P-L-E-A")
+				return string.Join("-", chars);
+			}
+		}
+
+		public partial class SentenceScrambleItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _originalSentence = string.Empty;
+
+			[ObservableProperty]
+			private string _scrambledSentence = string.Empty;
+
+			public SentenceScrambleItemViewModel() { }
+
+			public SentenceScrambleItemViewModel(string originalSentence, string scrambledSentence = "")
+			{
+				OriginalSentence = originalSentence;
+				ScrambledSentence = string.IsNullOrWhiteSpace(scrambledSentence)
+					? ScrambleSentenceWords(originalSentence)
+					: scrambledSentence;
+			}
+
+			partial void OnOriginalSentenceChanged(string value)
+			{
+				ScrambledSentence = ScrambleSentenceWords(value);
+			}
+
+			[RelayCommand]
+			private void GenerateScramble()
+			{
+				ScrambledSentence = ScrambleSentenceWords(OriginalSentence);
+			}
+
+			private static string ScrambleSentenceWords(string input)
+			{
+				if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+
+				// Extracts words and punctuation marks (e.g., '.', '?', '!', ',', ';') as separate tokens
+				var tokens = Regex.Matches(input, @"\w+|[^\w\s]")
+								  .Cast<Match>()
+								  .Select(m => m.Value)
+								  .ToArray();
+
+				if (tokens.Length <= 1) return input;
+
+				var rng = Random.Shared;
+				var shuffled = tokens.ToArray();
+
+				// Reshuffle tokens until they differ from the original order
+				do
+				{
+					for (int i = shuffled.Length - 1; i > 0; i--)
+					{
+						int k = rng.Next(i + 1);
+						(shuffled[i], shuffled[k]) = (shuffled[k], shuffled[i]);
+					}
+				} while (shuffled.SequenceEqual(tokens) && tokens.Distinct().Count() > 1);
+
+				// Format separated by slashes (e.g., "cat / . / sleeping / is / on / the / mat / The")
+				return string.Join(" / ", shuffled);
+			}
+		}
+
+		#endregion
 
 		#region Automatic Instruction Formatting Engine
 
