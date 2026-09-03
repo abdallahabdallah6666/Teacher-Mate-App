@@ -615,7 +615,7 @@
             </Border>
         </Grid>
 
-        <!-- Matching Task Overlay -->
+        <!-- Matching Task Editor Overlay -->
         <Grid Grid.RowSpan="3" 
               Background="{DynamicResource OverlayBackgroundBrush}" 
               IsVisible="{Binding IsMatchEditorOpen}">
@@ -834,7 +834,7 @@
             </Border>
         </Grid>
 
-        <!-- Filling-The-Blanks Task Overlay -->
+        <!-- Filling-The-Blanks Task Editor Overlay -->
         <Grid Grid.RowSpan="3" 
               Background="{DynamicResource OverlayBackgroundBrush}" 
               IsVisible="{Binding IsFillInTheBlanksEditorOpen}"
@@ -999,183 +999,903 @@
         </Grid>
 
         <!-- Category Sorting / Color by Code Task Editor Overlay -->
-<Grid Grid.RowSpan="3" 
-      Background="{DynamicResource OverlayBackgroundBrush}" 
-      IsVisible="{Binding IsCategorySortingEditorOpen}"
-      ZIndex="100">
-    <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
-            CornerRadius="16" 
-            Width="760" 
-            MaxHeight="680" 
-            HorizontalAlignment="Center" 
-            VerticalAlignment="Center" 
-            Padding="24" 
-            BorderBrush="{DynamicResource BorderBrush}" 
-            BorderThickness="1"
-            BoxShadow="0 20 40 0 #40000000">
-        <Grid RowDefinitions="Auto, *, Auto">
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsCategorySortingEditorOpen}"
+              ZIndex="100">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="760" 
+                    MaxHeight="680" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
     
-            <!-- Modal Header -->
-            <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,16">
-                <StackPanel Orientation="Vertical" Spacing="4">
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <!-- Category/Palette Icon -->
-                        <PathIcon Data="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61.43.53.43 1.28.01 1.83C4.24 20.4 5.07 21 6 21c.55 0 1-.45 1-1v-1c0-1.1.9-2 2-2h1c4.97 0 9-4.03 9-9 0-4.97-4.03-9-9-9zm-4.5 8c-.83 0-1.5-.67-1.5-1.5S6.67 8 7.5 8s1.5.67 1.5 1.5S8.33 11 7.5 11zm3-3c-.83 0-1.5-.67-1.5-1.5S9.67 5 10.5 5s1.5.67 1.5 1.5S11.33 8 10.5 8zm4 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm2.5 3c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" 
-                                  Width="20" Height="20" Foreground="#F59E0B"/>
-                        <TextBlock Text="Edit Sorting / Color by Code Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    </StackPanel>
-                    <TextBlock Text="Define categories, assigned colors/codes, and target words or items." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
-                </StackPanel>
-
-                <Button Grid.Column="1" 
-                        Content="✕" 
-                        Command="{Binding CancelCategoryTaskCommand}" 
-                        Background="Transparent" 
-                        Foreground="{DynamicResource SubTextBrush}" 
-                        FontSize="16" 
-                        Padding="8"
-                        CornerRadius="20"
-                        Cursor="Hand"/>
-            </Grid>
-
-            <!-- Scrollable Body -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="16" Margin="0,0,12,0">
-    
-                    <!-- Main Task Setup -->
-                    <Grid ColumnDefinitions="*, *">
-                        <StackPanel Spacing="6" Margin="0,0,6,0">
-                            <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
-                            <TextBox Text="{Binding CategoryTaskInstruction, Mode=TwoWay}" PlaceholderText="e.g., Color the fruits RED and vegetables GREEN..."/>
+                    <!-- Modal Header -->
+                    <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <!-- Category/Palette Icon -->
+                                <PathIcon Data="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61.43.53.43 1.28.01 1.83C4.24 20.4 5.07 21 6 21c.55 0 1-.45 1-1v-1c0-1.1.9-2 2-2h1c4.97 0 9-4.03 9-9 0-4.97-4.03-9-9-9zm-4.5 8c-.83 0-1.5-.67-1.5-1.5S6.67 8 7.5 8s1.5.67 1.5 1.5S8.33 11 7.5 11zm3-3c-.83 0-1.5-.67-1.5-1.5S9.67 5 10.5 5s1.5.67 1.5 1.5S11.33 8 10.5 8zm4 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm2.5 3c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" 
+                                          Width="20" Height="20" Foreground="#F59E0B"/>
+                                <TextBlock Text="Edit Sorting / Color by Code Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Define categories, assigned colors/codes, and target words or items." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6" Margin="6,0,0,0">
-                            <TextBlock Text="Mode / Presentation" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
-                            <ComboBox SelectedIndex="{Binding SelectedSortingModeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                <ComboBoxItem Content="Color Code (Match color to category)"/>
-                                <ComboBoxItem Content="Column Sort (Put items in table)"/>
-                                <ComboBoxItem Content="Bubble / Path Sort"/>
-                            </ComboBox>
+
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CancelCategoryTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"
+                                Cursor="Hand"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,12,0">
+    
+                            <!-- Main Task Setup -->
+                            <Grid ColumnDefinitions="*, *">
+                                <StackPanel Spacing="6" Margin="0,0,6,0">
+                                    <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <!-- Fully editable instruction text box (updates automatically via ViewModel observer or manual input) -->
+                                    <TextBox Text="{Binding CategoryTaskInstruction, Mode=TwoWay}" PlaceholderText="e.g., Color the fruits RED and vegetables GREEN..."/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="6" Margin="6,0,0,0">
+                                    <TextBlock Text="Mode / Presentation" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <ComboBox SelectedIndex="{Binding SelectedSortingModeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                        <ComboBoxItem Content="Color Code (Match color to category)"/>
+                                        <ComboBoxItem Content="Column Sort (Put items in table)"/>
+                                        <ComboBoxItem Content="Bubble / Path Sort"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                            <!-- Category Group Manager -->
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="Categories &amp; Target Items" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+
+                                <Button Grid.Column="1"
+                                        Command="{Binding AddCategoryGroupCommand}" 
+                                        Background="{DynamicResource SecondaryButtonBrush}" 
+                                        Foreground="{DynamicResource PrimaryTextBrush}"
+                                        Padding="10,6"
+                                        CornerRadius="6"
+                                        Cursor="Hand">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Width="12" Height="12" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock Text="Add Category Group" FontSize="12" FontWeight="Medium"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <!-- ItemsControl for Categories -->
+                            <ItemsControl ItemsSource="{Binding CategoryGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                CornerRadius="8" 
+                                                Padding="14" 
+                                                Margin="0,0,0,12"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <StackPanel Spacing="10">
+                                
+                                                <!-- Category Bar Header -->
+                                                <Grid ColumnDefinitions="*, 140, Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                    
+                                                    <!-- Category Name -->
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Category Label" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding CategoryName, Mode=TwoWay}" PlaceholderText="e.g., Fruits, Nouns, School Subjects..."/>
+                                                    </StackPanel>
+
+                                                    <!-- Color / Code Key -->
+                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                        <TextBlock Text="Color / Target Code" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding ColorOrCode, Mode=TwoWay}" PlaceholderText="e.g., Red, Blue, #1..."/>
+                                                    </StackPanel>
+
+                                                    <!-- Delete Group Button -->
+                                                    <Button Grid.Column="2" 
+                                                            Command="{Binding $parent[Window].DataContext.DeleteCategoryGroupCommand}" 
+                                                            CommandParameter="{Binding}" 
+                                                            Background="{DynamicResource DangerBrush}" 
+                                                            Foreground="White"
+                                                            Padding="8"
+                                                            CornerRadius="6"
+                                                            VerticalAlignment="Bottom"
+                                                            Cursor="Hand"
+                                                            ToolTip.Tip="Delete Category">
+                                                        <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                                  Width="14" Height="14" Foreground="White"/>
+                                                    </Button>
+                                                </Grid>
+
+                                                <!-- Associated Items Input -->
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="Items in this category (comma-separated)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                    <TextBox Text="{Binding CategoryItemsRawText, Mode=TwoWay}" 
+                                                             PlaceholderText="e.g., Apple, Banana, Cherry..." 
+                                                             AcceptsReturn="False"/>
+                                                </StackPanel>
+
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="*, Auto" Margin="0,16,0,0">
+                        <!-- Footer Action Buttons -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelCategoryTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"
+                                    Cursor="Hand"/>
+                            <Button Content="Save to Worksheet" 
+                                    Command="{Binding SaveCategoryTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"
+                                    Cursor="Hand"/>
                         </StackPanel>
                     </Grid>
 
-                    <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+                </Grid>
+            </Border>
+        </Grid>
 
-                    <!-- Category Group Manager -->
-                    <Grid ColumnDefinitions="*, Auto">
-                        <TextBlock Text="Categories &amp; Target Items" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
-        
+        <!-- Odd One Out Task Editor Overlay -->
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsOddOneOutEditorOpen}"
+              ZIndex="100">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="760" 
+                    MaxHeight="680" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
+    
+                    <!-- Modal Header -->
+                    <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <!-- Odd One Out / Target Focus Icon -->
+                                <PathIcon Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" 
+                                          Width="20" Height="20" Foreground="#EF4444"/>
+                                <TextBlock Text="Edit Odd One Out Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Add word groups and mark the odd word out for students to identify." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CancelOddOneOutTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"
+                                Cursor="Hand"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,12,0">
+    
+                            <!-- Main Task Setup -->
+                            <Grid ColumnDefinitions="*">
+                                <StackPanel Spacing="6" Margin="0,0,6,0">
+                                    <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <!-- Auto-formatted or manually editable instruction text -->
+                                    <TextBox Text="{Binding OddOneOutInstruction, Mode=TwoWay}" PlaceholderText="e.g., Read and cross out the odd word out..."/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                            <!-- Item Groups Manager Header -->
+                            <Grid ColumnDefinitions="*, Auto">
+                        <TextBlock Text="Word Groups" 
+                                   Foreground="{DynamicResource PrimaryTextBrush}" 
+                                   FontWeight="SemiBold" 
+                                   FontSize="14" 
+                                   VerticalAlignment="Center"/>
+
                         <Button Grid.Column="1"
-                                Command="{Binding AddCategoryGroupCommand}" 
+                                Command="{Binding AddOddOneOutGroupCommand}" 
                                 Background="{DynamicResource SecondaryButtonBrush}" 
                                 Foreground="{DynamicResource PrimaryTextBrush}"
                                 Padding="10,6"
                                 CornerRadius="6"
                                 Cursor="Hand">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Width="12" Height="12" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="Add Category Group" FontSize="12" FontWeight="Medium"/>
+                                <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" 
+                                          Width="12" 
+                                          Height="12" 
+                                          Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                <TextBlock Text="Add Word Group" 
+                                           FontSize="12" 
+                                           FontWeight="Medium"/>
                             </StackPanel>
                         </Button>
                     </Grid>
 
-                    <!-- ItemsControl for Categories -->
-                    <ItemsControl ItemsSource="{Binding CategoryGroups}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="{DynamicResource CardBackgroundBrush}" 
-                                        CornerRadius="8" 
-                                        Padding="14" 
-                                        Margin="0,0,0,12"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1">
-                                    <StackPanel Spacing="10">
-                                        
-                                        <!-- Category Bar Header -->
-                                        <Grid ColumnDefinitions="*, 140, Auto" ColumnSpacing="10" VerticalAlignment="Center">
-                                            
-                                            <!-- Category Name -->
-                                            <StackPanel Spacing="4">
-                                                <TextBlock Text="Category Label" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
-                                                <TextBox Text="{Binding CategoryName, Mode=TwoWay}" PlaceholderText="e.g., Nouns, Red items, Fruits..."/>
+                            <!-- ItemsControl for Odd One Out Groups -->
+                            <ItemsControl ItemsSource="{Binding OddOneOutGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                CornerRadius="8" 
+                                                Padding="14" 
+                                                Margin="0,0,0,12"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <StackPanel Spacing="10">
+            
+                                                <!-- Row Header / Control Row -->
+                                                <Grid ColumnDefinitions="*, 200, Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                
+                                                    <!-- Group Words Input -->
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Words in this row (comma-separated)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding WordsRawText, Mode=TwoWay}" PlaceholderText="e.g., Apple, Banana, Car, Orange..."/>
+                                                    </StackPanel>
+
+                                                    <!-- Odd Word Designation -->
+                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                        <TextBlock Text="Odd Word Out (Target Answer)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding OddWord, Mode=TwoWay}" PlaceholderText="e.g., Car"/>
+                                                    </StackPanel>
+
+                                                    <!-- Delete Group Button -->
+                                                    <Button Grid.Column="2" 
+                                                            Command="{Binding $parent[Window].DataContext.DeleteOddOneOutGroupCommand}" 
+                                                            CommandParameter="{Binding}" 
+                                                            Background="{DynamicResource DangerBrush}" 
+                                                            Foreground="White"
+                                                            Padding="8"
+                                                            CornerRadius="6"
+                                                            VerticalAlignment="Bottom"
+                                                            Cursor="Hand"
+                                                            ToolTip.Tip="Delete Row">
+                                                        <!-- FIXED PATH GEOMETRY STRING BELOW -->
+                                                        <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                                  Width="14" Height="14" Foreground="White"/>
+                                                    </Button>
+                                                </Grid>
+
                                             </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                                            <!-- Color / Code Key -->
-                                            <StackPanel Grid.Column="1" Spacing="4">
-                                                <TextBlock Text="Color / Target Code" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
-                                                <TextBox Text="{Binding ColorOrCode, Mode=TwoWay}" PlaceholderText="e.g., Red / Blue / #1"/>
-                                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
 
-                                            <!-- Delete Group Button -->
-                                            <Button Grid.Column="2" 
-                                                    Command="{Binding $parent[Window].DataContext.DeleteCategoryGroupCommand}" 
-                                                    CommandParameter="{Binding}" 
-                                                    Background="{DynamicResource DangerBrush}" 
-                                                    Foreground="White"
-                                                    Padding="8"
-                                                    CornerRadius="6"
-                                                    VerticalAlignment="Bottom"
-                                                    Cursor="Hand"
-                                                    ToolTip.Tip="Delete Category">
-                                                <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
-                                                          Width="14" Height="14" Foreground="White"/>
-                                            </Button>
-                                        </Grid>
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="*, Auto" Margin="0,16,0,0">
+                        <!-- Footer Action Buttons -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelOddOneOutTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"
+                                    Cursor="Hand"/>
+                            <Button Content="Save to Worksheet" 
+                                    Command="{Binding SaveOddOneOutTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"
+                                    Cursor="Hand"/>
+                        </StackPanel>
+                    </Grid>
 
-                                        <!-- Associated Items Input -->
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="Items in this category (comma-separated or items list)" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
-                                            <TextBox Text="{Binding CategoryItemsRawText, Mode=TwoWay}" 
-                                                     PlaceholderText="e.g., Apple, Banana, Cherry..." 
-                                                     AcceptsReturn="False"/>
-                                        </StackPanel>
-
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                </StackPanel>
-            </ScrollViewer>
-
-            <!-- Modal Footer -->
-            <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto" Margin="0,16,0,0">
-                <!-- AI Auto-Sort Helper -->
-                <Button Grid.Column="0"
-                        Command="{Binding GenerateCategoriesWithAiCommand}"
-                        Background="{DynamicResource AccentButtonBrush}"
-                        Foreground="{DynamicResource PrimaryTextBrush}"
-                        Padding="14,8"
-                        CornerRadius="6"
-                        Cursor="Hand">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <PathIcon Data="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 3 6.5 9.5 0 12l6.5 2.5L9 21l2.5-6.5L18 12l-6.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z" 
-                                  Width="14" Height="14" Foreground="#38BDF8"/>
-                        <TextBlock Text="Auto-Generate via AI" FontWeight="SemiBold"/>
-                    </StackPanel>
-                </Button>
-
-                <!-- Footer Buttons -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <Button Content="Cancel" 
-                            Command="{Binding CancelCategoryTaskCommand}" 
-                            Background="Transparent" 
-                            Foreground="{DynamicResource SubTextBrush}" 
-                            Padding="16,8"
-                            Cursor="Hand"/>
-                    <Button Content="Save to Worksheet" 
-                            Command="{Binding SaveCategoryTaskCommand}" 
-                            Background="{DynamicResource SuccessBrush}" 
-                            Foreground="{DynamicResource ButtonIconBrush}" 
-                            FontWeight="Bold" 
-                            Padding="20,8"
-                            CornerRadius="6"
-                            Cursor="Hand"/>
-                </StackPanel>
-            </Grid>
-
+                </Grid>
+            </Border>
         </Grid>
-    </Border>
-</Grid>
+
+        <!-- Handwriting Task Editor Overlay -->
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsHandwritingEditorOpen}"
+              ZIndex="100">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="760" 
+                    MaxHeight="680" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
+    
+                    <!-- Modal Header -->
+                    <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <!-- Handwriting / Edit Pencil Icon -->
+                                <PathIcon Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" 
+                                          Width="20" Height="20" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                <TextBlock Text="Edit Handwriting Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Configure letter tracing, word copying, or dictation lines." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+
+                        <!-- Action Button Group: Close -->
+                        <Button Grid.Column="1"
+                                Content="✕" 
+                                Command="{Binding CancelHandwritingTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"
+                                Cursor="Hand"
+                                VerticalAlignment="Top"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,12,0">
+    
+                            <!-- Main Task Setup: Instruction Header & Mode Dropdown side-by-side -->
+                            <Grid ColumnDefinitions="*, 200" ColumnSpacing="16">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <TextBox Text="{Binding HandwritingInstructionText, Mode=TwoWay}" PlaceholderText="e.g., Write the words neatly on the lines..."/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Spacing="6">
+                                    <TextBlock Text="Handwriting Mode" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <ComboBox SelectedIndex="{Binding SelectedHandwritingModeIndex, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBoxItem Content="Following (Model Text)" />
+                                        <ComboBoxItem Content="Dictation (Empty Lines)" />
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- DICTATION MODE EXTRA OPTION -->
+                            <StackPanel Spacing="6" IsVisible="{Binding IsDictationMode}">
+                                <TextBlock Text="Number of Writing Lines" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <NumericUpDown Value="{Binding DictationLineCount, Mode=TwoWay}"
+                                               Minimum="1"
+                                               Maximum="10"
+                                               FormatString="0"
+                                               HorizontalAlignment="Stretch" />
+                            </StackPanel>
+
+                            <!-- FOLLOWING MODE SECTION -->
+                            <StackPanel Spacing="16" IsVisible="{Binding IsFollowingMode}">
+                                <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                                <!-- Item Manager Header -->
+                                <Grid ColumnDefinitions="*, Auto">
+                                    <TextBlock Text="Model Words / Sentences" 
+                                               Foreground="{DynamicResource PrimaryTextBrush}" 
+                                               FontWeight="SemiBold" 
+                                               FontSize="14" 
+                                               VerticalAlignment="Center"/>
+
+                                    <Button Grid.Column="1"
+                                            Command="{Binding AddHandwritingLineCommand}" 
+                                            Background="{DynamicResource SecondaryButtonBrush}" 
+                                            Foreground="{DynamicResource PrimaryTextBrush}"
+                                            Padding="10,6"
+                                            CornerRadius="6"
+                                            Cursor="Hand">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" 
+                                                      Width="12" Height="12" 
+                                                      Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                            <TextBlock Text="Add Line" FontSize="12" FontWeight="Medium"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <!-- ItemsControl for Handwriting Lines (Unnumbered) -->
+                                <ItemsControl ItemsSource="{Binding EditingHandwritingLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                    CornerRadius="8" 
+                                                    Padding="14" 
+                                                    Margin="0,0,0,12"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1">
+                                                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                            
+                                                    <!-- Word/Text Input -->
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Text="Text Model" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                                        <TextBox Text="{Binding Text, Mode=TwoWay}" PlaceholderText="Enter word or short phrase to copy..."/>
+                                                    </StackPanel>
+
+                                                    <!-- Delete Line Button -->
+                                                    <Button Grid.Column="1" 
+                                                            Command="{Binding $parent[ItemsControl].DataContext.DeleteHandwritingLineCommand}" 
+                                                            CommandParameter="{Binding}" 
+                                                            Background="{DynamicResource DangerBrush}" 
+                                                            Foreground="White"
+                                                            Padding="8"
+                                                            CornerRadius="6"
+                                                            VerticalAlignment="Bottom"
+                                                            Cursor="Hand"
+                                                            ToolTip.Tip="Remove line">
+                                                        <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                                  Width="14" Height="14" Foreground="White"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="*, Auto" Margin="0,16,0,0">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelHandwritingTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"
+                                    Cursor="Hand"/>
+                            <Button Content="Save to Worksheet" 
+                                    Command="{Binding SaveHandwritingTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"
+                                    Cursor="Hand"/>
+                        </StackPanel>
+                    </Grid>
+
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Picture order Task Editor Overlay -->
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsPictureOrderingEditorOpen}">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    Width="720" 
+                    MaxHeight="660" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
+    
+                    <!-- Modal Header -->
+                    <Grid Grid.ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Data="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-5-7l-3 3.72L9 13l-3 4h12l-4-5z" 
+                                          Width="20" Height="20" Foreground="#38BDF8"/>
+                                <TextBlock Text="Configure Picture Ordering Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Import image sequence steps and arrange them in the correct target order." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CancelPictureOrderingTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,8,0">
+    
+                            <!-- Basic Task Options -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <TextBox Text="{Binding PictureOrderingInstructionText, Mode=TwoWay}" PlaceholderText="e.g. Look at the pictures and order them from 1 to 4:"/>
+                            </StackPanel>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                            <!-- Action Buttons Bar -->
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="Picture Sequence (Correct Order)" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <!-- Import Image Slot Button -->
+                                    <Button Command="{Binding AddPictureOrderingItemCommand}" 
+                                            Background="{DynamicResource SecondaryButtonBrush}" 
+                                            Foreground="{DynamicResource PrimaryTextBrush}"
+                                            Padding="10,6"
+                                            CornerRadius="6"
+                                            ToolTip.Tip="Add Image Step Slot">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Width="12" Height="12" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                            <TextBlock Text="Add Step Slot" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Dynamic Items List for Ordering Cards -->
+                            <ItemsControl ItemsSource="{Binding EditingPictureOrderingItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                CornerRadius="8" 
+                                                Padding="12" 
+                                                Margin="0,0,0,10"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <Grid ColumnDefinitions="Auto, *, Auto, Auto" VerticalAlignment="Center" ColumnSpacing="12">
+                                
+                                                <!-- STEP NUMBER BADGE -->
+                                                <Border Grid.Column="0" 
+                                                        Background="{DynamicResource SecondaryButtonBrush}" 
+                                                        CornerRadius="16" 
+                                                        Width="32" Height="32" 
+                                                        VerticalAlignment="Center" 
+                                                        HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding StepNumber}" 
+                                                               FontWeight="Bold" 
+                                                               FontSize="13" 
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" 
+                                                               HorizontalAlignment="Center" 
+                                                               VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <!-- READONLY IMAGE NAME FIELD + IMPORT BUTTON -->
+                                                <Grid Grid.Column="1" RowDefinitions="Auto, Auto" RowSpacing="6">
+                                                    <TextBlock Text="Imported Image Reference" FontSize="11" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                                    
+                                                    <Grid Grid.Row="1" ColumnDefinitions="*, Auto">
+                                                        <!-- Locked Display for Image File Name -->
+                                                        <TextBox Grid.Column="0" 
+                                                                 Text="{Binding ImageFileName, Mode=OneWay}" 
+                                                                 IsReadOnly="True"
+                                                                 Focusable="False"
+                                                                 Background="{DynamicResource SurfaceBackgroundBrush}"
+                                                                 Foreground="{DynamicResource SubTextBrush}"
+                                                                 PlaceholderText="No image selected..."/>
+
+                                                        <!-- Browse/Import Image Button -->
+                                                        <Button Grid.Column="1" 
+                                                                Command="{Binding $parent[ItemsControl].DataContext.BrowsePictureOrderingImageCommand}" 
+                                                                CommandParameter="{Binding}"
+                                                                Background="{DynamicResource SecondaryButtonBrush}"
+                                                                Margin="6,0,0,0"
+                                                                Padding="12,0"
+                                                                CornerRadius="6"
+                                                                VerticalAlignment="Stretch"
+                                                                ToolTip.Tip="Import Image File">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                                <PathIcon Data="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z" 
+                                                                          Width="14" Height="14" 
+                                                                          Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                                <TextBlock Text="Import Image" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </Grid>
+                                                </Grid>
+
+                                                <!-- REORDER CONTROLS -->
+                                                <StackPanel Grid.Column="2" Orientation="Vertical" Spacing="2" VerticalAlignment="Center">
+                                                    <Button Command="{Binding $parent[Window].DataContext.MovePictureOrderingItemUpCommand}" 
+                                                            CommandParameter="{Binding}" 
+                                                            Background="Transparent" 
+                                                            Padding="4,2" 
+                                                            ToolTip.Tip="Move Up">
+                                                        <PathIcon Data="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z" Width="12" Height="12"/>
+                                                    </Button>
+                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.MovePictureOrderingItemDownCommand}" 
+                                                            CommandParameter="{Binding}" 
+                                                            Background="Transparent" 
+                                                            Padding="4,2" 
+                                                            ToolTip.Tip="Move Down">
+                                                        <PathIcon Data="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z" Width="12" Height="12"/>
+                                                    </Button>
+                                                </StackPanel>
+
+                                                <!-- DELETE BUTTON -->
+                                                <Button Grid.Column="3" 
+                                                        Command="{Binding $parent[Window].DataContext.DeletePictureOrderingItemCommand}" 
+                                                        CommandParameter="{Binding}" 
+                                                        Background="{DynamicResource DangerBrush}" 
+                                                        Foreground="White"
+                                                        Padding="8"
+                                                        CornerRadius="6"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="Remove step">
+                                                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                                          Width="14" Height="14" Foreground="White"/>
+                                                </Button>
+
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto" Margin="0,16,0,0">
+
+                        <!-- Actions on Bottom Right -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelPictureOrderingTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"/>
+                            <Button Content="Save Task" 
+                                    Command="{Binding SavePictureOrderingTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"/>
+                        </StackPanel>
+                    </Grid>
+
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Diagram Labeling Task Editor Overlay -->
+        <Grid Grid.RowSpan="3" 
+              Background="{DynamicResource OverlayBackgroundBrush}" 
+              IsVisible="{Binding IsDiagramLabelingEditorOpen}">
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    CornerRadius="16" 
+                    MinWidth="840"
+                    MaxWidth="1200" 
+                    MaxHeight="720" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Padding="24" 
+                    BorderBrush="{DynamicResource BorderBrush}" 
+                    BorderThickness="1"
+                    BoxShadow="0 20 40 0 #40000000">
+                <Grid RowDefinitions="Auto, *, Auto">
+    
+                    <!-- Modal Header -->
+                    <Grid Grid.ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                        <StackPanel Orientation="Vertical" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <!-- Label/Tag Icon -->
+                                <PathIcon Data="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16zM16 17H5V7h11l3.55 5L16 17z" 
+                                          Width="20" Height="20" Foreground="#38BDF8"/>
+                                <TextBlock Text="Configure Diagram Labeling Task" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="Upload a diagram image and click on target areas to add label positions." FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" 
+                                Content="✕" 
+                                Command="{Binding CancelDiagramLabelingTaskCommand}" 
+                                Background="Transparent" 
+                                Foreground="{DynamicResource SubTextBrush}" 
+                                FontSize="16" 
+                                Padding="8"
+                                CornerRadius="20"/>
+                    </Grid>
+
+                    <!-- Scrollable Body -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="16" Margin="0,0,8,0">
+    
+                            <!-- Basic Task Options -->
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Instruction Header" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <TextBox Text="{Binding DiagramInstructionText, Mode=TwoWay}" PlaceholderText="e.g. Label the parts of the plant using the word bank:"/>
+                                </StackPanel>
+
+                                <CheckBox Grid.Column="1"
+                                          IsChecked="{Binding ShowWordBank, Mode=TwoWay}"
+                                          Content="Include Word Bank"
+                                          VerticalAlignment="Bottom"
+                                          Margin="0,0,0,4"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </Grid>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Height="1"/>
+
+                            <!-- Diagram Canvas / Preview Bar -->
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="Diagram Canvas (Click to Add Label)" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                        
+                                <!-- Import Diagram Button -->
+                                <Button Grid.Column="1"
+                                        Command="{Binding BrowseDiagramImageCommand}" 
+                                        Background="{DynamicResource SecondaryButtonBrush}" 
+                                        Foreground="{DynamicResource PrimaryTextBrush}"
+                                        Padding="10,6"
+                                        CornerRadius="6"
+                                        ToolTip.Tip="Import Base Image">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Data="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z" Width="12" Height="12" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock Text="Upload Diagram" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <!-- Interactive Diagram Overlay -->
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" 
+                                          VerticalScrollBarVisibility="Auto"
+                                          IsVisible="{Binding DiagramImage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <Grid Width="{Binding DiagramImageWidth}" 
+                                      Height="{Binding DiagramImageHeight}"
+                                      HorizontalAlignment="Center" 
+                                      VerticalAlignment="Center">
+
+                                    <!-- 1. Layered Image ensuring exact 1:1 pixel mapping with Canvas -->
+                                    <Image Source="{Binding DiagramImage}" 
+                                           Width="{Binding DiagramImageWidth}" 
+                                           Height="{Binding DiagramImageHeight}" 
+                                           Stretch="None"/>
+
+                                    <!-- 2. Overlay Canvas for clicks & rendering badges -->
+                                    <ItemsControl ItemsSource="{Binding DiagramLabels}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <Canvas Name="DiagramCanvas" 
+                                                        Background="Transparent"
+                                                        Width="{Binding DiagramImageWidth}" 
+                                                        Height="{Binding DiagramImageHeight}"
+                                                        PointerPressed="OnDiagramCanvasPointerPressed"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+
+                                        <!-- Correctly pass Canvas coordinates to the generated ContentPresenter container -->
+                                        <ItemsControl.Styles>
+                                            <Style Selector="ItemsControl > ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding PixelX}"/>
+                                                <Setter Property="Canvas.Top" Value="{Binding PixelY}"/>
+                                            </Style>
+                                        </ItemsControl.Styles>
+
+                                        <!-- Badge Template centered over click coordinates -->
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="24" Height="24"
+                                                        CornerRadius="12"
+                                                        Background="#38BDF8"
+                                                        RenderTransform="translate(-12px, -12px)">
+                                                    <TextBlock Text="{Binding Number}" 
+                                                               Foreground="White" 
+                                                               FontWeight="Bold" 
+                                                               FontSize="11"
+                                                               HorizontalAlignment="Center" 
+                                                               VerticalAlignment="Center"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </ScrollViewer>
+
+                            <!-- Dynamic Items List for Point Labels -->
+                            <TextBlock Text="Defined Labels &amp; Answers" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="14"/>
+
+                            <ItemsControl ItemsSource="{Binding DiagramLabels}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBackgroundBrush}" 
+                                                CornerRadius="8" 
+                                                Padding="10,8" 
+                                                Margin="0,0,0,8"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <Grid ColumnDefinitions="Auto, *, Auto" VerticalAlignment="Center" ColumnSpacing="12">
+                                
+                                                <!-- BADGE NUMBER -->
+                                                <Border Grid.Column="0" 
+                                                        Background="{DynamicResource SecondaryButtonBrush}" 
+                                                        CornerRadius="14" 
+                                                        Width="28" Height="28" 
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Number}" 
+                                                               FontWeight="Bold" 
+                                                               FontSize="12" 
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" 
+                                                               HorizontalAlignment="Center" 
+                                                               VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <!-- LABEL VALUE INPUT -->
+                                                <TextBox Grid.Column="1" 
+                                                         Text="{Binding CorrectAnswer, Mode=TwoWay}" 
+                                                         PlaceholderText="Enter correct label name (e.g. Petal, Nucleus)..."
+                                                         VerticalAlignment="Center"/>
+
+                                                <!-- DELETE LABEL BUTTON -->
+                                                <Button Grid.Column="2" 
+                                                        Command="{Binding $parent[Window].DataContext.DeleteDiagramLabelCommand}" 
+                                                        CommandParameter="{Binding}" 
+                                                        Background="{DynamicResource DangerBrush}" 
+                                                        Foreground="White"
+                                                        Padding="6"
+                                                        CornerRadius="6"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="Remove label pointer">
+                                                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" 
+                                                              Width="12" Height="12" Foreground="White"/>
+                                                </Button>
+
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Modal Footer -->
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto" Margin="0,16,0,0">
+                        <!-- Actions on Bottom Right -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Cancel" 
+                                    Command="{Binding CancelDiagramLabelingTaskCommand}" 
+                                    Background="Transparent" 
+                                    Foreground="{DynamicResource SubTextBrush}" 
+                                    Padding="16,8"/>
+                            <Button Content="Save Task" 
+                                    Command="{Binding SaveDiagramLabelingTaskCommand}" 
+                                    Background="{DynamicResource SuccessBrush}" 
+                                    Foreground="{DynamicResource ButtonIconBrush}" 
+                                    FontWeight="Bold" 
+                                    Padding="20,8"
+                                    CornerRadius="6"/>
+                        </StackPanel>
+                    </Grid>
+
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

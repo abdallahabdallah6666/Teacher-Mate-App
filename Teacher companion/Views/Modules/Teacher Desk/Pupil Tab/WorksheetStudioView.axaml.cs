@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.Input;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -320,6 +321,22 @@ namespace Teacher_companion
             await ExportEditorToPdfAsync();
         }
 
-        #endregion
-    }
+		#endregion
+
+		private void OnDiagramCanvasPointerPressed(object? sender, PointerPressedEventArgs e)
+		{
+			// Only trigger on primary (left) mouse click
+			var pointProps = e.GetCurrentPoint(sender as Control).Properties;
+			if (!pointProps.IsLeftButtonPressed) return;
+
+			if (sender is Canvas canvas && ViewModel != null)
+			{
+				// Get click position relative to the Canvas bounds
+				var position = e.GetPosition(canvas);
+
+				// Forward pixel X and Y directly to your WorksheetStudioViewModel
+				ViewModel.AddDiagramLabelAtPointer(position.X, position.Y);
+			}
+		}
+	}
 }
