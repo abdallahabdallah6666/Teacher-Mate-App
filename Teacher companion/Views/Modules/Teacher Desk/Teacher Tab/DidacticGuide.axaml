@@ -32,7 +32,7 @@
 
         <!-- Bright Yellow Previous Button -->
         <Style Selector="Button.PrevBtn">
-            <Setter Property="Background" Value="{DynamicResource WarningBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PrintButtonBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ThemeBackgroundBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="CornerRadius" Value="8"/>
@@ -40,7 +40,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.PrevBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WarningDarkBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PrintButtonBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ThemeBackgroundBrush}"/>
         </Style>
 
@@ -54,7 +54,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.NextBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SuccessDarkBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextLightBrush}"/>
         </Style>
 
@@ -123,7 +123,7 @@
                 </ScrollViewer>
 
                 <!-- Floating Pagination & Page Indicator Inside PDF Holder -->
-                <Border Background="{DynamicResource SurfaceCardDarkBrush}" 
+                <Border Background="{DynamicResource ControlBackgroundBrush}" 
                         BorderBrush="{DynamicResource CardBorderBrush}" 
                         BorderThickness="1" 
                         CornerRadius="10" 

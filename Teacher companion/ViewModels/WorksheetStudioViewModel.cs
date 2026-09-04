@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
 using Avalonia.Platform.Storage;
+using System.Runtime.CompilerServices;
 
 namespace Teacher_companion.ViewModels
 {
@@ -68,20 +69,20 @@ namespace Teacher_companion.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
-        private bool _isAlertModalOpen = false;
+        private bool _isConfirmModalOpen = false;
 
         [ObservableProperty]
-        private string _alertMessageText = "Don't forget to enter a Session Objective first so the AI knows what to generate!";
+        private string _confirmMessageText = "The AI generation will clear the actual worksheet content. Do you want to proceed?";
 
         [ObservableProperty]
-        private string _alertTitleText = "Notice";
+        private string _confirmTitleText = "Clear Worksheet?";
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
         private bool _isAiGenerating;
 
         [ObservableProperty]
-        private string _aiStatusMessage = "Generating teaching card content...";
+        private string _aiStatusMessage = "Generating Worksheet content...";
 
         #endregion
 
@@ -178,13 +179,13 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsAlertModalOpen || IsAiGenerating || 
+        public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsConfirmModalOpen || IsAiGenerating || 
             IsTaskTypePickerOpen || IsMatchEditorOpen || IsFillInTheBlanksEditorOpen || IsCategorySortingEditorOpen
             || IsOddOneOutEditorOpen || IsHandwritingEditorOpen || IsPictureOrderingEditorOpen || IsDiagramLabelingEditorOpen ||
-			IsWordUnscrambleEditorOpen || IsSentenceScrambleEditorOpen) && !IsEditorLoading;
+			IsWordUnscrambleEditorOpen || IsSentenceScrambleEditorOpen || IsImageWordMatchEditorOpen) && !IsEditorLoading;
 
 		#endregion
-
+		
 		#region Tasks
 
 		    #region Task Type Picker Modal
@@ -205,453 +206,326 @@ namespace Teacher_companion.ViewModels
 			    IsTaskTypePickerOpen = false;
 		    }
 
-		    [RelayCommand]
-		    private void AddNewTask(string taskType)
-		    {
-			    if (string.IsNullOrWhiteSpace(taskType))
-				    return;
+			[RelayCommand]
+			private void AddNewTask(string taskType)
+			{
+				if (string.IsNullOrWhiteSpace(taskType))
+					return;
 
-			    switch (taskType)
-			    {
-				    case "match":
-					    OpenMatchEditorForNewTask();
-					    break;
+				switch (taskType)
+				{
+					case "match":
+						OpenMatchEditorForNewTask();
+						break;
 
-				    case "fillGaps":
-					    OpenFillInTheBlanksEditorForNewTask();
-					    break;
+					case "fillGaps":
+						OpenFillInTheBlanksEditorForNewTask();
+						break;
 
-				    case "colorCode":
-				    case "categorySort":
-					    OpenCategorySortingEditorForNewTask();
-					    break;
+					case "colorCode":
+					case "categorySort":
+						OpenCategorySortingEditorForNewTask();
+						break;
 
-				    case "circleOdd":
-					    OpenOddOneOutEditorForNewTask();
-					    break;
+					case "circleOdd":
+						OpenOddOneOutEditorForNewTask();
+						break;
 
-				    case "handwriting":
-                    OpenHandwritingEditorForNewTask();
-					    break;
+					case "handwriting":
+						OpenHandwritingEditorForNewTask();
+						break;
 
-				    case "pictureOrder":
-                    OpenPictureOrderingEditorForNewTask();
-					    break;
+					case "pictureOrder":
+						OpenPictureOrderingEditorForNewTask();
+						break;
 
-				    case "labelPicture":
+					case "labelPicture":
 						OpenDiagramLabelingEditorForNewTask();
 						break;
 
-				    case "wordUnscramble":
+					case "wordUnscramble":
 						OpenWordUnscrambleEditorForNewTask();
-					    break;
+						break;
 
-				    case "wordSearch":
-					    // Initialize Word Search
-					    break;
+					case "picturesChoices":
+						OpenImageWordMatchEditorForNewTask();
+						break;
 
-				    case "sentenceJumble":
+					case "sentenceJumble":
 						OpenSentenceScrambleEditorForNewTask();
-					    break;
+						break;
 
-				    default:
-					    System.Diagnostics.Debug.WriteLine($"Unknown task type selected: {taskType}");
-					    break;
-			    }
+					default:
+						System.Diagnostics.Debug.WriteLine($"Unknown task type selected: {taskType}");
+						break;
+				}
 
-			    CloseTaskTypePicker();
-		    }
+				CloseTaskTypePicker();
+			}
 
-		    #endregion
+			#endregion
 
-		    #region Matching Pairs Task Editor Modal
+			#region Matching Pairs Task Editor Modal
 
-		    [ObservableProperty]
-                [NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
-                private bool _isMatchEditorOpen = false;
+					[ObservableProperty]
+					[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+					private bool _isMatchEditorOpen = false;
 
-                // Task metadata
-                [ObservableProperty]
-                private string _matchInstructionText = "Match column A with column B:";
+					// Task metadata
+					[ObservableProperty]
+					private string _matchInstructionText = "Match column A with column B:";
 
-                public ObservableCollection<MatchPairItem> EditingMatchPairs { get; } = new();
+					public ObservableCollection<MatchPairItem> EditingMatchPairs { get; } = new();
 
-                private void OpenMatchEditorForNewTask()
-                {
-                    MatchInstructionText = "Match column A with column B:";
+					private void OpenMatchEditorForNewTask()
+					{
+						MatchInstructionText = "Match column A with column B:";
 
-                    EditingMatchPairs.Clear();
-                    AddMatchPair(); // Add 1 initial row
+						EditingMatchPairs.Clear();
+						AddMatchPair(); // Add 1 initial row
 
-                    IsMatchEditorOpen = true;
-                }
+						IsMatchEditorOpen = true;
+					}
 
-                [RelayCommand]
-                private void AddMatchPair()
-                {
-                    EditingMatchPairs.Add(new MatchPairItem
-                    {
-                        UniqueId = Guid.NewGuid().ToString("N")
-                    });
-                }
+					[RelayCommand]
+					private void AddMatchPair()
+					{
+						EditingMatchPairs.Add(new MatchPairItem
+						{
+							UniqueId = Guid.NewGuid().ToString("N")
+						});
+					}
 
-                [RelayCommand]
-                private void DeleteMatchPair(MatchPairItem pair)
-                {
-                    if (pair != null && EditingMatchPairs.Contains(pair))
-                    {
-                        // Clean up left image file if it belongs to the app's TaskImages folder
-                        if (!string.IsNullOrEmpty(pair.LeftImagePath))
-                        {
-                            try
-                            {
-                                string appImagesDirectory = System.IO.Path.Combine(
-                                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                    "TeacherCompanion",
-                                    "TaskImages");
+					[RelayCommand]
+					private void DeleteMatchPair(MatchPairItem pair)
+					{
+						if (pair != null && EditingMatchPairs.Contains(pair))
+						{
+							// Clean up left image file if it belongs to the app's TaskImages folder
+							if (!string.IsNullOrEmpty(pair.LeftImagePath))
+							{
+								try
+								{
+									string appImagesDirectory = System.IO.Path.Combine(
+										Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+										"TeacherCompanion",
+										"TaskImages");
 
-                                if (pair.LeftImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
-                                    && System.IO.File.Exists(pair.LeftImagePath))
-                                {
-                                    System.IO.File.Delete(pair.LeftImagePath);
-                                }
-                            }
-                            catch
-                            {
-                                // Suppress IO exceptions if file is locked or already deleted
-                            }
-                        }
+									if (pair.LeftImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
+										&& System.IO.File.Exists(pair.LeftImagePath))
+									{
+										System.IO.File.Delete(pair.LeftImagePath);
+									}
+								}
+								catch
+								{
+									// Suppress IO exceptions if file is locked or already deleted
+								}
+							}
 
-                        // Clean up right image file if it belongs to the app's TaskImages folder
-                        if (!string.IsNullOrEmpty(pair.RightImagePath))
-                        {
-                            try
-                            {
-                                string appImagesDirectory = System.IO.Path.Combine(
-                                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                    "TeacherCompanion",
-                                    "TaskImages");
+							// Clean up right image file if it belongs to the app's TaskImages folder
+							if (!string.IsNullOrEmpty(pair.RightImagePath))
+							{
+								try
+								{
+									string appImagesDirectory = System.IO.Path.Combine(
+										Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+										"TeacherCompanion",
+										"TaskImages");
 
-                                if (pair.RightImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
-                                    && System.IO.File.Exists(pair.RightImagePath))
-                                {
-                                    System.IO.File.Delete(pair.RightImagePath);
-                                }
-                            }
-                            catch
-                            {
-                                // Suppress IO exceptions if file is locked or already deleted
-                            }
-                        }
+									if (pair.RightImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
+										&& System.IO.File.Exists(pair.RightImagePath))
+									{
+										System.IO.File.Delete(pair.RightImagePath);
+									}
+								}
+								catch
+								{
+									// Suppress IO exceptions if file is locked or already deleted
+								}
+							}
 
-                        EditingMatchPairs.Remove(pair);
-                    }
-                }
+							EditingMatchPairs.Remove(pair);
+						}
+					}
 
-                [RelayCommand]
-                private void ShuffleMatchPairs()
-                {
-                    if (EditingMatchPairs.Count <= 1) return;
+					[RelayCommand]
+					private void ShuffleMatchPairs()
+					{
+						if (EditingMatchPairs.Count <= 1) return;
 
-                    var rng = Random.Shared;
+						var rng = Random.Shared;
 
-                    // Extract all right-side data so we can shuffle them independently of the left side
-                    var rightData = EditingMatchPairs.Select(p => new
-                    {
-                        p.RightText,
-                        p.RightImagePath,
-                        p.IsRightImageLocked
-                    }).ToList();
+						// Extract all right-side data so we can shuffle them independently of the left side
+						var rightData = EditingMatchPairs.Select(p => new
+						{
+							p.RightText,
+							p.RightImagePath,
+							p.IsRightImageLocked
+						}).ToList();
 
-                    // Shuffle the right-side collection using Fisher-Yates
-                    int n = rightData.Count;
-                    while (n > 1)
-                    {
-                        n--;
-                        int k = rng.Next(n + 1);
-                        var temp = rightData[k];
-                        rightData[k] = rightData[n];
-                        rightData[n] = temp;
-                    }
+						// Shuffle the right-side collection using Fisher-Yates
+						int n = rightData.Count;
+						while (n > 1)
+						{
+							n--;
+							int k = rng.Next(n + 1);
+							var temp = rightData[k];
+							rightData[k] = rightData[n];
+							rightData[n] = temp;
+						}
 
-                    // Apply the shuffled right-side values back to the rows
-                    for (int i = 0; i < EditingMatchPairs.Count; i++)
-                    {
-                        EditingMatchPairs[i].RightText = rightData[i].RightText;
-                        EditingMatchPairs[i].RightImagePath = rightData[i].RightImagePath;
-                        EditingMatchPairs[i].IsRightImageLocked = rightData[i].IsRightImageLocked;
-                    }
-                }
+						// Apply the shuffled right-side values back to the rows
+						for (int i = 0; i < EditingMatchPairs.Count; i++)
+						{
+							EditingMatchPairs[i].RightText = rightData[i].RightText;
+							EditingMatchPairs[i].RightImagePath = rightData[i].RightImagePath;
+							EditingMatchPairs[i].IsRightImageLocked = rightData[i].IsRightImageLocked;
+						}
+					}
 
-                [RelayCommand]
-                private async Task BrowseLeftImageAsync(MatchPairItem pair)
-                {
-                    if (pair == null) return;
+					[RelayCommand]
+					private async Task BrowseLeftImageAsync(MatchPairItem pair)
+					{
+						if (pair == null) return;
 
-                    var sourcePath = await SelectImagePathAsync();
-                    if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
-                    {
-                        string appImagesDirectory = System.IO.Path.Combine(
-                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                            "TeacherCompanion",
-                            "TaskImages");
+						var sourcePath = await SelectImagePathAsync();
+						if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
+						{
+							string appImagesDirectory = System.IO.Path.Combine(
+								Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+								"TeacherCompanion",
+								"TaskImages");
 
-                        System.IO.Directory.CreateDirectory(appImagesDirectory);
+							System.IO.Directory.CreateDirectory(appImagesDirectory);
 
-                        string fileName = $"{Guid.NewGuid()}_{System.IO.Path.GetFileName(sourcePath)}";
-                        string destinationPath = System.IO.Path.Combine(appImagesDirectory, fileName);
+							string fileName = $"{Guid.NewGuid()}_{System.IO.Path.GetFileName(sourcePath)}";
+							string destinationPath = System.IO.Path.Combine(appImagesDirectory, fileName);
 
-                        System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
+							System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
 
-                        pair.LeftImagePath = destinationPath;
-                        pair.LeftText = System.IO.Path.GetFileName(sourcePath); // Shows original image filename with extension
-                        pair.IsImageLocked = true;
-                    }
-                }
+							pair.LeftImagePath = destinationPath;
+							pair.LeftText = System.IO.Path.GetFileName(sourcePath); // Shows original image filename with extension
+							pair.IsImageLocked = true;
+						}
+					}
 
-                [RelayCommand]
-                private async Task BrowseRightImageAsync(MatchPairItem pair)
-                {
-                    if (pair == null) return;
+					[RelayCommand]
+					private async Task BrowseRightImageAsync(MatchPairItem pair)
+					{
+						if (pair == null) return;
 
-                    var sourcePath = await SelectImagePathAsync();
-                    if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
-                    {
-                        string appImagesDirectory = System.IO.Path.Combine(
-                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                            "TeacherCompanion",
-                            "TaskImages");
+						var sourcePath = await SelectImagePathAsync();
+						if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
+						{
+							string appImagesDirectory = System.IO.Path.Combine(
+								Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+								"TeacherCompanion",
+								"TaskImages");
 
-                        System.IO.Directory.CreateDirectory(appImagesDirectory);
+							System.IO.Directory.CreateDirectory(appImagesDirectory);
 
-                        string fileName = $"{Guid.NewGuid()}_{System.IO.Path.GetFileName(sourcePath)}";
-                        string destinationPath = System.IO.Path.Combine(appImagesDirectory, fileName);
+							string fileName = $"{Guid.NewGuid()}_{System.IO.Path.GetFileName(sourcePath)}";
+							string destinationPath = System.IO.Path.Combine(appImagesDirectory, fileName);
 
-                        System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
+							System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
 
-                        pair.RightImagePath = destinationPath;
-                        pair.RightText = System.IO.Path.GetFileName(sourcePath); // Shows original image filename with extension
-                        pair.IsRightImageLocked = true;
-                    }
-                }
+							pair.RightImagePath = destinationPath;
+							pair.RightText = System.IO.Path.GetFileName(sourcePath); // Shows original image filename with extension
+							pair.IsRightImageLocked = true;
+						}
+					}
 
-                [RelayCommand]
-                private async Task GenerateMatchTaskWithAiAsync()
-                {
-                    try
-                    {
-                        string sequenceContext = !string.IsNullOrWhiteSpace(ActiveSequenceTitle) ? ActiveSequenceTitle : "Primary English";
-                        string sectionContext = !string.IsNullOrWhiteSpace(ActiveSectionTitle) ? ActiveSectionTitle : "Vocabulary";
+					[RelayCommand]
+					private void SaveMatchTask()
+					{
+						// Build a clean, structured object designed for HTML/WebView parsing
+						var taskPayload = new
+						{
+							Type = "matching",
+							Instruction = MatchInstructionText,
+							Pairs = EditingMatchPairs.Select(p => new
+							{
+								Id = p.UniqueId,
+								LeftText = p.LeftText,
+								LeftImagePath = p.LeftImagePath,
+								LeftImageBase64 = !string.IsNullOrEmpty(p.LeftImagePath) && System.IO.File.Exists(p.LeftImagePath)
+									? $"data:image/{System.IO.Path.GetExtension(p.LeftImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(p.LeftImagePath))}"
+									: null,
+								RightText = p.RightText,
+								RightImagePath = p.RightImagePath,
+								RightImageBase64 = !string.IsNullOrEmpty(p.RightImagePath) && System.IO.File.Exists(p.RightImagePath)
+									? $"data:image/{System.IO.Path.GetExtension(p.RightImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(p.RightImagePath))}"
+									: null,
+								HasLeftImage = !string.IsNullOrEmpty(p.LeftImagePath),
+								HasRightImage = !string.IsNullOrEmpty(p.RightImagePath)
+							}).ToList()
+						};
 
-                        string prompt = $$"""
-        Create a simple matching exercise for young primary-school English learners.
+						var jsonOptions = new System.Text.Json.JsonSerializerOptions
+						{
+							WriteIndented = true,
+							PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+						};
 
-        CONTEXT:
-        Sequence: {{sequenceContext}}
-        Section: {{sectionContext}}
+						string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
 
-        RULES:
-        1. Create exactly 4 pairs.
-        2. Use simple, real English vocabulary appropriate for young children.
-        3. Each pair must have a clear and obvious connection.
-        4. The LEFT item and RIGHT item must be different words or short phrases.
-        5. Do NOT repeat any word between the left and right sides.
-        6. Each item must contain 1-3 words maximum.
-        7. Do NOT use placeholders such as "Item 1", "Word A", "Example", etc.
-        8. Do NOT use colors as the only difference between items.
-        9. Do NOT create weak or vague connections.
-        10. Prefer clear relationships such as:
-            - animal → its sound
-            - animal → its baby
-            - object → where it is found
-            - person → action
-            - number → number word
-            - object → its use
-            - food → category
-            - classroom object → classroom location
-        11. All 4 pairs must be different from each other.
-        12. The exercise must be suitable for primary-school English learners.
+						if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+						{
+							ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+						}
 
-        IMPORTANT:
-        The RIGHT item must be the correct match for the LEFT item.
-        Example:
-        "cat" → "meow"
-        "dog" → "bark"
-        "book" → "read"
-        "pencil" → "write"
+						IsMatchEditorOpen = false;
+						EditingMatchPairs.Clear();
+					}
 
-        Return ONLY a valid raw JSON object.
-        Do NOT use markdown.
-        Do NOT use ```.
+					[RelayCommand]
+					private void CancelMatchTask()
+					{
+						IsMatchEditorOpen = false;
+						EditingMatchPairs.Clear();
+					}
 
-        JSON FORMAT:
-        {
-            "instruction": "Match the items:",
-            "pairs": [
-            {"left": "...", "right": "..."},
-            {"left": "...", "right": "..."},
-            {"left": "...", "right": "..."},
-            {"left": "...", "right": "..."}
-            ]
-        }
-        """;
+					private async Task<string?> SelectImagePathAsync()
+					{
+						TopLevel? topLevel = null;
 
-                        string rawResponse = await Teacher_companion.Services.LocalQwenAiService.Instance.GenerateContentAsync(
-                            prompt,
-                            Teacher_companion.Services.SystemPromptContext.PupilMaterial);
+						if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+						{
+							var targetWindow = desktop.Windows.FirstOrDefault(w => w.IsActive)
+											?? desktop.MainWindow
+											?? desktop.Windows.FirstOrDefault();
 
-                        if (string.IsNullOrWhiteSpace(rawResponse))
-                            return;
+							if (targetWindow != null)
+							{
+								topLevel = TopLevel.GetTopLevel(targetWindow);
+							}
+						}
 
-                        // Clean markdown code blocks if the model includes them
-                        string cleanJson = rawResponse.Trim();
-                        int jsonStart = cleanJson.IndexOf('{');
-                        int jsonEnd = cleanJson.LastIndexOf('}');
-                        if (jsonStart >= 0 && jsonEnd > jsonStart)
-                        {
-                            cleanJson = cleanJson.Substring(jsonStart, jsonEnd - jsonStart + 1);
-                        }
+						if (topLevel?.StorageProvider == null || !topLevel.StorageProvider.CanOpen)
+						{
+							return null;
+						}
 
-                        using var jsonDoc = System.Text.Json.JsonDocument.Parse(cleanJson);
-                        var root = jsonDoc.RootElement;
+						var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+						{
+							Title = "Select Pair Image",
+							AllowMultiple = false,
+							FileTypeFilter = new[]
+							{
+							FilePickerFileTypes.ImageAll
+						}
+						});
 
-                        if (root.TryGetProperty("instruction", out var instProp))
-                        {
-                            MatchInstructionText = instProp.GetString() ?? "Match column A with column B:";
-                        }
+						if (files != null && files.Count > 0)
+						{
+							return files[0].Path.LocalPath;
+						}
 
-                        EditingMatchPairs.Clear();
+						return null;
+					}
 
-                        if (root.TryGetProperty("pairs", out var pairsProp) && pairsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-                        {
-                            foreach (var pairElement in pairsProp.EnumerateArray())
-                            {
-                                string left = pairElement.TryGetProperty("left", out var lProp) ? lProp.GetString() ?? string.Empty : string.Empty;
-                                string right = pairElement.TryGetProperty("right", out var rProp) ? rProp.GetString() ?? string.Empty : string.Empty;
-
-                                if (!string.IsNullOrWhiteSpace(left) && !string.IsNullOrWhiteSpace(right))
-                                {
-                                    EditingMatchPairs.Add(new MatchPairItem
-                                    {
-                                        UniqueId = Guid.NewGuid().ToString("N"),
-                                        LeftText = left,
-                                        LeftImagePath = string.Empty,
-                                        RightText = right,
-                                        RightImagePath = string.Empty,
-                                        IsImageLocked = false,
-                                        IsRightImageLocked = false
-                                    });
-                                }
-                            }
-                            ShuffleMatchPairs();
-                        }
-
-                        if (EditingMatchPairs.Count == 0)
-                        {
-                            AddMatchPair();
-                            AddMatchPair();
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[AI Generation Error] Failed to generate match task: {ex.Message}");
-                        if (EditingMatchPairs.Count == 0)
-                        {
-                            AddMatchPair();
-                        }
-                    }
-                }
-
-                [RelayCommand]
-                private void SaveMatchTask()
-                {
-                    // Build a clean, structured object designed for HTML/WebView parsing
-                    var taskPayload = new
-                    {
-                        Type = "matching",
-                        Instruction = MatchInstructionText,
-                        Pairs = EditingMatchPairs.Select(p => new
-                        {
-                            Id = p.UniqueId,
-                            LeftText = p.LeftText,
-                            LeftImagePath = p.LeftImagePath,
-                            LeftImageBase64 = !string.IsNullOrEmpty(p.LeftImagePath) && System.IO.File.Exists(p.LeftImagePath)
-                                ? $"data:image/{System.IO.Path.GetExtension(p.LeftImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(p.LeftImagePath))}"
-                                : null,
-                            RightText = p.RightText,
-                            RightImagePath = p.RightImagePath,
-                            RightImageBase64 = !string.IsNullOrEmpty(p.RightImagePath) && System.IO.File.Exists(p.RightImagePath)
-                                ? $"data:image/{System.IO.Path.GetExtension(p.RightImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(p.RightImagePath))}"
-                                : null,
-                            HasLeftImage = !string.IsNullOrEmpty(p.LeftImagePath),
-                            HasRightImage = !string.IsNullOrEmpty(p.RightImagePath)
-                        }).ToList()
-                    };
-
-                    var jsonOptions = new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true,
-                        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
-                    };
-
-                    string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
-
-                    if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
-                    {
-                        ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
-                    }
-
-                    IsMatchEditorOpen = false;
-                    EditingMatchPairs.Clear();
-                }
-
-                [RelayCommand]
-                private void CancelMatchTask()
-                {
-                    IsMatchEditorOpen = false;
-                    EditingMatchPairs.Clear();
-                }
-
-                private async Task<string?> SelectImagePathAsync()
-                {
-                    TopLevel? topLevel = null;
-
-                    if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        var targetWindow = desktop.Windows.FirstOrDefault(w => w.IsActive)
-                                        ?? desktop.MainWindow
-                                        ?? desktop.Windows.FirstOrDefault();
-
-                        if (targetWindow != null)
-                        {
-                            topLevel = TopLevel.GetTopLevel(targetWindow);
-                        }
-                    }
-
-                    if (topLevel?.StorageProvider == null || !topLevel.StorageProvider.CanOpen)
-                    {
-                        return null;
-                    }
-
-                    var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-                    {
-                        Title = "Select Pair Image",
-                        AllowMultiple = false,
-                        FileTypeFilter = new[]
-                        {
-                        FilePickerFileTypes.ImageAll
-                    }
-                    });
-
-                    if (files != null && files.Count > 0)
-                    {
-                        return files[0].Path.LocalPath;
-                    }
-
-                    return null;
-                }
-
-		    #endregion
+				#endregion
 
 		    #region Fill-in-the-Blanks Task Editor Modal
 
@@ -687,120 +561,6 @@ namespace Teacher_companion.ViewModels
                 if (item != null && EditingFillInTheBlanksItems.Contains(item))
                 {
                     EditingFillInTheBlanksItems.Remove(item);
-                }
-            }
-
-            [RelayCommand]
-            private async Task GenerateFillInTheBlanksTaskWithAiAsync()
-            {
-                try
-                {
-                    string sequenceContext = !string.IsNullOrWhiteSpace(ActiveSequenceTitle) ? ActiveSequenceTitle : "Primary English";
-                    string sectionContext = !string.IsNullOrWhiteSpace(ActiveSectionTitle) ? ActiveSectionTitle : "Vocabulary";
-
-                    string prompt = $$"""
-                            Generate a fill-in-the-blanks exercise.
-
-                            CONTEXT:
-                            Sequence: {{sequenceContext}}
-                            Section: {{sectionContext}}
-
-                            Generate EXACTLY 3 items.
-
-                            For each item:
-                            - "fullSentence" = a complete sentence.
-                            - "wordsToHide" = exactly ONE word from that sentence.
-                            - The hidden word must appear exactly once in the sentence.
-                            - The sentence must contain 2-6 words.
-                            - Use simple vocabulary suitable for young primary-school children.
-                            - Make all 3 sentences different.
-                            - Make the sentences relevant to the context.
-
-                            IMPORTANT:
-                            Do NOT write the exercise yourself.
-                            Do NOT write "Fill in the blanks".
-                            Do NOT create a word bank.
-                            Do NOT number the items.
-                            Do NOT add explanations.
-                            Do NOT add any text outside the JSON.
-
-                            OUTPUT ONLY THIS JSON STRUCTURE:
-
-                            {
-                              "instruction": "Fill in the blanks:",
-                              "items": [
-                                {
-                                  "fullSentence": "The cat is sleeping.",
-                                  "wordsToHide": "sleeping"
-                                },
-                                {
-                                  "fullSentence": "I eat an apple.",
-                                  "wordsToHide": "apple"
-                                },
-                                {
-                                  "fullSentence": "The boy can run.",
-                                  "wordsToHide": "run"
-                                }
-                              ]
-                            }
-                            """;
-
-                    string rawResponse = await Teacher_companion.Services.LocalQwenAiService.Instance.GenerateContentAsync(
-                        prompt,
-                        Teacher_companion.Services.SystemPromptContext.PupilMaterial);
-
-                    if (string.IsNullOrWhiteSpace(rawResponse))
-                        return;
-
-                    string cleanJson = rawResponse.Trim();
-                    int jsonStart = cleanJson.IndexOf('{');
-                    int jsonEnd = cleanJson.LastIndexOf('}');
-                    if (jsonStart >= 0 && jsonEnd > jsonStart)
-                    {
-                        cleanJson = cleanJson.Substring(jsonStart, jsonEnd - jsonStart + 1);
-                    }
-
-                    using var jsonDoc = System.Text.Json.JsonDocument.Parse(cleanJson);
-                    var root = jsonDoc.RootElement;
-
-                    if (root.TryGetProperty("instruction", out var instProp))
-                    {
-                        FillInTheBlanksInstructionText = instProp.GetString() ?? "Fill in the blanks:";
-                    }
-
-                    EditingFillInTheBlanksItems.Clear();
-
-                    if (root.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-                    {
-                        foreach (var itemElement in itemsProp.EnumerateArray())
-                        {
-                            string fullSentence = itemElement.TryGetProperty("fullSentence", out var fsProp) ? fsProp.GetString() ?? string.Empty : string.Empty;
-                            string wordsToHide = itemElement.TryGetProperty("wordsToHide", out var wthProp) ? wthProp.GetString() ?? string.Empty : string.Empty;
-
-                            if (!string.IsNullOrWhiteSpace(fullSentence) && !string.IsNullOrWhiteSpace(wordsToHide))
-                            {
-                                EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem
-                                {
-                                    UniqueId = Guid.NewGuid().ToString("N"),
-                                    FullSentence = fullSentence,
-                                    WordsToHide = wordsToHide
-                                });
-                            }
-                        }
-                    }
-
-                    if (EditingFillInTheBlanksItems.Count == 0)
-                    {
-                        AddFillInTheBlanksItem();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[AI Generation Error] Failed to generate fill-in-the-blanks task: {ex.Message}");
-                    if (EditingFillInTheBlanksItems.Count == 0)
-                    {
-                        AddFillInTheBlanksItem();
-                    }
                 }
             }
 
@@ -1785,6 +1545,154 @@ namespace Teacher_companion.ViewModels
 				await Task.CompletedTask;
 			}
 
+		#endregion
+
+			#region Image Word Match Task Editor Modal
+
+			[ObservableProperty]
+			[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+			private bool _isImageWordMatchEditorOpen = false;
+
+			[ObservableProperty]
+			private string _imageWordMatchInstruction = string.Empty;
+
+			[ObservableProperty]
+			private ObservableCollection<ImageWordMatchItemViewModel> _imageWordMatchItems = new();
+
+			public void OpenImageWordMatchEditorForNewTask()
+			{
+				ImageWordMatchInstruction = "Look at each picture and choose the correct word:";
+				ImageWordMatchItems.Clear();
+
+				IsImageWordMatchEditorOpen = true;
+			}
+
+			[RelayCommand]
+			private void AddImageWordMatchItem()
+			{
+				ImageWordMatchItems.Add(new ImageWordMatchItemViewModel());
+			}
+
+			[RelayCommand]
+			private void DeleteImageWordMatchItem(ImageWordMatchItemViewModel item)
+			{
+				if (item != null && ImageWordMatchItems.Contains(item))
+				{
+					ImageWordMatchItems.Remove(item);
+				}
+			}
+
+			[RelayCommand]
+			private async Task BrowseImageAsync(ImageWordMatchItemViewModel item)
+			{
+				if (item == null) return;
+
+				var sourcePath = await SelectImagePathAsync();
+				if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
+				{
+					string appImagesDirectory = System.IO.Path.Combine(
+						Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+						"TeacherCompanion",
+						"TaskImages");
+
+					System.IO.Directory.CreateDirectory(appImagesDirectory);
+
+					string fileName = $"{Guid.NewGuid()}_{System.IO.Path.GetFileName(sourcePath)}";
+					string destinationPath = System.IO.Path.Combine(appImagesDirectory, fileName);
+
+					System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
+
+					// FIX: Assign the full destination path so File.Exists() succeeds!
+					item.ImagePath = destinationPath;
+					item.ImageName = Path.GetFileName(sourcePath);
+				}
+			}
+
+			[RelayCommand]
+			private void CancelImageWordMatchTask()
+			{
+				ImageWordMatchItems.Clear();
+				IsImageWordMatchEditorOpen = false;
+			}
+
+			[RelayCommand]
+			private async Task SaveImageWordMatchTaskAsync()
+			{
+				if (string.IsNullOrWhiteSpace(ImageWordMatchInstruction) || ImageWordMatchItems.Count == 0)
+					return;
+
+				var itemsList = ImageWordMatchItems
+					.Where(i => !string.IsNullOrWhiteSpace(i.ImagePath) || !string.IsNullOrWhiteSpace(i.OptionsText))
+					.Select((i, index) =>
+					{
+						string localPath = i.ImagePath?.Trim() ?? string.Empty;
+						string base64Data = ConvertFileToBase64DataUri(localPath);
+
+						// Split options supporting commas, slashes, hyphens, and pipes
+						var parsedOptions = (i.OptionsText ?? string.Empty)
+							.Split(new[] { ',', '/', '-', '|' }, StringSplitOptions.RemoveEmptyEntries)
+							.Select(o => o.Trim())
+							.Where(o => !string.IsNullOrWhiteSpace(o))
+							.ToList();
+
+						return new
+						{
+							number = index + 1,
+							imagePath = localPath,
+							imageBase64 = base64Data,
+							options = parsedOptions
+						};
+					})
+					.ToList();
+
+				var taskPayload = new
+				{
+					type = "image-word-match",
+					instruction = ImageWordMatchInstruction.Trim(),
+					items = itemsList
+				};
+
+				string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, new System.Text.Json.JsonSerializerOptions
+				{
+					WriteIndented = true
+				});
+
+				if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+				{
+					ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				}
+
+				ImageWordMatchItems.Clear();
+				IsImageWordMatchEditorOpen = false;
+
+				await Task.CompletedTask;
+			}
+
+			private static string ConvertFileToBase64DataUri(string filePath)
+			{
+				if (string.IsNullOrWhiteSpace(filePath) || !System.IO.File.Exists(filePath))
+					return string.Empty;
+
+				try
+				{
+					byte[] imageBytes = System.IO.File.ReadAllBytes(filePath);
+					string ext = System.IO.Path.GetExtension(filePath).ToLowerInvariant().TrimStart('.');
+					string mimeType = ext switch
+					{
+						"png" => "image/png",
+						"jpg" or "jpeg" => "image/jpeg",
+						"webp" => "image/webp",
+						"bmp" => "image/bmp",
+						_ => "image/png"
+					};
+					return $"data:{mimeType};base64,{Convert.ToBase64String(imageBytes)}";
+				}
+				catch
+				{
+					return string.Empty;
+				}
+			}
+
 			#endregion
 
 		#endregion
@@ -2199,54 +2107,763 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        #endregion
+		#endregion
 
-        #region Generate With Ai Command
+		#region Generate With AI Commands
 
-        [RelayCommand]
-        private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
+		[RelayCommand]
+		private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			if (IsCellEmptyById(ActiveCard.HtmlContent, "WorksheetContent"))
+			{
+				IsAiGenerating = true;
+
+				await Task.Yield();
+
+				await ExecuteAiGenerationAsync(cancellationToken);
+				await SaveActiveCardContentAsync(ActiveCard.Id, ActiveCard.HtmlContent);
+			}
+			else
+			{
+				IsConfirmModalOpen = true;
+			}
+		}
+
+		[RelayCommand]
+		private void CancelConfirm()
+		{
+			IsConfirmModalOpen = false;
+		}
+
+		[RelayCommand]
+		private async Task ProceedConfirmAsync(CancellationToken cancellationToken)
+		{
+			// 1. Close modal and raise generation state flags
+			IsConfirmModalOpen = false;
+			IsAiGenerating = true;
+
+			// 2. Yield execution back to the Avalonia UI Thread so the modal overlay vanishes instantly
+			await Task.Yield();
+
+			// 3. Begin AI generation workflow
+			await ExecuteAiGenerationAsync(cancellationToken);
+		}
+
+		#endregion
+
+		#region Private Helper Methods & Classes
+
+		private async Task ExecuteAiGenerationAsync(CancellationToken cancellationToken)
+		{
+			IsAiGenerating = true;
+			if (ActiveCard?.HtmlContent == null) return;
+
+			try
+			{
+				// 1. Immediately show UI loading flags & clear the HTML cell with a loading panel
+				AiStatusMessage = "Choosing tasks randomly...";
+
+				// 2. Map task IDs (1-10) to their name and helper method
+				var availableTasks = new Dictionary<int, (string Name, Func<CancellationToken, Task> Action)>()
+				{
+					{ 2, ("Fill in the Blanks", GenerateFillInBlanksTaskAsync) },
+					{ 3, ("Matching Task", GenerateMatchingTaskAsync) },
+					{ 4, ("Word Unscramble", GenerateWordUnscrambleTaskAsync) },
+					{ 7, ("Sentence Scramble", GenerateSentenceScrambleTaskAsync) },
+					{ 8, ("Handwriting Task", GenerateHandwritingTaskAsync) },
+					{ 9, ("Odd One Out", GenerateOddOneOutTaskAsync) },
+					{ 10, ("Category Sorting", GenerateCategorySortingTaskAsync) }
+				};
+
+				// Pick 3 unique task IDs randomly
+				var selectedTaskIds = availableTasks.Keys
+					.OrderBy(_ => Random.Shared.Next())
+					.Take(3)
+					.ToList();
+
+				// Clear the loading HTML placeholder right before appending generated tasks
+				ActiveCard.HtmlContent = UpdateCellContentById(ActiveCard.HtmlContent, "WorksheetContent", "");
+				await SaveActiveCardContentAsync(ActiveCard.Id, ActiveCard.HtmlContent);
+
+				// 3. Run selected task generators
+				int currentTaskIndex = 1;
+				foreach (var taskId in selectedTaskIds)
+				{
+					if (cancellationToken.IsCancellationRequested) break;
+
+					var task = availableTasks[taskId];
+					AiStatusMessage = $"Generating task {currentTaskIndex}/3: {task.Name}...";
+
+					await task.Action(cancellationToken);
+					currentTaskIndex++;
+				}
+			}
+			catch (OperationCanceledException)
+			{
+				// Generation canceled by user
+			}
+			catch (Exception ex)
+			{
+				AiStatusMessage = $"Error: {ex.Message}";
+			}
+			finally
+			{
+				IsAiGenerating = false;
+				AiStatusMessage = string.Empty;
+			}
+		}
+
+		private async Task GenerateFillInBlanksTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Prompt structured for primary English fill-in-the-blanks items
+			string prompt = """
+        Generate 3 simple fill-in-the-blanks sentences for primary school English learners.
+        Each item needs a full sentence and the target word to hide.
+
+        Output ONLY a JSON object in this exact format:
         {
-            IsAlertModalOpen = true;
-            await Task.CompletedTask;
+          "instruction": "Fill in the blanks with the correct words:",
+          "items": [
+            { "fullSentence": "The sun is yellow.", "wordsToHide": "yellow" },
+            { "fullSentence": "I read a book.", "wordsToHide": "book" },
+            { "fullSentence": "She plays with a ball.", "wordsToHide": "ball" }
+          ]
         }
+        """;
 
+			try
+			{
+				// 2. Call local AI service with PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
 
-        [RelayCommand]
-        private void AcknowledgeAlert() { IsAlertModalOpen = false; }
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
 
-        #endregion
+				// Clean JSON output string
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
 
-        #region Private Helper Methods & Classes
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
 
-        private string CleanRawAiResponse(string raw)
+				string instruction = root.TryGetProperty("instruction", out var instProp)
+					? instProp.GetString() ?? "Fill in the blanks with the correct words:"
+					: "Fill in the blanks with the correct words:";
+
+				// 3. Populate state collection in memory
+				FillInTheBlanksInstructionText = instruction;
+				EditingFillInTheBlanksItems.Clear();
+
+				if (root.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var itemElement in itemsProp.EnumerateArray())
+					{
+						string sentence = itemElement.TryGetProperty("fullSentence", out var s) ? s.GetString() ?? "" : "";
+						string targetWord = itemElement.TryGetProperty("wordsToHide", out var w) ? w.GetString() ?? "" : "";
+
+						if (!string.IsNullOrWhiteSpace(sentence) && !string.IsNullOrWhiteSpace(targetWord))
+						{
+							EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem
+							{
+								UniqueId = Guid.NewGuid().ToString("N"),
+								FullSentence = sentence,
+								WordsToHide = targetWord
+							});
+						}
+					}
+				}
+
+				// Fallback set in case AI output fails JSON parsing
+				if (EditingFillInTheBlanksItems.Count == 0)
+				{
+					EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem { UniqueId = Guid.NewGuid().ToString("N"), FullSentence = "The sky is blue.", WordsToHide = "blue" });
+					EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem { UniqueId = Guid.NewGuid().ToString("N"), FullSentence = "Cats like milk.", WordsToHide = "milk" });
+					EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem { UniqueId = Guid.NewGuid().ToString("N"), FullSentence = "We go to school.", WordsToHide = "school" });
+				}
+
+				// 4. Reuse SaveFillInTheBlanksTask to process blank regex replacements and update HTML
+				SaveFillInTheBlanksTask();
+			}
+			catch (Exception ex)
+			{
+				EditingFillInTheBlanksItems.Clear();
+				throw new InvalidOperationException($"Fill-in-the-blanks generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private async Task GenerateMatchingTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Prepare prompt targeting young primary learners
+			string prompt = """
+        Generate 4 matching pairs for primary school pupils.
+        
+        Output ONLY a JSON object in this exact format:
         {
-            if (string.IsNullOrWhiteSpace(raw))
-                return string.Empty;
-
-            return raw.Replace("```json", "", StringComparison.OrdinalIgnoreCase)
-                      .Replace("```", "")
-                      .Replace("json", "", StringComparison.OrdinalIgnoreCase)
-                      .Replace("'", "")
-                      .Trim();
+          "instruction": "Match column A with column B:",
+          "pairs": [
+            { "left": "Dog", "right": "Bark" },
+            { "left": "Cat", "right": "Meow" },
+            { "left": "Cow", "right": "Moo" },
+            { "left": "Duck", "right": "Quack" }
+          ]
         }
+        """;
 
-        private string CleanTextFormatting(string? input)
+			try
+			{
+				// 2. Call your singleton AI service using PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
+
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
+
+				// Clean out markdown code blocks or surrounding text
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
+
+				string instruction = root.TryGetProperty("instruction", out var instProp)
+					? instProp.GetString() ?? "Match column A with column B:"
+					: "Match column A with column B:";
+
+				// 3. Populate matching state
+				MatchInstructionText = instruction;
+				EditingMatchPairs.Clear();
+
+				if (root.TryGetProperty("pairs", out var pairsProp) && pairsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var pairElement in pairsProp.EnumerateArray())
+					{
+						string leftText = pairElement.TryGetProperty("left", out var l) ? l.GetString() ?? "" : "";
+						string rightText = pairElement.TryGetProperty("right", out var r) ? r.GetString() ?? "" : "";
+
+						if (!string.IsNullOrWhiteSpace(leftText) || !string.IsNullOrWhiteSpace(rightText))
+						{
+							EditingMatchPairs.Add(new MatchPairItem
+							{
+								UniqueId = Guid.NewGuid().ToString("N"),
+								LeftText = leftText,
+								RightText = rightText
+							});
+						}
+					}
+				}
+
+				// Fallback set in case AI output fails JSON parsing
+				if (EditingMatchPairs.Count == 0)
+				{
+					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Apple", RightText = "Red fruit" });
+					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Banana", RightText = "Yellow fruit" });
+					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Milk", RightText = "White drink" });
+					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Sun", RightText = "Shines in sky" });
+				}
+
+				// 4. Shuffle Column B
+				ShuffleMatchPairs();
+
+				// 5. Serialize and append to worksheet
+				SaveMatchTask();
+			}
+			catch (Exception ex)
+			{
+				EditingMatchPairs.Clear();
+				throw new InvalidOperationException($"Matching task generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private string ExtractJsonFromText(string text)
+		{
+			int startIndex = text.IndexOf('{');
+			int endIndex = text.LastIndexOf('}');
+
+			if (startIndex >= 0 && endIndex > startIndex)
+			{
+				return text.Substring(startIndex, endIndex - startIndex + 1);
+			}
+
+			return text;
+		}
+
+		private async Task GenerateWordUnscrambleTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Prompt structured for primary English word unscramble items
+			string prompt = """
+        Generate 3 target vocabulary words for primary school English pupils to unscramble.
+
+        Output ONLY a JSON object in this exact format:
         {
-            if (string.IsNullOrWhiteSpace(input))
-                return string.Empty;
-
-            string cleaned = input.Replace("`", "")
-                                  .Replace("'", "")
-                                  .Trim();
-
-            cleaned = cleaned.Replace("\r\n", "<br/>")
-                             .Replace("\n", "<br/>")
-                             .Replace("\r", "<br/>");
-
-            return Regex.Replace(cleaned, @"(<br\s*/?>\s*){3,}", "<br/><br/>");
+          "instruction": "Unscramble the letters to write the correct words:",
+          "words": [
+            "APPLE",
+            "BANANA",
+            "SCHOOL"
+          ]
         }
+        """;
 
-        private string NormalizeGradeToDbLevel(string? rawGrade)
+			try
+			{
+				// 2. Query local AI model using PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
+
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
+
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
+
+				string instruction = root.TryGetProperty("instruction", out var instProp)
+					? instProp.GetString() ?? "Unscramble the letters to write the correct words:"
+					: "Unscramble the letters to write the correct words:";
+
+				// 3. Reset and populate state
+				WordUnscrambleInstruction = instruction;
+				WordUnscrambleItems.Clear();
+
+				if (root.TryGetProperty("words", out var wordsProp) && wordsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var wordElement in wordsProp.EnumerateArray())
+					{
+						string wordText = wordElement.GetString() ?? "";
+
+						if (!string.IsNullOrWhiteSpace(wordText))
+						{
+							// WordUnscrambleItemViewModel constructor automatically handles initial scrambling
+							WordUnscrambleItems.Add(new WordUnscrambleItemViewModel(wordText.Trim().ToUpperInvariant()));
+						}
+					}
+				}
+
+				// Fallback words if AI output parsing fails
+				if (WordUnscrambleItems.Count == 0)
+				{
+					WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("APPLE"));
+					WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("BANANA"));
+					WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("SCHOOL"));
+				}
+
+				// 4. Save and append directly to ActiveCard HTML
+				await SaveWordUnscrambleTaskAsync();
+			}
+			catch (Exception ex)
+			{
+				WordUnscrambleItems.Clear();
+				throw new InvalidOperationException($"Word unscramble task generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private async Task GenerateSentenceScrambleTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Target prompt for primary English sentence scramble tasks
+			string prompt = """
+        Generate 2 simple target sentences for primary school English pupils to unscramble.
+
+        Output ONLY a JSON object in this exact format:
+        {
+          "instruction": "Unscramble the words to make correct sentences:",
+          "sentences": [
+            "My name is Amine.",
+            "I love my school."
+          ]
+        }
+        """;
+
+			try
+			{
+				// 2. Query local AI model using PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
+
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
+
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
+
+				string instruction = root.TryGetProperty("instruction", out var instProp)
+					? instProp.GetString() ?? "Unscramble the words to make correct sentences:"
+					: "Unscramble the words to make correct sentences:";
+
+				// 3. Reset and populate state
+				SentenceScrambleInstruction = instruction;
+				SentenceScrambleItems.Clear();
+
+				if (root.TryGetProperty("sentences", out var sentencesProp) && sentencesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var sentenceElement in sentencesProp.EnumerateArray())
+					{
+						string sentenceText = sentenceElement.GetString() ?? "";
+
+						if (!string.IsNullOrWhiteSpace(sentenceText))
+						{
+							// SentenceScrambleItemViewModel constructor automatically handles word scrambling
+							SentenceScrambleItems.Add(new SentenceScrambleItemViewModel(sentenceText.Trim()));
+						}
+					}
+				}
+
+				// Fallback sentences if AI output parsing fails
+				if (SentenceScrambleItems.Count == 0)
+				{
+					SentenceScrambleItems.Add(new SentenceScrambleItemViewModel("My name is Amine."));
+					SentenceScrambleItems.Add(new SentenceScrambleItemViewModel("I like apples and bananas."));
+				}
+
+				// 4. Save and append directly to ActiveCard HTML
+				await SaveSentenceScrambleTaskAsync();
+			}
+			catch (Exception ex)
+			{
+				SentenceScrambleItems.Clear();
+				throw new InvalidOperationException($"Sentence scramble task generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private async Task GenerateHandwritingTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Prompt structured for primary English handwriting lines
+			string prompt = """
+        Generate 2 simple target sentences for primary school English pupils to practice handwriting.
+
+        Output ONLY a JSON object in this exact format:
+        {
+          "modeIndex": 0,
+          "instruction": "Write neatly on the lines:",
+          "lines": [
+            "This is my family.",
+            "I love my school."
+          ]
+        }
+        """;
+
+			try
+			{
+				// 2. Query local AI model using PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
+
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
+
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
+
+				int modeIndex = root.TryGetProperty("modeIndex", out var modeProp) && modeProp.ValueKind == System.Text.Json.JsonValueKind.Number
+					? modeProp.GetInt32()
+					: 0;
+
+				string instruction = root.TryGetProperty("instruction", out var instProp)
+					? instProp.GetString() ?? "Write neatly on the lines:"
+					: "Write neatly on the lines:";
+
+				// 3. Reset and populate state
+				SelectedHandwritingModeIndex = modeIndex;
+				HandwritingInstructionText = instruction;
+				EditingHandwritingLines.Clear();
+
+				if (root.TryGetProperty("lines", out var linesProp) && linesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var lineElement in linesProp.EnumerateArray())
+					{
+						string lineText = lineElement.GetString() ?? "";
+
+						if (!string.IsNullOrWhiteSpace(lineText))
+						{
+							EditingHandwritingLines.Add(new HandwritingLineItem
+							{
+								UniqueId = Guid.NewGuid().ToString("N"),
+								LineNumber = EditingHandwritingLines.Count + 1,
+								Text = lineText.Trim()
+							});
+						}
+					}
+				}
+
+				// Fallback lines if AI output parsing fails
+				if (EditingHandwritingLines.Count == 0 && SelectedHandwritingModeIndex == 0)
+				{
+					EditingHandwritingLines.Add(new HandwritingLineItem
+					{
+						UniqueId = Guid.NewGuid().ToString("N"),
+						LineNumber = 1,
+						Text = "This is my father"
+					});
+					EditingHandwritingLines.Add(new HandwritingLineItem
+					{
+						UniqueId = Guid.NewGuid().ToString("N"),
+						LineNumber = 2,
+						Text = "I am Amine"
+					});
+				}
+
+				// 4. Serialize and append directly to ActiveCard HTML
+				SaveHandwritingTask();
+			}
+			catch (Exception ex)
+			{
+				EditingHandwritingLines.Clear();
+				throw new InvalidOperationException($"Handwriting task generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private async Task GenerateOddOneOutTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Target prompt for primary English Odd One Out tasks
+			string prompt = """
+        Generate 3 "Odd One Out" word groups for primary school English pupils.
+        Each group must have 4 words total, where 1 word clearly does not belong.
+
+        Output ONLY a JSON object in this exact format:
+        {
+          "instruction": "Read and cross the odd word out.",
+          "groups": [
+            {
+              "words": ["Apple", "Banana", "Car", "Orange"],
+              "oddWord": "Car"
+            },
+            {
+              "words": ["Cat", "Dog", "Table", "Rabbit"],
+              "oddWord": "Table"
+            },
+            {
+              "words": ["Red", "Blue", "Green", "Pen"],
+              "oddWord": "Pen"
+            }
+          ]
+        }
+        """;
+
+			try
+			{
+				// 2. Query local AI model using PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
+
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
+
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
+
+				string instruction = root.TryGetProperty("instruction", out var instProp)
+					? instProp.GetString() ?? "Read and cross the odd word out."
+					: "Read and cross the odd word out.";
+
+				// 3. Reset and populate state
+				OddOneOutInstruction = instruction;
+				OddOneOutGroups.Clear();
+
+				if (root.TryGetProperty("groups", out var groupsProp) && groupsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var groupElement in groupsProp.EnumerateArray())
+					{
+						string oddWord = groupElement.TryGetProperty("oddWord", out var o) ? o.GetString() ?? "" : "";
+
+						var wordsList = new List<string>();
+						if (groupElement.TryGetProperty("words", out var wordsArray) && wordsArray.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							foreach (var word in wordsArray.EnumerateArray())
+							{
+								var val = word.GetString();
+								if (!string.IsNullOrWhiteSpace(val)) wordsList.Add(val.Trim());
+							}
+						}
+
+						if (wordsList.Count > 0)
+						{
+							OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
+							{
+								WordsRawText = string.Join(", ", wordsList),
+								OddWord = oddWord
+							});
+						}
+					}
+				}
+
+				// Fallback groups if AI output parsing fails
+				if (OddOneOutGroups.Count == 0)
+				{
+					OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
+					{
+						WordsRawText = "Apple, Banana, Bus, Peach",
+						OddWord = "Bus"
+					});
+					OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
+					{
+						WordsRawText = "Dog, Lion, Chair, Monkey",
+						OddWord = "Chair"
+					});
+					OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
+					{
+						WordsRawText = "One, Two, Three, Pencil",
+						OddWord = "Pencil"
+					});
+				}
+
+				// 4. Save and append directly to ActiveCard HTML
+				await SaveOddOneOutTaskAsync();
+			}
+			catch (Exception ex)
+			{
+				OddOneOutGroups.Clear();
+				throw new InvalidOperationException($"Odd One Out task generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private async Task GenerateCategorySortingTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null) return;
+
+			// 1. Prompt structured for primary English category sorting
+			string prompt = """
+        Generate 2 sorting categories with 3 items each for primary school English learners.
+        
+        Output ONLY a JSON object in this exact format:
+        {
+          "sortingModeIndex": 0,
+          "categories": [
+            {
+              "categoryName": "Animals",
+              "colorOrCode": "Red",
+              "items": ["Cat", "Dog", "Lion"]
+            },
+            {
+              "categoryName": "Fruits",
+              "colorOrCode": "Green",
+              "items": ["Apple", "Banana", "Orange"]
+            }
+          ]
+        }
+        """;
+
+			try
+			{
+				// 2. Call local AI service with PupilMaterial context
+				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
+					prompt,
+					SystemPromptContext.PupilMaterial,
+					ct);
+
+				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
+
+				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
+				var root = doc.RootElement;
+
+				// Extract sorting mode index (0: Color Code, 1: Column Sort, 2: Bubble Path)
+				int modeIndex = root.TryGetProperty("sortingModeIndex", out var modeProp) && modeProp.ValueKind == System.Text.Json.JsonValueKind.Number
+					? modeProp.GetInt32()
+					: 0;
+
+				SelectedSortingModeIndex = modeIndex;
+
+				// 3. Clear existing listeners and groups
+				DetachCategoryGroupListeners();
+				CategoryGroups.Clear();
+
+				if (root.TryGetProperty("categories", out var categoriesProp) && categoriesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				{
+					foreach (var categoryElement in categoriesProp.EnumerateArray())
+					{
+						string name = categoryElement.TryGetProperty("categoryName", out var n) ? n.GetString() ?? "" : "";
+						string color = categoryElement.TryGetProperty("colorOrCode", out var c) ? c.GetString() ?? "" : "";
+
+						var itemsList = new List<string>();
+						if (categoryElement.TryGetProperty("items", out var itemsArray) && itemsArray.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							foreach (var item in itemsArray.EnumerateArray())
+							{
+								var val = item.GetString();
+								if (!string.IsNullOrWhiteSpace(val)) itemsList.Add(val.Trim());
+							}
+						}
+
+						if (!string.IsNullOrWhiteSpace(name) && itemsList.Count > 0)
+						{
+							var groupVM = new CategoryGroupItemViewModel
+							{
+								CategoryName = name,
+								ColorOrCode = string.IsNullOrWhiteSpace(color) ? GetDefaultColorName(CategoryGroups.Count) : color,
+								CategoryItemsRawText = string.Join(", ", itemsList)
+							};
+
+							groupVM.PropertyChanged += OnCategoryGroupItemPropertyChanged;
+							CategoryGroups.Add(groupVM);
+						}
+					}
+				}
+
+				// Fallback set in case AI response fails JSON structure
+				if (CategoryGroups.Count == 0)
+				{
+					var fallbackGroup1 = new CategoryGroupItemViewModel
+					{
+						CategoryName = "Pets",
+						ColorOrCode = "Red",
+						CategoryItemsRawText = "Dog, Cat, Rabbit"
+					};
+					var fallbackGroup2 = new CategoryGroupItemViewModel
+					{
+						CategoryName = "School Items",
+						ColorOrCode = "Blue",
+						CategoryItemsRawText = "Pen, Book, Ruler"
+					};
+
+					fallbackGroup1.PropertyChanged += OnCategoryGroupItemPropertyChanged;
+					fallbackGroup2.PropertyChanged += OnCategoryGroupItemPropertyChanged;
+
+					CategoryGroups.Add(fallbackGroup1);
+					CategoryGroups.Add(fallbackGroup2);
+				}
+
+				AttachCategoryGroupListeners();
+				UpdateInstructionHeader();
+
+				// 4. Save and append directly to ActiveCard HTML
+				await SaveCategoryTaskAsync();
+			}
+			catch (Exception ex)
+			{
+				DetachCategoryGroupListeners();
+				CategoryGroups.Clear();
+				throw new InvalidOperationException($"Category sorting task generation failed: {ex.Message}", ex);
+			}
+		}
+
+		private string NormalizeGradeToDbLevel(string? rawGrade)
         {
             if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
 
@@ -2359,7 +2976,7 @@ namespace Teacher_companion.ViewModels
             });
         }
 
-        public static string AppendTaskToHtmlWorksheetString(string htmlContent, string taskJson)
+        public string AppendTaskToHtmlWorksheetString(string htmlContent, string taskJson)
         {
             if (string.IsNullOrEmpty(htmlContent)) return htmlContent;
 
@@ -2378,7 +2995,6 @@ namespace Teacher_companion.ViewModels
 
                 return doc.DocumentNode.OuterHtml;
             }
-
             return htmlContent;
         }
 
@@ -2395,11 +3011,11 @@ namespace Teacher_companion.ViewModels
 				if (type == "matching")
 				{
 					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card matching-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					sb.AppendLine("<div class=\"task-card matching-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; text-align: center;\">");
+					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
 
-					// Two-column layout with separated items
-					sb.AppendLine("  <div class=\"matching-columns-container\" style=\"display: grid; grid-template-columns: 1fr 1fr; gap: 20px;\">");
+					// Centered container using inline-grid and margin auto
+					sb.AppendLine("  <div class=\"matching-columns-container\" style=\"display: inline-grid; grid-template-columns: auto auto; gap: 80px; align-items: start; margin: 0 auto; text-align: left;\">");
 
 					var leftItems = new List<(string Text, string Base64, bool HasImg)>();
 					var rightItems = new List<(string Text, string Base64, bool HasImg)>();
@@ -2425,32 +3041,34 @@ namespace Teacher_companion.ViewModels
 						}
 					}
 
-					// Left Column (A, B, C...)
+					// Left Column (Text -> Point)
 					sb.AppendLine("    <div class=\"match-column left-column\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
 					for (int i = 0; i < leftItems.Count; i++)
 					{
-						char marker = (char)('A' + i);
-						sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-						sb.AppendLine($"        <span style=\"font-weight: bold; color: #0284c7; min-width: 20px;\">{marker}.</span>");
+						sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+						sb.AppendLine("        <div style=\"display: flex; align-items: center; gap: 8px;\">");
 						if (leftItems[i].HasImg)
 						{
-							sb.AppendLine($"        <img src=\"{leftItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
+							sb.AppendLine($"          <img src=\"{leftItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
 						}
 						if (!string.IsNullOrEmpty(leftItems[i].Text))
 						{
-							sb.AppendLine($"        <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(leftItems[i].Text)}</span>");
+							sb.AppendLine($"          <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(leftItems[i].Text)}</span>");
 						}
+						sb.AppendLine("        </div>");
+						// Connection point on the right edge of left items
+						sb.AppendLine("        <span style=\"font-weight: bold; font-size: 20px; color: #0284c7; line-height: 1;\">•</span>");
 						sb.AppendLine("      </div>");
 					}
 					sb.AppendLine("    </div>");
 
-					// Right Column (1, 2, 3...)
+					// Right Column (Point -> Text)
 					sb.AppendLine("    <div class=\"match-column right-column\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
 					for (int i = 0; i < rightItems.Count; i++)
 					{
-						int markerNum = i + 1;
-						sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-						sb.AppendLine($"        <span style=\"font-weight: bold; color: #0284c7; min-width: 20px;\">{markerNum}.</span>");
+						sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+						// Connection point on the left edge of right items
+						sb.AppendLine("        <span style=\"font-weight: bold; font-size: 20px; color: #0284c7; line-height: 1;\">•</span>");
 						if (rightItems[i].HasImg)
 						{
 							sb.AppendLine($"        <img src=\"{rightItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
@@ -3026,6 +3644,100 @@ namespace Teacher_companion.ViewModels
 					return sb.ToString();
 				}
 
+				if (type == "image-word-match" || type == "imageWordMatch")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					// Outer Task Container
+					sb.AppendLine("<div class=\"task-card image-word-match-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Task Instruction Header
+					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+					bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
+
+					if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						// Grid display for image cards (2 columns, printable layout)
+						sb.AppendLine("  <div class=\"image-word-match-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;\">");
+
+						int itemCounter = 1;
+						foreach (var item in itemsProp.EnumerateArray())
+						{
+							int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
+
+							// Check for Base64 URI first, fallback to imagePath
+							string imageSource = item.TryGetProperty("imageBase64", out var b64) || item.TryGetProperty("ImageBase64", out b64) ? b64.GetString() ?? "" : "";
+							if (string.IsNullOrWhiteSpace(imageSource))
+							{
+								imageSource = item.TryGetProperty("imagePath", out var img) || item.TryGetProperty("ImagePath", out img) ? img.GetString() ?? "" : "";
+							}
+
+							// Parse options array (Supports string array OR raw delimited string fallback)
+							List<string> options = new List<string>();
+							bool hasOpts = item.TryGetProperty("options", out var opts) || item.TryGetProperty("Options", out opts);
+
+							if (hasOpts)
+							{
+								if (opts.ValueKind == System.Text.Json.JsonValueKind.Array)
+								{
+									foreach (var opt in opts.EnumerateArray())
+									{
+										string val = opt.GetString() ?? "";
+										if (!string.IsNullOrWhiteSpace(val)) options.Add(val.Trim());
+									}
+								}
+								else if (opts.ValueKind == System.Text.Json.JsonValueKind.String)
+								{
+									string rawOpts = opts.GetString() ?? "";
+									options = rawOpts.Split(new[] { ',', '/', '-', '|' }, StringSplitOptions.RemoveEmptyEntries)
+													 .Select(o => o.Trim())
+													 .Where(o => !string.IsNullOrWhiteSpace(o))
+													 .ToList();
+								}
+							}
+
+							// Vertical layout card
+							sb.AppendLine("    <div class=\"image-word-match-item\" style=\"display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; position: relative;\">");
+
+							// Item Number
+							sb.AppendLine($"      <span style=\"position: absolute; top: 8px; left: 10px; font-weight: bold; color: #0284c7; font-size: 13px;\">{number}.</span>");
+
+							// Expanded Image Container (110px x 110px)
+							sb.AppendLine("      <div style=\"width: 110px; height: 110px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; margin-top: 4px;\">");
+							if (!string.IsNullOrWhiteSpace(imageSource))
+							{
+								string formattedPath = imageSource.StartsWith("data:") || imageSource.StartsWith("http")
+									? imageSource
+									: $"file:///{imageSource.Replace('\\', '/')}";
+
+								sb.AppendLine($"        <img src=\"{formattedPath}\" style=\"max-width: 100%; max-height: 100%; object-fit: contain;\" />");
+							}
+							else
+							{
+								sb.AppendLine("        <span style=\"color: #94a3b8; font-size: 10px;\">No Image</span>");
+							}
+							sb.AppendLine("      </div>");
+
+							// Options Row Beneath (Hyphen-separated)
+							if (options.Count > 0)
+							{
+								string formattedOptions = string.Join(" - ", options.Select(o => System.Net.WebUtility.HtmlEncode(o)));
+								sb.AppendLine($"      <div style=\"font-size: 13px; font-weight: 600; color: #0f172a; text-align: center; line-height: 1.4; width: 100%; word-break: break-word;\">{formattedOptions}</div>");
+							}
+
+							sb.AppendLine("    </div>"); // End item card
+
+							itemCounter++;
+						}
+
+						sb.AppendLine("  </div>"); // End grid
+					}
+
+					sb.AppendLine("</div>");
+					return sb.ToString();
+				}
+
 				// Fallback for general tasks
 				return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px;\"><p><b>{System.Net.WebUtility.HtmlEncode(instruction)}</b></p></div>";
 			}
@@ -3261,6 +3973,30 @@ namespace Teacher_companion.ViewModels
 
 				// Format separated by slashes (e.g., "cat / . / sleeping / is / on / the / mat / The")
 				return string.Join(" / ", shuffled);
+			}
+		}
+
+		public partial class ImageWordMatchItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _imagePath = string.Empty;
+
+			[ObservableProperty]
+			private string _imageName = string.Empty;
+
+			[ObservableProperty]
+			private string _correctWord = string.Empty;
+
+			[ObservableProperty]
+			private string _optionsText = string.Empty;
+
+			public ImageWordMatchItemViewModel() { }
+
+			public ImageWordMatchItemViewModel(string imagePath, string correctWord = "", string optionsText = "")
+			{
+				ImagePath = imagePath;
+				CorrectWord = correctWord;
+				OptionsText = optionsText;
 			}
 		}
 

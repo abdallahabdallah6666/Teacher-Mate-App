@@ -10,7 +10,7 @@
 
 	<!-- Assets & Content Files -->
 	<ItemGroup>
-		<Content Include="Assets\HTMLTemplates\WorksheetTemplate.html" CopyToOutputDirectory="PreserveNewest"/>
+		<Content Include="Assets\HTMLTemplates\WorksheetTemplate.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\HTMLTemplates\TeachingCardTemplate.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\faq.txt" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\tinymce\**" CopyToOutputDirectory="PreserveNewest" />
@@ -39,6 +39,7 @@
 		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.4" />
 		<PackageReference Include="ClosedXML" Version="0.105.1" />
 		<PackageReference Include="HtmlAgilityPack" Version="1.13.0" />
+		<PackageReference Include="HtmlToOpenXml.dll" Version="3.5.0" />
 		<PackageReference Include="QuestPDF.HTML" Version="1.5.0" />
 	</ItemGroup>
 
