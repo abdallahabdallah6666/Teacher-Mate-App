@@ -404,41 +404,37 @@ namespace TeacherCompanion.Data.Migrations
                     b.ToTable("DailyCompetencyTracking");
                 });
 
-            modelBuilder.Entity("TeacherCompanion.Models.Exam.ExamDraftEntity", b =>
+            modelBuilder.Entity("TeacherCompanion.Models.ExamModel", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DraftJsonData")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Grade")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsDefault")
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime>("LastModified")
+                    b.Property<string>("ExamTitle")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("SelectedClassroomId")
+                    b.Property<string>("HtmlContent")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActiveExam")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("LayoutMode")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<string>("Trimester")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("SessionModelId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TrimNumber")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SelectedClassroomId", "Grade", "Trimester");
+                    b.HasIndex("SessionModelId");
 
-                    b.ToTable("ExamDrafts");
+                    b.ToTable("Exams");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.FinalScheduleSlot", b =>
@@ -707,7 +703,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 8, 31, 22, 31, 23, 314, DateTimeKind.Utc).AddTicks(9159),
+                            DateAdded = new DateTime(2026, 9, 5, 22, 35, 38, 891, DateTimeKind.Utc).AddTicks(9861),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -717,7 +713,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 8, 31, 22, 31, 23, 314, DateTimeKind.Utc).AddTicks(9164),
+                            DateAdded = new DateTime(2026, 9, 5, 22, 35, 38, 891, DateTimeKind.Utc).AddTicks(9865),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -727,7 +723,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 8, 31, 22, 31, 23, 314, DateTimeKind.Utc).AddTicks(9166),
+                            DateAdded = new DateTime(2026, 9, 5, 22, 35, 38, 891, DateTimeKind.Utc).AddTicks(9867),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1074,6 +1070,17 @@ namespace TeacherCompanion.Data.Migrations
                     b.Navigation("CompetencyCriterion");
 
                     b.Navigation("Pupil");
+                });
+
+            modelBuilder.Entity("TeacherCompanion.Models.ExamModel", b =>
+                {
+                    b.HasOne("TeacherCompanion.Models.SessionModel", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionModelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.FinalScheduleSlot", b =>

@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
-using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.ViewModels
 {

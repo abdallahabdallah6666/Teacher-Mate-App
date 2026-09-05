@@ -53,7 +53,7 @@ namespace Teacher_companion.Services
                 { typeof(ResourceSettingsViewModel), () => new ResourceSettingsWindow() },
                 { typeof(LessonsViewModel), () => new Lessons() },
                 { typeof(WorksheetStudioViewModel), () => new WorksheetStudioView() },
-                { typeof(ExamCreatorViewModel), () => new ExamCreator() },
+                { typeof(ExamCreatorViewModel), () => new ExamCreatorView() },
                 { typeof(ActivitiesViewModel), () => new Activities() },
                 { typeof(ExtraHubViewModel), () => new ExtraHubWindow() },
                 { typeof(CreditsViewModel), () => new CreditsWindow() },

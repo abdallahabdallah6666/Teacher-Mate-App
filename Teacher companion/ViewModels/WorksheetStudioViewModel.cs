@@ -11,7 +11,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -29,7 +28,6 @@ namespace Teacher_companion.ViewModels
         private WorksheetModel? _cardToRename;
         private CancellationTokenSource? _autoSaveCts;
 		private readonly GeminiService _geminiService;
-		private readonly string _geminiApiKey;
 
 		#endregion
 
@@ -40,8 +38,6 @@ namespace Teacher_companion.ViewModels
             _windowService = windowService;
 
 			_geminiService = new GeminiService();
-
-			_geminiApiKey = "AQ.Ab8RN6LFAH4ov53ti8_NULHgHVyW3gq0dB0slrzqAIxKWNx6dA";
 
 			TeacherName = App.AccountService.FullName;
             SchoolName = App.AccountService.Schools.FirstOrDefault() ?? string.Empty;
@@ -2306,45 +2302,30 @@ namespace Teacher_companion.ViewModels
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-				var themes = new[]
-				{
-			"Animals",
-			"Classroom",
-			"Family",
-			"Food",
-			"Transport",
-			"Clothes",
-			"Home",
-			"Body",
-			"Weather",
-			"Toys"
-		};
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
 
-				var selectedThemes = themes
-					.OrderBy(_ => Random.Shared.Next())
-					.Take(3)
-					.ToArray();
+				// Prompt focused purely on curriculum context without fixed themes
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
 
-				string prompt = $"""
-	Generate 3 A1-level English sentences for primary school pupils.
+	Generate 3 A1-level English sentences for primary school pupils directly relevant to the curriculum context above.
 
-	Use these three themes:
-
-	1. {selectedThemes[0]}
-	2. {selectedThemes[1]}
-	3. {selectedThemes[2]}
-
-	For each sentence:
-	- Choose ONE key vocabulary word related to the theme.
-	- That word must appear naturally in the sentence.
+	Rules:
+	- For each sentence, choose ONE key vocabulary target word relevant to the context.
+	- The target word must appear naturally in the sentence.
 	- The target word must appear exactly once.
-	- Each sentence must be different.
+	- Each sentence must be different and distinct.
+	- Random seed: {{Guid.NewGuid():N}}
 	""";
 
 				string systemInstruction = """
 	You are Teacher Mate AI, an assistant for primary school English teachers.
 
-	Generate fill-in-the-blank practice items for A1 learners.
+	Generate fill-in-the-blank practice items for A1 learners based on the provided curriculum context.
 
 	STRICT RULES:
 	- Generate exactly 3 items.
@@ -2384,7 +2365,6 @@ namespace Teacher_companion.ViewModels
 						string rawJsonResponse =
 							await _geminiService.GenerateContentAsync(
 								prompt: prompt,
-								apiKey: _geminiApiKey,
 								systemInstructionText: systemInstruction,
 								cancellationToken: ct);
 
@@ -2404,23 +2384,19 @@ namespace Teacher_companion.ViewModels
 							continue;
 						}
 
-						var generatedItems =
-							new List<(string Sentence, string TargetWord)>();
+						var generatedItems = new List<(string Sentence, string TargetWord)>();
 
 						foreach (var itemElement in itemsProp.EnumerateArray())
 						{
-							string sentence =
-								itemElement.TryGetProperty("fullSentence", out var s)
-									? s.GetString()?.Trim() ?? ""
-									: "";
+							string sentence = itemElement.TryGetProperty("fullSentence", out var s)
+								? s.GetString()?.Trim() ?? ""
+								: "";
 
-							string targetWord =
-								itemElement.TryGetProperty("wordsToHide", out var w)
-									? w.GetString()?.Trim() ?? ""
-									: "";
+							string targetWord = itemElement.TryGetProperty("wordsToHide", out var w)
+								? w.GetString()?.Trim() ?? ""
+								: "";
 
-							if (!string.IsNullOrWhiteSpace(sentence) &&
-								!string.IsNullOrWhiteSpace(targetWord))
+							if (!string.IsNullOrWhiteSpace(sentence) && !string.IsNullOrWhiteSpace(targetWord))
 							{
 								generatedItems.Add((sentence, targetWord));
 							}
@@ -2434,12 +2410,8 @@ namespace Teacher_companion.ViewModels
 						// -----------------------------------------------------
 
 						bool valid = true;
-
-						var targetWords =
-							new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-						var sentences =
-							new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+						var targetWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+						var sentences = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 						foreach (var (sentence, targetWord) in generatedItems)
 						{
@@ -2457,11 +2429,9 @@ namespace Teacher_companion.ViewModels
 								break;
 							}
 
-							int wordCount =
-								sentence.Split(
-									new[] { ' ', '\t', '\r', '\n' },
-									StringSplitOptions.RemoveEmptyEntries)
-								.Length;
+							int wordCount = sentence.Split(
+								new[] { ' ', '\t', '\r', '\n' },
+								StringSplitOptions.RemoveEmptyEntries).Length;
 
 							if (wordCount < 5 || wordCount > 12)
 							{
@@ -2473,14 +2443,12 @@ namespace Teacher_companion.ViewModels
 						if (!valid)
 							continue;
 
-						string instruction =
-							root.TryGetProperty("instruction", out var instProp)
-								? instProp.GetString()?.Trim()
-									?? "Fill in the blanks with the correct words:"
-								: "Fill in the blanks with the correct words:";
+						string instruction = root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()?.Trim() ?? "Fill in the blanks with the correct words:"
+							: "Fill in the blanks with the correct words:";
 
 						// -----------------------------------------------------
-						// UPDATE STATE
+						// UPDATE STATE ON UI THREAD
 						// -----------------------------------------------------
 
 						await Dispatcher.UIThread.InvokeAsync(() =>
@@ -2498,10 +2466,7 @@ namespace Teacher_companion.ViewModels
 										WordsToHide = targetWord
 									});
 							}
-						});
 
-						await Dispatcher.UIThread.InvokeAsync(() =>
-						{
 							SaveFillInTheBlanksTask();
 						});
 
@@ -2532,141 +2497,173 @@ namespace Teacher_companion.ViewModels
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-			string prompt = $$"""
-Generate exactly 4 UNIQUE matching pairs for primary school English pupils at A1 level.
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
 
-Choose a simple theme appropriate for young learners.
+				// Context-driven prompt with random seed
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
 
-Rules:
-- Exactly 4 pairs.
-- Every left item must have exactly one logical right match.
-- Do not use the example words Doctor, Teacher, Chef, Pilot.
-- Generate a BRAND NEW theme.
-- Use simple A1 vocabulary.
-- Do not repeat words.
-- Relationships must be clear and unambiguous.
-- Random seed: {{Guid.NewGuid():N}}
+	Generate exactly 4 UNIQUE matching pairs for primary school English pupils at A1 level directly relevant to the curriculum context above.
 
-Return ONLY valid JSON.
-
-Required structure:
-
-{
-  "instruction": "Match column A with column B:",
-  "pairs": [
-    { "left": "Apple", "right": "Red" },
-    { "left": "Banana", "right": "Yellow" },
-    { "left": "Grass", "right": "Green" },
-    { "left": "Sky", "right": "Blue" }
-  ]
-}
-""";
-
-			string systemInstruction = """
-	You are Teacher Mate AI, an assistant for primary school English teachers.
-
-	Generate high-quality A1 English matching activities.
-
-	STRICT RULES:
-	- Return ONLY valid JSON.
-	- No Markdown.
-	- No ```json.
-	- No explanations.
+	Rules:
 	- Exactly 4 pairs.
-	- Each pair must have a clear logical relationship.
-	- Vocabulary must be suitable for primary school pupils.
+	- Every left item must have exactly one clear, logical right match.
+	- Use simple A1 vocabulary suitable for young primary school learners.
+	- Do not repeat words within the same column or across pairs.
+	- Relationships must be clear and unambiguous.
+	- Random seed: {{Guid.NewGuid():N}}
+
+	Return ONLY valid JSON.
+
+	Required structure:
+
+	{
+	  "instruction": "Match column A with column B:",
+	  "pairs": [
+		{ "left": "Apple", "right": "Red" },
+		{ "left": "Banana", "right": "Yellow" },
+		{ "left": "Grass", "right": "Green" },
+		{ "left": "Sky", "right": "Blue" }
+	  ]
+	}
 	""";
 
-				try
-				{
-					string rawJsonResponse =
-						await _geminiService.GenerateContentAsync(
-							prompt,
-							_geminiApiKey,
-							systemInstruction,
-							ct);
+				string systemInstruction = """
+	You are Teacher Mate AI, an assistant for primary school English teachers.
 
+	Generate high-quality A1 English matching activities based on the provided curriculum context.
+
+	STRICT RULES:
+	- Generate exactly 4 pairs.
+	- Each pair must have a clear logical relationship.
+	- Vocabulary must be suitable for primary school pupils.
+	- Do not duplicate words in the left or right columns.
+
+	Return ONLY a valid JSON object.
+	""";
+
+				const int maxAttempts = 3;
+				Exception? lastException = null;
+
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
+				{
 					ct.ThrowIfCancellationRequested();
 
-					if (string.IsNullOrWhiteSpace(rawJsonResponse))
-						throw new InvalidOperationException(
-							"Gemini returned an empty response.");
-
-					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-					using var doc = JsonDocument.Parse(cleanedJson);
-					var root = doc.RootElement;
-
-					string instruction =
-						root.TryGetProperty("instruction", out var instProp)
-							? instProp.GetString()
-								?? "Match column A with column B:"
-							: "Match column A with column B:";
-
-					var generatedPairs = new List<MatchPairItem>();
-
-					if (root.TryGetProperty("pairs", out var pairsProp) &&
-						pairsProp.ValueKind == JsonValueKind.Array)
+					try
 					{
+						string rawJsonResponse = await _geminiService.GenerateContentAsync(
+							prompt: prompt,
+							systemInstructionText: systemInstruction,
+							cancellationToken: ct);
+
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("pairs", out var pairsProp) ||
+							pairsProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var generatedPairs = new List<MatchPairItem>();
+
 						foreach (var pairElement in pairsProp.EnumerateArray())
 						{
-							string left =
-								pairElement.TryGetProperty("left", out var l)
-									? l.GetString()?.Trim() ?? ""
-									: "";
+							string left = pairElement.TryGetProperty("left", out var l)
+								? l.GetString()?.Trim() ?? ""
+								: "";
 
-							string right =
-								pairElement.TryGetProperty("right", out var r)
-									? r.GetString()?.Trim() ?? ""
-									: "";
+							string right = pairElement.TryGetProperty("right", out var r)
+								? r.GetString()?.Trim() ?? ""
+								: "";
 
-							if (!string.IsNullOrWhiteSpace(left) &&
-								!string.IsNullOrWhiteSpace(right))
+							if (!string.IsNullOrWhiteSpace(left) && !string.IsNullOrWhiteSpace(right))
 							{
-								generatedPairs.Add(
-									new MatchPairItem
-									{
-										UniqueId = Guid.NewGuid().ToString("N"),
-										LeftText = left,
-										RightText = right
-									});
+								generatedPairs.Add(new MatchPairItem
+								{
+									UniqueId = Guid.NewGuid().ToString("N"),
+									LeftText = left,
+									RightText = right
+								});
 							}
 						}
-					}
 
-					if (generatedPairs.Count != 4)
-					{
-						throw new InvalidOperationException(
-							$"Gemini returned {generatedPairs.Count} pairs instead of 4.");
-					}
+						if (generatedPairs.Count != 4)
+							continue;
 
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						MatchInstructionText = instruction;
-						EditingMatchPairs.Clear();
+						// -----------------------------------------------------
+						// VALIDATION
+						// -----------------------------------------------------
+
+						bool valid = true;
+						var leftWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+						var rightWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 						foreach (var pair in generatedPairs)
-							EditingMatchPairs.Add(pair);
+						{
+							if (!leftWords.Add(pair.LeftText) || !rightWords.Add(pair.RightText))
+							{
+								valid = false;
+								break;
+							}
+						}
 
-						ShuffleMatchPairs();
+						if (!valid)
+							continue;
 
-						SaveMatchTask();
-					});
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex)
-				{
-					await Dispatcher.UIThread.InvokeAsync(() =>
+						string instruction = root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()?.Trim() ?? "Match column A with column B:"
+							: "Match column A with column B:";
+
+						// -----------------------------------------------------
+						// UPDATE STATE ON UI THREAD
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(() =>
+						{
+							MatchInstructionText = instruction;
+							EditingMatchPairs.Clear();
+
+							foreach (var pair in generatedPairs)
+							{
+								EditingMatchPairs.Add(pair);
+							}
+
+							ShuffleMatchPairs();
+							SaveMatchTask();
+						});
+
+						return;
+					}
+					catch (OperationCanceledException)
 					{
-						EditingMatchPairs.Clear();
-					});
-
-					throw new InvalidOperationException(
-						$"Matching task generation failed: {ex.Message}", ex);
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					EditingMatchPairs.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Matching task generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
 			}
 
 			private async Task GenerateWordUnscrambleTaskAsync(CancellationToken ct)
@@ -2674,16 +2671,26 @@ Required structure:
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-				string prompt = """
-	Generate exactly 3 simple vocabulary words for primary school English pupils at A1 level.
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+				// Context-driven prompt with random seed
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
+
+	Generate exactly 3 simple vocabulary words for primary school English pupils at A1 level directly relevant to the curriculum context above.
 
 	Rules:
-	- Words must be common and easy for young learners.
-	- Use nouns, animals, food, classroom objects, family members, colors, etc.
-	- Each word must contain at least 3 letters.
-	- Do not use the same word twice.
-	- Do not include punctuation.
-	- Return ONLY valid JSON.
+	- Words must be common A1 vocabulary appropriate for young learners based on the context.
+	- Each word must contain between 3 and 10 letters.
+	- Do not repeat words.
+	- Do not include spaces or punctuation inside any word.
+	- Random seed: {{Guid.NewGuid():N}}
+
+	Return ONLY valid JSON.
 
 	Required structure:
 
@@ -2698,104 +2705,129 @@ Required structure:
 	""";
 
 				string systemInstruction = """
-	You are Teacher Mate AI.
+	You are Teacher Mate AI, an assistant for primary school English teachers.
 
-	Generate simple A1 English vocabulary exercises for primary school pupils.
+	Generate simple A1 English word unscramble exercises for primary school pupils based on the provided curriculum context.
 
 	STRICT RULES:
-	- Return ONLY valid JSON.
-	- No Markdown.
-	- No explanations.
-	- Exactly 3 words.
+	- Generate exactly 3 words.
 	- Words must be suitable for young learners.
-	- Every word must contain at least 3 letters.
+	- Every word must contain between 3 and 10 letters.
+	- Words must be single words without spaces or special characters.
 	- Words must be unique.
+
+	Return ONLY a valid JSON object.
 	""";
 
-				try
-				{
-					string rawJsonResponse =
-						await _geminiService.GenerateContentAsync(
-							prompt,
-							_geminiApiKey,
-							systemInstruction,
-							ct);
+				const int maxAttempts = 3;
+				Exception? lastException = null;
 
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
+				{
 					ct.ThrowIfCancellationRequested();
 
-					if (string.IsNullOrWhiteSpace(rawJsonResponse))
-						throw new InvalidOperationException(
-							"Gemini returned an empty response.");
-
-					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-					using var doc = JsonDocument.Parse(cleanedJson);
-					var root = doc.RootElement;
-
-					string instruction =
-						root.TryGetProperty("instruction", out var instProp)
-							? instProp.GetString()
-								?? "Unscramble the letters to write the correct words:"
-							: "Unscramble the letters to write the correct words:";
-
-					var generatedWords = new List<string>();
-
-					if (root.TryGetProperty("words", out var wordsProp) &&
-						wordsProp.ValueKind == JsonValueKind.Array)
+					try
 					{
+						string rawJsonResponse = await _geminiService.GenerateContentAsync(
+							prompt: prompt,
+							systemInstructionText: systemInstruction,
+							cancellationToken: ct);
+
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("words", out var wordsProp) ||
+							wordsProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var generatedWords = new List<string>();
+
 						foreach (var wordElement in wordsProp.EnumerateArray())
 						{
-							string word =
-								wordElement.GetString()?.Trim() ?? "";
+							string word = wordElement.GetString()?.Trim() ?? "";
 
 							if (!string.IsNullOrWhiteSpace(word))
 							{
-								generatedWords.Add(
-									word.ToUpperInvariant());
+								generatedWords.Add(word.ToUpperInvariant());
 							}
 						}
-					}
 
-					if (generatedWords.Count != 3)
-					{
-						throw new InvalidOperationException(
-							$"Gemini returned {generatedWords.Count} words instead of 3.");
-					}
+						if (generatedWords.Count != 3)
+							continue;
 
-					if (generatedWords.Distinct(StringComparer.OrdinalIgnoreCase).Count() != 3)
-					{
-						throw new InvalidOperationException(
-							"Gemini returned duplicate words.");
-					}
+						// -----------------------------------------------------
+						// VALIDATION
+						// -----------------------------------------------------
 
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						WordUnscrambleInstruction = instruction;
-						WordUnscrambleItems.Clear();
+						bool valid = true;
+						var uniqueWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 						foreach (string word in generatedWords)
 						{
-							WordUnscrambleItems.Add(
-								new WordUnscrambleItemViewModel(word));
+							// Must be a single word, between 3 and 10 characters, and non-duplicate
+							if (word.Any(char.IsWhiteSpace) ||
+								word.Length < 3 ||
+								word.Length > 10 ||
+								!uniqueWords.Add(word))
+							{
+								valid = false;
+								break;
+							}
 						}
 
-						SaveWordUnscrambleTaskAsync().GetAwaiter().GetResult();
-					});
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex)
-				{
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						WordUnscrambleItems.Clear();
-					});
+						if (!valid)
+							continue;
 
-					throw new InvalidOperationException(
-						$"Word unscramble task generation failed: {ex.Message}", ex);
+						string instruction = root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()?.Trim() ?? "Unscramble the letters to write the correct words:"
+							: "Unscramble the letters to write the correct words:";
+
+						// -----------------------------------------------------
+						// UPDATE STATE ON UI THREAD
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(async () =>
+						{
+							WordUnscrambleInstruction = instruction;
+							WordUnscrambleItems.Clear();
+
+							foreach (string word in generatedWords)
+							{
+								WordUnscrambleItems.Add(new WordUnscrambleItemViewModel(word));
+							}
+
+							await SaveWordUnscrambleTaskAsync();
+						});
+
+						return;
+					}
+					catch (OperationCanceledException)
+					{
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					WordUnscrambleItems.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Word unscramble task generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
 			}
 
 			private async Task GenerateSentenceScrambleTaskAsync(CancellationToken ct)
@@ -2803,16 +2835,26 @@ Required structure:
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-				string prompt = """
-	Generate exactly 2 simple English sentences for primary school pupils at A1 level.
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+				// Context-driven prompt with random seed
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
+
+	Generate exactly 2 simple English sentences for primary school pupils at A1 level directly relevant to the curriculum context above.
 
 	Rules:
-	- Each sentence must contain 5-10 words.
-	- Use simple vocabulary.
+	- Each sentence must contain 5 to 10 words.
+	- Use simple vocabulary suitable for young learners.
 	- Sentences must be grammatically correct.
-	- Sentences must be suitable for young learners.
-	- Do not repeat the same sentence.
-	- Return ONLY valid JSON.
+	- Sentences must be distinct and non-repetitive.
+	- Random seed: {{Guid.NewGuid():N}}
+
+	Return ONLY valid JSON.
 
 	Required structure:
 
@@ -2826,103 +2868,129 @@ Required structure:
 	""";
 
 				string systemInstruction = """
-	You are Teacher Mate AI.
+	You are Teacher Mate AI, an assistant for primary school English teachers.
 
-	Generate A1 English sentence-scramble activities for primary school pupils.
+	Generate A1 English sentence-scramble activities for primary school pupils based on the provided curriculum context.
 
 	STRICT RULES:
-	- Return ONLY valid JSON.
-	- No Markdown.
-	- No explanations.
-	- Exactly 2 sentences.
-	- Each sentence must contain 5-10 words.
-	- Sentences must be grammatically correct.
-	- Sentences must be different.
+	- Generate exactly 2 sentences.
+	- Each sentence must contain between 5 and 10 words.
+	- Sentences must be grammatically correct and suitable for young learners.
+	- Sentences must be unique.
+
+	Return ONLY a valid JSON object.
 	""";
 
-				try
-				{
-					string rawJsonResponse =
-						await _geminiService.GenerateContentAsync(
-							prompt,
-							_geminiApiKey,
-							systemInstruction,
-							ct);
+				const int maxAttempts = 3;
+				Exception? lastException = null;
 
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
+				{
 					ct.ThrowIfCancellationRequested();
 
-					if (string.IsNullOrWhiteSpace(rawJsonResponse))
-						throw new InvalidOperationException(
-							"Gemini returned an empty response.");
-
-					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-					using var doc = JsonDocument.Parse(cleanedJson);
-					var root = doc.RootElement;
-
-					string instruction =
-						root.TryGetProperty("instruction", out var instProp)
-							? instProp.GetString()
-								?? "Unscramble the words to make correct sentences:"
-							: "Unscramble the words to make correct sentences:";
-
-					var generatedSentences = new List<string>();
-
-					if (root.TryGetProperty("sentences", out var sentencesProp) &&
-						sentencesProp.ValueKind == JsonValueKind.Array)
+					try
 					{
+						string rawJsonResponse = await _geminiService.GenerateContentAsync(
+							prompt: prompt,
+							systemInstructionText: systemInstruction,
+							cancellationToken: ct);
+
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("sentences", out var sentencesProp) ||
+							sentencesProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var generatedSentences = new List<string>();
+
 						foreach (var sentenceElement in sentencesProp.EnumerateArray())
 						{
-							string sentence =
-								sentenceElement.GetString()?.Trim() ?? "";
+							string sentence = sentenceElement.GetString()?.Trim() ?? "";
 
 							if (!string.IsNullOrWhiteSpace(sentence))
+							{
 								generatedSentences.Add(sentence);
+							}
 						}
-					}
 
-					if (generatedSentences.Count != 2)
-					{
-						throw new InvalidOperationException(
-							$"Gemini returned {generatedSentences.Count} sentences instead of 2.");
-					}
+						if (generatedSentences.Count != 2)
+							continue;
 
-					if (generatedSentences
-						.Distinct(StringComparer.OrdinalIgnoreCase)
-						.Count() != 2)
-					{
-						throw new InvalidOperationException(
-							"Gemini returned duplicate sentences.");
-					}
+						// -----------------------------------------------------
+						// VALIDATION
+						// -----------------------------------------------------
 
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						SentenceScrambleInstruction = instruction;
-						SentenceScrambleItems.Clear();
+						bool valid = true;
+						var uniqueSentences = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 						foreach (string sentence in generatedSentences)
 						{
-							SentenceScrambleItems.Add(
-								new SentenceScrambleItemViewModel(sentence));
+							int wordCount = sentence.Split(
+								new[] { ' ', '\t', '\r', '\n' },
+								StringSplitOptions.RemoveEmptyEntries).Length;
+
+							// Each sentence must be 5-10 words and non-duplicate
+							if (wordCount < 5 || wordCount > 10 || !uniqueSentences.Add(sentence))
+							{
+								valid = false;
+								break;
+							}
 						}
 
-						SaveSentenceScrambleTaskAsync().GetAwaiter().GetResult();
-					});
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex)
-				{
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						SentenceScrambleItems.Clear();
-					});
+						if (!valid)
+							continue;
 
-					throw new InvalidOperationException(
-						$"Sentence scramble task generation failed: {ex.Message}", ex);
+						string instruction = root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()?.Trim() ?? "Unscramble the words to make correct sentences:"
+							: "Unscramble the words to make correct sentences:";
+
+						// -----------------------------------------------------
+						// UPDATE STATE ON UI THREAD
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(async () =>
+						{
+							SentenceScrambleInstruction = instruction;
+							SentenceScrambleItems.Clear();
+
+							foreach (string sentence in generatedSentences)
+							{
+								SentenceScrambleItems.Add(new SentenceScrambleItemViewModel(sentence));
+							}
+
+							await SaveSentenceScrambleTaskAsync();
+						});
+
+						return;
+					}
+					catch (OperationCanceledException)
+					{
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					SentenceScrambleItems.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Sentence scramble task generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
 			}
 
 			private async Task GenerateHandwritingTaskAsync(CancellationToken ct)
@@ -2930,16 +2998,27 @@ Required structure:
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-				string prompt = """
-	Generate exactly 2 simple English sentences for handwriting practice for primary school pupils at A1 level.
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+				// Context-driven prompt with random seed
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
+
+	Generate exactly 2 simple English sentences for handwriting practice for primary school pupils at A1 level directly relevant to the curriculum context above.
 
 	Rules:
-	- Each sentence must contain 4-8 words.
-	- Use very simple vocabulary.
+	- Each sentence must contain 4 to 8 words.
+	- Use very simple vocabulary suitable for young learners.
 	- Sentences must be grammatically correct.
-	- Sentences must be suitable for young learners.
+	- Sentences must be distinct and non-repetitive.
 	- modeIndex must be 0.
-	- Return ONLY valid JSON.
+	- Random seed: {{Guid.NewGuid():N}}
+
+	Return ONLY valid JSON.
 
 	Required structure:
 
@@ -2954,110 +3033,145 @@ Required structure:
 	""";
 
 				string systemInstruction = """
-	You are Teacher Mate AI.
+	You are Teacher Mate AI, an assistant for primary school English teachers.
 
-	Generate handwriting practice material for primary school English pupils.
+	Generate handwriting practice material for primary school English pupils based on the provided curriculum context.
 
 	STRICT RULES:
-	- Return ONLY valid JSON.
-	- No Markdown.
-	- No explanations.
-	- Exactly 2 sentences.
-	- Use A1 vocabulary.
+	- Generate exactly 2 sentences.
+	- Each sentence must contain between 4 and 8 words.
 	- modeIndex must be 0.
+	- Sentences must be suitable for young learners.
+	- Sentences must be unique.
+
+	Return ONLY a valid JSON object.
 	""";
 
-				try
-				{
-					string rawJsonResponse =
-						await _geminiService.GenerateContentAsync(
-							prompt,
-							_geminiApiKey,
-							systemInstruction,
-							ct);
+				const int maxAttempts = 3;
+				Exception? lastException = null;
 
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
+				{
 					ct.ThrowIfCancellationRequested();
 
-					if (string.IsNullOrWhiteSpace(rawJsonResponse))
-						throw new InvalidOperationException(
-							"Gemini returned an empty response.");
-
-					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-					using var doc = JsonDocument.Parse(cleanedJson);
-					var root = doc.RootElement;
-
-					int modeIndex =
-						root.TryGetProperty("modeIndex", out var modeProp) &&
-						modeProp.ValueKind == JsonValueKind.Number
-							? modeProp.GetInt32()
-							: 0;
-
-					if (modeIndex < 0 || modeIndex > 2)
-						modeIndex = 0;
-
-					string instruction =
-						root.TryGetProperty("instruction", out var instProp)
-							? instProp.GetString()
-								?? "Write neatly on the lines:"
-							: "Write neatly on the lines:";
-
-					var generatedLines = new List<string>();
-
-					if (root.TryGetProperty("lines", out var linesProp) &&
-						linesProp.ValueKind == JsonValueKind.Array)
+					try
 					{
+						string rawJsonResponse = await _geminiService.GenerateContentAsync(
+							prompt: prompt,
+							systemInstructionText: systemInstruction,
+							cancellationToken: ct);
+
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("lines", out var linesProp) ||
+							linesProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var generatedLines = new List<string>();
+
 						foreach (var lineElement in linesProp.EnumerateArray())
 						{
-							string text =
-								lineElement.GetString()?.Trim() ?? "";
+							string text = lineElement.GetString()?.Trim() ?? "";
 
 							if (!string.IsNullOrWhiteSpace(text))
+							{
 								generatedLines.Add(text);
+							}
 						}
-					}
 
-					if (generatedLines.Count != 2)
-					{
-						throw new InvalidOperationException(
-							$"Gemini returned {generatedLines.Count} handwriting lines instead of 2.");
-					}
+						if (generatedLines.Count != 2)
+							continue;
 
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						SelectedHandwritingModeIndex = modeIndex;
-						HandwritingInstructionText = instruction;
+						// -----------------------------------------------------
+						// VALIDATION
+						// -----------------------------------------------------
 
-						EditingHandwritingLines.Clear();
+						bool valid = true;
+						var uniqueLines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-						for (int i = 0; i < generatedLines.Count; i++)
+						foreach (string line in generatedLines)
 						{
-							EditingHandwritingLines.Add(
-								new HandwritingLineItem
+							int wordCount = line.Split(
+								new[] { ' ', '\t', '\r', '\n' },
+								StringSplitOptions.RemoveEmptyEntries).Length;
+
+							// Each line must be 4-8 words and non-duplicate
+							if (wordCount < 4 || wordCount > 8 || !uniqueLines.Add(line))
+							{
+								valid = false;
+								break;
+							}
+						}
+
+						if (!valid)
+							continue;
+
+						int modeIndex = root.TryGetProperty("modeIndex", out var modeProp) &&
+							modeProp.ValueKind == JsonValueKind.Number
+								? modeProp.GetInt32()
+								: 0;
+
+						if (modeIndex < 0 || modeIndex > 2)
+							modeIndex = 0;
+
+						string instruction = root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()?.Trim() ?? "Write neatly on the lines:"
+							: "Write neatly on the lines:";
+
+						// -----------------------------------------------------
+						// UPDATE STATE ON UI THREAD
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(() =>
+						{
+							SelectedHandwritingModeIndex = modeIndex;
+							HandwritingInstructionText = instruction;
+
+							EditingHandwritingLines.Clear();
+
+							for (int i = 0; i < generatedLines.Count; i++)
+							{
+								EditingHandwritingLines.Add(new HandwritingLineItem
 								{
 									UniqueId = Guid.NewGuid().ToString("N"),
 									LineNumber = i + 1,
 									Text = generatedLines[i]
 								});
-						}
+							}
 
-						SaveHandwritingTask();
-					});
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex)
-				{
-					await Dispatcher.UIThread.InvokeAsync(() =>
+							SaveHandwritingTask();
+						});
+
+						return;
+					}
+					catch (OperationCanceledException)
 					{
-						EditingHandwritingLines.Clear();
-					});
-
-					throw new InvalidOperationException(
-						$"Handwriting task generation failed: {ex.Message}", ex);
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					EditingHandwritingLines.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Handwriting task generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
 			}
 
 			private async Task GenerateOddOneOutTaskAsync(CancellationToken ct)
@@ -3065,165 +3179,174 @@ Required structure:
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-			string prompt = $$"""
-Generate exactly 3 NEW Odd One Out groups for primary school English pupils at A1 level.
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
 
-Rules:
-- Exactly 3 groups.
-- Each group contains exactly 4 words.
-- Exactly 1 word is the odd one out.
-- The other 3 words must clearly belong to the same category.
-- The odd word must be an obvious semantic outlier.
-- Use simple A1 vocabulary.
-- Generate different categories for the groups.
-- The odd word must appear exactly once in its group's words.
-- Random seed: {{Guid.NewGuid():N}}
+				// Context-driven prompt with random seed
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
 
-Return ONLY valid JSON.
+	Generate exactly 3 NEW Odd One Out groups for primary school English pupils at A1 level directly relevant to the curriculum context above.
 
-Required structure:
+	Rules:
+	- Exactly 3 groups.
+	- Each group contains exactly 4 words.
+	- Exactly 1 word is the odd one out.
+	- The other 3 words must clearly belong to the same category.
+	- The odd word must be an obvious semantic outlier.
+	- Use simple A1 vocabulary.
+	- Generate different categories across the groups.
+	- The odd word must appear exactly once in its group's words array.
+	- Random seed: {{Guid.NewGuid():N}}
 
-{
-  "instruction": "Read and cross the odd word out.",
-  "groups": [
-    {
-      "words": ["Apple", "Banana", "Bus", "Peach"],
-      "oddWord": "Bus"
-    }
-  ]
-}
-""";
+	Return ONLY valid JSON.
 
-			string systemInstruction = """
-	You are Teacher Mate AI.
+	Required structure:
 
-	Generate simple Odd One Out activities for primary school English pupils.
+	{
+	  "instruction": "Read and cross the odd word out.",
+	  "groups": [
+		{
+		  "words": ["Apple", "Banana", "Bus", "Peach"],
+		  "oddWord": "Bus"
+		}
+	  ]
+	}
+	""";
+
+				string systemInstruction = """
+	You are Teacher Mate AI, an assistant for primary school English teachers.
+
+	Generate simple Odd One Out activities for primary school English pupils based on the provided curriculum context.
 
 	STRICT RULES:
-	- Return ONLY valid JSON.
-	- No Markdown.
-	- No explanations.
-	- Exactly 3 groups.
+	- Generate exactly 3 groups.
 	- Exactly 4 words per group.
 	- Exactly one odd word per group.
 	- The odd word must actually be present in the words array.
-	- The odd word must occur only once.
+	- The odd word must occur only once per group.
+
+	Return ONLY a valid JSON object.
 	""";
 
-				try
-				{
-					string rawJsonResponse =
-						await _geminiService.GenerateContentAsync(
-							prompt,
-							_geminiApiKey,
-							systemInstruction,
-							ct);
+				const int maxAttempts = 3;
+				Exception? lastException = null;
 
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
+				{
 					ct.ThrowIfCancellationRequested();
 
-					if (string.IsNullOrWhiteSpace(rawJsonResponse))
-						throw new InvalidOperationException(
-							"Gemini returned an empty response.");
-
-					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-					using var doc = JsonDocument.Parse(cleanedJson);
-					var root = doc.RootElement;
-
-					string instruction =
-						root.TryGetProperty("instruction", out var instProp)
-							? instProp.GetString()
-								?? "Read and cross the odd word out."
-							: "Read and cross the odd word out.";
-
-					var generatedGroups =
-						new List<(List<string> Words, string OddWord)>();
-
-					if (root.TryGetProperty("groups", out var groupsProp) &&
-						groupsProp.ValueKind == JsonValueKind.Array)
+					try
 					{
+						string rawJsonResponse = await _geminiService.GenerateContentAsync(
+							prompt: prompt,
+							systemInstructionText: systemInstruction,
+							cancellationToken: ct);
+
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("groups", out var groupsProp) ||
+							groupsProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var generatedGroups = new List<(List<string> Words, string OddWord)>();
+
 						foreach (var groupElement in groupsProp.EnumerateArray())
 						{
 							var words = new List<string>();
 
-							if (groupElement.TryGetProperty(
-									"words",
-									out var wordsProp) &&
+							if (groupElement.TryGetProperty("words", out var wordsProp) &&
 								wordsProp.ValueKind == JsonValueKind.Array)
 							{
 								foreach (var wordElement in wordsProp.EnumerateArray())
 								{
-									string word =
-										wordElement.GetString()?.Trim() ?? "";
+									string word = wordElement.GetString()?.Trim() ?? "";
 
 									if (!string.IsNullOrWhiteSpace(word))
 										words.Add(word);
 								}
 							}
 
-							string oddWord =
-								groupElement.TryGetProperty(
-									"oddWord",
-									out var oddProp)
-									? oddProp.GetString()?.Trim() ?? ""
-									: "";
+							string oddWord = groupElement.TryGetProperty("oddWord", out var oddProp)
+								? oddProp.GetString()?.Trim() ?? ""
+								: "";
 
-							bool oddWordExistsExactlyOnce =
-								words.Count(w =>
-									string.Equals(
-										w,
-										oddWord,
-										StringComparison.OrdinalIgnoreCase)) == 1;
+							// -----------------------------------------------------
+							// VALIDATION PER GROUP
+							// -----------------------------------------------------
 
-							if (words.Count == 4 &&
-								!string.IsNullOrWhiteSpace(oddWord) &&
-								oddWordExistsExactlyOnce)
+							bool hasFourWords = words.Count == 4;
+							bool wordsAreUnique = words.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 4;
+							bool oddWordExistsExactlyOnce = words.Count(w =>
+								string.Equals(w, oddWord, StringComparison.OrdinalIgnoreCase)) == 1;
+
+							if (hasFourWords && wordsAreUnique && !string.IsNullOrWhiteSpace(oddWord) && oddWordExistsExactlyOnce)
 							{
 								generatedGroups.Add((words, oddWord));
 							}
 						}
-					}
 
-					if (generatedGroups.Count != 3)
-					{
-						throw new InvalidOperationException(
-							$"Gemini returned {generatedGroups.Count} valid groups instead of 3.");
-					}
+						if (generatedGroups.Count != 3)
+							continue;
 
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						OddOneOutInstruction = instruction;
-						OddOneOutGroups.Clear();
+						string instruction = root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()?.Trim() ?? "Read and cross the odd word out."
+							: "Read and cross the odd word out.";
 
-						foreach (var group in generatedGroups)
+						// -----------------------------------------------------
+						// UPDATE STATE ON UI THREAD
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(async () =>
 						{
-							OddOneOutGroups.Add(
-								new OddOneOutGroupItemViewModel
-								{
-									WordsRawText =
-										string.Join(", ", group.Words),
+							OddOneOutInstruction = instruction;
+							OddOneOutGroups.Clear();
 
+							foreach (var group in generatedGroups)
+							{
+								OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
+								{
+									WordsRawText = string.Join(", ", group.Words),
 									OddWord = group.OddWord
 								});
-						}
+							}
 
-						SaveOddOneOutTaskAsync().GetAwaiter().GetResult();
-					});
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex)
-				{
-					await Dispatcher.UIThread.InvokeAsync(() =>
+							await SaveOddOneOutTaskAsync();
+						});
+
+						return;
+					}
+					catch (OperationCanceledException)
 					{
-						OddOneOutGroups.Clear();
-					});
-
-					throw new InvalidOperationException(
-						$"Odd One Out task generation failed: {ex.Message}", ex);
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					OddOneOutGroups.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Odd One Out task generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
 			}
 
 			private async Task GenerateCategorySortingTaskAsync(CancellationToken ct)
@@ -3231,261 +3354,270 @@ Required structure:
 				if (ActiveCard?.HtmlContent == null)
 					return;
 
-			// Using $$ means {{Guid...}} is interpolated, while standard { } remain raw JSON braces.
-			string prompt = $$"""
-Generate exactly 2 sorting categories for primary school English learners at A1 level.
+				// Build context header
+				string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+					? "General A1 Primary English"
+					: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
 
-Rules:
-- Exactly 2 categories.
-- Exactly 3 items in each category.
-- Items must clearly belong to their category.
-- Use simple vocabulary.
-- Categories must be different.
-- Do not use ambiguous items.
-- sortingModeIndex must be 0.
-- Random seed: {{Guid.NewGuid():N}}
+				// Context-driven prompt with random seed
+				string prompt = $$"""
+	Curriculum Context:
+	{{contextInfo}}
 
-Return ONLY valid JSON.
+	Generate exactly 2 sorting categories for primary school English learners at A1 level directly relevant to the curriculum context above.
 
-Required structure:
+	Rules:
+	- Exactly 2 categories.
+	- Exactly 3 items in each category.
+	- Items must clearly belong to their category.
+	- Use simple A1 vocabulary suitable for young learners.
+	- Categories must be distinct and non-overlapping.
+	- Do not use ambiguous items.
+	- sortingModeIndex must be 0.
+	- Random seed: {{Guid.NewGuid():N}}
 
-{
-  "sortingModeIndex": 0,
-  "categories": [
-    {
-      "categoryName": "Animals",
-      "colorOrCode": "Red",
-      "items": ["Cat", "Dog", "Lion"]
-    },
-    {
-      "categoryName": "Fruits",
-      "colorOrCode": "Green",
-      "items": ["Apple", "Banana", "Orange"]
-    }
-  ]
-}
-""";
+	Return ONLY valid JSON.
 
-			string systemInstruction = """
-	You are Teacher Mate AI.
+	Required structure:
 
-	Generate category-sorting activities for primary school English pupils.
+	{
+	  "sortingModeIndex": 0,
+	  "categories": [
+		{
+		  "categoryName": "Animals",
+		  "colorOrCode": "Red",
+		  "items": ["Cat", "Dog", "Lion"]
+		},
+		{
+		  "categoryName": "Fruits",
+		  "colorOrCode": "Green",
+		  "items": ["Apple", "Banana", "Orange"]
+		}
+	  ]
+	}
+	""";
+
+				string systemInstruction = """
+	You are Teacher Mate AI, an assistant for primary school English teachers.
+
+	Generate category-sorting activities for primary school English pupils based on the provided curriculum context.
 
 	STRICT RULES:
-	- Return ONLY valid JSON.
-	- No Markdown.
-	- No explanations.
-	- Exactly 2 categories.
+	- Generate exactly 2 categories.
 	- Exactly 3 items per category.
 	- Items must clearly belong to their category.
 	- sortingModeIndex must be 0.
-	- Category names must be simple and clear.
+	- Category names and items must be simple, distinct, and unambiguous.
+
+	Return ONLY a valid JSON object.
 	""";
 
-				try
-				{
-					string rawJsonResponse =
-						await _geminiService.GenerateContentAsync(
-							prompt,
-							_geminiApiKey,
-							systemInstruction,
-							ct);
+				const int maxAttempts = 3;
+				Exception? lastException = null;
 
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
+				{
 					ct.ThrowIfCancellationRequested();
 
-					if (string.IsNullOrWhiteSpace(rawJsonResponse))
-						throw new InvalidOperationException(
-							"Gemini returned an empty response.");
-
-					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-					using var doc = JsonDocument.Parse(cleanedJson);
-					var root = doc.RootElement;
-
-					int modeIndex =
-						root.TryGetProperty(
-							"sortingModeIndex",
-							out var modeProp) &&
-						modeProp.ValueKind == JsonValueKind.Number
-							? modeProp.GetInt32()
-							: 0;
-
-					if (modeIndex < 0 || modeIndex > 2)
-						modeIndex = 0;
-
-					var generatedGroups =
-						new List<CategoryGroupItemViewModel>();
-
-					if (root.TryGetProperty(
-							"categories",
-							out var categoriesProp) &&
-						categoriesProp.ValueKind == JsonValueKind.Array)
+					try
 					{
-						foreach (var categoryElement in
-							categoriesProp.EnumerateArray())
-						{
-							string name =
-								categoryElement.TryGetProperty(
-									"categoryName",
-									out var n)
-									? n.GetString()?.Trim() ?? ""
-									: "";
+						string rawJsonResponse = await _geminiService.GenerateContentAsync(
+							prompt: prompt,
+							systemInstructionText: systemInstruction,
+							cancellationToken: ct);
 
-							string color =
-								categoryElement.TryGetProperty(
-									"colorOrCode",
-									out var c)
-									? c.GetString()?.Trim() ?? ""
-									: "";
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("categories", out var categoriesProp) ||
+							categoriesProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var generatedGroups = new List<CategoryGroupItemViewModel>();
+
+						foreach (var categoryElement in categoriesProp.EnumerateArray())
+						{
+							string name = categoryElement.TryGetProperty("categoryName", out var n)
+								? n.GetString()?.Trim() ?? ""
+								: "";
+
+							string color = categoryElement.TryGetProperty("colorOrCode", out var c)
+								? c.GetString()?.Trim() ?? ""
+								: "";
 
 							var items = new List<string>();
 
-							if (categoryElement.TryGetProperty(
-									"items",
-									out var itemsProp) &&
+							if (categoryElement.TryGetProperty("items", out var itemsProp) &&
 								itemsProp.ValueKind == JsonValueKind.Array)
 							{
-								foreach (var itemElement in
-									itemsProp.EnumerateArray())
+								foreach (var itemElement in itemsProp.EnumerateArray())
 								{
-									string item =
-										itemElement.GetString()?.Trim() ?? "";
+									string item = itemElement.GetString()?.Trim() ?? "";
 
 									if (!string.IsNullOrWhiteSpace(item))
 										items.Add(item);
 								}
 							}
 
-							if (!string.IsNullOrWhiteSpace(name) &&
-								items.Count == 3)
+							// -----------------------------------------------------
+							// VALIDATION PER CATEGORY
+							// -----------------------------------------------------
+
+							bool hasThreeItems = items.Count == 3;
+							bool itemsAreUnique = items.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 3;
+
+							if (!string.IsNullOrWhiteSpace(name) && hasThreeItems && itemsAreUnique)
 							{
-								generatedGroups.Add(
-									new CategoryGroupItemViewModel
-									{
-										CategoryName = name,
-										ColorOrCode = color,
-										CategoryItemsRawText =
-											string.Join(", ", items)
-									});
+								generatedGroups.Add(new CategoryGroupItemViewModel
+								{
+									CategoryName = name,
+									ColorOrCode = color,
+									CategoryItemsRawText = string.Join(", ", items)
+								});
 							}
 						}
-					}
 
-					if (generatedGroups.Count != 2)
-					{
-						throw new InvalidOperationException(
-							$"Gemini returned {generatedGroups.Count} valid categories instead of 2.");
-					}
+						// Validate category count and uniqueness of category names
+						bool uniqueCategoryNames = generatedGroups
+							.Select(g => g.CategoryName)
+							.Distinct(StringComparer.OrdinalIgnoreCase)
+							.Count() == 2;
 
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						SelectedSortingModeIndex = modeIndex;
+						if (generatedGroups.Count != 2 || !uniqueCategoryNames)
+							continue;
 
-						DetachCategoryGroupListeners();
-						CategoryGroups.Clear();
+						int modeIndex = root.TryGetProperty("sortingModeIndex", out var modeProp) &&
+							modeProp.ValueKind == JsonValueKind.Number
+								? modeProp.GetInt32()
+								: 0;
 
-						foreach (var group in generatedGroups)
+						if (modeIndex < 0 || modeIndex > 2)
+							modeIndex = 0;
+
+						// -----------------------------------------------------
+						// UPDATE STATE ON UI THREAD
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(async () =>
 						{
-							if (string.IsNullOrWhiteSpace(group.ColorOrCode))
+							SelectedSortingModeIndex = modeIndex;
+
+							DetachCategoryGroupListeners();
+							CategoryGroups.Clear();
+
+							foreach (var group in generatedGroups)
 							{
-								group.ColorOrCode =
-									GetDefaultColorName(CategoryGroups.Count);
+								if (string.IsNullOrWhiteSpace(group.ColorOrCode))
+								{
+									group.ColorOrCode = GetDefaultColorName(CategoryGroups.Count);
+								}
+
+								group.PropertyChanged += OnCategoryGroupItemPropertyChanged;
+								CategoryGroups.Add(group);
 							}
 
-							group.PropertyChanged +=
-								OnCategoryGroupItemPropertyChanged;
+							AttachCategoryGroupListeners();
+							UpdateInstructionHeader();
 
-							CategoryGroups.Add(group);
-						}
+							await SaveCategoryTaskAsync();
+						});
 
-						AttachCategoryGroupListeners();
-						UpdateInstructionHeader();
-
-						SaveCategoryTaskAsync().GetAwaiter().GetResult();
-					});
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex)
-				{
-					await Dispatcher.UIThread.InvokeAsync(() =>
+						return;
+					}
+					catch (OperationCanceledException)
 					{
-						DetachCategoryGroupListeners();
-						CategoryGroups.Clear();
-					});
-
-					throw new InvalidOperationException(
-						$"Category sorting task generation failed: {ex.Message}",
-						ex);
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					DetachCategoryGroupListeners();
+					CategoryGroups.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Category sorting task generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
 			}
 
 			private string ExtractJsonFromText(string text)
-			{
-				if (string.IsNullOrWhiteSpace(text))
-					return "{}";
+					{
+						if (string.IsNullOrWhiteSpace(text))
+							return "{}";
 
-				string cleaned = text.Trim();
+						string cleaned = text.Trim();
 
-				// ---------------------------------------------------------
-				// Remove Markdown code fences
-				// ---------------------------------------------------------
-				if (cleaned.StartsWith(
-						"```json",
-						StringComparison.OrdinalIgnoreCase))
-				{
-					cleaned = cleaned.Substring(7);
-				}
-				else if (cleaned.StartsWith("```"))
-				{
-					cleaned = cleaned.Substring(3);
-				}
+						// ---------------------------------------------------------
+						// Remove Markdown code fences
+						// ---------------------------------------------------------
+						if (cleaned.StartsWith(
+								"```json",
+								StringComparison.OrdinalIgnoreCase))
+						{
+							cleaned = cleaned.Substring(7);
+						}
+						else if (cleaned.StartsWith("```"))
+						{
+							cleaned = cleaned.Substring(3);
+						}
 
-				if (cleaned.EndsWith("```"))
-				{
-					cleaned = cleaned.Substring(
-						0,
-						cleaned.Length - 3);
-				}
+						if (cleaned.EndsWith("```"))
+						{
+							cleaned = cleaned.Substring(
+								0,
+								cleaned.Length - 3);
+						}
 
-				cleaned = cleaned.Trim();
+						cleaned = cleaned.Trim();
 
-				// ---------------------------------------------------------
-				// Locate JSON object or array
-				// ---------------------------------------------------------
-				int firstObject = cleaned.IndexOf('{');
-				int lastObject = cleaned.LastIndexOf('}');
+						// ---------------------------------------------------------
+						// Locate JSON object or array
+						// ---------------------------------------------------------
+						int firstObject = cleaned.IndexOf('{');
+						int lastObject = cleaned.LastIndexOf('}');
 
-				int firstArray = cleaned.IndexOf('[');
-				int lastArray = cleaned.LastIndexOf(']');
+						int firstArray = cleaned.IndexOf('[');
+						int lastArray = cleaned.LastIndexOf(']');
 
-				bool hasObject =
-					firstObject >= 0 &&
-					lastObject > firstObject;
+						bool hasObject =
+							firstObject >= 0 &&
+							lastObject > firstObject;
 
-				bool hasArray =
-					firstArray >= 0 &&
-					lastArray > firstArray;
+						bool hasArray =
+							firstArray >= 0 &&
+							lastArray > firstArray;
 
-				if (hasObject &&
-					(!hasArray || firstObject < firstArray))
-				{
-					return cleaned.Substring(
-						firstObject,
-						lastObject - firstObject + 1);
-				}
+						if (hasObject &&
+							(!hasArray || firstObject < firstArray))
+						{
+							return cleaned.Substring(
+								firstObject,
+								lastObject - firstObject + 1);
+						}
 
-				if (hasArray)
-				{
-					return cleaned.Substring(
-						firstArray,
-						lastArray - firstArray + 1);
-				}
+						if (hasArray)
+						{
+							return cleaned.Substring(
+								firstArray,
+								lastArray - firstArray + 1);
+						}
 
-				return cleaned;
-			}
+						return cleaned;
+					}
 
 			private static int CountWholeWordOccurrences(string sentence, string targetWord)
 			{

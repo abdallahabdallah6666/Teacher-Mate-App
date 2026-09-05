@@ -6,7 +6,6 @@ using System.IO; // Added for Path and Directory
 using System.Linq;
 using System.Runtime.CompilerServices; // Added for [CallerFilePath]
 using TeacherCompanion.Models;
-using TeacherCompanion.Models.Exam;
 
 namespace Teacher_companion.Data
 {
@@ -40,7 +39,7 @@ namespace Teacher_companion.Data
         public DbSet<MediaSupportModel> MediaSupports { get; set; }
         public DbSet<WordDictionaryModel> WordDictionaries { get; set; }
         public DbSet<Activity> Activities { get; set; }
-        public DbSet<ExamDraftEntity> ExamDrafts { get; set; }
+        public DbSet<ExamModel> Exams { get; set; }
         public DbSet<WorksheetModel> Worksheets { get; set; }
         public DbSet<TeachingCardModel> TeachingCards { get; set; }
         public DbSet<LessonPlan> lessonPlans { get; set; }
@@ -209,10 +208,6 @@ namespace Teacher_companion.Data
 
             modelBuilder.Entity<WordDictionaryModel>()
                 .HasIndex(w => w.SectionModelId);
-
-            // Composite index for fast filtering by Class, Grade, and Trimester in the Drafts Library
-            modelBuilder.Entity<ExamDraftEntity>()
-                .HasIndex(d => new { d.SelectedClassroomId, d.Grade, d.Trimester });
 
             // Explicitly configure Sequence -> Section relationship
             modelBuilder.Entity<SectionModel>()

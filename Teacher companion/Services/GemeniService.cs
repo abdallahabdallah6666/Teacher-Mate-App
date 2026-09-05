@@ -13,8 +13,6 @@ namespace Teacher_companion.Services
 	internal class GeminiService
 	{
 		private readonly HttpClient _httpClient;
-		private const string ModelName = "gemini-3.1-flash-lite";
-		private const string BaseEndpoint = "https://generativelanguage.googleapis.com/v1beta/models";
 
 		// Standard JSON Serializer Options
 		private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
@@ -33,33 +31,30 @@ namespace Teacher_companion.Services
 		}
 
 		/// <summary>
-		/// Sends a prompt to Gemini with an optional system instruction.
+		/// Sends a prompt to Gemini with an optional system instruction using settings from ApiEndpoints.
 		/// </summary>
 		public async Task<string> GenerateContentAsync(
 			string prompt,
-			string apiKey,
 			string? systemInstructionText = null,
 			CancellationToken cancellationToken = default)
 		{
 			if (string.IsNullOrWhiteSpace(prompt))
 				throw new ArgumentException("Prompt cannot be empty.", nameof(prompt));
 
+			// Fetch dynamic values directly from ApiEndpoints
+			string requestUrl = ApiEndpoints.GeminiGenerateEndpoint;
+			string apiKey = ApiEndpoints.GeminiApiKey;
+
 			if (string.IsNullOrWhiteSpace(apiKey))
-				throw new ArgumentException("API key is required.", nameof(apiKey));
+				throw new InvalidOperationException("Gemini API key is not configured in ApiEndpoints.");
 
-			string requestUrl = $"{BaseEndpoint}/{ModelName}:generateContent";
-
-			// Build JSON payload
 			var requestPayload = new GeminiRequest
 			{
 				Contents = new List<Content>
 				{
 					new Content
 					{
-						Parts = new List<Part>
-						{
-							new Part { Text = prompt }
-						}
+						Parts = new List<Part> { new Part { Text = prompt } }
 					}
 				}
 			};
@@ -68,10 +63,7 @@ namespace Teacher_companion.Services
 			{
 				requestPayload.SystemInstruction = new SystemInstruction
 				{
-					Parts = new List<Part>
-					{
-						new Part { Text = systemInstructionText }
-					}
+					Parts = new List<Part> { new Part { Text = systemInstructionText } }
 				};
 			}
 
@@ -82,8 +74,8 @@ namespace Teacher_companion.Services
 				Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
 			};
 
-			// Add auth key
-			request.Headers.Add("x-goog-api-key", apiKey);
+			// Add API key safely to avoid header parsing exceptions
+			request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey.Trim());
 
 			HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 			string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -93,12 +85,8 @@ namespace Teacher_companion.Services
 				throw new HttpRequestException($"Gemini API Error [{response.StatusCode}]: {responseContent}");
 			}
 
-			// Parse response payload
 			var result = JsonSerializer.Deserialize<GeminiResponse>(responseContent, JsonOptions);
-
-			string? generatedText = result?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text;
-
-			return generatedText ?? string.Empty;
+			return result?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text ?? string.Empty;
 		}
 
 		#region DTOs (Data Transfer Objects)

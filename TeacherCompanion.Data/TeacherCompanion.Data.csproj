@@ -7,12 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Database\**" />
-    <EmbeddedResource Remove="Database\**" />
-    <None Remove="Database\**" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Compile Remove="Models\AcademicYearSetting.cs" />
     <Compile Remove="Models\Classroom.cs" />
     <Compile Remove="Models\LessonResource.cs" />
