@@ -1,4 +1,6 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HtmlAgilityPack;
@@ -9,13 +11,13 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
-using Avalonia.Platform.Storage;
-using System.Runtime.CompilerServices;
 
 namespace Teacher_companion.ViewModels
 {
@@ -26,16 +28,22 @@ namespace Teacher_companion.ViewModels
         private readonly IWindowService _windowService;
         private WorksheetModel? _cardToRename;
         private CancellationTokenSource? _autoSaveCts;
+		private readonly GeminiService _geminiService;
+		private readonly string _geminiApiKey;
 
-        #endregion
+		#endregion
 
-        #region Constructor
+		#region Constructor
 
-        public WorksheetStudioViewModel(IWindowService windowService)
+		public WorksheetStudioViewModel(IWindowService windowService)
         {
             _windowService = windowService;
 
-            TeacherName = App.AccountService.FullName;
+			_geminiService = new GeminiService();
+
+			_geminiApiKey = "AQ.Ab8RN6LFAH4ov53ti8_NULHgHVyW3gq0dB0slrzqAIxKWNx6dA";
+
+			TeacherName = App.AccountService.FullName;
             SchoolName = App.AccountService.Schools.FirstOrDefault() ?? string.Empty;
 
             string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
@@ -646,8 +654,6 @@ namespace Teacher_companion.ViewModels
 		    [ObservableProperty]
 		    private ObservableCollection<CategoryGroupItemViewModel> _categoryGroups = new();
 
-		    private bool _isEditingExistingCategoryTask = false;
-		    private string? _editingCategoryTaskId = null;
 		    private bool _isSuppressingAutoInstruction = false;
 
 		    partial void OnSelectedSortingModeIndexChanged(int value)
@@ -657,8 +663,6 @@ namespace Teacher_companion.ViewModels
 
 		    public void OpenCategorySortingEditorForNewTask()
 		    {
-			    _isEditingExistingCategoryTask = false;
-			    _editingCategoryTaskId = null;
 
 			    SelectedSortingModeIndex = 0;
 
@@ -2121,9 +2125,11 @@ namespace Teacher_companion.ViewModels
 			{
 				IsAiGenerating = true;
 
-				await Task.Yield();
+				await Task.Delay(50, cancellationToken);
 
-				await ExecuteAiGenerationAsync(cancellationToken);
+				// Run heavy AI logic on background thread safely
+				await Task.Run(() => ExecuteAiGenerationAsync(cancellationToken), cancellationToken);
+
 				await SaveActiveCardContentAsync(ActiveCard.Id, ActiveCard.HtmlContent);
 			}
 			else
@@ -2141,34 +2147,82 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task ProceedConfirmAsync(CancellationToken cancellationToken)
 		{
-			// 1. Close modal and raise generation state flags
-			IsConfirmModalOpen = false;
-			IsAiGenerating = true;
+			if (ActiveCard == null)
+				return;
+			else
+			{
+				IsConfirmModalOpen = false;
+				IsAiGenerating = true;
 
-			// 2. Yield execution back to the Avalonia UI Thread so the modal overlay vanishes instantly
-			await Task.Yield();
+				await Task.Delay(50, cancellationToken);
 
-			// 3. Begin AI generation workflow
-			await ExecuteAiGenerationAsync(cancellationToken);
+				// Run heavy AI logic on background thread safely
+				await Task.Run(() => ExecuteAiGenerationAsync(cancellationToken), cancellationToken);
+
+
+
+				await SaveActiveCardContentAsync(ActiveCard.Id, ActiveCard.HtmlContent);
+
+			}
 		}
-
 		#endregion
 
 		#region Private Helper Methods & Classes
 
-		private async Task ExecuteAiGenerationAsync(CancellationToken cancellationToken)
-		{
-			IsAiGenerating = true;
-			if (ActiveCard?.HtmlContent == null) return;
+			#region AI generation
 
-			try
+			private async Task ExecuteAiGenerationAsync(CancellationToken cancellationToken)
 			{
-				// 1. Immediately show UI loading flags & clear the HTML cell with a loading panel
-				AiStatusMessage = "Choosing tasks randomly...";
+				if (ActiveCard?.HtmlContent == null)
+					return;
 
-				// 2. Map task IDs (1-10) to their name and helper method
-				var availableTasks = new Dictionary<int, (string Name, Func<CancellationToken, Task> Action)>()
+				try
 				{
+					// ---------------------------------------------------------
+					// SHOW INITIAL LOADING STATE
+					// ---------------------------------------------------------
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						AiStatusMessage = "Choosing tasks randomly...";
+
+						string initialLoadingHtml = """
+				<div style="text-align: center; padding: 40px; font-family: sans-serif; color: #555;">
+					<div class="spinner"
+						 style="border: 4px solid #f3f3f3;
+								border-top: 4px solid #3498db;
+								border-radius: 50%;
+								width: 36px;
+								height: 36px;
+								animation: spin 1s linear infinite;
+								margin: 0 auto 15px auto;">
+					</div>
+
+					<p style="font-size: 16px; font-weight: bold; margin: 0;">
+						Generating AI Worksheet Tasks...
+					</p>
+
+					<style>
+						@keyframes spin {
+							0% { transform: rotate(0deg); }
+							100% { transform: rotate(360deg); }
+						}
+					</style>
+				</div>
+				""";
+
+						ActiveCard.HtmlContent =
+							UpdateCellContentById(
+								ActiveCard.HtmlContent,
+								"WorksheetContent",
+								initialLoadingHtml);
+					});
+
+					// ---------------------------------------------------------
+					// AVAILABLE TASKS
+					// ---------------------------------------------------------
+					var availableTasks =
+						new Dictionary<int, (string Name, Func<CancellationToken, Task> Action)>()
+						{
 					{ 2, ("Fill in the Blanks", GenerateFillInBlanksTaskAsync) },
 					{ 3, ("Matching Task", GenerateMatchingTaskAsync) },
 					{ 4, ("Word Unscramble", GenerateWordUnscrambleTaskAsync) },
@@ -2176,1918 +2230,2517 @@ namespace Teacher_companion.ViewModels
 					{ 8, ("Handwriting Task", GenerateHandwritingTaskAsync) },
 					{ 9, ("Odd One Out", GenerateOddOneOutTaskAsync) },
 					{ 10, ("Category Sorting", GenerateCategorySortingTaskAsync) }
-				};
+						};
 
-				// Pick 3 unique task IDs randomly
-				var selectedTaskIds = availableTasks.Keys
+					// ---------------------------------------------------------
+					// RANDOMLY SELECT 3 TASKS
+					// ---------------------------------------------------------
+					var selectedTaskIds = availableTasks.Keys
+						.OrderBy(_ => Random.Shared.Next())
+						.Take(3)
+						.ToList();
+
+					// ---------------------------------------------------------
+					// CLEAR LOADING HTML
+					// ---------------------------------------------------------
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						if (ActiveCard?.HtmlContent != null)
+						{
+							ActiveCard.HtmlContent =
+								UpdateCellContentById(
+									ActiveCard.HtmlContent,
+									"WorksheetContent",
+									"");
+						}
+					});
+
+					// ---------------------------------------------------------
+					// GENERATE SELECTED TASKS
+					// ---------------------------------------------------------
+					int currentTaskIndex = 1;
+
+					foreach (var taskId in selectedTaskIds)
+					{
+						cancellationToken.ThrowIfCancellationRequested();
+
+						var task = availableTasks[taskId];
+
+						await Dispatcher.UIThread.InvokeAsync(() =>
+						{
+							AiStatusMessage =
+								$"Generating task {currentTaskIndex}/3: {task.Name}...";
+						});
+
+						// IMPORTANT:
+						// Do NOT dispatch the whole task to the UI thread.
+						// Gemini HTTP requests should run asynchronously in the background.
+						await task.Action(cancellationToken);
+
+						currentTaskIndex++;
+					}
+				}
+				catch (OperationCanceledException)
+				{
+					// Generation was cancelled.
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						AiStatusMessage = $"Error: {ex.Message}";
+					});
+				}
+				finally
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						IsAiGenerating = false;
+						AiStatusMessage = string.Empty;
+					});
+				}
+			}
+
+			private async Task GenerateFillInBlanksTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+				var themes = new[]
+				{
+			"Animals",
+			"Classroom",
+			"Family",
+			"Food",
+			"Transport",
+			"Clothes",
+			"Home",
+			"Body",
+			"Weather",
+			"Toys"
+		};
+
+				var selectedThemes = themes
 					.OrderBy(_ => Random.Shared.Next())
 					.Take(3)
-					.ToList();
+					.ToArray();
 
-				// Clear the loading HTML placeholder right before appending generated tasks
-				ActiveCard.HtmlContent = UpdateCellContentById(ActiveCard.HtmlContent, "WorksheetContent", "");
-				await SaveActiveCardContentAsync(ActiveCard.Id, ActiveCard.HtmlContent);
+				string prompt = $"""
+	Generate 3 A1-level English sentences for primary school pupils.
 
-				// 3. Run selected task generators
-				int currentTaskIndex = 1;
-				foreach (var taskId in selectedTaskIds)
-				{
-					if (cancellationToken.IsCancellationRequested) break;
+	Use these three themes:
 
-					var task = availableTasks[taskId];
-					AiStatusMessage = $"Generating task {currentTaskIndex}/3: {task.Name}...";
+	1. {selectedThemes[0]}
+	2. {selectedThemes[1]}
+	3. {selectedThemes[2]}
 
-					await task.Action(cancellationToken);
-					currentTaskIndex++;
-				}
-			}
-			catch (OperationCanceledException)
-			{
-				// Generation canceled by user
-			}
-			catch (Exception ex)
-			{
-				AiStatusMessage = $"Error: {ex.Message}";
-			}
-			finally
-			{
-				IsAiGenerating = false;
-				AiStatusMessage = string.Empty;
-			}
-		}
+	For each sentence:
+	- Choose ONE key vocabulary word related to the theme.
+	- That word must appear naturally in the sentence.
+	- The target word must appear exactly once.
+	- Each sentence must be different.
+	""";
 
-		private async Task GenerateFillInBlanksTaskAsync(CancellationToken ct)
+				string systemInstruction = """
+	You are Teacher Mate AI, an assistant for primary school English teachers.
+
+	Generate fill-in-the-blank practice items for A1 learners.
+
+	STRICT RULES:
+	- Generate exactly 3 items.
+	- Each sentence must contain 5-12 words.
+	- Each sentence must contain exactly one vocabulary target word.
+	- The target word must appear naturally and exactly once.
+	- Target words must be single words.
+	- Target words must be different.
+	- Sentences must be suitable for primary school pupils.
+	- Use simple A1 English.
+	- Do not use unnecessary punctuation inside the target word.
+
+	Return ONLY a valid JSON object.
+
+	Required structure:
+
+	{
+	  "instruction": "Fill in the blanks with the correct words:",
+	  "items": [
 		{
-			if (ActiveCard?.HtmlContent == null) return;
+		  "fullSentence": "Sentence text here.",
+		  "wordsToHide": "targetword"
+		}
+	  ]
+	}
+	""";
 
-			// 1. Prompt structured for primary English fill-in-the-blanks items
-			string prompt = """
-        Generate 3 simple fill-in-the-blanks sentences for primary school English learners.
-        Each item needs a full sentence and the target word to hide.
+				const int maxAttempts = 3;
+				Exception? lastException = null;
 
-        Output ONLY a JSON object in this exact format:
-        {
-          "instruction": "Fill in the blanks with the correct words:",
-          "items": [
-            { "fullSentence": "The sun is yellow.", "wordsToHide": "yellow" },
-            { "fullSentence": "I read a book.", "wordsToHide": "book" },
-            { "fullSentence": "She plays with a ball.", "wordsToHide": "ball" }
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Call local AI service with PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				// Clean JSON output string
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				string instruction = root.TryGetProperty("instruction", out var instProp)
-					? instProp.GetString() ?? "Fill in the blanks with the correct words:"
-					: "Fill in the blanks with the correct words:";
-
-				// 3. Populate state collection in memory
-				FillInTheBlanksInstructionText = instruction;
-				EditingFillInTheBlanksItems.Clear();
-
-				if (root.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+				for (int attempt = 1; attempt <= maxAttempts; attempt++)
 				{
-					foreach (var itemElement in itemsProp.EnumerateArray())
-					{
-						string sentence = itemElement.TryGetProperty("fullSentence", out var s) ? s.GetString() ?? "" : "";
-						string targetWord = itemElement.TryGetProperty("wordsToHide", out var w) ? w.GetString() ?? "" : "";
+					ct.ThrowIfCancellationRequested();
 
-						if (!string.IsNullOrWhiteSpace(sentence) && !string.IsNullOrWhiteSpace(targetWord))
+					try
+					{
+						string rawJsonResponse =
+							await _geminiService.GenerateContentAsync(
+								prompt: prompt,
+								apiKey: _geminiApiKey,
+								systemInstructionText: systemInstruction,
+								cancellationToken: ct);
+
+						ct.ThrowIfCancellationRequested();
+
+						if (string.IsNullOrWhiteSpace(rawJsonResponse))
+							continue;
+
+						string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+						using var doc = JsonDocument.Parse(cleanedJson);
+						var root = doc.RootElement;
+
+						if (!root.TryGetProperty("items", out var itemsProp) ||
+							itemsProp.ValueKind != JsonValueKind.Array)
 						{
-							EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem
+							continue;
+						}
+
+						var generatedItems =
+							new List<(string Sentence, string TargetWord)>();
+
+						foreach (var itemElement in itemsProp.EnumerateArray())
+						{
+							string sentence =
+								itemElement.TryGetProperty("fullSentence", out var s)
+									? s.GetString()?.Trim() ?? ""
+									: "";
+
+							string targetWord =
+								itemElement.TryGetProperty("wordsToHide", out var w)
+									? w.GetString()?.Trim() ?? ""
+									: "";
+
+							if (!string.IsNullOrWhiteSpace(sentence) &&
+								!string.IsNullOrWhiteSpace(targetWord))
 							{
-								UniqueId = Guid.NewGuid().ToString("N"),
-								FullSentence = sentence,
-								WordsToHide = targetWord
-							});
-						}
-					}
-				}
-
-				// Fallback set in case AI output fails JSON parsing
-				if (EditingFillInTheBlanksItems.Count == 0)
-				{
-					EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem { UniqueId = Guid.NewGuid().ToString("N"), FullSentence = "The sky is blue.", WordsToHide = "blue" });
-					EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem { UniqueId = Guid.NewGuid().ToString("N"), FullSentence = "Cats like milk.", WordsToHide = "milk" });
-					EditingFillInTheBlanksItems.Add(new FillInTheBlanksItem { UniqueId = Guid.NewGuid().ToString("N"), FullSentence = "We go to school.", WordsToHide = "school" });
-				}
-
-				// 4. Reuse SaveFillInTheBlanksTask to process blank regex replacements and update HTML
-				SaveFillInTheBlanksTask();
-			}
-			catch (Exception ex)
-			{
-				EditingFillInTheBlanksItems.Clear();
-				throw new InvalidOperationException($"Fill-in-the-blanks generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private async Task GenerateMatchingTaskAsync(CancellationToken ct)
-		{
-			if (ActiveCard?.HtmlContent == null) return;
-
-			// 1. Prepare prompt targeting young primary learners
-			string prompt = """
-        Generate 4 matching pairs for primary school pupils.
-        
-        Output ONLY a JSON object in this exact format:
-        {
-          "instruction": "Match column A with column B:",
-          "pairs": [
-            { "left": "Dog", "right": "Bark" },
-            { "left": "Cat", "right": "Meow" },
-            { "left": "Cow", "right": "Moo" },
-            { "left": "Duck", "right": "Quack" }
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Call your singleton AI service using PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				// Clean out markdown code blocks or surrounding text
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				string instruction = root.TryGetProperty("instruction", out var instProp)
-					? instProp.GetString() ?? "Match column A with column B:"
-					: "Match column A with column B:";
-
-				// 3. Populate matching state
-				MatchInstructionText = instruction;
-				EditingMatchPairs.Clear();
-
-				if (root.TryGetProperty("pairs", out var pairsProp) && pairsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-				{
-					foreach (var pairElement in pairsProp.EnumerateArray())
-					{
-						string leftText = pairElement.TryGetProperty("left", out var l) ? l.GetString() ?? "" : "";
-						string rightText = pairElement.TryGetProperty("right", out var r) ? r.GetString() ?? "" : "";
-
-						if (!string.IsNullOrWhiteSpace(leftText) || !string.IsNullOrWhiteSpace(rightText))
-						{
-							EditingMatchPairs.Add(new MatchPairItem
-							{
-								UniqueId = Guid.NewGuid().ToString("N"),
-								LeftText = leftText,
-								RightText = rightText
-							});
-						}
-					}
-				}
-
-				// Fallback set in case AI output fails JSON parsing
-				if (EditingMatchPairs.Count == 0)
-				{
-					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Apple", RightText = "Red fruit" });
-					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Banana", RightText = "Yellow fruit" });
-					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Milk", RightText = "White drink" });
-					EditingMatchPairs.Add(new MatchPairItem { UniqueId = Guid.NewGuid().ToString("N"), LeftText = "Sun", RightText = "Shines in sky" });
-				}
-
-				// 4. Shuffle Column B
-				ShuffleMatchPairs();
-
-				// 5. Serialize and append to worksheet
-				SaveMatchTask();
-			}
-			catch (Exception ex)
-			{
-				EditingMatchPairs.Clear();
-				throw new InvalidOperationException($"Matching task generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private string ExtractJsonFromText(string text)
-		{
-			int startIndex = text.IndexOf('{');
-			int endIndex = text.LastIndexOf('}');
-
-			if (startIndex >= 0 && endIndex > startIndex)
-			{
-				return text.Substring(startIndex, endIndex - startIndex + 1);
-			}
-
-			return text;
-		}
-
-		private async Task GenerateWordUnscrambleTaskAsync(CancellationToken ct)
-		{
-			if (ActiveCard?.HtmlContent == null) return;
-
-			// 1. Prompt structured for primary English word unscramble items
-			string prompt = """
-        Generate 3 target vocabulary words for primary school English pupils to unscramble.
-
-        Output ONLY a JSON object in this exact format:
-        {
-          "instruction": "Unscramble the letters to write the correct words:",
-          "words": [
-            "APPLE",
-            "BANANA",
-            "SCHOOL"
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Query local AI model using PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				string instruction = root.TryGetProperty("instruction", out var instProp)
-					? instProp.GetString() ?? "Unscramble the letters to write the correct words:"
-					: "Unscramble the letters to write the correct words:";
-
-				// 3. Reset and populate state
-				WordUnscrambleInstruction = instruction;
-				WordUnscrambleItems.Clear();
-
-				if (root.TryGetProperty("words", out var wordsProp) && wordsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-				{
-					foreach (var wordElement in wordsProp.EnumerateArray())
-					{
-						string wordText = wordElement.GetString() ?? "";
-
-						if (!string.IsNullOrWhiteSpace(wordText))
-						{
-							// WordUnscrambleItemViewModel constructor automatically handles initial scrambling
-							WordUnscrambleItems.Add(new WordUnscrambleItemViewModel(wordText.Trim().ToUpperInvariant()));
-						}
-					}
-				}
-
-				// Fallback words if AI output parsing fails
-				if (WordUnscrambleItems.Count == 0)
-				{
-					WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("APPLE"));
-					WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("BANANA"));
-					WordUnscrambleItems.Add(new WordUnscrambleItemViewModel("SCHOOL"));
-				}
-
-				// 4. Save and append directly to ActiveCard HTML
-				await SaveWordUnscrambleTaskAsync();
-			}
-			catch (Exception ex)
-			{
-				WordUnscrambleItems.Clear();
-				throw new InvalidOperationException($"Word unscramble task generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private async Task GenerateSentenceScrambleTaskAsync(CancellationToken ct)
-		{
-			if (ActiveCard?.HtmlContent == null) return;
-
-			// 1. Target prompt for primary English sentence scramble tasks
-			string prompt = """
-        Generate 2 simple target sentences for primary school English pupils to unscramble.
-
-        Output ONLY a JSON object in this exact format:
-        {
-          "instruction": "Unscramble the words to make correct sentences:",
-          "sentences": [
-            "My name is Amine.",
-            "I love my school."
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Query local AI model using PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				string instruction = root.TryGetProperty("instruction", out var instProp)
-					? instProp.GetString() ?? "Unscramble the words to make correct sentences:"
-					: "Unscramble the words to make correct sentences:";
-
-				// 3. Reset and populate state
-				SentenceScrambleInstruction = instruction;
-				SentenceScrambleItems.Clear();
-
-				if (root.TryGetProperty("sentences", out var sentencesProp) && sentencesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-				{
-					foreach (var sentenceElement in sentencesProp.EnumerateArray())
-					{
-						string sentenceText = sentenceElement.GetString() ?? "";
-
-						if (!string.IsNullOrWhiteSpace(sentenceText))
-						{
-							// SentenceScrambleItemViewModel constructor automatically handles word scrambling
-							SentenceScrambleItems.Add(new SentenceScrambleItemViewModel(sentenceText.Trim()));
-						}
-					}
-				}
-
-				// Fallback sentences if AI output parsing fails
-				if (SentenceScrambleItems.Count == 0)
-				{
-					SentenceScrambleItems.Add(new SentenceScrambleItemViewModel("My name is Amine."));
-					SentenceScrambleItems.Add(new SentenceScrambleItemViewModel("I like apples and bananas."));
-				}
-
-				// 4. Save and append directly to ActiveCard HTML
-				await SaveSentenceScrambleTaskAsync();
-			}
-			catch (Exception ex)
-			{
-				SentenceScrambleItems.Clear();
-				throw new InvalidOperationException($"Sentence scramble task generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private async Task GenerateHandwritingTaskAsync(CancellationToken ct)
-		{
-			if (ActiveCard?.HtmlContent == null) return;
-
-			// 1. Prompt structured for primary English handwriting lines
-			string prompt = """
-        Generate 2 simple target sentences for primary school English pupils to practice handwriting.
-
-        Output ONLY a JSON object in this exact format:
-        {
-          "modeIndex": 0,
-          "instruction": "Write neatly on the lines:",
-          "lines": [
-            "This is my family.",
-            "I love my school."
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Query local AI model using PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				int modeIndex = root.TryGetProperty("modeIndex", out var modeProp) && modeProp.ValueKind == System.Text.Json.JsonValueKind.Number
-					? modeProp.GetInt32()
-					: 0;
-
-				string instruction = root.TryGetProperty("instruction", out var instProp)
-					? instProp.GetString() ?? "Write neatly on the lines:"
-					: "Write neatly on the lines:";
-
-				// 3. Reset and populate state
-				SelectedHandwritingModeIndex = modeIndex;
-				HandwritingInstructionText = instruction;
-				EditingHandwritingLines.Clear();
-
-				if (root.TryGetProperty("lines", out var linesProp) && linesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-				{
-					foreach (var lineElement in linesProp.EnumerateArray())
-					{
-						string lineText = lineElement.GetString() ?? "";
-
-						if (!string.IsNullOrWhiteSpace(lineText))
-						{
-							EditingHandwritingLines.Add(new HandwritingLineItem
-							{
-								UniqueId = Guid.NewGuid().ToString("N"),
-								LineNumber = EditingHandwritingLines.Count + 1,
-								Text = lineText.Trim()
-							});
-						}
-					}
-				}
-
-				// Fallback lines if AI output parsing fails
-				if (EditingHandwritingLines.Count == 0 && SelectedHandwritingModeIndex == 0)
-				{
-					EditingHandwritingLines.Add(new HandwritingLineItem
-					{
-						UniqueId = Guid.NewGuid().ToString("N"),
-						LineNumber = 1,
-						Text = "This is my father"
-					});
-					EditingHandwritingLines.Add(new HandwritingLineItem
-					{
-						UniqueId = Guid.NewGuid().ToString("N"),
-						LineNumber = 2,
-						Text = "I am Amine"
-					});
-				}
-
-				// 4. Serialize and append directly to ActiveCard HTML
-				SaveHandwritingTask();
-			}
-			catch (Exception ex)
-			{
-				EditingHandwritingLines.Clear();
-				throw new InvalidOperationException($"Handwriting task generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private async Task GenerateOddOneOutTaskAsync(CancellationToken ct)
-		{
-			if (ActiveCard?.HtmlContent == null) return;
-
-			// 1. Target prompt for primary English Odd One Out tasks
-			string prompt = """
-        Generate 3 "Odd One Out" word groups for primary school English pupils.
-        Each group must have 4 words total, where 1 word clearly does not belong.
-
-        Output ONLY a JSON object in this exact format:
-        {
-          "instruction": "Read and cross the odd word out.",
-          "groups": [
-            {
-              "words": ["Apple", "Banana", "Car", "Orange"],
-              "oddWord": "Car"
-            },
-            {
-              "words": ["Cat", "Dog", "Table", "Rabbit"],
-              "oddWord": "Table"
-            },
-            {
-              "words": ["Red", "Blue", "Green", "Pen"],
-              "oddWord": "Pen"
-            }
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Query local AI model using PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				string instruction = root.TryGetProperty("instruction", out var instProp)
-					? instProp.GetString() ?? "Read and cross the odd word out."
-					: "Read and cross the odd word out.";
-
-				// 3. Reset and populate state
-				OddOneOutInstruction = instruction;
-				OddOneOutGroups.Clear();
-
-				if (root.TryGetProperty("groups", out var groupsProp) && groupsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-				{
-					foreach (var groupElement in groupsProp.EnumerateArray())
-					{
-						string oddWord = groupElement.TryGetProperty("oddWord", out var o) ? o.GetString() ?? "" : "";
-
-						var wordsList = new List<string>();
-						if (groupElement.TryGetProperty("words", out var wordsArray) && wordsArray.ValueKind == System.Text.Json.JsonValueKind.Array)
-						{
-							foreach (var word in wordsArray.EnumerateArray())
-							{
-								var val = word.GetString();
-								if (!string.IsNullOrWhiteSpace(val)) wordsList.Add(val.Trim());
+								generatedItems.Add((sentence, targetWord));
 							}
 						}
 
-						if (wordsList.Count > 0)
+						if (generatedItems.Count != 3)
+							continue;
+
+						// -----------------------------------------------------
+						// VALIDATION
+						// -----------------------------------------------------
+
+						bool valid = true;
+
+						var targetWords =
+							new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+						var sentences =
+							new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+						foreach (var (sentence, targetWord) in generatedItems)
 						{
-							OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
+							if (targetWord.Any(char.IsWhiteSpace) ||
+								!targetWords.Add(targetWord) ||
+								!sentences.Add(sentence))
 							{
-								WordsRawText = string.Join(", ", wordsList),
-								OddWord = oddWord
-							});
-						}
-					}
-				}
+								valid = false;
+								break;
+							}
 
-				// Fallback groups if AI output parsing fails
-				if (OddOneOutGroups.Count == 0)
-				{
-					OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
-					{
-						WordsRawText = "Apple, Banana, Bus, Peach",
-						OddWord = "Bus"
-					});
-					OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
-					{
-						WordsRawText = "Dog, Lion, Chair, Monkey",
-						OddWord = "Chair"
-					});
-					OddOneOutGroups.Add(new OddOneOutGroupItemViewModel
-					{
-						WordsRawText = "One, Two, Three, Pencil",
-						OddWord = "Pencil"
-					});
-				}
-
-				// 4. Save and append directly to ActiveCard HTML
-				await SaveOddOneOutTaskAsync();
-			}
-			catch (Exception ex)
-			{
-				OddOneOutGroups.Clear();
-				throw new InvalidOperationException($"Odd One Out task generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private async Task GenerateCategorySortingTaskAsync(CancellationToken ct)
-		{
-			if (ActiveCard?.HtmlContent == null) return;
-
-			// 1. Prompt structured for primary English category sorting
-			string prompt = """
-        Generate 2 sorting categories with 3 items each for primary school English learners.
-        
-        Output ONLY a JSON object in this exact format:
-        {
-          "sortingModeIndex": 0,
-          "categories": [
-            {
-              "categoryName": "Animals",
-              "colorOrCode": "Red",
-              "items": ["Cat", "Dog", "Lion"]
-            },
-            {
-              "categoryName": "Fruits",
-              "colorOrCode": "Green",
-              "items": ["Apple", "Banana", "Orange"]
-            }
-          ]
-        }
-        """;
-
-			try
-			{
-				// 2. Call local AI service with PupilMaterial context
-				string rawJsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-					prompt,
-					SystemPromptContext.PupilMaterial,
-					ct);
-
-				if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(rawJsonResponse)) return;
-
-				string cleanedJson = ExtractJsonFromText(rawJsonResponse);
-
-				using var doc = System.Text.Json.JsonDocument.Parse(cleanedJson);
-				var root = doc.RootElement;
-
-				// Extract sorting mode index (0: Color Code, 1: Column Sort, 2: Bubble Path)
-				int modeIndex = root.TryGetProperty("sortingModeIndex", out var modeProp) && modeProp.ValueKind == System.Text.Json.JsonValueKind.Number
-					? modeProp.GetInt32()
-					: 0;
-
-				SelectedSortingModeIndex = modeIndex;
-
-				// 3. Clear existing listeners and groups
-				DetachCategoryGroupListeners();
-				CategoryGroups.Clear();
-
-				if (root.TryGetProperty("categories", out var categoriesProp) && categoriesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-				{
-					foreach (var categoryElement in categoriesProp.EnumerateArray())
-					{
-						string name = categoryElement.TryGetProperty("categoryName", out var n) ? n.GetString() ?? "" : "";
-						string color = categoryElement.TryGetProperty("colorOrCode", out var c) ? c.GetString() ?? "" : "";
-
-						var itemsList = new List<string>();
-						if (categoryElement.TryGetProperty("items", out var itemsArray) && itemsArray.ValueKind == System.Text.Json.JsonValueKind.Array)
-						{
-							foreach (var item in itemsArray.EnumerateArray())
+							if (CountWholeWordOccurrences(sentence, targetWord) != 1)
 							{
-								var val = item.GetString();
-								if (!string.IsNullOrWhiteSpace(val)) itemsList.Add(val.Trim());
+								valid = false;
+								break;
+							}
+
+							int wordCount =
+								sentence.Split(
+									new[] { ' ', '\t', '\r', '\n' },
+									StringSplitOptions.RemoveEmptyEntries)
+								.Length;
+
+							if (wordCount < 5 || wordCount > 12)
+							{
+								valid = false;
+								break;
 							}
 						}
 
-						if (!string.IsNullOrWhiteSpace(name) && itemsList.Count > 0)
+						if (!valid)
+							continue;
+
+						string instruction =
+							root.TryGetProperty("instruction", out var instProp)
+								? instProp.GetString()?.Trim()
+									?? "Fill in the blanks with the correct words:"
+								: "Fill in the blanks with the correct words:";
+
+						// -----------------------------------------------------
+						// UPDATE STATE
+						// -----------------------------------------------------
+
+						await Dispatcher.UIThread.InvokeAsync(() =>
 						{
-							var groupVM = new CategoryGroupItemViewModel
+							FillInTheBlanksInstructionText = instruction;
+							EditingFillInTheBlanksItems.Clear();
+
+							foreach (var (sentence, targetWord) in generatedItems)
 							{
-								CategoryName = name,
-								ColorOrCode = string.IsNullOrWhiteSpace(color) ? GetDefaultColorName(CategoryGroups.Count) : color,
-								CategoryItemsRawText = string.Join(", ", itemsList)
-							};
-
-							groupVM.PropertyChanged += OnCategoryGroupItemPropertyChanged;
-							CategoryGroups.Add(groupVM);
-						}
-					}
-				}
-
-				// Fallback set in case AI response fails JSON structure
-				if (CategoryGroups.Count == 0)
-				{
-					var fallbackGroup1 = new CategoryGroupItemViewModel
-					{
-						CategoryName = "Pets",
-						ColorOrCode = "Red",
-						CategoryItemsRawText = "Dog, Cat, Rabbit"
-					};
-					var fallbackGroup2 = new CategoryGroupItemViewModel
-					{
-						CategoryName = "School Items",
-						ColorOrCode = "Blue",
-						CategoryItemsRawText = "Pen, Book, Ruler"
-					};
-
-					fallbackGroup1.PropertyChanged += OnCategoryGroupItemPropertyChanged;
-					fallbackGroup2.PropertyChanged += OnCategoryGroupItemPropertyChanged;
-
-					CategoryGroups.Add(fallbackGroup1);
-					CategoryGroups.Add(fallbackGroup2);
-				}
-
-				AttachCategoryGroupListeners();
-				UpdateInstructionHeader();
-
-				// 4. Save and append directly to ActiveCard HTML
-				await SaveCategoryTaskAsync();
-			}
-			catch (Exception ex)
-			{
-				DetachCategoryGroupListeners();
-				CategoryGroups.Clear();
-				throw new InvalidOperationException($"Category sorting task generation failed: {ex.Message}", ex);
-			}
-		}
-
-		private string NormalizeGradeToDbLevel(string? rawGrade)
-        {
-            if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
-
-            string clean = rawGrade.Trim().ToUpper();
-
-            if (clean.Contains("3")) return "3AP";
-            if (clean.Contains("4")) return "4AP";
-            if (clean.Contains("5")) return "5AP";
-
-            return "3AP";
-        }
-
-        private string GradeNameParser(string? rawGrade)
-        {
-            string gradeLevel = NormalizeGradeToDbLevel(rawGrade);
-            if (gradeLevel.Contains("3")) return "3PS";
-            if (gradeLevel.Contains("4")) return "4PS";
-            if (gradeLevel.Contains("5")) return "5PS";
-
-            return "3PS";
-        }
-
-        public static bool IsCellEmptyById(string htmlContent, string elementId)
-        {
-            if (string.IsNullOrWhiteSpace(htmlContent)) return true;
-
-            var doc = new HtmlDocument();
-            doc.LoadHtml(htmlContent);
-
-            var cellNode = doc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
-            if (cellNode == null) return true;
-
-            string decodedText = WebUtility.HtmlDecode(cellNode.InnerText);
-            return string.IsNullOrWhiteSpace(decodedText);
-        }
-
-        private string GetCellInnerTextById(string html, string elementId)
-        {
-            if (string.IsNullOrWhiteSpace(html) || string.IsNullOrWhiteSpace(elementId))
-                return string.Empty;
-
-            var doc = new HtmlDocument();
-            doc.LoadHtml(html);
-
-            var node = doc.GetElementbyId(elementId);
-            if (node == null) return string.Empty;
-
-            string innerText = HtmlEntity.DeEntitize(node.InnerText ?? string.Empty);
-            return innerText.Trim();
-        }
-
-        private string UpdateCellContentById(string htmlContent, string elementId, string newContent)
-        {
-            if (string.IsNullOrWhiteSpace(htmlContent) || string.IsNullOrWhiteSpace(elementId))
-                return htmlContent ?? string.Empty;
-
-            var htmlDoc = new HtmlDocument();
-            htmlDoc.LoadHtml(htmlContent);
-
-            var node = htmlDoc.GetElementbyId(elementId)
-                       ?? htmlDoc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
-
-            if (node != null)
-            {
-                node.InnerHtml = newContent ?? string.Empty;
-                return htmlDoc.DocumentNode.OuterHtml;
-            }
-
-            return htmlContent;
-        }
-
-        public void DebounceAutoSaveActiveCard(string newHtml)
-        {
-            if (ActiveCard == null) return;
-
-            ActiveCard.HtmlContent = newHtml;
-
-            _autoSaveCts?.Cancel();
-            _autoSaveCts = new CancellationTokenSource();
-            var token = _autoSaveCts.Token;
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(1000, token);
-                    if (token.IsCancellationRequested) return;
-
-                    await SaveActiveCardContentAsync(ActiveCard.Id, newHtml);
-                }
-                catch (TaskCanceledException)
-                {
-                    // Expected when user continues typing
-                }
-            }, token);
-        }
-
-        public async Task SaveActiveCardContentAsync(int cardId, string htmlContent)
-        {
-            if (cardId <= 0) return;
-
-            await RunDbAsync(async db =>
-            {
-                var card = await db.Set<WorksheetModel>().FindAsync(cardId);
-                if (card != null)
-                {
-                    card.HtmlContent = htmlContent;
-                    await db.SaveChangesAsync();
-                }
-            });
-        }
-
-        public string AppendTaskToHtmlWorksheetString(string htmlContent, string taskJson)
-        {
-            if (string.IsNullOrEmpty(htmlContent)) return htmlContent;
-
-            string htmlSnippet = ConvertTaskJsonToHtml(taskJson);
-
-            var doc = new HtmlDocument();
-            doc.LoadHtml(htmlContent);
-
-            // Locate the element with id="WorksheetContent"
-            var worksheetNode = doc.GetElementbyId("WorksheetContent");
-            if (worksheetNode != null)
-            {
-                // Create a fragment from the HTML snippet and append it as a child to WorksheetContent
-                var snippetNode = HtmlNode.CreateNode(htmlSnippet);
-                worksheetNode.AppendChild(snippetNode);
-
-                return doc.DocumentNode.OuterHtml;
-            }
-            return htmlContent;
-        }
-
-		private static string ConvertTaskJsonToHtml(string taskJson)
-		{
-			try
-			{
-				using var doc = System.Text.Json.JsonDocument.Parse(taskJson);
-				var root = doc.RootElement;
-
-				string type = root.TryGetProperty("type", out var tProp) ? tProp.GetString() ?? "general" : "general";
-				string instruction = root.TryGetProperty("instruction", out var iProp) ? iProp.GetString() ?? "Complete the task:" : "Complete the task:";
-
-				if (type == "matching")
-				{
-					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card matching-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; text-align: center;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					// Centered container using inline-grid and margin auto
-					sb.AppendLine("  <div class=\"matching-columns-container\" style=\"display: inline-grid; grid-template-columns: auto auto; gap: 80px; align-items: start; margin: 0 auto; text-align: left;\">");
-
-					var leftItems = new List<(string Text, string Base64, bool HasImg)>();
-					var rightItems = new List<(string Text, string Base64, bool HasImg)>();
-
-					if (root.TryGetProperty("pairs", out var pairsProp) && pairsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						foreach (var pair in pairsProp.EnumerateArray())
-						{
-							string leftText = pair.TryGetProperty("leftText", out var lt) ? lt.GetString() ?? "" : "";
-							string rightText = pair.TryGetProperty("rightText", out var rt) ? rt.GetString() ?? "" : "";
-							string leftImg = pair.TryGetProperty("leftImageBase64", out var li) ? li.GetString() ?? "" : "";
-							string rightImg = pair.TryGetProperty("rightImageBase64", out var ri) ? ri.GetString() ?? "" : "";
-
-							bool hasLeftImg = !string.IsNullOrEmpty(leftImg);
-							bool hasRightImg = !string.IsNullOrEmpty(rightImg);
-
-							// If an image is present, omit displaying the filename/text inside the bubble
-							if (hasLeftImg) leftText = string.Empty;
-							if (hasRightImg) rightText = string.Empty;
-
-							leftItems.Add((leftText, leftImg, hasLeftImg));
-							rightItems.Add((rightText, rightImg, hasRightImg));
-						}
-					}
-
-					// Left Column (Text -> Point)
-					sb.AppendLine("    <div class=\"match-column left-column\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
-					for (int i = 0; i < leftItems.Count; i++)
-					{
-						sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-						sb.AppendLine("        <div style=\"display: flex; align-items: center; gap: 8px;\">");
-						if (leftItems[i].HasImg)
-						{
-							sb.AppendLine($"          <img src=\"{leftItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
-						}
-						if (!string.IsNullOrEmpty(leftItems[i].Text))
-						{
-							sb.AppendLine($"          <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(leftItems[i].Text)}</span>");
-						}
-						sb.AppendLine("        </div>");
-						// Connection point on the right edge of left items
-						sb.AppendLine("        <span style=\"font-weight: bold; font-size: 20px; color: #0284c7; line-height: 1;\">•</span>");
-						sb.AppendLine("      </div>");
-					}
-					sb.AppendLine("    </div>");
-
-					// Right Column (Point -> Text)
-					sb.AppendLine("    <div class=\"match-column right-column\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
-					for (int i = 0; i < rightItems.Count; i++)
-					{
-						sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-						// Connection point on the left edge of right items
-						sb.AppendLine("        <span style=\"font-weight: bold; font-size: 20px; color: #0284c7; line-height: 1;\">•</span>");
-						if (rightItems[i].HasImg)
-						{
-							sb.AppendLine($"        <img src=\"{rightItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
-						}
-						if (!string.IsNullOrEmpty(rightItems[i].Text))
-						{
-							sb.AppendLine($"        <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(rightItems[i].Text)}</span>");
-						}
-						sb.AppendLine("      </div>");
-					}
-					sb.AppendLine("    </div>");
-
-					sb.AppendLine("  </div>");
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "fill-in-the-blanks")
-				{
-					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card fill-blanks-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					var allWordsToHide = new List<string>();
-					var itemsList = new List<(string Sentence, string Words)>();
-
-					if (root.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						foreach (var item in itemsProp.EnumerateArray())
-						{
-							string fullSentence = item.TryGetProperty("fullSentence", out var fs) ? fs.GetString() ?? "" : "";
-							string wordsToHide = item.TryGetProperty("wordsToHide", out var wth) ? wth.GetString() ?? "" : "";
-							itemsList.Add((fullSentence, wordsToHide));
-
-							if (!string.IsNullOrEmpty(wordsToHide))
-							{
-								var splitWords = System.Text.RegularExpressions.Regex.Split(wordsToHide, @"[\s,\./]+")
-									.Where(w => !string.IsNullOrWhiteSpace(w));
-								allWordsToHide.AddRange(splitWords);
-							}
-						}
-					}
-
-					// Word Bank Box
-					if (allWordsToHide.Count > 0)
-					{
-						allWordsToHide = allWordsToHide.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(_ => Guid.NewGuid()).ToList();
-						sb.AppendLine("  <div class=\"word-bank\" style=\"display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; margin-bottom: 14px; align-items: center;\">");
-						sb.AppendLine("    <span style=\"font-weight: bold; color: #0369a1; font-size: 13px;\">Word Bank:</span>");
-						foreach (var ans in allWordsToHide)
-						{
-							sb.AppendLine($"    <span style=\"background: #ffffff; padding: 4px 10px; border-radius: 4px; border: 1px solid #7dd3fc; font-weight: 500; color: #0c4a6e; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(ans)}</span>");
-						}
-						sb.AppendLine("  </div>");
-					}
-
-					// Sentences List
-					sb.AppendLine("  <div class=\"sentences-container\" style=\"display: flex; flex-direction: column; gap: 10px;\">");
-					for (int i = 0; i < itemsList.Count; i++)
-					{
-						int num = i + 1;
-						string sentence = System.Net.WebUtility.HtmlEncode(itemsList[i].Sentence);
-						string wordsToHide = itemsList[i].Words;
-
-						var targetWords = System.Text.RegularExpressions.Regex.Split(wordsToHide, @"[\s,\./]+")
-							.Where(w => !string.IsNullOrWhiteSpace(w))
-							.OrderByDescending(w => w.Length)
-							.ToList();
-
-						foreach (var word in targetWords)
-						{
-							string pattern = $@"\b{System.Text.RegularExpressions.Regex.Escape(word)}\b";
-							int blankWidth = Math.Max(50, word.Length * 12);
-							string underlineHtml = $"<span style=\"display: inline-block; width: {blankWidth}px; border-bottom: 2px solid #64748b; margin: 0 4px;\"></span>";
-
-							sentence = System.Text.RegularExpressions.Regex.Replace(sentence, pattern, underlineHtml, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-						}
-
-						sb.AppendLine($"    <div style=\"display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 14px; color: #334155;\">");
-						sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; min-width: 20px;\">{num}.</span>");
-						sb.AppendLine($"      <span>{sentence}</span>");
-						sb.AppendLine("    </div>");
-					}
-					sb.AppendLine("  </div>");
-
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "category-sorting")
-				{
-					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card category-sorting-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					int modeIndex = root.TryGetProperty("modeIndex", out var mProp) ? mProp.GetInt32() : 0;
-
-					var categories = new List<(string Name, string Code, List<string> Items)>();
-					var allItemsPool = new List<string>();
-
-					if (root.TryGetProperty("categories", out var catsProp) && catsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						foreach (var cat in catsProp.EnumerateArray())
-						{
-							string catName = cat.TryGetProperty("categoryName", out var cn) ? cn.GetString() ?? "" : "";
-							string colorCode = cat.TryGetProperty("colorOrCode", out var cc) ? cc.GetString() ?? "" : "";
-							var itemList = new List<string>();
-
-							if (cat.TryGetProperty("items", out var itemsArray) && itemsArray.ValueKind == System.Text.Json.JsonValueKind.Array)
-							{
-								foreach (var item in itemsArray.EnumerateArray())
-								{
-									string val = item.GetString() ?? "";
-									if (!string.IsNullOrWhiteSpace(val))
+								EditingFillInTheBlanksItems.Add(
+									new FillInTheBlanksItem
 									{
-										itemList.Add(val);
-										allItemsPool.Add(val);
-									}
+										UniqueId = Guid.NewGuid().ToString("N"),
+										FullSentence = sentence,
+										WordsToHide = targetWord
+									});
+							}
+						});
+
+						await Dispatcher.UIThread.InvokeAsync(() =>
+						{
+							SaveFillInTheBlanksTask();
+						});
+
+						return;
+					}
+					catch (OperationCanceledException)
+					{
+						throw;
+					}
+					catch (Exception ex)
+					{
+						lastException = ex;
+					}
+				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					EditingFillInTheBlanksItems.Clear();
+				});
+
+				throw new InvalidOperationException(
+					$"Fill-in-the-blanks generation failed: " +
+					$"{lastException?.Message ?? "Invalid format returned."}");
+			}
+
+			private async Task GenerateMatchingTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+			string prompt = $$"""
+Generate exactly 4 UNIQUE matching pairs for primary school English pupils at A1 level.
+
+Choose a simple theme appropriate for young learners.
+
+Rules:
+- Exactly 4 pairs.
+- Every left item must have exactly one logical right match.
+- Do not use the example words Doctor, Teacher, Chef, Pilot.
+- Generate a BRAND NEW theme.
+- Use simple A1 vocabulary.
+- Do not repeat words.
+- Relationships must be clear and unambiguous.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Match column A with column B:",
+  "pairs": [
+    { "left": "Apple", "right": "Red" },
+    { "left": "Banana", "right": "Yellow" },
+    { "left": "Grass", "right": "Green" },
+    { "left": "Sky", "right": "Blue" }
+  ]
+}
+""";
+
+			string systemInstruction = """
+	You are Teacher Mate AI, an assistant for primary school English teachers.
+
+	Generate high-quality A1 English matching activities.
+
+	STRICT RULES:
+	- Return ONLY valid JSON.
+	- No Markdown.
+	- No ```json.
+	- No explanations.
+	- Exactly 4 pairs.
+	- Each pair must have a clear logical relationship.
+	- Vocabulary must be suitable for primary school pupils.
+	""";
+
+				try
+				{
+					string rawJsonResponse =
+						await _geminiService.GenerateContentAsync(
+							prompt,
+							_geminiApiKey,
+							systemInstruction,
+							ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						throw new InvalidOperationException(
+							"Gemini returned an empty response.");
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					string instruction =
+						root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()
+								?? "Match column A with column B:"
+							: "Match column A with column B:";
+
+					var generatedPairs = new List<MatchPairItem>();
+
+					if (root.TryGetProperty("pairs", out var pairsProp) &&
+						pairsProp.ValueKind == JsonValueKind.Array)
+					{
+						foreach (var pairElement in pairsProp.EnumerateArray())
+						{
+							string left =
+								pairElement.TryGetProperty("left", out var l)
+									? l.GetString()?.Trim() ?? ""
+									: "";
+
+							string right =
+								pairElement.TryGetProperty("right", out var r)
+									? r.GetString()?.Trim() ?? ""
+									: "";
+
+							if (!string.IsNullOrWhiteSpace(left) &&
+								!string.IsNullOrWhiteSpace(right))
+							{
+								generatedPairs.Add(
+									new MatchPairItem
+									{
+										UniqueId = Guid.NewGuid().ToString("N"),
+										LeftText = left,
+										RightText = right
+									});
+							}
+						}
+					}
+
+					if (generatedPairs.Count != 4)
+					{
+						throw new InvalidOperationException(
+							$"Gemini returned {generatedPairs.Count} pairs instead of 4.");
+					}
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						MatchInstructionText = instruction;
+						EditingMatchPairs.Clear();
+
+						foreach (var pair in generatedPairs)
+							EditingMatchPairs.Add(pair);
+
+						ShuffleMatchPairs();
+
+						SaveMatchTask();
+					});
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						EditingMatchPairs.Clear();
+					});
+
+					throw new InvalidOperationException(
+						$"Matching task generation failed: {ex.Message}", ex);
+				}
+			}
+
+			private async Task GenerateWordUnscrambleTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+				string prompt = """
+	Generate exactly 3 simple vocabulary words for primary school English pupils at A1 level.
+
+	Rules:
+	- Words must be common and easy for young learners.
+	- Use nouns, animals, food, classroom objects, family members, colors, etc.
+	- Each word must contain at least 3 letters.
+	- Do not use the same word twice.
+	- Do not include punctuation.
+	- Return ONLY valid JSON.
+
+	Required structure:
+
+	{
+	  "instruction": "Unscramble the letters to write the correct words:",
+	  "words": [
+		"APPLE",
+		"BANANA",
+		"SCHOOL"
+	  ]
+	}
+	""";
+
+				string systemInstruction = """
+	You are Teacher Mate AI.
+
+	Generate simple A1 English vocabulary exercises for primary school pupils.
+
+	STRICT RULES:
+	- Return ONLY valid JSON.
+	- No Markdown.
+	- No explanations.
+	- Exactly 3 words.
+	- Words must be suitable for young learners.
+	- Every word must contain at least 3 letters.
+	- Words must be unique.
+	""";
+
+				try
+				{
+					string rawJsonResponse =
+						await _geminiService.GenerateContentAsync(
+							prompt,
+							_geminiApiKey,
+							systemInstruction,
+							ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						throw new InvalidOperationException(
+							"Gemini returned an empty response.");
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					string instruction =
+						root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()
+								?? "Unscramble the letters to write the correct words:"
+							: "Unscramble the letters to write the correct words:";
+
+					var generatedWords = new List<string>();
+
+					if (root.TryGetProperty("words", out var wordsProp) &&
+						wordsProp.ValueKind == JsonValueKind.Array)
+					{
+						foreach (var wordElement in wordsProp.EnumerateArray())
+						{
+							string word =
+								wordElement.GetString()?.Trim() ?? "";
+
+							if (!string.IsNullOrWhiteSpace(word))
+							{
+								generatedWords.Add(
+									word.ToUpperInvariant());
+							}
+						}
+					}
+
+					if (generatedWords.Count != 3)
+					{
+						throw new InvalidOperationException(
+							$"Gemini returned {generatedWords.Count} words instead of 3.");
+					}
+
+					if (generatedWords.Distinct(StringComparer.OrdinalIgnoreCase).Count() != 3)
+					{
+						throw new InvalidOperationException(
+							"Gemini returned duplicate words.");
+					}
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						WordUnscrambleInstruction = instruction;
+						WordUnscrambleItems.Clear();
+
+						foreach (string word in generatedWords)
+						{
+							WordUnscrambleItems.Add(
+								new WordUnscrambleItemViewModel(word));
+						}
+
+						SaveWordUnscrambleTaskAsync().GetAwaiter().GetResult();
+					});
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						WordUnscrambleItems.Clear();
+					});
+
+					throw new InvalidOperationException(
+						$"Word unscramble task generation failed: {ex.Message}", ex);
+				}
+			}
+
+			private async Task GenerateSentenceScrambleTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+				string prompt = """
+	Generate exactly 2 simple English sentences for primary school pupils at A1 level.
+
+	Rules:
+	- Each sentence must contain 5-10 words.
+	- Use simple vocabulary.
+	- Sentences must be grammatically correct.
+	- Sentences must be suitable for young learners.
+	- Do not repeat the same sentence.
+	- Return ONLY valid JSON.
+
+	Required structure:
+
+	{
+	  "instruction": "Unscramble the words to make correct sentences:",
+	  "sentences": [
+		"My name is Amine.",
+		"I love my school."
+	  ]
+	}
+	""";
+
+				string systemInstruction = """
+	You are Teacher Mate AI.
+
+	Generate A1 English sentence-scramble activities for primary school pupils.
+
+	STRICT RULES:
+	- Return ONLY valid JSON.
+	- No Markdown.
+	- No explanations.
+	- Exactly 2 sentences.
+	- Each sentence must contain 5-10 words.
+	- Sentences must be grammatically correct.
+	- Sentences must be different.
+	""";
+
+				try
+				{
+					string rawJsonResponse =
+						await _geminiService.GenerateContentAsync(
+							prompt,
+							_geminiApiKey,
+							systemInstruction,
+							ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						throw new InvalidOperationException(
+							"Gemini returned an empty response.");
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					string instruction =
+						root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()
+								?? "Unscramble the words to make correct sentences:"
+							: "Unscramble the words to make correct sentences:";
+
+					var generatedSentences = new List<string>();
+
+					if (root.TryGetProperty("sentences", out var sentencesProp) &&
+						sentencesProp.ValueKind == JsonValueKind.Array)
+					{
+						foreach (var sentenceElement in sentencesProp.EnumerateArray())
+						{
+							string sentence =
+								sentenceElement.GetString()?.Trim() ?? "";
+
+							if (!string.IsNullOrWhiteSpace(sentence))
+								generatedSentences.Add(sentence);
+						}
+					}
+
+					if (generatedSentences.Count != 2)
+					{
+						throw new InvalidOperationException(
+							$"Gemini returned {generatedSentences.Count} sentences instead of 2.");
+					}
+
+					if (generatedSentences
+						.Distinct(StringComparer.OrdinalIgnoreCase)
+						.Count() != 2)
+					{
+						throw new InvalidOperationException(
+							"Gemini returned duplicate sentences.");
+					}
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						SentenceScrambleInstruction = instruction;
+						SentenceScrambleItems.Clear();
+
+						foreach (string sentence in generatedSentences)
+						{
+							SentenceScrambleItems.Add(
+								new SentenceScrambleItemViewModel(sentence));
+						}
+
+						SaveSentenceScrambleTaskAsync().GetAwaiter().GetResult();
+					});
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						SentenceScrambleItems.Clear();
+					});
+
+					throw new InvalidOperationException(
+						$"Sentence scramble task generation failed: {ex.Message}", ex);
+				}
+			}
+
+			private async Task GenerateHandwritingTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+				string prompt = """
+	Generate exactly 2 simple English sentences for handwriting practice for primary school pupils at A1 level.
+
+	Rules:
+	- Each sentence must contain 4-8 words.
+	- Use very simple vocabulary.
+	- Sentences must be grammatically correct.
+	- Sentences must be suitable for young learners.
+	- modeIndex must be 0.
+	- Return ONLY valid JSON.
+
+	Required structure:
+
+	{
+	  "modeIndex": 0,
+	  "instruction": "Write neatly on the lines:",
+	  "lines": [
+		"This is my family.",
+		"I love my school."
+	  ]
+	}
+	""";
+
+				string systemInstruction = """
+	You are Teacher Mate AI.
+
+	Generate handwriting practice material for primary school English pupils.
+
+	STRICT RULES:
+	- Return ONLY valid JSON.
+	- No Markdown.
+	- No explanations.
+	- Exactly 2 sentences.
+	- Use A1 vocabulary.
+	- modeIndex must be 0.
+	""";
+
+				try
+				{
+					string rawJsonResponse =
+						await _geminiService.GenerateContentAsync(
+							prompt,
+							_geminiApiKey,
+							systemInstruction,
+							ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						throw new InvalidOperationException(
+							"Gemini returned an empty response.");
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					int modeIndex =
+						root.TryGetProperty("modeIndex", out var modeProp) &&
+						modeProp.ValueKind == JsonValueKind.Number
+							? modeProp.GetInt32()
+							: 0;
+
+					if (modeIndex < 0 || modeIndex > 2)
+						modeIndex = 0;
+
+					string instruction =
+						root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()
+								?? "Write neatly on the lines:"
+							: "Write neatly on the lines:";
+
+					var generatedLines = new List<string>();
+
+					if (root.TryGetProperty("lines", out var linesProp) &&
+						linesProp.ValueKind == JsonValueKind.Array)
+					{
+						foreach (var lineElement in linesProp.EnumerateArray())
+						{
+							string text =
+								lineElement.GetString()?.Trim() ?? "";
+
+							if (!string.IsNullOrWhiteSpace(text))
+								generatedLines.Add(text);
+						}
+					}
+
+					if (generatedLines.Count != 2)
+					{
+						throw new InvalidOperationException(
+							$"Gemini returned {generatedLines.Count} handwriting lines instead of 2.");
+					}
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						SelectedHandwritingModeIndex = modeIndex;
+						HandwritingInstructionText = instruction;
+
+						EditingHandwritingLines.Clear();
+
+						for (int i = 0; i < generatedLines.Count; i++)
+						{
+							EditingHandwritingLines.Add(
+								new HandwritingLineItem
+								{
+									UniqueId = Guid.NewGuid().ToString("N"),
+									LineNumber = i + 1,
+									Text = generatedLines[i]
+								});
+						}
+
+						SaveHandwritingTask();
+					});
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						EditingHandwritingLines.Clear();
+					});
+
+					throw new InvalidOperationException(
+						$"Handwriting task generation failed: {ex.Message}", ex);
+				}
+			}
+
+			private async Task GenerateOddOneOutTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+			string prompt = $$"""
+Generate exactly 3 NEW Odd One Out groups for primary school English pupils at A1 level.
+
+Rules:
+- Exactly 3 groups.
+- Each group contains exactly 4 words.
+- Exactly 1 word is the odd one out.
+- The other 3 words must clearly belong to the same category.
+- The odd word must be an obvious semantic outlier.
+- Use simple A1 vocabulary.
+- Generate different categories for the groups.
+- The odd word must appear exactly once in its group's words.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Read and cross the odd word out.",
+  "groups": [
+    {
+      "words": ["Apple", "Banana", "Bus", "Peach"],
+      "oddWord": "Bus"
+    }
+  ]
+}
+""";
+
+			string systemInstruction = """
+	You are Teacher Mate AI.
+
+	Generate simple Odd One Out activities for primary school English pupils.
+
+	STRICT RULES:
+	- Return ONLY valid JSON.
+	- No Markdown.
+	- No explanations.
+	- Exactly 3 groups.
+	- Exactly 4 words per group.
+	- Exactly one odd word per group.
+	- The odd word must actually be present in the words array.
+	- The odd word must occur only once.
+	""";
+
+				try
+				{
+					string rawJsonResponse =
+						await _geminiService.GenerateContentAsync(
+							prompt,
+							_geminiApiKey,
+							systemInstruction,
+							ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						throw new InvalidOperationException(
+							"Gemini returned an empty response.");
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					string instruction =
+						root.TryGetProperty("instruction", out var instProp)
+							? instProp.GetString()
+								?? "Read and cross the odd word out."
+							: "Read and cross the odd word out.";
+
+					var generatedGroups =
+						new List<(List<string> Words, string OddWord)>();
+
+					if (root.TryGetProperty("groups", out var groupsProp) &&
+						groupsProp.ValueKind == JsonValueKind.Array)
+					{
+						foreach (var groupElement in groupsProp.EnumerateArray())
+						{
+							var words = new List<string>();
+
+							if (groupElement.TryGetProperty(
+									"words",
+									out var wordsProp) &&
+								wordsProp.ValueKind == JsonValueKind.Array)
+							{
+								foreach (var wordElement in wordsProp.EnumerateArray())
+								{
+									string word =
+										wordElement.GetString()?.Trim() ?? "";
+
+									if (!string.IsNullOrWhiteSpace(word))
+										words.Add(word);
 								}
 							}
 
-							categories.Add((catName, colorCode, itemList));
+							string oddWord =
+								groupElement.TryGetProperty(
+									"oddWord",
+									out var oddProp)
+									? oddProp.GetString()?.Trim() ?? ""
+									: "";
+
+							bool oddWordExistsExactlyOnce =
+								words.Count(w =>
+									string.Equals(
+										w,
+										oddWord,
+										StringComparison.OrdinalIgnoreCase)) == 1;
+
+							if (words.Count == 4 &&
+								!string.IsNullOrWhiteSpace(oddWord) &&
+								oddWordExistsExactlyOnce)
+							{
+								generatedGroups.Add((words, oddWord));
+							}
 						}
 					}
 
-					// Shuffle pool of items so students can sort/color them
-					allItemsPool = allItemsPool.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(_ => Guid.NewGuid()).ToList();
-
-					if (modeIndex == 0) // Color Code Mode
+					if (generatedGroups.Count != 3)
 					{
-						// Key Badges
-						sb.AppendLine("  <div class=\"category-key-container\" style=\"display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;\">");
-						foreach (var cat in categories)
+						throw new InvalidOperationException(
+							$"Gemini returned {generatedGroups.Count} valid groups instead of 3.");
+					}
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						OddOneOutInstruction = instruction;
+						OddOneOutGroups.Clear();
+
+						foreach (var group in generatedGroups)
 						{
-							sb.AppendLine($"    <div style=\"display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 13px;\">");
-							sb.AppendLine($"      <span style=\"font-weight: 700; color: #0284c7;\">{System.Net.WebUtility.HtmlEncode(cat.Name)}:</span>");
-							sb.AppendLine($"      <span style=\"font-weight: 600; color: #0f172a;\">{System.Net.WebUtility.HtmlEncode(cat.Code)}</span>");
+							OddOneOutGroups.Add(
+								new OddOneOutGroupItemViewModel
+								{
+									WordsRawText =
+										string.Join(", ", group.Words),
+
+									OddWord = group.OddWord
+								});
+						}
+
+						SaveOddOneOutTaskAsync().GetAwaiter().GetResult();
+					});
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						OddOneOutGroups.Clear();
+					});
+
+					throw new InvalidOperationException(
+						$"Odd One Out task generation failed: {ex.Message}", ex);
+				}
+			}
+
+			private async Task GenerateCategorySortingTaskAsync(CancellationToken ct)
+			{
+				if (ActiveCard?.HtmlContent == null)
+					return;
+
+			// Using $$ means {{Guid...}} is interpolated, while standard { } remain raw JSON braces.
+			string prompt = $$"""
+Generate exactly 2 sorting categories for primary school English learners at A1 level.
+
+Rules:
+- Exactly 2 categories.
+- Exactly 3 items in each category.
+- Items must clearly belong to their category.
+- Use simple vocabulary.
+- Categories must be different.
+- Do not use ambiguous items.
+- sortingModeIndex must be 0.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "sortingModeIndex": 0,
+  "categories": [
+    {
+      "categoryName": "Animals",
+      "colorOrCode": "Red",
+      "items": ["Cat", "Dog", "Lion"]
+    },
+    {
+      "categoryName": "Fruits",
+      "colorOrCode": "Green",
+      "items": ["Apple", "Banana", "Orange"]
+    }
+  ]
+}
+""";
+
+			string systemInstruction = """
+	You are Teacher Mate AI.
+
+	Generate category-sorting activities for primary school English pupils.
+
+	STRICT RULES:
+	- Return ONLY valid JSON.
+	- No Markdown.
+	- No explanations.
+	- Exactly 2 categories.
+	- Exactly 3 items per category.
+	- Items must clearly belong to their category.
+	- sortingModeIndex must be 0.
+	- Category names must be simple and clear.
+	""";
+
+				try
+				{
+					string rawJsonResponse =
+						await _geminiService.GenerateContentAsync(
+							prompt,
+							_geminiApiKey,
+							systemInstruction,
+							ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						throw new InvalidOperationException(
+							"Gemini returned an empty response.");
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					int modeIndex =
+						root.TryGetProperty(
+							"sortingModeIndex",
+							out var modeProp) &&
+						modeProp.ValueKind == JsonValueKind.Number
+							? modeProp.GetInt32()
+							: 0;
+
+					if (modeIndex < 0 || modeIndex > 2)
+						modeIndex = 0;
+
+					var generatedGroups =
+						new List<CategoryGroupItemViewModel>();
+
+					if (root.TryGetProperty(
+							"categories",
+							out var categoriesProp) &&
+						categoriesProp.ValueKind == JsonValueKind.Array)
+					{
+						foreach (var categoryElement in
+							categoriesProp.EnumerateArray())
+						{
+							string name =
+								categoryElement.TryGetProperty(
+									"categoryName",
+									out var n)
+									? n.GetString()?.Trim() ?? ""
+									: "";
+
+							string color =
+								categoryElement.TryGetProperty(
+									"colorOrCode",
+									out var c)
+									? c.GetString()?.Trim() ?? ""
+									: "";
+
+							var items = new List<string>();
+
+							if (categoryElement.TryGetProperty(
+									"items",
+									out var itemsProp) &&
+								itemsProp.ValueKind == JsonValueKind.Array)
+							{
+								foreach (var itemElement in
+									itemsProp.EnumerateArray())
+								{
+									string item =
+										itemElement.GetString()?.Trim() ?? "";
+
+									if (!string.IsNullOrWhiteSpace(item))
+										items.Add(item);
+								}
+							}
+
+							if (!string.IsNullOrWhiteSpace(name) &&
+								items.Count == 3)
+							{
+								generatedGroups.Add(
+									new CategoryGroupItemViewModel
+									{
+										CategoryName = name,
+										ColorOrCode = color,
+										CategoryItemsRawText =
+											string.Join(", ", items)
+									});
+							}
+						}
+					}
+
+					if (generatedGroups.Count != 2)
+					{
+						throw new InvalidOperationException(
+							$"Gemini returned {generatedGroups.Count} valid categories instead of 2.");
+					}
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						SelectedSortingModeIndex = modeIndex;
+
+						DetachCategoryGroupListeners();
+						CategoryGroups.Clear();
+
+						foreach (var group in generatedGroups)
+						{
+							if (string.IsNullOrWhiteSpace(group.ColorOrCode))
+							{
+								group.ColorOrCode =
+									GetDefaultColorName(CategoryGroups.Count);
+							}
+
+							group.PropertyChanged +=
+								OnCategoryGroupItemPropertyChanged;
+
+							CategoryGroups.Add(group);
+						}
+
+						AttachCategoryGroupListeners();
+						UpdateInstructionHeader();
+
+						SaveCategoryTaskAsync().GetAwaiter().GetResult();
+					});
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						DetachCategoryGroupListeners();
+						CategoryGroups.Clear();
+					});
+
+					throw new InvalidOperationException(
+						$"Category sorting task generation failed: {ex.Message}",
+						ex);
+				}
+			}
+
+			private string ExtractJsonFromText(string text)
+			{
+				if (string.IsNullOrWhiteSpace(text))
+					return "{}";
+
+				string cleaned = text.Trim();
+
+				// ---------------------------------------------------------
+				// Remove Markdown code fences
+				// ---------------------------------------------------------
+				if (cleaned.StartsWith(
+						"```json",
+						StringComparison.OrdinalIgnoreCase))
+				{
+					cleaned = cleaned.Substring(7);
+				}
+				else if (cleaned.StartsWith("```"))
+				{
+					cleaned = cleaned.Substring(3);
+				}
+
+				if (cleaned.EndsWith("```"))
+				{
+					cleaned = cleaned.Substring(
+						0,
+						cleaned.Length - 3);
+				}
+
+				cleaned = cleaned.Trim();
+
+				// ---------------------------------------------------------
+				// Locate JSON object or array
+				// ---------------------------------------------------------
+				int firstObject = cleaned.IndexOf('{');
+				int lastObject = cleaned.LastIndexOf('}');
+
+				int firstArray = cleaned.IndexOf('[');
+				int lastArray = cleaned.LastIndexOf(']');
+
+				bool hasObject =
+					firstObject >= 0 &&
+					lastObject > firstObject;
+
+				bool hasArray =
+					firstArray >= 0 &&
+					lastArray > firstArray;
+
+				if (hasObject &&
+					(!hasArray || firstObject < firstArray))
+				{
+					return cleaned.Substring(
+						firstObject,
+						lastObject - firstObject + 1);
+				}
+
+				if (hasArray)
+				{
+					return cleaned.Substring(
+						firstArray,
+						lastArray - firstArray + 1);
+				}
+
+				return cleaned;
+			}
+
+			private static int CountWholeWordOccurrences(string sentence, string targetWord)
+			{
+				if (string.IsNullOrWhiteSpace(sentence) ||
+					string.IsNullOrWhiteSpace(targetWord))
+				{
+					return 0;
+				}
+
+				return System.Text.RegularExpressions.Regex.Matches(
+					sentence,
+					$@"\b{System.Text.RegularExpressions.Regex.Escape(targetWord)}\b",
+					System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+				.Count;
+			}
+
+			#endregion
+
+			#region Grade parsing
+
+			private string NormalizeGradeToDbLevel(string? rawGrade)
+				{
+					if (string.IsNullOrWhiteSpace(rawGrade)) return "3AP";
+
+					string clean = rawGrade.Trim().ToUpper();
+
+					if (clean.Contains("3")) return "3AP";
+					if (clean.Contains("4")) return "4AP";
+					if (clean.Contains("5")) return "5AP";
+
+					return "3AP";
+				}
+
+				private string GradeNameParser(string? rawGrade)
+				{
+					string gradeLevel = NormalizeGradeToDbLevel(rawGrade);
+					if (gradeLevel.Contains("3")) return "3PS";
+					if (gradeLevel.Contains("4")) return "4PS";
+					if (gradeLevel.Contains("5")) return "5PS";
+
+					return "3PS";
+				}
+
+				#endregion
+
+			#region HTML operations
+
+			public static bool IsCellEmptyById(string htmlContent, string elementId)
+			{
+				if (string.IsNullOrWhiteSpace(htmlContent)) return true;
+
+				var doc = new HtmlDocument();
+				doc.LoadHtml(htmlContent);
+
+				var cellNode = doc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
+				if (cellNode == null) return true;
+
+				string decodedText = WebUtility.HtmlDecode(cellNode.InnerText);
+				return string.IsNullOrWhiteSpace(decodedText);
+			}
+
+			private string GetCellInnerTextById(string html, string elementId)
+			{
+				if (string.IsNullOrWhiteSpace(html) || string.IsNullOrWhiteSpace(elementId))
+					return string.Empty;
+
+				var doc = new HtmlDocument();
+				doc.LoadHtml(html);
+
+				var node = doc.GetElementbyId(elementId);
+				if (node == null) return string.Empty;
+
+				string innerText = HtmlEntity.DeEntitize(node.InnerText ?? string.Empty);
+				return innerText.Trim();
+			}
+
+			private string UpdateCellContentById(string htmlContent, string elementId, string newContent)
+			{
+				if (string.IsNullOrWhiteSpace(htmlContent) || string.IsNullOrWhiteSpace(elementId))
+					return htmlContent ?? string.Empty;
+
+				var htmlDoc = new HtmlDocument();
+				htmlDoc.LoadHtml(htmlContent);
+
+				var node = htmlDoc.GetElementbyId(elementId)
+						   ?? htmlDoc.DocumentNode.SelectSingleNode($"//*[@id='{elementId}']");
+
+				if (node != null)
+				{
+					node.InnerHtml = newContent ?? string.Empty;
+					return htmlDoc.DocumentNode.OuterHtml;
+				}
+
+				return htmlContent;
+			}
+
+			public string AppendTaskToHtmlWorksheetString(string htmlContent, string taskJson)
+			{
+				if (string.IsNullOrEmpty(htmlContent)) return htmlContent;
+
+				string htmlSnippet = ConvertTaskJsonToHtml(taskJson);
+
+				var doc = new HtmlDocument();
+				doc.LoadHtml(htmlContent);
+
+				// Locate the element with id="WorksheetContent"
+				var worksheetNode = doc.GetElementbyId("WorksheetContent");
+				if (worksheetNode != null)
+				{
+					// Create a fragment from the HTML snippet and append it as a child to WorksheetContent
+					var snippetNode = HtmlNode.CreateNode(htmlSnippet);
+					worksheetNode.AppendChild(snippetNode);
+
+					return doc.DocumentNode.OuterHtml;
+				}
+				return htmlContent;
+			}
+
+			private static string ConvertTaskJsonToHtml(string taskJson)
+			{
+				try
+				{
+					using var doc = System.Text.Json.JsonDocument.Parse(taskJson);
+					var root = doc.RootElement;
+
+					string type = root.TryGetProperty("type", out var tProp) ? tProp.GetString() ?? "general" : "general";
+					string instruction = root.TryGetProperty("instruction", out var iProp) ? iProp.GetString() ?? "Complete the task:" : "Complete the task:";
+
+					if (type == "matching")
+					{
+						var sb = new System.Text.StringBuilder();
+						sb.AppendLine("<div class=\"task-card matching-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; text-align: center;\">");
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						// Centered container using inline-grid and margin auto
+						sb.AppendLine("  <div class=\"matching-columns-container\" style=\"display: inline-grid; grid-template-columns: auto auto; gap: 80px; align-items: start; margin: 0 auto; text-align: left;\">");
+
+						var leftItems = new List<(string Text, string Base64, bool HasImg)>();
+						var rightItems = new List<(string Text, string Base64, bool HasImg)>();
+
+						if (root.TryGetProperty("pairs", out var pairsProp) && pairsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							foreach (var pair in pairsProp.EnumerateArray())
+							{
+								string leftText = pair.TryGetProperty("leftText", out var lt) ? lt.GetString() ?? "" : "";
+								string rightText = pair.TryGetProperty("rightText", out var rt) ? rt.GetString() ?? "" : "";
+								string leftImg = pair.TryGetProperty("leftImageBase64", out var li) ? li.GetString() ?? "" : "";
+								string rightImg = pair.TryGetProperty("rightImageBase64", out var ri) ? ri.GetString() ?? "" : "";
+
+								bool hasLeftImg = !string.IsNullOrEmpty(leftImg);
+								bool hasRightImg = !string.IsNullOrEmpty(rightImg);
+
+								// If an image is present, omit displaying the filename/text inside the bubble
+								if (hasLeftImg) leftText = string.Empty;
+								if (hasRightImg) rightText = string.Empty;
+
+								leftItems.Add((leftText, leftImg, hasLeftImg));
+								rightItems.Add((rightText, rightImg, hasRightImg));
+							}
+						}
+
+						// Left Column (Text -> Point)
+						sb.AppendLine("    <div class=\"match-column left-column\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
+						for (int i = 0; i < leftItems.Count; i++)
+						{
+							sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+							sb.AppendLine("        <div style=\"display: flex; align-items: center; gap: 8px;\">");
+							if (leftItems[i].HasImg)
+							{
+								sb.AppendLine($"          <img src=\"{leftItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
+							}
+							if (!string.IsNullOrEmpty(leftItems[i].Text))
+							{
+								sb.AppendLine($"          <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(leftItems[i].Text)}</span>");
+							}
+							sb.AppendLine("        </div>");
+							// Connection point on the right edge of left items
+							sb.AppendLine("        <span style=\"font-weight: bold; font-size: 20px; color: #0284c7; line-height: 1;\">•</span>");
+							sb.AppendLine("      </div>");
+						}
+						sb.AppendLine("    </div>");
+
+						// Right Column (Point -> Text)
+						sb.AppendLine("    <div class=\"match-column right-column\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
+						for (int i = 0; i < rightItems.Count; i++)
+						{
+							sb.AppendLine($"      <div class=\"match-item\" style=\"display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 62px; box-sizing: border-box; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+							// Connection point on the left edge of right items
+							sb.AppendLine("        <span style=\"font-weight: bold; font-size: 20px; color: #0284c7; line-height: 1;\">•</span>");
+							if (rightItems[i].HasImg)
+							{
+								sb.AppendLine($"        <img src=\"{rightItems[i].Base64}\" style=\"width: 60px; height: 60px; object-fit: cover; border-radius: 4px; flex-shrink: 0;\" />");
+							}
+							if (!string.IsNullOrEmpty(rightItems[i].Text))
+							{
+								sb.AppendLine($"        <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(rightItems[i].Text)}</span>");
+							}
+							sb.AppendLine("      </div>");
+						}
+						sb.AppendLine("    </div>");
+
+						sb.AppendLine("  </div>");
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "fill-in-the-blanks")
+					{
+						var sb = new System.Text.StringBuilder();
+						sb.AppendLine("<div class=\"task-card fill-blanks-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						var allWordsToHide = new List<string>();
+						var itemsList = new List<(string Sentence, string Words)>();
+
+						if (root.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							foreach (var item in itemsProp.EnumerateArray())
+							{
+								string fullSentence = item.TryGetProperty("fullSentence", out var fs) ? fs.GetString() ?? "" : "";
+								string wordsToHide = item.TryGetProperty("wordsToHide", out var wth) ? wth.GetString() ?? "" : "";
+								itemsList.Add((fullSentence, wordsToHide));
+
+								if (!string.IsNullOrEmpty(wordsToHide))
+								{
+									var splitWords = System.Text.RegularExpressions.Regex.Split(wordsToHide, @"[\s,\./]+")
+										.Where(w => !string.IsNullOrWhiteSpace(w));
+									allWordsToHide.AddRange(splitWords);
+								}
+							}
+						}
+
+						// Word Bank Box
+						if (allWordsToHide.Count > 0)
+						{
+							allWordsToHide = allWordsToHide.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(_ => Guid.NewGuid()).ToList();
+							sb.AppendLine("  <div class=\"word-bank\" style=\"display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; margin-bottom: 14px; align-items: center;\">");
+							sb.AppendLine("    <span style=\"font-weight: bold; color: #0369a1; font-size: 13px;\">Word Bank:</span>");
+							foreach (var ans in allWordsToHide)
+							{
+								sb.AppendLine($"    <span style=\"background: #ffffff; padding: 4px 10px; border-radius: 4px; border: 1px solid #7dd3fc; font-weight: 500; color: #0c4a6e; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(ans)}</span>");
+							}
+							sb.AppendLine("  </div>");
+						}
+
+						// Sentences List
+						sb.AppendLine("  <div class=\"sentences-container\" style=\"display: flex; flex-direction: column; gap: 10px;\">");
+						for (int i = 0; i < itemsList.Count; i++)
+						{
+							int num = i + 1;
+							string sentence = System.Net.WebUtility.HtmlEncode(itemsList[i].Sentence);
+							string wordsToHide = itemsList[i].Words;
+
+							var targetWords = System.Text.RegularExpressions.Regex.Split(wordsToHide, @"[\s,\./]+")
+								.Where(w => !string.IsNullOrWhiteSpace(w))
+								.OrderByDescending(w => w.Length)
+								.ToList();
+
+							foreach (var word in targetWords)
+							{
+								string pattern = $@"\b{System.Text.RegularExpressions.Regex.Escape(word)}\b";
+								int blankWidth = Math.Max(50, word.Length * 12);
+								string underlineHtml = $"<span style=\"display: inline-block; width: {blankWidth}px; border-bottom: 2px solid #64748b; margin: 0 4px;\"></span>";
+
+								sentence = System.Text.RegularExpressions.Regex.Replace(sentence, pattern, underlineHtml, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+							}
+
+							sb.AppendLine($"    <div style=\"display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 14px; color: #334155;\">");
+							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; min-width: 20px;\">{num}.</span>");
+							sb.AppendLine($"      <span>{sentence}</span>");
 							sb.AppendLine("    </div>");
 						}
 						sb.AppendLine("  </div>");
 
-						// Word Bubbles Grid
-						sb.AppendLine("  <div class=\"items-grid\" style=\"display: flex; flex-wrap: wrap; gap: 10px;\">");
-						foreach (var item in allItemsPool)
-						{
-							sb.AppendLine($"    <div style=\"padding: 8px 14px; border: 1px solid #94a3b8; border-radius: 6px; background: #ffffff; font-weight: 500; font-size: 14px; color: #334155;\">{System.Net.WebUtility.HtmlEncode(item)}</div>");
-						}
-						sb.AppendLine("  </div>");
+						sb.AppendLine("</div>");
+						return sb.ToString();
 					}
-					else if (modeIndex == 1) // Column Sort Mode
-					{
-						// Pool of words at top
-						sb.AppendLine("  <div class=\"items-pool\" style=\"display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 16px;\">");
-						foreach (var item in allItemsPool)
-						{
-							sb.AppendLine($"    <span style=\"padding: 4px 10px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(item)}</span>");
-						}
-						sb.AppendLine("  </div>");
 
-						// Dynamic Column Table
-						sb.AppendLine("  <table style=\"width: 100%; border-collapse: collapse; margin-top: 8px;\">");
-						sb.AppendLine("    <thead>");
-						sb.AppendLine("      <tr>");
-						foreach (var cat in categories)
+					if (type == "category-sorting")
+					{
+						var sb = new System.Text.StringBuilder();
+						sb.AppendLine("<div class=\"task-card category-sorting-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						int modeIndex = root.TryGetProperty("modeIndex", out var mProp) ? mProp.GetInt32() : 0;
+
+						var categories = new List<(string Name, string Code, List<string> Items)>();
+						var allItemsPool = new List<string>();
+
+						if (root.TryGetProperty("categories", out var catsProp) && catsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
 						{
-							sb.AppendLine($"        <th style=\"border: 1px solid #cbd5e1; padding: 8px; background: #f1f5f9; text-align: center; font-size: 14px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(cat.Name)}</th>");
+							foreach (var cat in catsProp.EnumerateArray())
+							{
+								string catName = cat.TryGetProperty("categoryName", out var cn) ? cn.GetString() ?? "" : "";
+								string colorCode = cat.TryGetProperty("colorOrCode", out var cc) ? cc.GetString() ?? "" : "";
+								var itemList = new List<string>();
+
+								if (cat.TryGetProperty("items", out var itemsArray) && itemsArray.ValueKind == System.Text.Json.JsonValueKind.Array)
+								{
+									foreach (var item in itemsArray.EnumerateArray())
+									{
+										string val = item.GetString() ?? "";
+										if (!string.IsNullOrWhiteSpace(val))
+										{
+											itemList.Add(val);
+											allItemsPool.Add(val);
+										}
+									}
+								}
+
+								categories.Add((catName, colorCode, itemList));
+							}
 						}
-						sb.AppendLine("      </tr>");
-						sb.AppendLine("    </thead>");
-						sb.AppendLine("    <tbody>");
-						for (int r = 0; r < 4; r++) // Empty rows for student responses
+
+						// Shuffle pool of items so students can sort/color them
+						allItemsPool = allItemsPool.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(_ => Guid.NewGuid()).ToList();
+
+						if (modeIndex == 0) // Color Code Mode
 						{
+							// Key Badges
+							sb.AppendLine("  <div class=\"category-key-container\" style=\"display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;\">");
+							foreach (var cat in categories)
+							{
+								sb.AppendLine($"    <div style=\"display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 13px;\">");
+								sb.AppendLine($"      <span style=\"font-weight: 700; color: #0284c7;\">{System.Net.WebUtility.HtmlEncode(cat.Name)}:</span>");
+								sb.AppendLine($"      <span style=\"font-weight: 600; color: #0f172a;\">{System.Net.WebUtility.HtmlEncode(cat.Code)}</span>");
+								sb.AppendLine("    </div>");
+							}
+							sb.AppendLine("  </div>");
+
+							// Word Bubbles Grid
+							sb.AppendLine("  <div class=\"items-grid\" style=\"display: flex; flex-wrap: wrap; gap: 10px;\">");
+							foreach (var item in allItemsPool)
+							{
+								sb.AppendLine($"    <div style=\"padding: 8px 14px; border: 1px solid #94a3b8; border-radius: 6px; background: #ffffff; font-weight: 500; font-size: 14px; color: #334155;\">{System.Net.WebUtility.HtmlEncode(item)}</div>");
+							}
+							sb.AppendLine("  </div>");
+						}
+						else if (modeIndex == 1) // Column Sort Mode
+						{
+							// Pool of words at top
+							sb.AppendLine("  <div class=\"items-pool\" style=\"display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 16px;\">");
+							foreach (var item in allItemsPool)
+							{
+								sb.AppendLine($"    <span style=\"padding: 4px 10px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(item)}</span>");
+							}
+							sb.AppendLine("  </div>");
+
+							// Dynamic Column Table
+							sb.AppendLine("  <table style=\"width: 100%; border-collapse: collapse; margin-top: 8px;\">");
+							sb.AppendLine("    <thead>");
 							sb.AppendLine("      <tr>");
 							foreach (var cat in categories)
 							{
-								sb.AppendLine("        <td style=\"border: 1px solid #cbd5e1; height: 36px;\"></td>");
+								sb.AppendLine($"        <th style=\"border: 1px solid #cbd5e1; padding: 8px; background: #f1f5f9; text-align: center; font-size: 14px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(cat.Name)}</th>");
 							}
 							sb.AppendLine("      </tr>");
-						}
-						sb.AppendLine("    </tbody>");
-						sb.AppendLine("  </table>");
-					}
-					else // Mode 2: Bubble / Path Sort Mode
-					{
-						// Pool of words
-						sb.AppendLine("  <div class=\"items-pool\" style=\"display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;\">");
-						foreach (var item in allItemsPool)
-						{
-							sb.AppendLine($"    <span style=\"padding: 6px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 16px; font-size: 13px; font-weight: 500;\">{System.Net.WebUtility.HtmlEncode(item)}</span>");
-						}
-						sb.AppendLine("  </div>");
-
-						// Target Group Boxes
-						sb.AppendLine("  <div style=\"display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;\">");
-						foreach (var cat in categories)
-						{
-							sb.AppendLine("    <div style=\"border: 2px dashed #94a3b8; border-radius: 8px; padding: 12px; min-height: 100px; background: #fafafa;\">");
-							sb.AppendLine($"      <div style=\"font-weight: bold; font-size: 13px; color: #475569; margin-bottom: 8px; text-align: center;\">{System.Net.WebUtility.HtmlEncode(cat.Name)}</div>");
-							sb.AppendLine("    </div>");
-						}
-						sb.AppendLine("  </div>");
-					}
-
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "odd-one-out")
-				{
-					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card odd-one-out-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					sb.AppendLine("  <div class=\"odd-groups-container\" style=\"display: flex; flex-direction: column; gap: 10px;\">");
-
-					if (root.TryGetProperty("groups", out var groupsProp) && groupsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						int groupIndex = 1;
-						foreach (var group in groupsProp.EnumerateArray())
-						{
-							var words = new List<string>();
-							if (group.TryGetProperty("words", out var wordsProp) && wordsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+							sb.AppendLine("    </thead>");
+							sb.AppendLine("    <tbody>");
+							for (int r = 0; r < 4; r++) // Empty rows for student responses
 							{
-								foreach (var word in wordsProp.EnumerateArray())
+								sb.AppendLine("      <tr>");
+								foreach (var cat in categories)
 								{
-									string w = word.GetString() ?? "";
-									if (!string.IsNullOrWhiteSpace(w))
-										words.Add(w);
+									sb.AppendLine("        <td style=\"border: 1px solid #cbd5e1; height: 36px;\"></td>");
+								}
+								sb.AppendLine("      </tr>");
+							}
+							sb.AppendLine("    </tbody>");
+							sb.AppendLine("  </table>");
+						}
+						else // Mode 2: Bubble / Path Sort Mode
+						{
+							// Pool of words
+							sb.AppendLine("  <div class=\"items-pool\" style=\"display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;\">");
+							foreach (var item in allItemsPool)
+							{
+								sb.AppendLine($"    <span style=\"padding: 6px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 16px; font-size: 13px; font-weight: 500;\">{System.Net.WebUtility.HtmlEncode(item)}</span>");
+							}
+							sb.AppendLine("  </div>");
+
+							// Target Group Boxes
+							sb.AppendLine("  <div style=\"display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;\">");
+							foreach (var cat in categories)
+							{
+								sb.AppendLine("    <div style=\"border: 2px dashed #94a3b8; border-radius: 8px; padding: 12px; min-height: 100px; background: #fafafa;\">");
+								sb.AppendLine($"      <div style=\"font-weight: bold; font-size: 13px; color: #475569; margin-bottom: 8px; text-align: center;\">{System.Net.WebUtility.HtmlEncode(cat.Name)}</div>");
+								sb.AppendLine("    </div>");
+							}
+							sb.AppendLine("  </div>");
+						}
+
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "odd-one-out")
+					{
+						var sb = new System.Text.StringBuilder();
+						sb.AppendLine("<div class=\"task-card odd-one-out-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						sb.AppendLine("  <div class=\"odd-groups-container\" style=\"display: flex; flex-direction: column; gap: 10px;\">");
+
+						if (root.TryGetProperty("groups", out var groupsProp) && groupsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							int groupIndex = 1;
+							foreach (var group in groupsProp.EnumerateArray())
+							{
+								var words = new List<string>();
+								if (group.TryGetProperty("words", out var wordsProp) && wordsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+								{
+									foreach (var word in wordsProp.EnumerateArray())
+									{
+										string w = word.GetString() ?? "";
+										if (!string.IsNullOrWhiteSpace(w))
+											words.Add(w);
+									}
+								}
+
+								if (words.Count == 0)
+									continue;
+
+								sb.AppendLine("    <div class=\"odd-group-row\" style=\"display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+								sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; min-width: 24px;\">{groupIndex}.</span>");
+								sb.AppendLine("      <div class=\"odd-words-list\" style=\"display: flex; flex-wrap: wrap; gap: 24px; align-items: center;\">");
+
+								foreach (var w in words)
+								{
+									sb.AppendLine($"        <span style=\"font-size: 15px; font-weight: 500; color: #334155;\">{System.Net.WebUtility.HtmlEncode(w)}</span>");
+								}
+
+								sb.AppendLine("      </div>");
+								sb.AppendLine("    </div>");
+
+								groupIndex++;
+							}
+						}
+
+						sb.AppendLine("  </div>");
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "handwriting")
+					{
+						var sb = new System.Text.StringBuilder();
+						sb.AppendLine("<div class=\"task-card handwriting-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 16px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						int modeIndex = root.TryGetProperty("modeIndex", out var mProp) ? mProp.GetInt32() : 0;
+
+						// High-visibility, PDF-safe ruling block with SOLID sub-lines
+						string rulingBlockHtml = @"
+			<div style=""width: 100%; height: 50px; border-top: 2px solid #334155; border-bottom: 2px solid #334155; box-sizing: border-box; display: flex; flex-direction: column;"">
+				<div style=""height: 12.5px; border-bottom: 1px solid #cbd5e1; box-sizing: border-box;""></div>
+				<div style=""height: 12.5px; border-bottom: 1px solid #cbd5e1; box-sizing: border-box;""></div>
+				<div style=""height: 12.5px; border-bottom: 1px solid #cbd5e1; box-sizing: border-box;""></div>
+				<div style=""height: 12.5px; box-sizing: border-box;""></div>
+			</div>";
+
+						if (modeIndex == 0) // Following Mode
+						{
+							sb.AppendLine("  <div class=\"handwriting-lines-container\" style=\"display: flex; flex-direction: column; gap: 24px;\">");
+
+							if (root.TryGetProperty("lines", out var linesProp) && linesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+							{
+								foreach (var line in linesProp.EnumerateArray())
+								{
+									string text = line.TryGetProperty("text", out var lp) ? lp.GetString() ?? "" : "";
+
+									sb.AppendLine("    <div class=\"handwriting-item\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
+									if (!string.IsNullOrEmpty(text))
+									{
+										sb.AppendLine($"      <div class=\"handwriting-model\" style=\"font-size: 28px; font-family: 'Comic Sans MS', 'Bubblegum Sans', cursive, sans-serif; letter-spacing: 2px; color: #64748b; user-select: none; margin-bottom: 4px;\">{System.Net.WebUtility.HtmlEncode(text)}</div>");
+									}
+
+									sb.AppendLine(rulingBlockHtml);
+									sb.AppendLine("    </div>");
 								}
 							}
 
-							if (words.Count == 0)
-								continue;
-
-							sb.AppendLine("    <div class=\"odd-group-row\" style=\"display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; min-width: 24px;\">{groupIndex}.</span>");
-							sb.AppendLine("      <div class=\"odd-words-list\" style=\"display: flex; flex-wrap: wrap; gap: 24px; align-items: center;\">");
-
-							foreach (var w in words)
-							{
-								sb.AppendLine($"        <span style=\"font-size: 15px; font-weight: 500; color: #334155;\">{System.Net.WebUtility.HtmlEncode(w)}</span>");
-							}
-
-							sb.AppendLine("      </div>");
-							sb.AppendLine("    </div>");
-
-							groupIndex++;
+							sb.AppendLine("  </div>");
 						}
-					}
-
-					sb.AppendLine("  </div>");
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "handwriting")
-				{
-					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card handwriting-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 16px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					int modeIndex = root.TryGetProperty("modeIndex", out var mProp) ? mProp.GetInt32() : 0;
-
-					// High-visibility, PDF-safe ruling block with SOLID sub-lines
-					string rulingBlockHtml = @"
-		<div style=""width: 100%; height: 50px; border-top: 2px solid #334155; border-bottom: 2px solid #334155; box-sizing: border-box; display: flex; flex-direction: column;"">
-			<div style=""height: 12.5px; border-bottom: 1px solid #cbd5e1; box-sizing: border-box;""></div>
-			<div style=""height: 12.5px; border-bottom: 1px solid #cbd5e1; box-sizing: border-box;""></div>
-			<div style=""height: 12.5px; border-bottom: 1px solid #cbd5e1; box-sizing: border-box;""></div>
-			<div style=""height: 12.5px; box-sizing: border-box;""></div>
-		</div>";
-
-					if (modeIndex == 0) // Following Mode
-					{
-						sb.AppendLine("  <div class=\"handwriting-lines-container\" style=\"display: flex; flex-direction: column; gap: 24px;\">");
-
-						if (root.TryGetProperty("lines", out var linesProp) && linesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						else // Dictation Mode
 						{
-							foreach (var line in linesProp.EnumerateArray())
+							int lineCount = root.TryGetProperty("dictationLineCount", out var dProp) ? dProp.GetInt32() : 3;
+
+							sb.AppendLine("  <div class=\"dictation-lines-container\" style=\"display: flex; flex-direction: column; gap: 28px;\">");
+							for (int i = 0; i < lineCount; i++)
 							{
-								string text = line.TryGetProperty("text", out var lp) ? lp.GetString() ?? "" : "";
-
-								sb.AppendLine("    <div class=\"handwriting-item\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
-								if (!string.IsNullOrEmpty(text))
-								{
-									sb.AppendLine($"      <div class=\"handwriting-model\" style=\"font-size: 28px; font-family: 'Comic Sans MS', 'Bubblegum Sans', cursive, sans-serif; letter-spacing: 2px; color: #64748b; user-select: none; margin-bottom: 4px;\">{System.Net.WebUtility.HtmlEncode(text)}</div>");
-								}
-
+								sb.AppendLine("    <div class=\"dictation-item\" style=\"display: flex; flex-direction: column;\">");
+								sb.AppendLine($"      <div style=\"font-size: 13px; font-weight: bold; color: #0284c7; margin-bottom: 6px;\">{i + 1}.</div>");
 								sb.AppendLine(rulingBlockHtml);
 								sb.AppendLine("    </div>");
 							}
+							sb.AppendLine("  </div>");
 						}
 
-						sb.AppendLine("  </div>");
+						sb.AppendLine("</div>");
+						return sb.ToString();
 					}
-					else // Dictation Mode
-					{
-						int lineCount = root.TryGetProperty("dictationLineCount", out var dProp) ? dProp.GetInt32() : 3;
 
-						sb.AppendLine("  <div class=\"dictation-lines-container\" style=\"display: flex; flex-direction: column; gap: 28px;\">");
-						for (int i = 0; i < lineCount; i++)
+					if (type == "picture_ordering" || type == "pictureOrder" || type == "ordering")
+					{
+						var sb = new System.Text.StringBuilder();
+						sb.AppendLine("<div class=\"task-card picture-ordering-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 16px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						sb.AppendLine("  <div class=\"ordering-grid\" style=\"display: flex; flex-wrap: wrap; gap: 16px; justify-content: flex-start; align-items: stretch;\">");
+
+						// Support both 'steps' and 'items' property keys gracefully
+						bool hasSteps = root.TryGetProperty("steps", out var stepsProp) && stepsProp.ValueKind == System.Text.Json.JsonValueKind.Array;
+						if (!hasSteps)
 						{
-							sb.AppendLine("    <div class=\"dictation-item\" style=\"display: flex; flex-direction: column;\">");
-							sb.AppendLine($"      <div style=\"font-size: 13px; font-weight: bold; color: #0284c7; margin-bottom: 6px;\">{i + 1}.</div>");
-							sb.AppendLine(rulingBlockHtml);
-							sb.AppendLine("    </div>");
+							hasSteps = root.TryGetProperty("items", out stepsProp) && stepsProp.ValueKind == System.Text.Json.JsonValueKind.Array;
 						}
-						sb.AppendLine("  </div>");
-					}
 
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "picture_ordering" || type == "pictureOrder" || type == "ordering")
-				{
-					var sb = new System.Text.StringBuilder();
-					sb.AppendLine("<div class=\"task-card picture-ordering-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 16px; color: #1e293b;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					sb.AppendLine("  <div class=\"ordering-grid\" style=\"display: flex; flex-wrap: wrap; gap: 16px; justify-content: flex-start; align-items: stretch;\">");
-
-					// Support both 'steps' and 'items' property keys gracefully
-					bool hasSteps = root.TryGetProperty("steps", out var stepsProp) && stepsProp.ValueKind == System.Text.Json.JsonValueKind.Array;
-					if (!hasSteps)
-					{
-						hasSteps = root.TryGetProperty("items", out stepsProp) && stepsProp.ValueKind == System.Text.Json.JsonValueKind.Array;
-					}
-
-					if (hasSteps)
-					{
-						int stepCounter = 1;
-						foreach (var step in stepsProp.EnumerateArray())
+						if (hasSteps)
 						{
-							string text = step.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
-
-							// Check imageBase64 or imagePath
-							string imgBase64 = step.TryGetProperty("imageBase64", out var img) ? img.GetString() ?? "" : "";
-							if (string.IsNullOrEmpty(imgBase64) && step.TryGetProperty("imagePath", out var path))
+							int stepCounter = 1;
+							foreach (var step in stepsProp.EnumerateArray())
 							{
-								imgBase64 = path.GetString() ?? "";
-							}
-
-							int stepNumber = step.TryGetProperty("stepNumber", out var num) ? num.GetInt32() : stepCounter;
-							bool hasImg = !string.IsNullOrEmpty(imgBase64);
-
-							sb.AppendLine("    <div class=\"ordering-card\" style=\"display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 130px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; text-align: center;\">");
-
-							if (hasImg)
-							{
-								sb.AppendLine($"      <img src=\"{imgBase64}\" style=\"width: 110px; height: 110px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 8px;\" />");
-							}
-							else
-							{
-								sb.AppendLine("      <div style=\"width: 110px; height: 110px; background: #e2e8f0; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px; margin-bottom: 8px;\">No Image</div>");
-							}
-
-							if (!string.IsNullOrEmpty(text))
-							{
-								sb.AppendLine($"      <span style=\"font-size: 13px; color: #334155; word-break: break-word; margin-bottom: 8px; line-height: 1.2;\">{System.Net.WebUtility.HtmlEncode(text)}</span>");
-							}
-
-							// Sequence answer circle box
-							sb.AppendLine("      <div class=\"order-box\" style=\"margin-top: auto; width: 32px; height: 32px; border: 2px dashed #0284c7; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #ffffff; font-weight: bold; color: #0284c7; font-size: 14px;\">");
-							sb.AppendLine("      </div>");
-
-							sb.AppendLine("    </div>");
-							stepCounter++;
-						}
-					}
-
-					sb.AppendLine("  </div>");
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "diagram_labeling" || type == "diagramLabeling" || type == "diagram")
-				{
-					var sb = new System.Text.StringBuilder();
-
-					// Reduced outer margin (16px) and padding (13px) ~20%
-					sb.AppendLine("<div class=\"task-card diagram-labeling-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-
-					// Task Instruction (Font size reduced ~20% from default body)
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 13px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					// Extract Diagram Base Image
-					string imgBase64 = root.TryGetProperty("imageBase64", out var img) ? img.GetString() ?? "" : "";
-					if (string.IsNullOrEmpty(imgBase64) && root.TryGetProperty("imagePath", out var path))
-					{
-						imgBase64 = path.GetString() ?? "";
-					}
-
-					bool showWordBank = root.TryGetProperty("showWordBank", out var wbProp) && wbProp.GetBoolean();
-
-					// Main Interactive Diagram Image Container capped at 80% max-width
-					sb.AppendLine("  <div class=\"diagram-container\" style=\"position: relative; display: inline-block; max-width: 80%; margin: 0 auto 13px auto;\">");
-
-					if (!string.IsNullOrEmpty(imgBase64))
-					{
-						sb.AppendLine($"    <img src=\"{imgBase64}\" style=\"display: block; max-width: 100%; height: auto; border-radius: 5px; border: 1px solid #cbd5e1;\" />");
-					}
-					else
-					{
-						// Fallback box reduced from 400x250 -> 320x200
-						sb.AppendLine("    <div style=\"width: 320px; height: 200px; background: #e2e8f0; border-radius: 5px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px;\">No Diagram Image Loaded</div>");
-					}
-
-					// Render Pin Badges scaled down ~20% (24px -> 19px circle)
-					if (root.TryGetProperty("labels", out var labelsProp) && labelsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						int labelCounter = 1;
-						foreach (var label in labelsProp.EnumerateArray())
-						{
-							int number = label.TryGetProperty("number", out var num) ? num.GetInt32() : labelCounter;
-
-							double xRatio = label.TryGetProperty("xRatio", out var x) ? x.GetDouble() : 0.0;
-							double yRatio = label.TryGetProperty("yRatio", out var y) ? y.GetDouble() : 0.0;
-
-							string leftPct = (xRatio * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-							string topPct = (yRatio * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-
-							sb.AppendLine($"    <div class=\"diagram-badge\" style=\"position: absolute; left: {leftPct}%; top: {topPct}%; transform: translate(-50%, -50%); width: 19px; height: 19px; background: #38bdf8; border: 1.5px solid #ffffff; border-radius: 50%; color: #ffffff; font-weight: bold; font-size: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.15);\">");
-							sb.AppendLine($"      {number}");
-							sb.AppendLine("    </div>");
-
-							labelCounter++;
-						}
-					}
-
-					sb.AppendLine("  </div>"); // End diagram-container
-
-					// Render Shuffled Word Bank Box (Scaled padding & fonts)
-					if (showWordBank && root.TryGetProperty("wordBank", out var wordBankProp) && wordBankProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						sb.AppendLine("  <div class=\"word-bank-box\" style=\"margin-bottom: 13px; padding: 8px 11px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 5px;\">");
-						sb.AppendLine("    <span style=\"font-weight: 600; font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 5px;\">Word Bank:</span>");
-						sb.AppendLine("    <div style=\"display: flex; flex-wrap: wrap; gap: 6px;\">");
-
-						foreach (var word in wordBankProp.EnumerateArray())
-						{
-							string wordText = word.GetString() ?? "";
-							if (!string.IsNullOrWhiteSpace(wordText))
-							{
-								sb.AppendLine($"      <span style=\"padding: 3px 8px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11px; color: #334155; font-weight: 500;\">{System.Net.WebUtility.HtmlEncode(wordText)}</span>");
-							}
-						}
-
-						sb.AppendLine("    </div>");
-						sb.AppendLine("  </div>");
-					}
-
-					// Render Answer Writing Lines (Grid columns reduced from 180px -> 144px)
-					if (root.TryGetProperty("labels", out var labelsList) && labelsList.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						sb.AppendLine("  <div class=\"answer-lines-grid\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 10px;\">");
-
-						int lineCounter = 1;
-						foreach (var label in labelsList.EnumerateArray())
-						{
-							int number = label.TryGetProperty("number", out var num) ? num.GetInt32() : lineCounter;
-
-							sb.AppendLine("    <div style=\"display: flex; align-items: center; gap: 6px;\">");
-							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 12px; min-width: 16px;\">{number}.</span>");
-							sb.AppendLine("      <div style=\"flex: 1; border-bottom: 1.5px dashed #94a3b8; height: 16px;\"></div>");
-							sb.AppendLine("    </div>");
-
-							lineCounter++;
-						}
-
-						sb.AppendLine("  </div>");
-					}
-
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "word-unscramble" || type == "wordUnscramble" || type == "unscramble")
-				{
-					var sb = new System.Text.StringBuilder();
-
-					// Outer Task Container
-					sb.AppendLine("<div class=\"task-card word-unscramble-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-
-					// Task Instruction
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 13px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
-
-					if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						sb.AppendLine("  <div class=\"unscramble-grid\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;\">");
-
-						int itemCounter = 1;
-						foreach (var item in itemsProp.EnumerateArray())
-						{
-							int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
-							string scrambled = item.TryGetProperty("scrambledWord", out var s) || item.TryGetProperty("ScrambledWord", out s) ? s.GetString() ?? "" : "";
-
-							sb.AppendLine("    <div class=\"unscramble-item\" style=\"display: flex; align-items: flex-start; gap: 8px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-
-							// Item Number
-							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 13px; min-width: 18px;\">{number}.</span>");
-
-							// Stacked Container: Scrambled Letters (Top) + Answer Line (Bottom)
-							sb.AppendLine("      <div style=\"display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1;\">");
-
-							// Top: Scrambled Letters (Hyphen-separated)
-							sb.AppendLine($"        <span style=\"font-weight: 700; font-size: 15px; letter-spacing: 1px; color: #0f172a; font-family: monospace; text-align: center;\">{System.Net.WebUtility.HtmlEncode(scrambled)}</span>");
-
-							// Bottom: Dashed Write-In Line
-							sb.AppendLine("        <div style=\"width: 100%; max-width: 160px; border-bottom: 1.5px dashed #94a3b8; height: 12px;\"></div>");
-
-							sb.AppendLine("      </div>"); // End stacked container
-							sb.AppendLine("    </div>"); // End item
-
-							itemCounter++;
-						}
-
-						sb.AppendLine("  </div>"); // End grid
-					}
-
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "sentence-scramble" || type == "sentenceScramble")
-				{
-					var sb = new System.Text.StringBuilder();
-
-					// Outer Task Container
-					sb.AppendLine("<div class=\"task-card sentence-scramble-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-
-					// Task Instruction Header
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
-
-					if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						sb.AppendLine("  <div class=\"sentence-scramble-list\" style=\"display: flex; flex-direction: column; gap: 14px;\">");
-
-						int itemCounter = 1;
-						foreach (var item in itemsProp.EnumerateArray())
-						{
-							int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
-							string scrambled = item.TryGetProperty("scrambledSentence", out var s) || item.TryGetProperty("ScrambledSentence", out s) ? s.GetString() ?? "" : "";
-
-							sb.AppendLine("    <div class=\"sentence-scramble-item\" style=\"display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
-
-							// Item Number
-							sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 13px; min-width: 20px;\">{number}.</span>");
-
-							// Stacked Block: Scrambled Tokens (Top) + Full-width Answer Line (Bottom)
-							sb.AppendLine("      <div style=\"display: flex; flex-direction: column; gap: 10px; flex: 1;\">");
-
-							// Top: Scrambled words and standalone punctuation (no brackets)
-							sb.AppendLine($"        <span style=\"font-weight: 600; font-size: 14px; color: #0f172a; line-height: 1.4;\">{System.Net.WebUtility.HtmlEncode(scrambled)}</span>");
-
-							// Bottom: Dashed write-in line for the student response
-							sb.AppendLine("        <div style=\"width: 100%; border-bottom: 1.5px dashed #94a3b8; height: 14px;\"></div>");
-
-							sb.AppendLine("      </div>"); // End stacked block
-							sb.AppendLine("    </div>"); // End item
-
-							itemCounter++;
-						}
-
-						sb.AppendLine("  </div>"); // End list
-					}
-
-					sb.AppendLine("</div>");
-					return sb.ToString();
-				}
-
-				if (type == "image-word-match" || type == "imageWordMatch")
-				{
-					var sb = new System.Text.StringBuilder();
-
-					// Outer Task Container
-					sb.AppendLine("<div class=\"task-card image-word-match-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
-
-					// Task Instruction Header
-					sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
-
-					bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
-
-					if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-					{
-						// Grid display for image cards (2 columns, printable layout)
-						sb.AppendLine("  <div class=\"image-word-match-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;\">");
-
-						int itemCounter = 1;
-						foreach (var item in itemsProp.EnumerateArray())
-						{
-							int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
-
-							// Check for Base64 URI first, fallback to imagePath
-							string imageSource = item.TryGetProperty("imageBase64", out var b64) || item.TryGetProperty("ImageBase64", out b64) ? b64.GetString() ?? "" : "";
-							if (string.IsNullOrWhiteSpace(imageSource))
-							{
-								imageSource = item.TryGetProperty("imagePath", out var img) || item.TryGetProperty("ImagePath", out img) ? img.GetString() ?? "" : "";
-							}
-
-							// Parse options array (Supports string array OR raw delimited string fallback)
-							List<string> options = new List<string>();
-							bool hasOpts = item.TryGetProperty("options", out var opts) || item.TryGetProperty("Options", out opts);
-
-							if (hasOpts)
-							{
-								if (opts.ValueKind == System.Text.Json.JsonValueKind.Array)
+								string text = step.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+
+								// Check imageBase64 or imagePath
+								string imgBase64 = step.TryGetProperty("imageBase64", out var img) ? img.GetString() ?? "" : "";
+								if (string.IsNullOrEmpty(imgBase64) && step.TryGetProperty("imagePath", out var path))
 								{
-									foreach (var opt in opts.EnumerateArray())
+									imgBase64 = path.GetString() ?? "";
+								}
+
+								int stepNumber = step.TryGetProperty("stepNumber", out var num) ? num.GetInt32() : stepCounter;
+								bool hasImg = !string.IsNullOrEmpty(imgBase64);
+
+								sb.AppendLine("    <div class=\"ordering-card\" style=\"display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 130px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; text-align: center;\">");
+
+								if (hasImg)
+								{
+									sb.AppendLine($"      <img src=\"{imgBase64}\" style=\"width: 110px; height: 110px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 8px;\" />");
+								}
+								else
+								{
+									sb.AppendLine("      <div style=\"width: 110px; height: 110px; background: #e2e8f0; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px; margin-bottom: 8px;\">No Image</div>");
+								}
+
+								if (!string.IsNullOrEmpty(text))
+								{
+									sb.AppendLine($"      <span style=\"font-size: 13px; color: #334155; word-break: break-word; margin-bottom: 8px; line-height: 1.2;\">{System.Net.WebUtility.HtmlEncode(text)}</span>");
+								}
+
+								// Sequence answer circle box
+								sb.AppendLine("      <div class=\"order-box\" style=\"margin-top: auto; width: 32px; height: 32px; border: 2px dashed #0284c7; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #ffffff; font-weight: bold; color: #0284c7; font-size: 14px;\">");
+								sb.AppendLine("      </div>");
+
+								sb.AppendLine("    </div>");
+								stepCounter++;
+							}
+						}
+
+						sb.AppendLine("  </div>");
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "diagram_labeling" || type == "diagramLabeling" || type == "diagram")
+					{
+						var sb = new System.Text.StringBuilder();
+
+						// Reduced outer margin (16px) and padding (13px) ~20%
+						sb.AppendLine("<div class=\"task-card diagram-labeling-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+						// Task Instruction (Font size reduced ~20% from default body)
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 13px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						// Extract Diagram Base Image
+						string imgBase64 = root.TryGetProperty("imageBase64", out var img) ? img.GetString() ?? "" : "";
+						if (string.IsNullOrEmpty(imgBase64) && root.TryGetProperty("imagePath", out var path))
+						{
+							imgBase64 = path.GetString() ?? "";
+						}
+
+						bool showWordBank = root.TryGetProperty("showWordBank", out var wbProp) && wbProp.GetBoolean();
+
+						// Main Interactive Diagram Image Container capped at 80% max-width
+						sb.AppendLine("  <div class=\"diagram-container\" style=\"position: relative; display: inline-block; max-width: 80%; margin: 0 auto 13px auto;\">");
+
+						if (!string.IsNullOrEmpty(imgBase64))
+						{
+							sb.AppendLine($"    <img src=\"{imgBase64}\" style=\"display: block; max-width: 100%; height: auto; border-radius: 5px; border: 1px solid #cbd5e1;\" />");
+						}
+						else
+						{
+							// Fallback box reduced from 400x250 -> 320x200
+							sb.AppendLine("    <div style=\"width: 320px; height: 200px; background: #e2e8f0; border-radius: 5px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px;\">No Diagram Image Loaded</div>");
+						}
+
+						// Render Pin Badges scaled down ~20% (24px -> 19px circle)
+						if (root.TryGetProperty("labels", out var labelsProp) && labelsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							int labelCounter = 1;
+							foreach (var label in labelsProp.EnumerateArray())
+							{
+								int number = label.TryGetProperty("number", out var num) ? num.GetInt32() : labelCounter;
+
+								double xRatio = label.TryGetProperty("xRatio", out var x) ? x.GetDouble() : 0.0;
+								double yRatio = label.TryGetProperty("yRatio", out var y) ? y.GetDouble() : 0.0;
+
+								string leftPct = (xRatio * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+								string topPct = (yRatio * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+								sb.AppendLine($"    <div class=\"diagram-badge\" style=\"position: absolute; left: {leftPct}%; top: {topPct}%; transform: translate(-50%, -50%); width: 19px; height: 19px; background: #38bdf8; border: 1.5px solid #ffffff; border-radius: 50%; color: #ffffff; font-weight: bold; font-size: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.15);\">");
+								sb.AppendLine($"      {number}");
+								sb.AppendLine("    </div>");
+
+								labelCounter++;
+							}
+						}
+
+						sb.AppendLine("  </div>"); // End diagram-container
+
+						// Render Shuffled Word Bank Box (Scaled padding & fonts)
+						if (showWordBank && root.TryGetProperty("wordBank", out var wordBankProp) && wordBankProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							sb.AppendLine("  <div class=\"word-bank-box\" style=\"margin-bottom: 13px; padding: 8px 11px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 5px;\">");
+							sb.AppendLine("    <span style=\"font-weight: 600; font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 5px;\">Word Bank:</span>");
+							sb.AppendLine("    <div style=\"display: flex; flex-wrap: wrap; gap: 6px;\">");
+
+							foreach (var word in wordBankProp.EnumerateArray())
+							{
+								string wordText = word.GetString() ?? "";
+								if (!string.IsNullOrWhiteSpace(wordText))
+								{
+									sb.AppendLine($"      <span style=\"padding: 3px 8px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11px; color: #334155; font-weight: 500;\">{System.Net.WebUtility.HtmlEncode(wordText)}</span>");
+								}
+							}
+
+							sb.AppendLine("    </div>");
+							sb.AppendLine("  </div>");
+						}
+
+						// Render Answer Writing Lines (Grid columns reduced from 180px -> 144px)
+						if (root.TryGetProperty("labels", out var labelsList) && labelsList.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							sb.AppendLine("  <div class=\"answer-lines-grid\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 10px;\">");
+
+							int lineCounter = 1;
+							foreach (var label in labelsList.EnumerateArray())
+							{
+								int number = label.TryGetProperty("number", out var num) ? num.GetInt32() : lineCounter;
+
+								sb.AppendLine("    <div style=\"display: flex; align-items: center; gap: 6px;\">");
+								sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 12px; min-width: 16px;\">{number}.</span>");
+								sb.AppendLine("      <div style=\"flex: 1; border-bottom: 1.5px dashed #94a3b8; height: 16px;\"></div>");
+								sb.AppendLine("    </div>");
+
+								lineCounter++;
+							}
+
+							sb.AppendLine("  </div>");
+						}
+
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "word-unscramble" || type == "wordUnscramble" || type == "unscramble")
+					{
+						var sb = new System.Text.StringBuilder();
+
+						// Outer Task Container
+						sb.AppendLine("<div class=\"task-card word-unscramble-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+						// Task Instruction
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 13px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
+
+						if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							sb.AppendLine("  <div class=\"unscramble-grid\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;\">");
+
+							int itemCounter = 1;
+							foreach (var item in itemsProp.EnumerateArray())
+							{
+								int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
+								string scrambled = item.TryGetProperty("scrambledWord", out var s) || item.TryGetProperty("ScrambledWord", out s) ? s.GetString() ?? "" : "";
+
+								sb.AppendLine("    <div class=\"unscramble-item\" style=\"display: flex; align-items: flex-start; gap: 8px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+
+								// Item Number
+								sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 13px; min-width: 18px;\">{number}.</span>");
+
+								// Stacked Container: Scrambled Letters (Top) + Answer Line (Bottom)
+								sb.AppendLine("      <div style=\"display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1;\">");
+
+								// Top: Scrambled Letters (Hyphen-separated)
+								sb.AppendLine($"        <span style=\"font-weight: 700; font-size: 15px; letter-spacing: 1px; color: #0f172a; font-family: monospace; text-align: center;\">{System.Net.WebUtility.HtmlEncode(scrambled)}</span>");
+
+								// Bottom: Dashed Write-In Line
+								sb.AppendLine("        <div style=\"width: 100%; max-width: 160px; border-bottom: 1.5px dashed #94a3b8; height: 12px;\"></div>");
+
+								sb.AppendLine("      </div>"); // End stacked container
+								sb.AppendLine("    </div>"); // End item
+
+								itemCounter++;
+							}
+
+							sb.AppendLine("  </div>"); // End grid
+						}
+
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "sentence-scramble" || type == "sentenceScramble")
+					{
+						var sb = new System.Text.StringBuilder();
+
+						// Outer Task Container
+						sb.AppendLine("<div class=\"task-card sentence-scramble-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+						// Task Instruction Header
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
+
+						if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							sb.AppendLine("  <div class=\"sentence-scramble-list\" style=\"display: flex; flex-direction: column; gap: 14px;\">");
+
+							int itemCounter = 1;
+							foreach (var item in itemsProp.EnumerateArray())
+							{
+								int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
+								string scrambled = item.TryGetProperty("scrambledSentence", out var s) || item.TryGetProperty("ScrambledSentence", out s) ? s.GetString() ?? "" : "";
+
+								sb.AppendLine("    <div class=\"sentence-scramble-item\" style=\"display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+
+								// Item Number
+								sb.AppendLine($"      <span style=\"font-weight: bold; color: #0284c7; font-size: 13px; min-width: 20px;\">{number}.</span>");
+
+								// Stacked Block: Scrambled Tokens (Top) + Full-width Answer Line (Bottom)
+								sb.AppendLine("      <div style=\"display: flex; flex-direction: column; gap: 10px; flex: 1;\">");
+
+								// Top: Scrambled words and standalone punctuation (no brackets)
+								sb.AppendLine($"        <span style=\"font-weight: 600; font-size: 14px; color: #0f172a; line-height: 1.4;\">{System.Net.WebUtility.HtmlEncode(scrambled)}</span>");
+
+								// Bottom: Dashed write-in line for the student response
+								sb.AppendLine("        <div style=\"width: 100%; border-bottom: 1.5px dashed #94a3b8; height: 14px;\"></div>");
+
+								sb.AppendLine("      </div>"); // End stacked block
+								sb.AppendLine("    </div>"); // End item
+
+								itemCounter++;
+							}
+
+							sb.AppendLine("  </div>"); // End list
+						}
+
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
+
+					if (type == "image-word-match" || type == "imageWordMatch")
+					{
+						var sb = new System.Text.StringBuilder();
+
+						// Outer Task Container
+						sb.AppendLine("<div class=\"task-card image-word-match-task\" style=\"margin: 16px 0; padding: 13px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+						// Task Instruction Header
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; font-size: 13px;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+
+						bool hasItems = root.TryGetProperty("items", out var itemsProp) || root.TryGetProperty("Items", out itemsProp);
+
+						if (hasItems && itemsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+						{
+							// Grid display for image cards (2 columns, printable layout)
+							sb.AppendLine("  <div class=\"image-word-match-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;\">");
+
+							int itemCounter = 1;
+							foreach (var item in itemsProp.EnumerateArray())
+							{
+								int number = item.TryGetProperty("number", out var num) || item.TryGetProperty("Number", out num) ? num.GetInt32() : itemCounter;
+
+								// Check for Base64 URI first, fallback to imagePath
+								string imageSource = item.TryGetProperty("imageBase64", out var b64) || item.TryGetProperty("ImageBase64", out b64) ? b64.GetString() ?? "" : "";
+								if (string.IsNullOrWhiteSpace(imageSource))
+								{
+									imageSource = item.TryGetProperty("imagePath", out var img) || item.TryGetProperty("ImagePath", out img) ? img.GetString() ?? "" : "";
+								}
+
+								// Parse options array (Supports string array OR raw delimited string fallback)
+								List<string> options = new List<string>();
+								bool hasOpts = item.TryGetProperty("options", out var opts) || item.TryGetProperty("Options", out opts);
+
+								if (hasOpts)
+								{
+									if (opts.ValueKind == System.Text.Json.JsonValueKind.Array)
 									{
-										string val = opt.GetString() ?? "";
-										if (!string.IsNullOrWhiteSpace(val)) options.Add(val.Trim());
+										foreach (var opt in opts.EnumerateArray())
+										{
+											string val = opt.GetString() ?? "";
+											if (!string.IsNullOrWhiteSpace(val)) options.Add(val.Trim());
+										}
+									}
+									else if (opts.ValueKind == System.Text.Json.JsonValueKind.String)
+									{
+										string rawOpts = opts.GetString() ?? "";
+										options = rawOpts.Split(new[] { ',', '/', '-', '|' }, StringSplitOptions.RemoveEmptyEntries)
+														 .Select(o => o.Trim())
+														 .Where(o => !string.IsNullOrWhiteSpace(o))
+														 .ToList();
 									}
 								}
-								else if (opts.ValueKind == System.Text.Json.JsonValueKind.String)
+
+								// Vertical layout card
+								sb.AppendLine("    <div class=\"image-word-match-item\" style=\"display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; position: relative;\">");
+
+								// Item Number
+								sb.AppendLine($"      <span style=\"position: absolute; top: 8px; left: 10px; font-weight: bold; color: #0284c7; font-size: 13px;\">{number}.</span>");
+
+								// Expanded Image Container (110px x 110px)
+								sb.AppendLine("      <div style=\"width: 110px; height: 110px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; margin-top: 4px;\">");
+								if (!string.IsNullOrWhiteSpace(imageSource))
 								{
-									string rawOpts = opts.GetString() ?? "";
-									options = rawOpts.Split(new[] { ',', '/', '-', '|' }, StringSplitOptions.RemoveEmptyEntries)
-													 .Select(o => o.Trim())
-													 .Where(o => !string.IsNullOrWhiteSpace(o))
-													 .ToList();
+									string formattedPath = imageSource.StartsWith("data:") || imageSource.StartsWith("http")
+										? imageSource
+										: $"file:///{imageSource.Replace('\\', '/')}";
+
+									sb.AppendLine($"        <img src=\"{formattedPath}\" style=\"max-width: 100%; max-height: 100%; object-fit: contain;\" />");
 								}
+								else
+								{
+									sb.AppendLine("        <span style=\"color: #94a3b8; font-size: 10px;\">No Image</span>");
+								}
+								sb.AppendLine("      </div>");
+
+								// Options Row Beneath (Hyphen-separated)
+								if (options.Count > 0)
+								{
+									string formattedOptions = string.Join(" - ", options.Select(o => System.Net.WebUtility.HtmlEncode(o)));
+									sb.AppendLine($"      <div style=\"font-size: 13px; font-weight: 600; color: #0f172a; text-align: center; line-height: 1.4; width: 100%; word-break: break-word;\">{formattedOptions}</div>");
+								}
+
+								sb.AppendLine("    </div>"); // End item card
+
+								itemCounter++;
 							}
 
-							// Vertical layout card
-							sb.AppendLine("    <div class=\"image-word-match-item\" style=\"display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; position: relative;\">");
+							sb.AppendLine("  </div>"); // End grid
+						}
 
-							// Item Number
-							sb.AppendLine($"      <span style=\"position: absolute; top: 8px; left: 10px; font-weight: bold; color: #0284c7; font-size: 13px;\">{number}.</span>");
+						sb.AppendLine("</div>");
+						return sb.ToString();
+					}
 
-							// Expanded Image Container (110px x 110px)
-							sb.AppendLine("      <div style=\"width: 110px; height: 110px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; margin-top: 4px;\">");
-							if (!string.IsNullOrWhiteSpace(imageSource))
+					// Fallback for general tasks
+					return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px;\"><p><b>{System.Net.WebUtility.HtmlEncode(instruction)}</b></p></div>";
+				}
+				catch
+				{
+					return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1;\"><pre>{System.Net.WebUtility.HtmlEncode(taskJson)}</pre></div>";
+				}
+			}
+
+			#endregion
+
+			#region Saving logic
+
+			public void DebounceAutoSaveActiveCard(string newHtml)
+			{
+				if (ActiveCard == null) return;
+
+				ActiveCard.HtmlContent = newHtml;
+
+				_autoSaveCts?.Cancel();
+				_autoSaveCts = new CancellationTokenSource();
+				var token = _autoSaveCts.Token;
+
+				_ = Task.Run(async () =>
+				{
+					try
+					{
+						await Task.Delay(1000, token);
+						if (token.IsCancellationRequested) return;
+
+						await SaveActiveCardContentAsync(ActiveCard.Id, newHtml);
+					}
+					catch (TaskCanceledException)
+					{
+						// Expected when user continues typing
+					}
+				}, token);
+			}
+
+			public async Task SaveActiveCardContentAsync(int cardId, string htmlContent)
+			{
+				if (cardId <= 0) return;
+
+				await RunDbAsync(async db =>
+				{
+					var card = await db.Set<WorksheetModel>().FindAsync(cardId);
+					if (card != null)
+					{
+						card.HtmlContent = htmlContent;
+						await db.SaveChangesAsync();
+					}
+				});
+			}
+
+			#endregion
+
+			#region Tasks Classes
+
+			public partial class MatchPairItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+			{
+				[ObservableProperty]
+				private string _uniqueId = string.Empty;
+
+				[ObservableProperty]
+				private string _leftText = string.Empty;
+
+				[ObservableProperty]
+				private string _leftImagePath = string.Empty;
+
+				[ObservableProperty]
+				private string _rightText = string.Empty;
+
+				[ObservableProperty]
+				private string _rightImagePath = string.Empty;
+
+				[ObservableProperty]
+				private bool _isImageLocked = false;
+
+				[ObservableProperty]
+				private bool _isRightImageLocked = false;
+			}
+
+			public partial class FillInTheBlanksItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+			{
+				[ObservableProperty]
+				private string _uniqueId = string.Empty;
+
+				[ObservableProperty]
+				private string _fullSentence = string.Empty;
+
+				[ObservableProperty]
+				private string _wordsToHide = string.Empty;
+			}
+
+			public partial class CategoryGroupItemViewModel : ObservableObject
+			{
+				[ObservableProperty]
+				private string _categoryName = string.Empty;
+
+				[ObservableProperty]
+				private string _colorOrCode = string.Empty;
+
+				[ObservableProperty]
+				private string _categoryItemsRawText = string.Empty;
+			}
+
+			public partial class OddOneOutGroupItemViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+			{
+				[ObservableProperty]
+				private string _wordsRawText = string.Empty;
+
+				[ObservableProperty]
+				private string _oddWord = string.Empty;
+
+				public OddOneOutGroupItemViewModel() { }
+			}
+
+			public partial class HandwritingLineItem : ObservableObject
+			{
+				[ObservableProperty]
+				private string _uniqueId = Guid.NewGuid().ToString("N");
+
+				[ObservableProperty]
+				private int _lineNumber = 1;
+
+				[ObservableProperty]
+				private string _text = string.Empty;
+			}
+
+			public partial class PictureOrderingItem : ObservableObject
+			{
+				[ObservableProperty]
+				private string _uniqueId = System.Guid.NewGuid().ToString();
+
+				[ObservableProperty]
+				private int _stepNumber;
+
+				[ObservableProperty]
+				private string _imagePath = string.Empty;
+
+				[ObservableProperty]
+				private string _imageFileName = string.Empty;
+
+				[ObservableProperty]
+				private bool _hasImage = false;
+			}
+
+			public partial class DiagramLabelItem : ObservableObject
+			{
+				[ObservableProperty]
+				private string _uniqueId = System.Guid.NewGuid().ToString();
+
+				[ObservableProperty]
+				private int _number;
+
+				[ObservableProperty]
+				private string _correctAnswer = string.Empty;
+
+				// Stored as normalized ratios (0.0 to 1.0) relative to image dimensions
+				// to ensure accuracy when rendered in Avalonia or printed via QuestPDF
+				[ObservableProperty]
+				private double _xRatio;
+
+				[ObservableProperty]
+				private double _yRatio;
+
+				// Pixel coordinates bound directly to Canvas.Left and Canvas.Top in the overlay UI
+				[ObservableProperty]
+				private double _pixelX;
+
+				[ObservableProperty]
+				private double _pixelY;
+			}
+
+			public partial class WordUnscrambleItemViewModel : ObservableObject
+			{
+				[ObservableProperty]
+				private string _originalWord = string.Empty;
+
+				[ObservableProperty]
+				private string _scrambledWord = string.Empty;
+
+				public WordUnscrambleItemViewModel() { }
+
+				public WordUnscrambleItemViewModel(string originalWord, string scrambledWord = "")
+				{
+					OriginalWord = originalWord;
+					ScrambledWord = string.IsNullOrWhiteSpace(scrambledWord) ? ScrambleText(originalWord) : scrambledWord;
+				}
+
+				partial void OnOriginalWordChanged(string value)
+				{
+					ScrambledWord = ScrambleText(value);
+				}
+
+				[RelayCommand]
+				private void GenerateScramble()
+				{
+					ScrambledWord = ScrambleText(OriginalWord);
+				}
+
+				private static string ScrambleText(string input)
+				{
+					if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+
+					var cleanInput = input.Replace(" ", "").Replace("-", "").ToUpper();
+					if (cleanInput.Length <= 1) return cleanInput;
+
+					var chars = cleanInput.ToCharArray();
+					var rng = System.Random.Shared;
+
+					// Shuffle until guaranteed different from the original word (for length > 1)
+					do
+					{
+						for (int i = chars.Length - 1; i > 0; i--)
+						{
+							int k = rng.Next(i + 1);
+							(chars[i], chars[k]) = (chars[k], chars[i]);
+						}
+					} while (new string(chars) == cleanInput && cleanInput.Distinct().Count() > 1);
+
+					// Joins with hyphens (e.g., "P-P-L-E-A")
+					return string.Join("-", chars);
+				}
+			}
+
+			public partial class SentenceScrambleItemViewModel : ObservableObject
+			{
+				[ObservableProperty]
+				private string _originalSentence = string.Empty;
+
+				[ObservableProperty]
+				private string _scrambledSentence = string.Empty;
+
+				public SentenceScrambleItemViewModel() { }
+
+				public SentenceScrambleItemViewModel(string originalSentence, string scrambledSentence = "")
+				{
+					OriginalSentence = originalSentence;
+					ScrambledSentence = string.IsNullOrWhiteSpace(scrambledSentence)
+						? ScrambleSentenceWords(originalSentence)
+						: scrambledSentence;
+				}
+
+				partial void OnOriginalSentenceChanged(string value)
+				{
+					ScrambledSentence = ScrambleSentenceWords(value);
+				}
+
+				[RelayCommand]
+				private void GenerateScramble()
+				{
+					ScrambledSentence = ScrambleSentenceWords(OriginalSentence);
+				}
+
+				private static string ScrambleSentenceWords(string input)
+				{
+					if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+
+					// Extracts words and punctuation marks (e.g., '.', '?', '!', ',', ';') as separate tokens
+					var tokens = Regex.Matches(input, @"\w+|[^\w\s]")
+									  .Cast<Match>()
+									  .Select(m => m.Value)
+									  .ToArray();
+
+					if (tokens.Length <= 1) return input;
+
+					var rng = Random.Shared;
+					var shuffled = tokens.ToArray();
+
+					// Reshuffle tokens until they differ from the original order
+					do
+					{
+						for (int i = shuffled.Length - 1; i > 0; i--)
+						{
+							int k = rng.Next(i + 1);
+							(shuffled[i], shuffled[k]) = (shuffled[k], shuffled[i]);
+						}
+					} while (shuffled.SequenceEqual(tokens) && tokens.Distinct().Count() > 1);
+
+					// Format separated by slashes (e.g., "cat / . / sleeping / is / on / the / mat / The")
+					return string.Join(" / ", shuffled);
+				}
+			}
+
+			public partial class ImageWordMatchItemViewModel : ObservableObject
+			{
+				[ObservableProperty]
+				private string _imagePath = string.Empty;
+
+				[ObservableProperty]
+				private string _imageName = string.Empty;
+
+				[ObservableProperty]
+				private string _correctWord = string.Empty;
+
+				[ObservableProperty]
+				private string _optionsText = string.Empty;
+
+				public ImageWordMatchItemViewModel() { }
+
+				public ImageWordMatchItemViewModel(string imagePath, string correctWord = "", string optionsText = "")
+				{
+					ImagePath = imagePath;
+					CorrectWord = correctWord;
+					OptionsText = optionsText;
+				}
+			}
+
+			#endregion
+
+			#region Automatic Instruction Formatting Engine
+
+			private void AttachCategoryGroupListeners()
+				{
+					foreach (var group in CategoryGroups)
+					{
+						group.PropertyChanged -= OnCategoryGroupItemPropertyChanged;
+						group.PropertyChanged += OnCategoryGroupItemPropertyChanged;
+					}
+				}
+
+				private void DetachCategoryGroupListeners()
+				{
+					foreach (var group in CategoryGroups)
+					{
+						group.PropertyChanged -= OnCategoryGroupItemPropertyChanged;
+					}
+				}
+
+				private void OnCategoryGroupItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+				{
+					// Auto-update instruction whenever CategoryName or ColorOrCode changes
+					if (e.PropertyName == nameof(CategoryGroupItemViewModel.CategoryName) ||
+						e.PropertyName == nameof(CategoryGroupItemViewModel.ColorOrCode))
+					{
+						UpdateInstructionHeader();
+					}
+				}
+
+				private void UpdateInstructionHeader()
+				{
+					if (_isSuppressingAutoInstruction || CategoryGroups.Count == 0)
+						return;
+
+					var validGroups = CategoryGroups
+						.Where(g => !string.IsNullOrWhiteSpace(g.CategoryName))
+						.ToList();
+
+					if (!validGroups.Any())
+						return;
+
+					switch (SelectedSortingModeIndex)
+					{
+						case 0: // Color Code Mode
+							var colorParts = validGroups
+								.Select(g => $"{g.CategoryName.Trim().ToLower()} {g.ColorOrCode.Trim().ToUpper()}")
+								.ToList();
+
+							if (colorParts.Count == 1)
 							{
-								string formattedPath = imageSource.StartsWith("data:") || imageSource.StartsWith("http")
-									? imageSource
-									: $"file:///{imageSource.Replace('\\', '/')}";
-
-								sb.AppendLine($"        <img src=\"{formattedPath}\" style=\"max-width: 100%; max-height: 100%; object-fit: contain;\" />");
+								CategoryTaskInstruction = $"Color the {colorParts[0]}.";
 							}
 							else
 							{
-								sb.AppendLine("        <span style=\"color: #94a3b8; font-size: 10px;\">No Image</span>");
+								string joinedColors = string.Join(", ", colorParts.Take(colorParts.Count - 1)) + " and " + colorParts.Last();
+								CategoryTaskInstruction = $"Color the {joinedColors}.";
 							}
-							sb.AppendLine("      </div>");
+							break;
 
-							// Options Row Beneath (Hyphen-separated)
-							if (options.Count > 0)
-							{
-								string formattedOptions = string.Join(" - ", options.Select(o => System.Net.WebUtility.HtmlEncode(o)));
-								sb.AppendLine($"      <div style=\"font-size: 13px; font-weight: 600; color: #0f172a; text-align: center; line-height: 1.4; width: 100%; word-break: break-word;\">{formattedOptions}</div>");
-							}
+						case 1: // Column Sort
+							var catNamesColumn = validGroups.Select(g => g.CategoryName.Trim()).ToList();
+							string joinedCatNamesCol = catNamesColumn.Count > 1
+								? string.Join(", ", catNamesColumn.Take(catNamesColumn.Count - 1)) + " or " + catNamesColumn.Last()
+								: catNamesColumn.FirstOrDefault() ?? "";
 
-							sb.AppendLine("    </div>"); // End item card
+							CategoryTaskInstruction = $"Classify the words into the correct columns ({joinedCatNamesCol}).";
+							break;
 
-							itemCounter++;
-						}
+						case 2: // Bubble / Path Sort
+							var catNamesBubble = validGroups.Select(g => g.CategoryName.Trim()).ToList();
+							string joinedCatNamesBubble = catNamesBubble.Count > 1
+								? string.Join(", ", catNamesBubble.Take(catNamesBubble.Count - 1)) + " and " + catNamesBubble.Last()
+								: catNamesBubble.FirstOrDefault() ?? "";
 
-						sb.AppendLine("  </div>"); // End grid
+							CategoryTaskInstruction = $"Group the words into their target areas ({joinedCatNamesBubble}).";
+							break;
 					}
-
-					sb.AppendLine("</div>");
-					return sb.ToString();
 				}
 
-				// Fallback for general tasks
-				return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px;\"><p><b>{System.Net.WebUtility.HtmlEncode(instruction)}</b></p></div>";
-			}
-			catch
-			{
-				return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1;\"><pre>{System.Net.WebUtility.HtmlEncode(taskJson)}</pre></div>";
-			}
-		}
-
-		#region Tasks Classes
-
-		public partial class MatchPairItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
-        {
-            [ObservableProperty]
-            private string _uniqueId = string.Empty;
-
-            [ObservableProperty]
-            private string _leftText = string.Empty;
-
-            [ObservableProperty]
-            private string _leftImagePath = string.Empty;
-
-            [ObservableProperty]
-            private string _rightText = string.Empty;
-
-            [ObservableProperty]
-            private string _rightImagePath = string.Empty;
-
-            [ObservableProperty]
-            private bool _isImageLocked = false;
-
-            [ObservableProperty]
-            private bool _isRightImageLocked = false;
-        }
-
-        public partial class FillInTheBlanksItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
-        {
-            [ObservableProperty]
-            private string _uniqueId = string.Empty;
-
-            [ObservableProperty]
-            private string _fullSentence = string.Empty;
-
-            [ObservableProperty]
-            private string _wordsToHide = string.Empty;
-        }
-
-        public partial class CategoryGroupItemViewModel : ObservableObject
-        {
-            [ObservableProperty]
-            private string _categoryName = string.Empty;
-
-            [ObservableProperty]
-            private string _colorOrCode = string.Empty;
-
-            [ObservableProperty]
-            private string _categoryItemsRawText = string.Empty;
-        }
-
-		public partial class OddOneOutGroupItemViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
-		{
-			[ObservableProperty]
-			private string _wordsRawText = string.Empty;
-
-			[ObservableProperty]
-			private string _oddWord = string.Empty;
-
-			public OddOneOutGroupItemViewModel() { }
-		}
-
-		public partial class HandwritingLineItem : ObservableObject
-		{
-			[ObservableProperty]
-			private string _uniqueId = Guid.NewGuid().ToString("N");
-
-			[ObservableProperty]
-			private int _lineNumber = 1;
-
-			[ObservableProperty]
-			private string _text = string.Empty;
-		}
-
-		public partial class PictureOrderingItem : ObservableObject
-		{
-			[ObservableProperty]
-			private string _uniqueId = System.Guid.NewGuid().ToString();
-
-			[ObservableProperty]
-			private int _stepNumber;
-
-			[ObservableProperty]
-			private string _imagePath = string.Empty;
-
-			[ObservableProperty]
-			private string _imageFileName = string.Empty;
-
-			[ObservableProperty]
-			private bool _hasImage = false;
-		}
-
-		public partial class DiagramLabelItem : ObservableObject
-		{
-			[ObservableProperty]
-			private string _uniqueId = System.Guid.NewGuid().ToString();
-
-			[ObservableProperty]
-			private int _number;
-
-			[ObservableProperty]
-			private string _correctAnswer = string.Empty;
-
-			// Stored as normalized ratios (0.0 to 1.0) relative to image dimensions
-			// to ensure accuracy when rendered in Avalonia or printed via QuestPDF
-			[ObservableProperty]
-			private double _xRatio;
-
-			[ObservableProperty]
-			private double _yRatio;
-
-			// Pixel coordinates bound directly to Canvas.Left and Canvas.Top in the overlay UI
-			[ObservableProperty]
-			private double _pixelX;
-
-			[ObservableProperty]
-			private double _pixelY;
-		}
-
-		public partial class WordUnscrambleItemViewModel : ObservableObject
-		{
-			[ObservableProperty]
-			private string _originalWord = string.Empty;
-
-			[ObservableProperty]
-			private string _scrambledWord = string.Empty;
-
-			public WordUnscrambleItemViewModel() { }
-
-			public WordUnscrambleItemViewModel(string originalWord, string scrambledWord = "")
-			{
-				OriginalWord = originalWord;
-				ScrambledWord = string.IsNullOrWhiteSpace(scrambledWord) ? ScrambleText(originalWord) : scrambledWord;
-			}
-
-			partial void OnOriginalWordChanged(string value)
-			{
-				ScrambledWord = ScrambleText(value);
-			}
-
-			[RelayCommand]
-			private void GenerateScramble()
-			{
-				ScrambledWord = ScrambleText(OriginalWord);
-			}
-
-			private static string ScrambleText(string input)
-			{
-				if (string.IsNullOrWhiteSpace(input)) return string.Empty;
-
-				var cleanInput = input.Replace(" ", "").Replace("-", "").ToUpper();
-				if (cleanInput.Length <= 1) return cleanInput;
-
-				var chars = cleanInput.ToCharArray();
-				var rng = System.Random.Shared;
-
-				// Shuffle until guaranteed different from the original word (for length > 1)
-				do
+				private string GetDefaultColorName(int index)
 				{
-					for (int i = chars.Length - 1; i > 0; i--)
-					{
-						int k = rng.Next(i + 1);
-						(chars[i], chars[k]) = (chars[k], chars[i]);
-					}
-				} while (new string(chars) == cleanInput && cleanInput.Distinct().Count() > 1);
+					string[] palette = { "Red", "Green", "Blue", "Yellow", "Orange", "Purple", "Pink", "Brown" };
+					return palette[index % palette.Length];
+				}
 
-				// Joins with hyphens (e.g., "P-P-L-E-A")
-				return string.Join("-", chars);
-			}
-		}
-
-		public partial class SentenceScrambleItemViewModel : ObservableObject
-		{
-			[ObservableProperty]
-			private string _originalSentence = string.Empty;
-
-			[ObservableProperty]
-			private string _scrambledSentence = string.Empty;
-
-			public SentenceScrambleItemViewModel() { }
-
-			public SentenceScrambleItemViewModel(string originalSentence, string scrambledSentence = "")
-			{
-				OriginalSentence = originalSentence;
-				ScrambledSentence = string.IsNullOrWhiteSpace(scrambledSentence)
-					? ScrambleSentenceWords(originalSentence)
-					: scrambledSentence;
-			}
-
-			partial void OnOriginalSentenceChanged(string value)
-			{
-				ScrambledSentence = ScrambleSentenceWords(value);
-			}
-
-			[RelayCommand]
-			private void GenerateScramble()
-			{
-				ScrambledSentence = ScrambleSentenceWords(OriginalSentence);
-			}
-
-			private static string ScrambleSentenceWords(string input)
-			{
-				if (string.IsNullOrWhiteSpace(input)) return string.Empty;
-
-				// Extracts words and punctuation marks (e.g., '.', '?', '!', ',', ';') as separate tokens
-				var tokens = Regex.Matches(input, @"\w+|[^\w\s]")
-								  .Cast<Match>()
-								  .Select(m => m.Value)
-								  .ToArray();
-
-				if (tokens.Length <= 1) return input;
-
-				var rng = Random.Shared;
-				var shuffled = tokens.ToArray();
-
-				// Reshuffle tokens until they differ from the original order
-				do
-				{
-					for (int i = shuffled.Length - 1; i > 0; i--)
-					{
-						int k = rng.Next(i + 1);
-						(shuffled[i], shuffled[k]) = (shuffled[k], shuffled[i]);
-					}
-				} while (shuffled.SequenceEqual(tokens) && tokens.Distinct().Count() > 1);
-
-				// Format separated by slashes (e.g., "cat / . / sleeping / is / on / the / mat / The")
-				return string.Join(" / ", shuffled);
-			}
-		}
-
-		public partial class ImageWordMatchItemViewModel : ObservableObject
-		{
-			[ObservableProperty]
-			private string _imagePath = string.Empty;
-
-			[ObservableProperty]
-			private string _imageName = string.Empty;
-
-			[ObservableProperty]
-			private string _correctWord = string.Empty;
-
-			[ObservableProperty]
-			private string _optionsText = string.Empty;
-
-			public ImageWordMatchItemViewModel() { }
-
-			public ImageWordMatchItemViewModel(string imagePath, string correctWord = "", string optionsText = "")
-			{
-				ImagePath = imagePath;
-				CorrectWord = correctWord;
-				OptionsText = optionsText;
-			}
-		}
-
-		#endregion
-
-		#region Automatic Instruction Formatting Engine
-
-		private void AttachCategoryGroupListeners()
-		    {
-			    foreach (var group in CategoryGroups)
-			    {
-				    group.PropertyChanged -= OnCategoryGroupItemPropertyChanged;
-				    group.PropertyChanged += OnCategoryGroupItemPropertyChanged;
-			    }
-		    }
-
-		    private void DetachCategoryGroupListeners()
-		    {
-			    foreach (var group in CategoryGroups)
-			    {
-				    group.PropertyChanged -= OnCategoryGroupItemPropertyChanged;
-			    }
-		    }
-
-		    private void OnCategoryGroupItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-		    {
-			    // Auto-update instruction whenever CategoryName or ColorOrCode changes
-			    if (e.PropertyName == nameof(CategoryGroupItemViewModel.CategoryName) ||
-				    e.PropertyName == nameof(CategoryGroupItemViewModel.ColorOrCode))
-			    {
-				    UpdateInstructionHeader();
-			    }
-		    }
-
-		    private void UpdateInstructionHeader()
-		    {
-			    if (_isSuppressingAutoInstruction || CategoryGroups.Count == 0)
-				    return;
-
-			    var validGroups = CategoryGroups
-				    .Where(g => !string.IsNullOrWhiteSpace(g.CategoryName))
-				    .ToList();
-
-			    if (!validGroups.Any())
-				    return;
-
-			    switch (SelectedSortingModeIndex)
-			    {
-				    case 0: // Color Code Mode
-					    var colorParts = validGroups
-						    .Select(g => $"{g.CategoryName.Trim().ToLower()} {g.ColorOrCode.Trim().ToUpper()}")
-						    .ToList();
-
-					    if (colorParts.Count == 1)
-					    {
-						    CategoryTaskInstruction = $"Color the {colorParts[0]}.";
-					    }
-					    else
-					    {
-						    string joinedColors = string.Join(", ", colorParts.Take(colorParts.Count - 1)) + " and " + colorParts.Last();
-						    CategoryTaskInstruction = $"Color the {joinedColors}.";
-					    }
-					    break;
-
-				    case 1: // Column Sort
-					    var catNamesColumn = validGroups.Select(g => g.CategoryName.Trim()).ToList();
-					    string joinedCatNamesCol = catNamesColumn.Count > 1
-						    ? string.Join(", ", catNamesColumn.Take(catNamesColumn.Count - 1)) + " or " + catNamesColumn.Last()
-						    : catNamesColumn.FirstOrDefault() ?? "";
-
-					    CategoryTaskInstruction = $"Classify the words into the correct columns ({joinedCatNamesCol}).";
-					    break;
-
-				    case 2: // Bubble / Path Sort
-					    var catNamesBubble = validGroups.Select(g => g.CategoryName.Trim()).ToList();
-					    string joinedCatNamesBubble = catNamesBubble.Count > 1
-						    ? string.Join(", ", catNamesBubble.Take(catNamesBubble.Count - 1)) + " and " + catNamesBubble.Last()
-						    : catNamesBubble.FirstOrDefault() ?? "";
-
-					    CategoryTaskInstruction = $"Group the words into their target areas ({joinedCatNamesBubble}).";
-					    break;
-			    }
-		    }
-
-		    private string GetDefaultColorName(int index)
-		    {
-			    string[] palette = { "Red", "Green", "Blue", "Yellow", "Orange", "Purple", "Pink", "Brown" };
-			    return palette[index % palette.Length];
-		    }
-
-		#endregion
+			#endregion
 
 		#endregion
 	}
