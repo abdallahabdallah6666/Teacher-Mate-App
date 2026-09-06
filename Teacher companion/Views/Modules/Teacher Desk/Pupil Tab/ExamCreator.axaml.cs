@@ -1,16 +1,16 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Avalonia.Input;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
-using TeacherCompanion.Models;
 using Teacher_companion.ViewModels;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion
 {
@@ -22,7 +22,7 @@ namespace Teacher_companion
 		private bool _isEditorLoaded = false;
 		private bool _isWindowLoaded = false;
 		private bool _isUpdatingFromWebView = false;
-		private WorksheetModel? _subscribedWorksheet;
+		private ExamModel? _subscribedExam;
 
 		#endregion
 
@@ -39,31 +39,31 @@ namespace Teacher_companion
 			InitializeComponent();
 
 			// Defer loading the editor until the View is fully attached to the visual tree.
-			Loaded += WorksheetStudioView_Loaded;
-			Unloaded += WorksheetStudioView_Unloaded;
+			Loaded += ExamCreatorView_Loaded;
+			Unloaded += ExamCreatorView_Unloaded;
 		}
 
-		private void WorksheetStudioView_Loaded(object? sender, RoutedEventArgs e)
+		private void ExamCreatorView_Loaded(object? sender, RoutedEventArgs e)
 		{
-			Loaded -= WorksheetStudioView_Loaded;
+			Loaded -= ExamCreatorView_Loaded;
 
 			_isWindowLoaded = true;
 			LoadEditor();
 		}
 
-		private void WorksheetStudioView_Unloaded(object? sender, RoutedEventArgs e)
+		private void ExamCreatorView_Unloaded(object? sender, RoutedEventArgs e)
 		{
-			Unloaded -= WorksheetStudioView_Unloaded;
+			Unloaded -= ExamCreatorView_Unloaded;
 
-			// Unsubscribe from active worksheet events
-			if (_subscribedWorksheet != null)
+			// Unsubscribe from active exam events
+			if (_subscribedExam != null)
 			{
-				_subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
-				_subscribedWorksheet = null;
+				_subscribedExam.PropertyChanged -= ActiveCard_PropertyChanged;
+				_subscribedExam = null;
 			}
 
 			// Unsubscribe from ViewModel events
-			if (DataContext is WorksheetStudioViewModel vm)
+			if (DataContext is ExamCreatorViewModel vm)
 			{
 				vm.PropertyChanged -= ViewModel_PropertyChanged;
 			}
@@ -74,23 +74,23 @@ namespace Teacher_companion
 			base.OnDataContextChanged(e);
 
 			// Clean up old DataContext & ActiveCard listeners if present
-			if (_subscribedWorksheet != null)
+			if (_subscribedExam != null)
 			{
-				_subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
-				_subscribedWorksheet = null;
+				_subscribedExam.PropertyChanged -= ActiveCard_PropertyChanged;
+				_subscribedExam = null;
 			}
 
-			if (DataContext is WorksheetStudioViewModel oldVm)
+			if (DataContext is ExamCreatorViewModel oldVm)
 			{
 				oldVm.PropertyChanged -= ViewModel_PropertyChanged;
 			}
 
 			// Attach to new DataContext
-			if (DataContext is WorksheetStudioViewModel newVm)
+			if (DataContext is ExamCreatorViewModel newVm)
 			{
 				newVm.PropertyChanged += ViewModel_PropertyChanged;
 
-				// Bind to active worksheet if already set
+				// Bind to active exam if already set
 				SubscribeToActiveCard(newVm.ActiveCard);
 
 				if (_isWindowLoaded)
@@ -132,25 +132,25 @@ namespace Teacher_companion
 			if (_isUpdatingFromWebView)
 				return;
 
-			if (e.PropertyName == nameof(WorksheetStudioViewModel.ActiveCard))
+			if (e.PropertyName == nameof(ExamCreatorViewModel.ActiveCard))
 			{
 				SubscribeToActiveCard(ViewModel?.ActiveCard);
 				await RefreshEditorContentAsync();
 			}
 		}
 
-		private void SubscribeToActiveCard(WorksheetModel? newWorksheet)
+		private void SubscribeToActiveCard(ExamModel? newExam)
 		{
-			if (_subscribedWorksheet != null)
+			if (_subscribedExam != null)
 			{
-				_subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
+				_subscribedExam.PropertyChanged -= ActiveCard_PropertyChanged;
 			}
 
-			_subscribedWorksheet = newWorksheet;
+			_subscribedExam = newExam;
 
-			if (_subscribedWorksheet != null)
+			if (_subscribedExam != null)
 			{
-				_subscribedWorksheet.PropertyChanged += ActiveCard_PropertyChanged;
+				_subscribedExam.PropertyChanged += ActiveCard_PropertyChanged;
 			}
 		}
 
@@ -163,7 +163,7 @@ namespace Teacher_companion
 				return;
 
 			// Trigger JS update when C# code modifies HtmlContent directly
-			if (e.PropertyName == nameof(WorksheetModel.HtmlContent))
+			if (e.PropertyName == nameof(ExamModel.HtmlContent))
 			{
 				await RefreshEditorContentAsync();
 			}
@@ -184,7 +184,7 @@ namespace Teacher_companion
 				AppContext.BaseDirectory,
 				"Assets",
 				"Editors",
-				"WorksheetEditor.html");
+				"ExamEditor.html");
 
 			if (File.Exists(editorPath))
 			{
@@ -292,7 +292,7 @@ namespace Teacher_companion
 				await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
 
 				string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-				string title = ViewModel.ActiveCard.WorksheetTitle ?? "Worksheet";
+				string title = ViewModel.ActiveCard.ExamTitle ?? "Exam";
 
 				foreach (char invalidChar in Path.GetInvalidFileNameChars())
 				{
@@ -334,7 +334,7 @@ namespace Teacher_companion
 				// Get click position relative to the Canvas bounds
 				var position = e.GetPosition(canvas);
 
-				// Forward pixel X and Y directly to your WorksheetStudioViewModel
+				// Forward pixel X and Y directly to your ExamCreatorViewModel
 				ViewModel.AddDiagramLabelAtPointer(position.X, position.Y);
 			}
 		}

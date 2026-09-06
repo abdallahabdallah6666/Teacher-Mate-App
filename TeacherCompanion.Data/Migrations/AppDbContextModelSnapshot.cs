@@ -410,6 +410,13 @@ namespace TeacherCompanion.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("ClassroomId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExamTerm")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExamTitle")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -421,20 +428,11 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<bool>("IsActiveExam")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("LayoutMode")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("SessionModelId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("TrimNumber")
-                        .HasColumnType("INTEGER");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionModelId");
+                    b.HasIndex("ClassroomId");
 
-                    b.ToTable("Exams");
+                    b.ToTable("ExamModel");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.FinalScheduleSlot", b =>
@@ -545,37 +543,6 @@ namespace TeacherCompanion.Data.Migrations
                     b.HasIndex("SessionModelId");
 
                     b.ToTable("LessonResources");
-                });
-
-            modelBuilder.Entity("TeacherCompanion.Models.MediaSupportModel", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("FilePath")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("SectionModelId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("TargetLetterOrSound")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("TargetWord")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SectionModelId");
-
-                    b.ToTable("MediaSupports");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.NoteItem", b =>
@@ -703,7 +670,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 9, 5, 22, 35, 38, 891, DateTimeKind.Utc).AddTicks(9861),
+                            DateAdded = new DateTime(2026, 9, 6, 12, 56, 17, 207, DateTimeKind.Utc).AddTicks(8827),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -713,7 +680,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 9, 5, 22, 35, 38, 891, DateTimeKind.Utc).AddTicks(9865),
+                            DateAdded = new DateTime(2026, 9, 6, 12, 56, 17, 207, DateTimeKind.Utc).AddTicks(8832),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -723,7 +690,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 9, 5, 22, 35, 38, 891, DateTimeKind.Utc).AddTicks(9867),
+                            DateAdded = new DateTime(2026, 9, 6, 12, 56, 17, 207, DateTimeKind.Utc).AddTicks(8834),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -973,40 +940,6 @@ namespace TeacherCompanion.Data.Migrations
                     b.ToTable("VacationPeriods");
                 });
 
-            modelBuilder.Entity("TeacherCompanion.Models.WordDictionaryModel", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Level")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PhonicSound")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("SectionModelId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Word")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Level");
-
-                    b.HasIndex("SectionModelId");
-
-                    b.ToTable("WordDictionaries");
-                });
-
             modelBuilder.Entity("TeacherCompanion.Models.WorksheetModel", b =>
                 {
                     b.Property<int>("Id")
@@ -1074,13 +1007,13 @@ namespace TeacherCompanion.Data.Migrations
 
             modelBuilder.Entity("TeacherCompanion.Models.ExamModel", b =>
                 {
-                    b.HasOne("TeacherCompanion.Models.SessionModel", "Session")
-                        .WithMany()
-                        .HasForeignKey("SessionModelId")
+                    b.HasOne("TeacherCompanion.Models.Classroom", "Classroom")
+                        .WithMany("Exams")
+                        .HasForeignKey("ClassroomId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Session");
+                    b.Navigation("Classroom");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.FinalScheduleSlot", b =>
@@ -1103,17 +1036,6 @@ namespace TeacherCompanion.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Session");
-                });
-
-            modelBuilder.Entity("TeacherCompanion.Models.MediaSupportModel", b =>
-                {
-                    b.HasOne("TeacherCompanion.Models.SectionModel", "Section")
-                        .WithMany()
-                        .HasForeignKey("SectionModelId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Section");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.PupilAbsence", b =>
@@ -1208,15 +1130,6 @@ namespace TeacherCompanion.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TeacherCompanion.Models.WordDictionaryModel", b =>
-                {
-                    b.HasOne("TeacherCompanion.Models.SectionModel", "Section")
-                        .WithMany()
-                        .HasForeignKey("SectionModelId");
-
-                    b.Navigation("Section");
-                });
-
             modelBuilder.Entity("TeacherCompanion.Models.WorksheetModel", b =>
                 {
                     b.HasOne("TeacherCompanion.Models.SessionModel", "Session")
@@ -1235,6 +1148,8 @@ namespace TeacherCompanion.Data.Migrations
 
             modelBuilder.Entity("TeacherCompanion.Models.Classroom", b =>
                 {
+                    b.Navigation("Exams");
+
                     b.Navigation("Pupils");
                 });
 

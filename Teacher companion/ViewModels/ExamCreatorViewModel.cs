@@ -25,9 +25,10 @@ namespace Teacher_companion.ViewModels
 		#region Fields & Services
 
 		private readonly IWindowService _windowService;
-		private WorksheetModel? _cardToRename;
+		private ExamModel? _cardToRename;
 		private CancellationTokenSource? _autoSaveCts;
 		private readonly GeminiService _geminiService;
+		private readonly int _selecetdClassroomId;
 
 		#endregion
 
@@ -36,35 +37,58 @@ namespace Teacher_companion.ViewModels
 		public ExamCreatorViewModel(IWindowService windowService)
 		{
 			_windowService = windowService;
-
 			_geminiService = new GeminiService();
+
+			_selecetdClassroomId = App.ClassData?.SelectedClassroomId ?? 0;
 
 			TeacherName = App.AccountService.FullName;
 			SchoolName = App.AccountService.Schools.FirstOrDefault() ?? string.Empty;
 
 			string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
+			string rawClass = App.ClassData?.FullClassroomDisplayLabel ?? "A";
+
+			SelectedClass = NormalizeClassName(rawClass);
 			SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
 			IsDrawerOpen = false;
 
-			_ = InitializeSyllabusAndSelectFirstSessionAsync();
+			// Fire-and-forget async load or invoke from view attached event
+			_ = LoadExamsFromDbAsync();
 		}
 
-		private async Task InitializeSyllabusAndSelectFirstSessionAsync()
+		public async Task LoadExamsFromDbAsync()
 		{
-			await LoadSyllabusTreeAsync();
-
-			// Traverse the loaded tree hierarchy to find the first valid SessionId
-			var firstSessionId = CurriculumNodes
-				.SelectMany(seq => seq.Children)      // Traverse Sections
-				.SelectMany(sec => sec.Children)      // Traverse Sessions
-				.FirstOrDefault(sess => sess.SessionId > 0)
-				?.SessionId;
-
-			if (firstSessionId.HasValue && firstSessionId.Value > 0)
+			try
 			{
-				SelectedSessionId = firstSessionId.Value;
-				await OnSessionSelectedAsync(firstSessionId.Value);
+				AvailableCards.Clear();
+				OnPropertyChanged(nameof(SessionExams));
+
+				var cards = await RunDbAsync(async db =>
+					await db.Set<ExamModel>()
+						.AsNoTracking()
+						.Where(c => c.ExamTerm == SelectedTerm && c.ClassroomId == _selecetdClassroomId)
+						.ToListAsync());
+
+				foreach (var card in cards)
+				{
+					AvailableCards.Add(card);
+				}
 			}
+			catch (Exception)
+			{
+				// Intentionally ignored
+			}
+
+			// 3. Set ActiveCard after populating the collection
+			SelectActiveCard();
+		}
+
+		private void SelectActiveCard()
+		{
+			ActiveCard = AvailableCards.FirstOrDefault(card =>
+				card.ExamTerm == SelectedTerm &&
+				card.IsActiveExam &&
+				card.ClassroomId == _selecetdClassroomId)
+				?? AvailableCards.FirstOrDefault();
 		}
 
 		#endregion
@@ -76,17 +100,17 @@ namespace Teacher_companion.ViewModels
 		private bool _isConfirmModalOpen = false;
 
 		[ObservableProperty]
-		private string _confirmMessageText = "The AI generation will clear the actual worksheet content. Do you want to proceed?";
+		private string _confirmMessageText = "The AI generation will clear the actual workshExameet content. Do you want to proceed?";
 
 		[ObservableProperty]
-		private string _confirmTitleText = "Clear Worksheet?";
+		private string _confirmTitleText = "Clear Exam?";
 
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
 		private bool _isAiGenerating;
 
 		[ObservableProperty]
-		private string _aiStatusMessage = "Generating Worksheet content...";
+		private string _aiStatusMessage = "Generating Exam content...";
 
 		#endregion
 
@@ -102,6 +126,9 @@ namespace Teacher_companion.ViewModels
 		private string _selectedGrade = "3AP";
 
 		[ObservableProperty]
+		private string _selectedClass = "A";
+
+		[ObservableProperty]
 		private string _activeSequenceTitle = "Sequence One";
 
 		[ObservableProperty]
@@ -109,6 +136,11 @@ namespace Teacher_companion.ViewModels
 
 		[ObservableProperty]
 		private string _activeSessionTitle = "Select a session from tree";
+
+		[ObservableProperty]
+		private string _selectedTerm = "First";
+
+		public List<string> AvailableTerms { get; } = new() { "First", "Second", "Third" };
 
 		#endregion
 
@@ -118,14 +150,13 @@ namespace Teacher_companion.ViewModels
 		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
 		private bool _isDrawerOpen = true;
 
+		// Expose the checkable nodes to the UI
 		[ObservableProperty]
-		private CurriculumNodeViewModel? _selectedCurriculumNode;
+		private ObservableCollection<CheckableCurriculumNodeViewModel> _checkableCurriculumNodes = new();
 
+		// Keep your original collection intact if needed elsewhere
 		[ObservableProperty]
 		private ObservableCollection<CurriculumNodeViewModel> _curriculumNodes = new();
-
-		[ObservableProperty]
-		private int _selectedSessionId = -1;
 
 		#endregion
 
@@ -136,13 +167,13 @@ namespace Teacher_companion.ViewModels
 		private bool _isLibraryOverlayOpen = false;
 
 		[ObservableProperty]
-		private ObservableCollection<WorksheetModel> _availableCards = new();
+		private ObservableCollection<ExamModel> _availableCards = new();
 
 		[ObservableProperty]
-		private WorksheetModel? _activeCard;
+		private ExamModel? _activeCard;
 
-		// Alias getter for XAML bindings using SessionWorksheets
-		public ObservableCollection<WorksheetModel> SessionWorksheets => AvailableCards;
+		// Alias getter for XAML bindings using SessionExams
+		public ObservableCollection<ExamModel> SessionExams => AvailableCards;
 
 		#endregion
 
@@ -165,22 +196,18 @@ namespace Teacher_companion.ViewModels
 		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
 		private bool _isEditorLoading = true;
 
-		partial void OnSelectedCurriculumNodeChanged(CurriculumNodeViewModel? value)
-		{
-			if (value != null && value.SessionId > 0)
-			{
-				SelectedSessionId = value.SessionId;
-				_ = OnSessionSelectedAsync(SelectedSessionId);
-				IsDrawerOpen = false;
-			}
-		}
-
-		partial void OnActiveCardChanged(WorksheetModel? value)
+		partial void OnActiveCardChanged(ExamModel? value)
 		{
 			if (value != null)
 			{
 				ActiveCard = value;
 			}
+		}
+
+		partial void OnSelectedTermChanged(string value)
+		{
+			_ = FetchCardsForCurrentTermAsync();
+			SelectActiveCard();
 		}
 
 		public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsConfirmModalOpen || IsAiGenerating ||
@@ -476,7 +503,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			IsMatchEditorOpen = false;
@@ -619,7 +646,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			IsFillInTheBlanksEditorOpen = false;
@@ -764,7 +791,7 @@ namespace Teacher_companion.ViewModels
 			// Inject into active HTML worksheet
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			DetachCategoryGroupListeners();
@@ -865,7 +892,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			OddOneOutGroups.Clear();
@@ -997,7 +1024,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			IsHandwritingEditorOpen = false;
@@ -1167,7 +1194,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			IsPictureOrderingEditorOpen = false;
@@ -1217,7 +1244,6 @@ namespace Teacher_companion.ViewModels
 			DiagramImagePath = string.Empty;
 			DiagramImage?.Dispose();
 			DiagramImage = null;
-
 			DiagramLabels.Clear();
 			IsDiagramLabelingEditorOpen = true;
 		}
@@ -1352,7 +1378,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			CloseAndCleanDiagramEditor();
@@ -1450,7 +1476,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			WordUnscrambleItems.Clear();
@@ -1536,7 +1562,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			SentenceScrambleItems.Clear();
@@ -1659,7 +1685,7 @@ namespace Teacher_companion.ViewModels
 
 			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
 			{
-				ActiveCard.HtmlContent = AppendTaskToHtmlWorksheetString(ActiveCard.HtmlContent, jsonString);
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
 			}
 
 			ImageWordMatchItems.Clear();
@@ -1727,6 +1753,7 @@ namespace Teacher_companion.ViewModels
 		public async Task LoadSyllabusTreeAsync()
 		{
 			CurriculumNodes.Clear();
+			CheckableCurriculumNodes.Clear();
 
 			try
 			{
@@ -1762,6 +1789,11 @@ namespace Teacher_companion.ViewModels
 					}
 
 					CurriculumNodes.Add(seqNode);
+
+					// Wrap the node without modifying its original definition
+					var checkableNode = new CheckableCurriculumNodeViewModel(seqNode);
+					RegisterSessionCheckCallbacks(checkableNode);
+					CheckableCurriculumNodes.Add(checkableNode);
 				}
 			}
 			catch (Exception)
@@ -1770,45 +1802,11 @@ namespace Teacher_companion.ViewModels
 			}
 		}
 
-		private async Task OnSessionSelectedAsync(int sessionId)
+		private void RegisterSessionCheckCallbacks(CheckableCurriculumNodeViewModel node)
 		{
-			try
+			foreach (var child in node.Children)
 			{
-				var sessionEntity = await RunDbAsync(async db =>
-					await db.Set<SessionModel>()
-						.AsNoTracking()
-						.Include(s => s.Section!)
-							.ThenInclude(sec => sec!.Sequence)
-						.FirstOrDefaultAsync(s => s.Id == sessionId));
-
-				if (sessionEntity?.Section?.Sequence != null)
-				{
-					ActiveSequenceTitle = sessionEntity.Section.Sequence.SequenceTitle;
-					ActiveSectionTitle = sessionEntity.Section.SectionTitle;
-					ActiveSessionTitle = sessionEntity.SessionTypeName;
-				}
-
-				await FetchCardsForCurrentSessionAsync();
-
-				var defaultCard = AvailableCards.FirstOrDefault(c => c.IsActiveWorksheet)
-								  ?? AvailableCards.FirstOrDefault();
-
-				if (defaultCard != null)
-				{
-					SelectCard(defaultCard);
-				}
-				else
-				{
-					await CreateNewCardAsync();
-					if (AvailableCards.Count > 0)
-					{
-						ActiveCard = AvailableCards[0];
-					}
-				}
-			}
-			catch (Exception)
-			{
-				// Intentionally ignored
+				RegisterSessionCheckCallbacks(child);
 			}
 		}
 
@@ -1819,9 +1817,7 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void OpenLibrary()
 		{
-			if (SelectedSessionId <= 0) return;
-
-			_ = FetchCardsForCurrentSessionAsync();
+			_ = FetchCardsForCurrentTermAsync();
 			IsLibraryOverlayOpen = true;
 		}
 
@@ -1830,7 +1826,7 @@ namespace Teacher_companion.ViewModels
 		{
 			if (ActiveCard == null) return;
 
-			if (AvailableCards.Any(card => card.WorksheetTitle == ActiveCard.WorksheetTitle))
+			if (AvailableCards.Any(card => card.ExamTitle == ActiveCard.ExamTitle))
 			{
 				IsLibraryOverlayOpen = false;
 				return;
@@ -1855,13 +1851,11 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task CreateNewCardAsync()
 		{
-			if (SelectedSessionId <= 0) return;
-
 			string baseTitle = "Card Version";
 			int count = AvailableCards.Count + 1;
 			string newTitle = $"{baseTitle} {count}";
 
-			while (AvailableCards.Any(c => c.WorksheetTitle.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
+			while (AvailableCards.Any(c => c.ExamTitle.Equals(newTitle, StringComparison.OrdinalIgnoreCase)))
 			{
 				count++;
 				newTitle = $"{baseTitle} {count}";
@@ -1872,12 +1866,12 @@ namespace Teacher_companion.ViewModels
 				AppContext.BaseDirectory,
 				"Assets",
 				"HTMLTemplates",
-				"WorksheetTemplate.html");
+				"ExamTemplate.html");
 
 			if (!File.Exists(templatePath))
 			{
 				throw new FileNotFoundException(
-					"The Worksheet template could not be found.",
+					"The Exam template could not be found.",
 					templatePath);
 			}
 
@@ -1888,30 +1882,30 @@ namespace Teacher_companion.ViewModels
 			templateHtml = templateHtml
 				.Replace("{{TeacherName}}", WebUtility.HtmlEncode(TeacherName ?? string.Empty))
 				.Replace("{{SchoolName}}", WebUtility.HtmlEncode(SchoolName ?? string.Empty))
-				.Replace("{{SelectedGrade}}", WebUtility.HtmlEncode(GradeNameParser(SelectedGrade) ?? string.Empty))
-				.Replace("{{ActiveSequenceTitle}}", WebUtility.HtmlEncode(ActiveSequenceTitle ?? string.Empty))
-				.Replace("{{ActiveSectionTitle}}", WebUtility.HtmlEncode(ActiveSectionTitle ?? string.Empty))
-				.Replace("{{ActiveSessionTitle}}", WebUtility.HtmlEncode(ActiveSessionTitle ?? string.Empty));
+				.Replace("{{SelectedGrade}}", WebUtility.HtmlEncode(GradeNameParser(SelectedGrade) ?? "3AP"))
+				.Replace("{{SelectedTerm}}", WebUtility.HtmlEncode(SelectedTerm ?? String.Empty))
+				.Replace("{{ClassName}}", WebUtility.HtmlEncode(SelectedClass ?? "A"));
 
-			var newCard = new WorksheetModel
+			var newCard = new ExamModel
 			{
-				SessionModelId = SelectedSessionId,
-				WorksheetTitle = newTitle,
-				IsActiveWorksheet = AvailableCards.Count == 0,
+				ClassroomId = _selecetdClassroomId,
+				ExamTerm = SelectedTerm ?? "First",
+				ExamTitle = newTitle,
+				IsActiveExam = AvailableCards.Count == 0,
 				HtmlContent = templateHtml
 			};
 
 			await RunDbAsync(async db =>
 			{
-				db.Set<WorksheetModel>().Add(newCard);
+				db.Set<ExamModel>().Add(newCard);
 				await db.SaveChangesAsync();
 			});
 
-			await FetchCardsForCurrentSessionAsync();
+			await FetchCardsForCurrentTermAsync();
 		}
 
 		[RelayCommand]
-		private void SelectCard(WorksheetModel? card)
+		private void SelectCard(ExamModel? card)
 		{
 			if (card == null) return;
 
@@ -1920,27 +1914,26 @@ namespace Teacher_companion.ViewModels
 		}
 
 		[RelayCommand]
-		private async Task ToggleSetActiveCardAsync(WorksheetModel? card)
+		private async Task ToggleSetActiveCardAsync(ExamModel? card)
 		{
-			if (card == null || SelectedSessionId <= 0) return;
-
 			try
 			{
 				await RunDbAsync(async db =>
 				{
-					var allSessionCards = await db.Set<WorksheetModel>()
-						.Where(c => c.SessionModelId == SelectedSessionId)
+					var allSessionCards = await db.Set<ExamModel>()
+						.Where(c => c.ExamTerm == SelectedTerm)
 						.ToListAsync();
 
 					foreach (var c in allSessionCards)
 					{
-						c.IsActiveWorksheet = (c.Id == card.Id);
+						if(card != null)
+							c.IsActiveExam = (c.Id == card.Id);
 					}
 
 					await db.SaveChangesAsync();
 				});
 
-				await FetchCardsForCurrentSessionAsync();
+				await FetchCardsForCurrentTermAsync();
 			}
 			catch (Exception)
 			{
@@ -1949,77 +1942,78 @@ namespace Teacher_companion.ViewModels
 		}
 
 		[RelayCommand]
-		private async Task DuplicateCardAsync(WorksheetModel? card)
+		private async Task DuplicateCardAsync(ExamModel? card)
 		{
 			if (card == null) return;
 
-			string dupTitle = $"{card.WorksheetTitle} (Copy)";
+			string dupTitle = $"{card.ExamTitle} (Copy)";
 			int counter = 1;
 
-			while (AvailableCards.Any(c => c.WorksheetTitle.Equals(dupTitle, StringComparison.OrdinalIgnoreCase)))
+			while (AvailableCards.Any(c => c.ExamTitle.Equals(dupTitle, StringComparison.OrdinalIgnoreCase)))
 			{
 				counter++;
-				dupTitle = $"{card.WorksheetTitle} (Copy {counter})";
+				dupTitle = $"{card.ExamTitle} (Copy {counter})";
 			}
 
-			var duplicate = new WorksheetModel
+			var duplicate = new ExamModel
 			{
-				SessionModelId = card.SessionModelId,
-				WorksheetTitle = dupTitle,
-				IsActiveWorksheet = false,
+				ClassroomId = _selecetdClassroomId,
+				ExamTerm = SelectedTerm,
+				ExamTitle = dupTitle,
+				IsActiveExam = false,
 				HtmlContent = card.HtmlContent
 			};
 
 			await RunDbAsync(async db =>
 			{
-				db.Set<WorksheetModel>().Add(duplicate);
+				db.Set<ExamModel>().Add(duplicate);
 				await db.SaveChangesAsync();
 			});
 
-			await FetchCardsForCurrentSessionAsync();
+			await FetchCardsForCurrentTermAsync();
 		}
 
 		[RelayCommand]
-		private async Task RemoveCardAsync(WorksheetModel? card)
+		private async Task RemoveCardAsync(ExamModel? card)
 		{
 			if (card == null) return;
 
 			await RunDbAsync(async db =>
 			{
-				if (card.IsActiveWorksheet)
+				if (card.IsActiveExam)
 				{
-					var activeReplacement = await db.Set<WorksheetModel>()
-						.Where(c => c.SessionModelId == SelectedSessionId && c.Id != card.Id)
+					var activeReplacement = await db.Set<ExamModel>()
+						.Where(c => c.ExamTerm == SelectedTerm && c.Id != card.Id)
 						.FirstOrDefaultAsync();
 
 					if (activeReplacement != null)
 					{
-						activeReplacement.IsActiveWorksheet = true;
+						activeReplacement.IsActiveExam = true;
 					}
 				}
 
-				var entityToRemove = await db.Set<WorksheetModel>().FindAsync(card.Id);
+				var entityToRemove = await db.Set<ExamModel>().FindAsync(card.Id);
 				if (entityToRemove != null)
 				{
-					db.Set<WorksheetModel>().Remove(entityToRemove);
+					db.Set<ExamModel>().Remove(entityToRemove);
 					await db.SaveChangesAsync();
 				}
 			});
 
-			await FetchCardsForCurrentSessionAsync();
+			await FetchCardsForCurrentTermAsync();
 		}
 
-		private async Task FetchCardsForCurrentSessionAsync()
+		private async Task FetchCardsForCurrentTermAsync()
 		{
 			try
 			{
 				AvailableCards.Clear();
-				OnPropertyChanged(nameof(SessionWorksheets));
+				OnPropertyChanged(nameof(SessionExams));
 
 				var cards = await RunDbAsync(async db =>
-					await db.Set<WorksheetModel>()
+					await db.Set<ExamModel>()
 						.AsNoTracking()
-						.Where(c => c.SessionModelId == SelectedSessionId)
+						.Where(c => c.ExamTerm == SelectedTerm && c.ClassroomId == _selecetdClassroomId)
 						.ToListAsync());
 
 				foreach (var card in cards)
@@ -2038,12 +2032,12 @@ namespace Teacher_companion.ViewModels
 		#region Rename Modal Commands
 
 		[RelayCommand]
-		private void OpenRenameDialog(WorksheetModel? card)
+		private void OpenRenameDialog(ExamModel? card)
 		{
 			if (card == null) return;
 
 			_cardToRename = card;
-			RenameInputText = card.WorksheetTitle;
+			RenameInputText = card.ExamTitle;
 			RenameErrorMessage = string.Empty;
 			IsRenameModalOpen = true;
 		}
@@ -2072,7 +2066,7 @@ namespace Teacher_companion.ViewModels
 
 			bool exists = AvailableCards.Any(c =>
 				c.Id != _cardToRename.Id &&
-				c.WorksheetTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+				c.ExamTitle.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
 
 			if (exists)
 			{
@@ -2086,15 +2080,15 @@ namespace Teacher_companion.ViewModels
 
 				await RunDbAsync(async db =>
 				{
-					var dbCard = await db.Set<WorksheetModel>().FindAsync(cardId);
+					var dbCard = await db.Set<ExamModel>().FindAsync(cardId);
 					if (dbCard != null)
 					{
-						dbCard.WorksheetTitle = cleanName;
+						dbCard.ExamTitle = cleanName;
 						await db.SaveChangesAsync();
 					}
 				});
 
-				_cardToRename.WorksheetTitle = cleanName;
+				_cardToRename.ExamTitle = cleanName;
 
 				IsRenameModalOpen = false;
 				_cardToRename = null;
@@ -2117,7 +2111,7 @@ namespace Teacher_companion.ViewModels
 			if (ActiveCard?.HtmlContent == null)
 				return;
 
-			if (IsCellEmptyById(ActiveCard.HtmlContent, "WorksheetContent"))
+			if (IsCellEmptyById(ActiveCard.HtmlContent, "ExamContent"))
 			{
 				IsAiGenerating = true;
 
@@ -2194,7 +2188,7 @@ namespace Teacher_companion.ViewModels
 					</div>
 
 					<p style="font-size: 16px; font-weight: bold; margin: 0;">
-						Generating AI Worksheet Tasks...
+						Generating AI Exam Tasks...
 					</p>
 
 					<style>
@@ -2209,7 +2203,7 @@ namespace Teacher_companion.ViewModels
 					ActiveCard.HtmlContent =
 						UpdateCellContentById(
 							ActiveCard.HtmlContent,
-							"WorksheetContent",
+							"ExamContent",
 							initialLoadingHtml);
 				});
 
@@ -2246,7 +2240,7 @@ namespace Teacher_companion.ViewModels
 						ActiveCard.HtmlContent =
 							UpdateCellContentById(
 								ActiveCard.HtmlContent,
-								"WorksheetContent",
+								"ExamContent",
 								"");
 					}
 				});
@@ -3636,7 +3630,7 @@ namespace Teacher_companion.ViewModels
 
 		#endregion
 
-		#region Grade parsing
+		#region Grade & Class parsing
 
 		private string NormalizeGradeToDbLevel(string? rawGrade)
 		{
@@ -3659,6 +3653,21 @@ namespace Teacher_companion.ViewModels
 			if (gradeLevel.Contains("5")) return "5PS";
 
 			return "3PS";
+		}
+
+		public static string NormalizeClassName(string? rawClass)
+		{
+			if (string.IsNullOrWhiteSpace(rawClass))
+				return string.Empty;
+
+			string[] parts = rawClass.Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+			return parts.Length switch
+			{
+				> 1 => parts[^1],
+				1 => parts[0],
+				_ => string.Empty
+			};
 		}
 
 		#endregion
@@ -3714,7 +3723,7 @@ namespace Teacher_companion.ViewModels
 			return htmlContent;
 		}
 
-		public string AppendTaskToHtmlWorksheetString(string htmlContent, string taskJson)
+		public string AppendTaskToHtmlExamString(string htmlContent, string taskJson)
 		{
 			if (string.IsNullOrEmpty(htmlContent)) return htmlContent;
 
@@ -3723,13 +3732,13 @@ namespace Teacher_companion.ViewModels
 			var doc = new HtmlDocument();
 			doc.LoadHtml(htmlContent);
 
-			// Locate the element with id="WorksheetContent"
-			var worksheetNode = doc.GetElementbyId("WorksheetContent");
-			if (worksheetNode != null)
+			// Locate the element with id="ExamContent"
+			var ExamNode = doc.GetElementbyId("ExamContent");
+			if (ExamNode != null)
 			{
-				// Create a fragment from the HTML snippet and append it as a child to WorksheetContent
+				// Create a fragment from the HTML snippet and append it as a child to ExamContent
 				var snippetNode = HtmlNode.CreateNode(htmlSnippet);
-				worksheetNode.AppendChild(snippetNode);
+				ExamNode.AppendChild(snippetNode);
 
 				return doc.DocumentNode.OuterHtml;
 			}
@@ -4521,7 +4530,7 @@ namespace Teacher_companion.ViewModels
 
 			await RunDbAsync(async db =>
 			{
-				var card = await db.Set<WorksheetModel>().FindAsync(cardId);
+				var card = await db.Set<ExamModel>().FindAsync(cardId);
 				if (card != null)
 				{
 					card.HtmlContent = htmlContent;

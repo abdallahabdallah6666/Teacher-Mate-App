@@ -32,28 +32,35 @@ namespace Teacher_companion.Data
         public DbSet<SessionModel> Sessions { get; set; } = null!;
         public DbSet<LessonResource> LessonResources { get; set; } = null!;
 
-        #endregion
+		#endregion
 
-        public DbSet<NoteItem> Notes { get; set; } = null!;
-        public DbSet<SchoolBookModel> SchoolBooks => Set<SchoolBookModel>();
-        public DbSet<MediaSupportModel> MediaSupports { get; set; }
-        public DbSet<WordDictionaryModel> WordDictionaries { get; set; }
-        public DbSet<Activity> Activities { get; set; }
-        public DbSet<ExamModel> Exams { get; set; }
-        public DbSet<WorksheetModel> Worksheets { get; set; }
-        public DbSet<TeachingCardModel> TeachingCards { get; set; }
-        public DbSet<LessonPlan> lessonPlans { get; set; }
-        public DbSet<CompetencyCriterion> CompetencyCriteria { get; set; }
-        public DbSet<DailyCompetencyTracking> DailyCompetencyTracking { get; set; }
-        public DbSet<FinalScheduleSlot> ScheduleSlots { get; set; }
-        public DbSet<PupilAbsence> PupilAbsences { get; set; }
-        public DbSet<StudentMarks> StudentMarks { get; set; }
-        public DbSet<ClassroomDesk> ClassroomDesks { get; set; }
-        public DbSet<SeatingAssignment> SeatingAssignments { get; set; }
+		#region Features Tables
 
-        #endregion
+		public DbSet<NoteItem> Notes { get; set; } = null!;
+		public DbSet<SchoolBookModel> SchoolBooks => Set<SchoolBookModel>();
+		public DbSet<Activity> Activities { get; set; }
+		public ICollection<ExamModel> Exams { get; set; } = new HashSet<ExamModel>();
+		public DbSet<WorksheetModel> Worksheets { get; set; }
+		public DbSet<TeachingCardModel> TeachingCards { get; set; }
+		public DbSet<LessonPlan> lessonPlans { get; set; }
+		public DbSet<FinalScheduleSlot> ScheduleSlots { get; set; }
+		public DbSet<PupilAbsence> PupilAbsences { get; set; }
+		public DbSet<StudentMarks> StudentMarks { get; set; }
+		public DbSet<SeatingAssignment> SeatingAssignments { get; set; }
 
-        public AppDbContext() { }
+		#endregion
+
+		#region Helper Tables
+
+		public DbSet<ClassroomDesk> ClassroomDesks { get; set; }
+		public DbSet<CompetencyCriterion> CompetencyCriteria { get; set; }
+		public DbSet<DailyCompetencyTracking> DailyCompetencyTracking { get; set; }
+
+		#endregion
+
+		#endregion
+
+		public AppDbContext() { }
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
@@ -99,7 +106,6 @@ namespace Teacher_companion.Data
 #endif
         }
 
-        // Captures the exact folder path of this source code file on your machine at compile time
         private static string GetSourceDirectory([CallerFilePath] string path = "")
         {
             return Path.GetDirectoryName(path) ?? AppDomain.CurrentDomain.BaseDirectory;
@@ -109,7 +115,9 @@ namespace Teacher_companion.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<GeneralSettingsModel>().HasData(new GeneralSettingsModel
+			#region General Settings
+
+			modelBuilder.Entity<GeneralSettingsModel>().HasData(new GeneralSettingsModel
             {
                 Id = 1,
                 Language = AppLanguage.English,
@@ -119,9 +127,11 @@ namespace Teacher_companion.Data
                 Resolution = AppResolution.Res_1920x1080
             });
 
-            #region Activity Configuration and Seeding
+			#endregion
 
-            modelBuilder.Entity<Activity>().HasData(
+			#region Activities
+
+			modelBuilder.Entity<Activity>().HasData(
                 new Activity
                 {
                     Id = 1,
@@ -152,10 +162,24 @@ namespace Teacher_companion.Data
                 }
             );
 
-            #endregion
+			#endregion
 
-            // Seed default official textbooks for 3AP, 4AP, and 5AP
-            modelBuilder.Entity<SchoolBookModel>().HasData(
+			#region Exams
+
+			modelBuilder.Entity<ExamModel>(entity =>
+			{
+				// Link Classroom (1) -> Exams (Many) via ClassroomId
+				entity.HasOne(e => e.Classroom)
+					  .WithMany(c => c.Exams)
+					  .HasForeignKey(e => e.ClassroomId)
+					  .OnDelete(DeleteBehavior.Cascade); // Deleting a classroom removes its exams
+			});
+
+			#endregion
+
+			#region SchoolBooks
+
+			modelBuilder.Entity<SchoolBookModel>().HasData(
                 new SchoolBookModel
                 {
                     Id = 1,
@@ -185,46 +209,27 @@ namespace Teacher_companion.Data
                 }
             );
 
-            // Configure MediaSupportModel relationship with SectionModel
-            modelBuilder.Entity<MediaSupportModel>()
-                .HasOne(m => m.Section)
-                .WithMany()
-                .HasForeignKey(m => m.SectionModelId)
-                .OnDelete(DeleteBehavior.Cascade);
+			#endregion
 
-            // Configure WordDictionaryModel relationship with SectionModel
-            modelBuilder.Entity<WordDictionaryModel>()
-                .HasOne(w => w.Section)
-                .WithMany()
-                .HasForeignKey(w => w.SectionModelId)
-                .OnDelete(DeleteBehavior.ClientSetNull);
+			#region Syllabus Tree
 
-            // Indexing for faster offline query performance during activities
-            modelBuilder.Entity<MediaSupportModel>()
-                .HasIndex(m => m.SectionModelId);
-
-            modelBuilder.Entity<WordDictionaryModel>()
-                .HasIndex(w => w.Level);
-
-            modelBuilder.Entity<WordDictionaryModel>()
-                .HasIndex(w => w.SectionModelId);
-
-            // Explicitly configure Sequence -> Section relationship
-            modelBuilder.Entity<SectionModel>()
+			modelBuilder.Entity<SectionModel>()
                 .HasOne(sec => sec.Sequence)
                 .WithMany(seq => seq.Sections)
                 .HasForeignKey(sec => sec.SequenceModelId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Explicitly configure Section -> Session relationship
             modelBuilder.Entity<SessionModel>()
                 .HasOne(sess => sess.Section)
                 .WithMany(sec => sec.Sessions)
                 .HasForeignKey(sess => sess.SectionModelId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // 1. Absence Tracking Guardrails
-            modelBuilder.Entity<PupilAbsence>()
+			#endregion
+
+			#region Absence List
+
+			modelBuilder.Entity<PupilAbsence>()
                 .HasIndex(a => new { a.PupilId, a.AbsenceDate })
                 .IsUnique();
 
@@ -234,8 +239,11 @@ namespace Teacher_companion.Data
                 .HasForeignKey(a => a.PupilId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // 2. Student Evaluation Marks Configurations
-            modelBuilder.Entity<StudentMarks>()
+			#endregion
+
+			#region Students Marks
+
+			modelBuilder.Entity<StudentMarks>()
                 .HasKey(m => new { m.PupilID, m.Semester, m.AcademicYear });
 
             modelBuilder.Entity<StudentMarks>()
@@ -244,11 +252,11 @@ namespace Teacher_companion.Data
                 .HasForeignKey(m => m.PupilID)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // ==========================================================
-            // 3. SEATING PLAN CONFIGURATIONS
-            // ==========================================================
+			#endregion
 
-            modelBuilder.Entity<ClassroomDesk>()
+			#region Seatings Plan
+
+			modelBuilder.Entity<ClassroomDesk>()
                 .HasIndex(d => new { d.ClassroomId, d.RowIndex, d.ColumnIndex, d.TableSide })
                 .IsUnique();
 
@@ -273,11 +281,11 @@ namespace Teacher_companion.Data
                 .HasForeignKey(s => s.PupilId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // ==========================================================
-            // 4. ANNUAL DISTRIBUTION TREE RELATIONSHIPS
-            // ==========================================================
+			#endregion
 
-            modelBuilder.Entity<SequenceModel>()
+			#region Annual distribution
+
+			modelBuilder.Entity<SequenceModel>()
                 .HasMany(s => s.Sections)
                 .WithOne()
                 .OnDelete(DeleteBehavior.Cascade);
@@ -287,8 +295,11 @@ namespace Teacher_companion.Data
                 .WithOne()
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Seed Data Configuration
-            modelBuilder.Entity<Classroom>().HasData(
+			#endregion
+
+			#region Classroom
+
+			modelBuilder.Entity<Classroom>().HasData(
                 new Classroom { Id = 1, Grade = 3, Name = "A" },
                 new Classroom { Id = 2, Grade = 3, Name = "B" },
                 new Classroom { Id = 3, Grade = 4, Name = "A" },
@@ -297,11 +308,11 @@ namespace Teacher_companion.Data
                 new Classroom { Id = 6, Grade = 5, Name = "B" }
             );
 
-            // ==========================================================
-            // 5. COMPETENCY CRITERIA SEEDING
-            // ==========================================================
+			#endregion
 
-            modelBuilder.Entity<CompetencyCriterion>().HasData(
+			#region Competency criteria
+
+			modelBuilder.Entity<CompetencyCriterion>().HasData(
                 // Reading (1-4)
                 new CompetencyCriterion { Id = 1, Category = "Reading", Name = "Accuracy", DisplayOrder = 1 },
                 new CompetencyCriterion { Id = 2, Category = "Reading", Name = "Fluency", DisplayOrder = 2 },
@@ -326,9 +337,11 @@ namespace Teacher_companion.Data
                 new CompetencyCriterion { Id = 15, Category = "Written Expression", Name = "Sentence Structure", DisplayOrder = 15 },
                 new CompetencyCriterion { Id = 16, Category = "Written Expression", Name = "Content Relevance", DisplayOrder = 16 }
             );
-        }
 
-        public List<string> GetAllGrades()
+			#endregion
+		}
+
+		public List<string> GetAllGrades()
         {
             using var db = new AppDbContext();
 

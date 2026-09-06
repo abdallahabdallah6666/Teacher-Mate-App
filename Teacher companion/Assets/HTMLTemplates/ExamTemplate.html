@@ -1,0 +1,256 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 210mm;
+            height: 297mm;
+            background: #ffffff;
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.2;
+            color: #000000;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .page {
+            width: 210mm;
+            height: 297mm;
+            margin: 0;
+            padding: 8mm 10mm;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           DOCUMENT TITLE
+           ============================================================ */
+
+        .title {
+            flex: 0 0 auto;
+            margin-bottom: 10px;
+            padding-bottom: 4px;
+            text-align: center;
+            border-bottom: 2px solid #000000;
+        }
+
+        .title h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        /* ============================================================
+           METADATA CAPSULE
+           ============================================================ */
+
+        .metadata-capsule {
+            flex: 0 0 auto;
+            border: 1.5px solid #222222;
+            border-radius: 12px;
+            padding: 6px 12px;
+            background: #fcfcfc;
+            margin-bottom: 14px;
+        }
+
+        /* ============================================================
+           METADATA TABLE
+           ============================================================ */
+
+        .metadata-capsule table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: none;
+            margin: 0;
+        }
+
+        .metadata-capsule td {
+            border: none !important;
+            padding: 4px 6px;
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            font-size: 10px;
+            line-height: 1.2;
+        }
+
+        /* ============================================================
+           LABELS
+           ============================================================ */
+
+        .label-bg {
+            font-weight: bold;
+            color: #000000;
+            font-size: 10px;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        /* ============================================================
+           APPLICATION VALUES / PLACEHOLDERS
+           ============================================================ */
+
+        .app-value {
+            font-weight: normal;
+            color: #000000;
+            font-size: 10px;
+        }
+
+        /* ============================================================
+           EXAM CONTENT
+           ============================================================ */
+
+        .Exam-content {
+            flex: 1 1 0;
+            min-height: 0;
+            border: none;
+            padding: 0;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           PRINT
+           ============================================================ */
+
+        @media print {
+
+            html,
+            body {
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
+                padding: 0;
+                background: #ffffff;
+                overflow: hidden;
+            }
+
+            .page {
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
+                padding: 8mm 10mm;
+                background: #ffffff;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="page">
+
+        <!-- =========================================================
+             DOCUMENT TITLE
+             ========================================================= -->
+
+        <div class="title">
+            <h1>Exam of the <span data-app-field="SelectedTerm">{{SelectedTerm}}</span> Term</h1>
+        </div>
+
+
+        <!-- =========================================================
+             CAPSULE HEADER
+             ========================================================= -->
+
+        <div class="metadata-capsule">
+
+            <table>
+
+                <!-- =================================================
+                     ROW 1
+                     ================================================= -->
+
+                <tr>
+
+                    <td style="width: 33.333%;">
+                        <span class="label-bg">Teacher:</span>
+                        <span class="app-value"
+                              data-app-field="TeacherName">{{TeacherName}}</span>
+                    </td>
+
+                    <td style="width: 33.333%;">
+                        <span class="label-bg">School:</span>
+                        <span class="app-value"
+                              data-app-field="SchoolName">{{SchoolName}}</span>
+                    </td>
+
+                    <td style="width: 33.333%;">
+                        <span class="label-bg">Grade:</span>
+                        <span class="app-value"
+                              data-app-field="SelectedGrade">{{SelectedGrade}}</span>
+                    </td>
+
+                </tr>
+
+
+                <!-- =================================================
+                     ROW 2
+                     ================================================= -->
+
+                <tr>
+
+                    <td style="width: 25%;">
+                        <span class="label-bg">Class:</span>
+                        <span class="app-value"
+                              data-app-field="ClassName">{{ClassName}}</span>
+                    </td>
+
+                    <td style="width: 25%;">
+                        <span class="label-bg">Date:</span>
+                        <span class="app-value"
+                              data-app-field="ExamDate">...... / ...... / ............</span>
+                    </td>
+
+                    <td style="width: 50%;" colspan="2">
+                        <span class="label-bg">First & Last Name:</span>
+                        <span class="app-value">...........................................................................................................</span>
+                    </td>
+
+                </tr>
+
+            </table>
+
+        </div>
+
+
+        <!-- =========================================================
+             EXAM BODY
+             ========================================================= -->
+
+        <div class="Exam-content" id="ExamContent">
+
+            <p><br></p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

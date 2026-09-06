@@ -21,16 +21,18 @@ namespace Teacher_companion.ViewModels
 
         private readonly IWindowService _windowService;
         private TeachingCardModel? _cardToRename;
+		private readonly GeminiService _geminiService;
 
-        #endregion
+		#endregion
 
-        #region Constructor
+		#region Constructor
 
-        public TeachingCardsViewModel(IWindowService windowService)
+		public TeachingCardsViewModel(IWindowService windowService)
         {
             _windowService = windowService;
+			_geminiService = new GeminiService();
 
-            TeacherName = App.AccountService.FullName;
+			TeacherName = App.AccountService.FullName;
             SchoolName = App.AccountService.Schools[0];
 
             string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
@@ -621,30 +623,32 @@ namespace Teacher_companion.ViewModels
             }
         }
 
-        #endregion
+		#endregion
 
-        #region Generate With Ai Command
+		#region Generate With Ai Command
 
-        [RelayCommand]
-        private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
-        {
-            if (ActiveCard == null)
-                return;
+		[RelayCommand]
+		private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
+		{
+			if (ActiveCard == null)
+				return;
 
-            // 1. Guard check for empty Session Objective
-            if (IsCellEmptyById(ActiveCard.HtmlContent, "SessionObj"))
-            {
-                IsAlertModalOpen = true;
-                return;
-            }
+			// 1. Guard check for empty Session Objective
+			if (IsCellEmptyById(ActiveCard.HtmlContent, "SessionObj"))
+			{
+				IsAlertModalOpen = true;
+				return;
+			}
 
-            IsAiGenerating = true;
-            // 2. Extract objective text from the SessionObj HTML cell
-            string sessionObj = GetCellInnerTextById(ActiveCard.HtmlContent, "SessionObj");
+			IsAiGenerating = true;
 
-            // 3. Prompt tuned for structured step-by-step installing resources and compact outputs
-            string userPrompt =
-                $$"""
+			try
+			{
+				// 2. Extract objective text from the SessionObj HTML cell
+				string sessionObj = GetCellInnerTextById(ActiveCard.HtmlContent, "SessionObj");
+
+				// 3. Context-driven prompt tailored for teaching procedure steps
+				string userPrompt = $$"""
 Target Grade: {{SelectedGrade}} (Algerian Primary Syllabus)
 Sequence: {{ActiveSequenceTitle}}
 Section: {{ActiveSectionTitle}}
@@ -668,63 +672,148 @@ Return ONLY a JSON object matching this exact schema:
 }
 """;
 
-            // 4. Call LocalQwenAiService with TeachingCard context
-            string jsonResponse = await LocalQwenAiService.Instance.GenerateContentAsync(
-                prompt: userPrompt,
-                context: SystemPromptContext.TeachingCard,
-                cancellationToken: cancellationToken
-            );
+				string systemInstruction = """
+You are Teacher Mate AI, an expert primary school English teaching assistant.
 
-            // 5. Variables to store generated steps
-            string warmerText = string.Empty;
-            string installingResourcesText = string.Empty;
-            string assessmentText = string.Empty;
+Generate structured, step-by-step teaching card content strictly formatted as JSON.
+Never include conversational text outside the JSON object.
+""";
 
-            // 6. Clean JSON syntax wrapper, format line breaks, and parse fields
-            try
-            {
-                string cleanJson = CleanRawAiResponse(jsonResponse);
+				// 4. Call Gemini Service
+				string jsonResponse = await _geminiService.GenerateContentAsync(
+					prompt: userPrompt,
+					systemInstructionText: systemInstruction,
+					cancellationToken: cancellationToken
+				);
 
-                using var doc = System.Text.Json.JsonDocument.Parse(cleanJson);
-                var root = doc.RootElement;
+				cancellationToken.ThrowIfCancellationRequested();
 
-                warmerText = CleanTextFormatting(root.GetProperty("warmer").GetString());
-                installingResourcesText = CleanTextFormatting(root.GetProperty("installing_resources").GetString());
-                assessmentText = CleanTextFormatting(root.GetProperty("assessment").GetString());
+				if (string.IsNullOrWhiteSpace(jsonResponse))
+					return;
 
-                string updatedHtml = ActiveCard.HtmlContent;
+				// 5. Variables to store generated steps
+				string warmerText = string.Empty;
+				string installingResourcesText = string.Empty;
+				string assessmentText = string.Empty;
 
-                updatedHtml = UpdateCellContentById(updatedHtml, "WarmerCell", warmerText);
-                updatedHtml = UpdateCellContentById(updatedHtml, "InstallingResourcesCell", installingResourcesText);
-                updatedHtml = UpdateCellContentById(updatedHtml, "AssessmentCell", assessmentText);
+				// 6. Clean JSON syntax wrapper and parse response
+				try
+				{
+					string cleanJson = ExtractJsonFromText(jsonResponse);
 
-                ActiveCard.HtmlContent = updatedHtml;
-                int cardId = ActiveCard.Id;
-                await RunDbAsync(async db =>
-                {
-                    var dbCard = await db.Set<TeachingCardModel>().FindAsync(cardId);
-                    if (dbCard != null)
-                    {
-                        dbCard.HtmlContent = updatedHtml;
-                        await db.SaveChangesAsync();
-                    }
-                });
-                IsAiGenerating = false;
-            }
-            catch (Exception)
-            {
-                // Fallback in case of parse failure
-                IsAiGenerating = false;
-                warmerText = CleanTextFormatting(jsonResponse);
-                installingResourcesText = "See main procedure above.";
-                assessmentText = "Formative observation during practice.";
-            }
+					using var doc = System.Text.Json.JsonDocument.Parse(cleanJson);
+					var root = doc.RootElement;
 
-            // Local variables warmerText, installingResourcesText, and assessmentText are ready.
-        }
+					if (root.TryGetProperty("warmer", out var warmerProp))
+						warmerText = CleanTextFormatting(warmerProp.GetString());
+
+					if (root.TryGetProperty("installing_resources", out var resProp))
+						installingResourcesText = CleanTextFormatting(resProp.GetString());
+
+					if (root.TryGetProperty("assessment", out var assessProp))
+						assessmentText = CleanTextFormatting(assessProp.GetString());
+				}
+				catch (Exception)
+				{
+					// Fallback parsing if JSON schema parsing fails
+					warmerText = CleanTextFormatting(jsonResponse);
+					installingResourcesText = "See main procedure above.";
+					assessmentText = "Formative observation during practice.";
+				}
+
+				// 7. Update active card HTML content and sync to database
+				string updatedHtml = ActiveCard.HtmlContent;
+
+				updatedHtml = UpdateCellContentById(updatedHtml, "WarmerCell", warmerText);
+				updatedHtml = UpdateCellContentById(updatedHtml, "InstallingResourcesCell", installingResourcesText);
+				updatedHtml = UpdateCellContentById(updatedHtml, "AssessmentCell", assessmentText);
+
+				ActiveCard.HtmlContent = updatedHtml;
+
+				int cardId = ActiveCard.Id;
+				await RunDbAsync(async db =>
+				{
+					var dbCard = await db.Set<TeachingCardModel>().FindAsync(cardId);
+					if (dbCard != null)
+					{
+						dbCard.HtmlContent = updatedHtml;
+						await db.SaveChangesAsync();
+					}
+				});
+			}
+			finally
+			{
+				IsAiGenerating = false;
+			}
+		}
+
+		private string ExtractJsonFromText(string text)
+		{
+			if (string.IsNullOrWhiteSpace(text))
+				return "{}";
+
+			string cleaned = text.Trim();
+
+			// ---------------------------------------------------------
+			// Remove Markdown code fences
+			// ---------------------------------------------------------
+			if (cleaned.StartsWith(
+					"```json",
+					StringComparison.OrdinalIgnoreCase))
+			{
+				cleaned = cleaned.Substring(7);
+			}
+			else if (cleaned.StartsWith("```"))
+			{
+				cleaned = cleaned.Substring(3);
+			}
+
+			if (cleaned.EndsWith("```"))
+			{
+				cleaned = cleaned.Substring(
+					0,
+					cleaned.Length - 3);
+			}
+
+			cleaned = cleaned.Trim();
+
+			// ---------------------------------------------------------
+			// Locate JSON object or array
+			// ---------------------------------------------------------
+			int firstObject = cleaned.IndexOf('{');
+			int lastObject = cleaned.LastIndexOf('}');
+
+			int firstArray = cleaned.IndexOf('[');
+			int lastArray = cleaned.LastIndexOf(']');
+
+			bool hasObject =
+				firstObject >= 0 &&
+				lastObject > firstObject;
+
+			bool hasArray =
+				firstArray >= 0 &&
+				lastArray > firstArray;
+
+			if (hasObject &&
+				(!hasArray || firstObject < firstArray))
+			{
+				return cleaned.Substring(
+					firstObject,
+					lastObject - firstObject + 1);
+			}
+
+			if (hasArray)
+			{
+				return cleaned.Substring(
+					firstArray,
+					lastArray - firstArray + 1);
+			}
+
+			return cleaned;
+		}
 
 
-        [RelayCommand]
+		[RelayCommand]
         private void AcknowledgeAlert() { IsAlertModalOpen = false; }
 
         #endregion

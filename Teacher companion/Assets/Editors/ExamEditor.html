@@ -1,0 +1,1125 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Editor</title>
+
+    <script src="../tinymce/tinymce.min.js"></script>
+
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+
+        #word-editor {
+            width: 100%;
+            height: 100%;
+        }
+
+        .tox-tinymce {
+            border: none !important;
+        }
+
+        /* ============================================================
+           TOOLBAR
+           ============================================================ */
+
+        .tox .tox-toolbar,
+        .tox .tox-toolbar__primary,
+        .tox .tox-toolbar-overlord {
+            background: #f9fafb !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+            padding: 4px 8px !important;
+        }
+
+        .tox .tox-toolbar__group {
+            padding: 0 8px !important;
+            margin: 0 2px !important;
+            border-right: 1px solid #e5e7eb !important;
+        }
+
+        .tox .tox-toolbar__group:last-child {
+            border-right: none !important;
+        }
+
+        .tox .tox-tbtn {
+            border-radius: 5px !important;
+            margin: 0 1px !important;
+            color: #374151 !important;
+        }
+
+        .tox .tox-tbtn:hover {
+            background-color: #e5e7eb !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+        }
+
+        .tox .tox-tbtn--enabled,
+        .tox .tox-tbtn--enabled:hover {
+            background-color: #dbeafe !important;
+            color: #1d4ed8 !important;
+        }
+
+        .tox .tox-tbtn svg {
+            fill: #4b5563 !important;
+        }
+
+        .tox .tox-tbtn--enabled svg {
+            fill: #1d4ed8 !important;
+        }
+
+        .tox .tox-menubar {
+            background: #f9fafb !important;
+            border-bottom: 1px solid #e5e7eb !important;
+        }
+
+        .tox .tox-edit-area__iframe {
+            background-color: #d1d5db !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<textarea id="word-editor"></textarea>
+
+<script>
+
+    /* ================================================================
+       PAGE PROPERTIES
+       ================================================================ */
+
+    var pageProps = {
+        marginTop: 8,
+        marginBottom: 8,
+        marginLeft: 10,
+        marginRight: 10,
+
+        borderEnabled: false,
+        borderWidth: 1,
+        borderStyle: 'solid',
+        borderColor: '#000000'
+    };
+
+
+    /* ================================================================
+       LOAD SAVED PAGE PROPERTIES
+       ================================================================ */
+
+    function parseAndExtractPageProps(html) {
+
+        if (!html)
+            return html;
+
+        var match = html.match(
+            /<style\s+id="tcm-page-settings"[^>]*>([\s\S]*?)<\/style>/i
+        );
+
+        if (match && match[1]) {
+
+            var css = match[1];
+
+            var top = css.match(/padding-top:\s*([\d.]+)mm/i);
+            var right = css.match(/padding-right:\s*([\d.]+)mm/i);
+            var bottom = css.match(/padding-bottom:\s*([\d.]+)mm/i);
+            var left = css.match(/padding-left:\s*([\d.]+)mm/i);
+
+            if (top)
+                pageProps.marginTop = parseFloat(top[1]);
+
+            if (right)
+                pageProps.marginRight = parseFloat(right[1]);
+
+            if (bottom)
+                pageProps.marginBottom = parseFloat(bottom[1]);
+
+            if (left)
+                pageProps.marginLeft = parseFloat(left[1]);
+
+
+            var borderMatch = css.match(
+                /border:\s*([\d.]+)px\s+(\w+)\s+(#[0-9a-fA-F]{3,6}|rgba?\(.*?\));/i
+            );
+
+            if (borderMatch) {
+
+                pageProps.borderEnabled = true;
+                pageProps.borderWidth = parseFloat(borderMatch[1]);
+                pageProps.borderStyle = borderMatch[2];
+                pageProps.borderColor = borderMatch[3];
+
+            }
+            else if (css.indexOf('border: none;') !== -1) {
+
+                pageProps.borderEnabled = false;
+            }
+        }
+
+        /*
+         * Remove the page-settings style before putting the
+         * document into TinyMCE.
+         */
+        return html
+            .replace(
+                /<style\s+id="tcm-page-settings"[^>]*>[\s\S]*?<\/style>/gi,
+                ''
+            )
+            .trim();
+    }
+
+
+    /* ================================================================
+       SET CONTENT FROM C#
+       ================================================================ */
+
+    function setContent(html) {
+
+        var editor = tinymce.get('word-editor');
+
+        if (!editor)
+            return;
+
+        var cleanHtml = parseAndExtractPageProps(html || '');
+
+        editor.setContent(cleanHtml);
+
+        editor.undoManager.clear();
+        editor.setDirty(false);
+
+        applyPageProps(editor);
+    }
+
+
+    /* ================================================================
+       SEND CONTENT TO C#
+       ================================================================ */
+
+    function sendContentToCSharp() {
+
+        var editor = tinymce.get('word-editor');
+
+        if (!editor)
+            return;
+
+        var content = editor.getContent();
+
+        /*
+         * Do not overwrite existing C# content with an empty document.
+         */
+        if (!content || content.trim() === '')
+            return;
+
+
+        var pageStyle = `
+            <style id="tcm-page-settings">
+
+                @page {
+                    size: A4;
+                    margin: 0;
+                }
+
+                html,
+                body {
+                    margin: 0;
+                    padding: 0;
+                }
+
+                body {
+                    box-sizing: border-box;
+
+                    width: 210mm;
+                    min-height: 297mm;
+
+                    padding-top: ${pageProps.marginTop}mm;
+                    padding-right: ${pageProps.marginRight}mm;
+                    padding-bottom: ${pageProps.marginBottom}mm;
+                    padding-left: ${pageProps.marginLeft}mm;
+
+                    ${
+                        pageProps.borderEnabled
+                            ? `border: ${pageProps.borderWidth}px ${pageProps.borderStyle} ${pageProps.borderColor};`
+                            : 'border: none;'
+                    }
+                }
+
+            </style>
+        `;
+
+        var finalContent = pageStyle + content;
+
+        if (typeof invokeCSharpAction === 'function') {
+
+            invokeCSharpAction(finalContent);
+        }
+    }
+
+
+    /* ================================================================
+       APPLY PAGE PROPERTIES TO EDITOR
+       ================================================================ */
+
+    function applyPageProps(editor) {
+
+        var doc = editor.getDoc();
+
+        if (!doc)
+            return;
+
+
+        var style = doc.getElementById('tcm-page-props');
+
+        if (!style) {
+
+            style = doc.createElement('style');
+
+            style.id = 'tcm-page-props';
+
+            doc.head.appendChild(style);
+        }
+
+
+        var border = pageProps.borderEnabled
+            ? pageProps.borderWidth +
+              'px ' +
+              pageProps.borderStyle +
+              ' ' +
+              pageProps.borderColor
+            : 'none';
+
+
+        style.textContent = `
+
+            :root {
+
+                --tcm-margin-top: ${pageProps.marginTop}mm;
+                --tcm-margin-right: ${pageProps.marginRight}mm;
+                --tcm-margin-bottom: ${pageProps.marginBottom}mm;
+                --tcm-margin-left: ${pageProps.marginLeft}mm;
+
+            }
+
+
+            @page {
+
+                size: A4;
+                margin: 0 !important;
+
+            }
+
+
+            body {
+
+                padding-top: var(--tcm-margin-top) !important;
+                padding-right: var(--tcm-margin-right) !important;
+                padding-bottom: var(--tcm-margin-bottom) !important;
+                padding-left: var(--tcm-margin-left) !important;
+
+                border: ${border} !important;
+
+            }
+
+
+            @media print {
+
+                html {
+
+                    margin: 0 !important;
+                    padding: 0 !important;
+
+                }
+
+
+                body {
+
+                    width: 210mm !important;
+                    min-height: 297mm !important;
+
+                    margin: 0 !important;
+
+                    padding-top: var(--tcm-margin-top) !important;
+                    padding-right: var(--tcm-margin-right) !important;
+                    padding-bottom: var(--tcm-margin-bottom) !important;
+                    padding-left: var(--tcm-margin-left) !important;
+
+                    box-sizing: border-box !important;
+
+                    border: ${border} !important;
+
+                }
+
+            }
+
+        `;
+    }
+
+
+    /* ================================================================
+       TINYMCE
+       ================================================================ */
+
+    tinymce.init({
+
+        selector: '#word-editor',
+
+        license_key: 'gpl',
+
+        height: '100%',
+
+        menubar: false,
+
+        branding: false,
+
+        promotion: false,
+
+        resize: false,
+
+        statusbar: false,
+
+
+        plugins: [
+            'advlist',
+            'autolink',
+            'lists',
+            'link',
+            'image',
+            'charmap',
+            'searchreplace',
+            'visualblocks',
+            'fullscreen',
+            'insertdatetime',
+            'media',
+            'table',
+            'wordcount'
+        ],
+
+
+        toolbar:
+            'undo redo | ' +
+            'blocks | ' +
+            'bold italic underline strikethrough | ' +
+            'alignleft aligncenter alignright alignjustify | ' +
+            'bullist numlist | ' +
+            'outdent indent | ' +
+            'forecolor backcolor | ' +
+            'table | ' +
+            'uploadimage | ' +
+            'pageprops | ' +
+            'removeformat',
+
+
+        content_css: false,
+
+
+        /* ============================================================
+           WORKSHEET PAGE
+           ============================================================ */
+
+        content_style: `
+
+            /* ========================================================
+               A4 PAGE
+               ======================================================== */
+
+            @page {
+
+                size: A4;
+                margin: 0;
+
+            }
+
+
+            html {
+
+                margin: 0 !important;
+                padding: 0 !important;
+
+                background-color: #d1d5db !important;
+
+                overflow-y: auto !important;
+
+                height: 100%;
+
+            }
+
+
+            body {
+
+                width: 210mm;
+                min-height: 297mm;
+
+                margin: 16px auto !important;
+
+                padding:
+                    8mm
+                    10mm
+                    8mm
+                    10mm;
+
+                box-sizing: border-box;
+
+                background: #ffffff !important;
+
+                font-family: Arial, sans-serif;
+
+                font-size: 12pt;
+
+                line-height: 1.2;
+
+                color: #000000;
+
+
+                box-shadow:
+                    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                    0 2px 4px -1px rgba(0, 0, 0, 0.06),
+                    0 0 0 1px rgba(0, 0, 0, 0.05);
+
+
+                overflow: visible;
+
+            }
+
+
+            /* ========================================================
+               WORKSHEET TITLE
+               ======================================================== */
+
+            .title {
+
+                margin: 0 0 10px 0;
+
+                padding: 0 0 4px 0;
+
+                text-align: center;
+
+                border-bottom: 2px solid #000000;
+
+            }
+
+
+            .title h1 {
+
+                margin: 0;
+
+                font-size: 18px;
+
+                font-weight: bold;
+
+                letter-spacing: 1.5px;
+
+                text-transform: uppercase;
+
+            }
+
+
+            /* ========================================================
+               METADATA CAPSULE
+               ======================================================== */
+
+            .metadata-capsule {
+
+                border: 1.5px solid #222222;
+
+                border-radius: 12px;
+
+                padding: 6px 12px;
+
+                background: #fcfcfc;
+
+                margin-bottom: 14px;
+
+            }
+
+
+            .metadata-capsule table {
+
+                width: 100%;
+
+                border-collapse: collapse;
+
+                table-layout: fixed;
+
+                border: none !important;
+
+                margin: 0 !important;
+
+            }
+
+
+            .metadata-capsule td {
+
+                border: none !important;
+
+                padding: 4px 6px;
+
+                vertical-align: middle;
+
+                word-wrap: break-word;
+
+                overflow-wrap: break-word;
+
+            }
+
+
+            .label-bg {
+
+                font-weight: bold;
+
+                color: #333333;
+
+                text-transform: uppercase;
+
+                font-size: 12pt;
+
+                letter-spacing: 0.3px;
+
+            }
+
+
+            .app-value {
+
+                font-weight: normal;
+                font-size: 11pt;
+
+                color: #000000;
+
+            }
+
+
+            /* ========================================================
+               WORKSHEET CONTENT
+               ======================================================== */
+
+            .worksheet-content {
+
+                min-height: 0;
+
+                border: none;
+
+                padding: 0;
+
+                margin: 0;
+
+                background: #ffffff;
+
+                overflow: visible;
+
+            }
+
+
+            /* ========================================================
+               NORMAL EDITING
+               ======================================================== */
+
+            p,
+            li {
+
+                margin: 0 0 0.5em 0;
+
+            }
+
+
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6 {
+
+                margin: 1em 0 0.5em 0;
+
+                font-weight: bold;
+
+                color: #111827;
+
+            }
+
+
+            h1 {
+                font-size: 18pt;
+            }
+
+            h2 {
+                font-size: 16pt;
+            }
+
+            h3 {
+                font-size: 14pt;
+            }
+
+
+            /* ========================================================
+               GENERAL TABLES CREATED BY USER
+               ======================================================== */
+
+            table {
+
+                border-collapse: collapse;
+
+                border-spacing: 0;
+
+                max-width: 100%;
+
+                color: #000000;
+
+            }
+
+
+            td,
+            th {
+
+                box-sizing: border-box;
+
+                color: #000000;
+
+                vertical-align: middle;
+
+                overflow-wrap: break-word;
+
+                word-wrap: break-word;
+
+            }
+
+
+            img {
+
+                max-width: 100%;
+
+                height: auto;
+
+            }
+
+
+            blockquote {
+
+                border-left: 3px solid #d1d5db;
+
+                margin-left: 0;
+
+                padding-left: 1em;
+
+                color: #4b5563;
+
+            }
+
+
+            /* ========================================================
+               PRINT
+               ======================================================== */
+
+            @media print {
+
+                html {
+
+                    width: 100% !important;
+
+                    height: auto !important;
+
+                    margin: 0 !important;
+
+                    padding: 0 !important;
+
+                    background: #ffffff !important;
+
+                    overflow: visible !important;
+
+                }
+
+
+                body {
+
+                    width: 210mm !important;
+
+                    min-height: 297mm !important;
+
+                    margin: 0 !important;
+
+                    padding-top: var(--tcm-margin-top) !important;
+                    padding-right: var(--tcm-margin-right) !important;
+                    padding-bottom: var(--tcm-margin-bottom) !important;
+                    padding-left: var(--tcm-margin-left) !important;
+
+                    background: #ffffff !important;
+
+                    box-shadow: none !important;
+
+                    overflow: visible !important;
+
+                    box-sizing: border-box !important;
+
+                }
+
+
+                table {
+
+                    page-break-inside: auto;
+
+                    break-inside: auto;
+
+                }
+
+
+                tr {
+
+                    page-break-inside: avoid;
+
+                    break-inside: avoid;
+
+                }
+
+
+                img {
+
+                    max-width: 100%;
+
+                    height: auto;
+
+                }
+
+            }
+
+        `,
+
+
+        /* ============================================================
+           SETUP
+           ============================================================ */
+
+        setup: function (editor) {
+
+
+            /* ========================================================
+               PAGE PROPERTIES BUTTON
+               ======================================================== */
+
+            editor.ui.registry.addButton('pageprops', {
+
+                icon: 'preferences',
+
+                tooltip: 'Page properties (margins & border)',
+
+
+                onAction: function () {
+
+                    editor.windowManager.open({
+
+                        title: 'Page Properties',
+
+
+                        body: {
+
+                            type: 'panel',
+
+                            items: [
+
+                                {
+
+                                    type: 'grid',
+
+                                    columns: 2,
+
+                                    items: [
+
+                                        {
+                                            type: 'input',
+                                            name: 'marginTop',
+                                            label: 'Top margin (mm)',
+                                            inputMode: 'numeric'
+                                        },
+
+                                        {
+                                            type: 'input',
+                                            name: 'marginBottom',
+                                            label: 'Bottom margin (mm)',
+                                            inputMode: 'numeric'
+                                        },
+
+                                        {
+                                            type: 'input',
+                                            name: 'marginLeft',
+                                            label: 'Left margin (mm)',
+                                            inputMode: 'numeric'
+                                        },
+
+                                        {
+                                            type: 'input',
+                                            name: 'marginRight',
+                                            label: 'Right margin (mm)',
+                                            inputMode: 'numeric'
+                                        }
+
+                                    ]
+
+                                },
+
+
+                                {
+                                    type: 'bar',
+                                    items: []
+                                },
+
+
+                                {
+
+                                    type: 'grid',
+
+                                    columns: 2,
+
+                                    items: [
+
+                                        {
+                                            type: 'checkbox',
+                                            name: 'borderEnabled',
+                                            label: 'Show page border'
+                                        },
+
+                                        {
+                                            type: 'input',
+                                            name: 'borderWidth',
+                                            label: 'Border width (px)',
+                                            inputMode: 'numeric'
+                                        },
+
+                                        {
+
+                                            type: 'selectbox',
+
+                                            name: 'borderStyle',
+
+                                            label: 'Border style',
+
+                                            items: [
+
+                                                {
+                                                    value: 'solid',
+                                                    text: 'Solid'
+                                                },
+
+                                                {
+                                                    value: 'dashed',
+                                                    text: 'Dashed'
+                                                },
+
+                                                {
+                                                    value: 'dotted',
+                                                    text: 'Dotted'
+                                                },
+
+                                                {
+                                                    value: 'double',
+                                                    text: 'Double'
+                                                }
+
+                                            ]
+
+                                        },
+
+                                        {
+                                            type: 'colorinput',
+                                            name: 'borderColor',
+                                            label: 'Border color'
+                                        }
+
+                                    ]
+
+                                }
+
+                            ]
+
+                        },
+
+
+                        buttons: [
+
+                            {
+                                type: 'cancel',
+                                text: 'Cancel'
+                            },
+
+                            {
+                                type: 'submit',
+                                text: 'Apply',
+                                primary: true
+                            }
+
+                        ],
+
+
+                        initialData: {
+
+                            marginTop:
+                                String(pageProps.marginTop),
+
+                            marginBottom:
+                                String(pageProps.marginBottom),
+
+                            marginLeft:
+                                String(pageProps.marginLeft),
+
+                            marginRight:
+                                String(pageProps.marginRight),
+
+                            borderEnabled:
+                                pageProps.borderEnabled,
+
+                            borderWidth:
+                                String(pageProps.borderWidth),
+
+                            borderStyle:
+                                pageProps.borderStyle,
+
+                            borderColor:
+                                pageProps.borderColor
+
+                        },
+
+
+                        onSubmit: function (api) {
+
+                            var data = api.getData();
+
+
+                            pageProps.marginTop =
+                                parseFloat(data.marginTop) || 0;
+
+                            pageProps.marginBottom =
+                                parseFloat(data.marginBottom) || 0;
+
+                            pageProps.marginLeft =
+                                parseFloat(data.marginLeft) || 0;
+
+                            pageProps.marginRight =
+                                parseFloat(data.marginRight) || 0;
+
+
+                            pageProps.borderEnabled =
+                                data.borderEnabled;
+
+                            pageProps.borderWidth =
+                                parseFloat(data.borderWidth) || 0;
+
+                            pageProps.borderStyle =
+                                data.borderStyle;
+
+                            pageProps.borderColor =
+                                data.borderColor;
+
+
+                            applyPageProps(editor);
+
+                            api.close();
+
+                            sendContentToCSharp();
+
+                        }
+
+                    });
+
+                }
+
+            });
+
+
+            /* ========================================================
+               IMAGE PICKER
+               ======================================================== */
+
+            editor.ui.registry.addButton('uploadimage', {
+
+                icon: 'image',
+
+                tooltip: 'Insert image from file',
+
+
+                onAction: function () {
+
+                    var input =
+                        document.createElement('input');
+
+                    input.setAttribute(
+                        'type',
+                        'file'
+                    );
+
+                    input.setAttribute(
+                        'accept',
+                        'image/*'
+                    );
+
+                    input.style.display = 'none';
+
+                    document.body.appendChild(input);
+
+
+                    input.addEventListener(
+                        'change',
+                        function () {
+
+                            var file =
+                                input.files[0];
+
+                            if (!file) {
+
+                                document.body.removeChild(input);
+
+                                return;
+                            }
+
+
+                            var reader =
+                                new FileReader();
+
+
+                            reader.onload =
+                                function (e) {
+
+                                    editor.insertContent(
+
+                                        '<img src="' +
+                                        e.target.result +
+                                        '" alt="' +
+                                        file.name +
+                                        '" style="max-width:100%;height:auto;" />'
+
+                                    );
+
+                                    document.body.removeChild(input);
+
+                                };
+
+                            reader.readAsDataURL(file);
+
+                        }
+                    );
+
+                    input.click();
+
+                }
+
+            });
+
+
+            /* ========================================================
+               CHANGE LISTENERS FOR C# INTEGRATION
+               ======================================================== */
+
+            editor.on('change KeyUp SetContent', function () {
+
+                sendContentToCSharp();
+
+            });
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>

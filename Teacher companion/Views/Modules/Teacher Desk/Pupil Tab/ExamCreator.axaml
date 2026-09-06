@@ -8,7 +8,7 @@
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
         x:Class="Teacher_companion.ExamCreatorView"
         x:DataType="vm:ExamCreatorViewModel"
-        Title="Worksheets Creation Studio"
+        Title="Exams Creation Studio"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif"
@@ -121,8 +121,10 @@
     </Window.Styles>
 
     <Grid>
+
+        <!-- Exam Creator Main Worksapce -->
         <Grid RowDefinitions="70, *, 70">
-            <Border Grid.Row="0" Background="{DynamicResource BottomBarBrush}" Padding="20,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="0" Background="{DynamicResource BottomBarBrush}" Padding="16,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="Auto, *, Auto" VerticalAlignment="Center">
                     <Button Grid.Column="0"
                             Command="{Binding OpenDrawerCommand}" 
@@ -133,17 +135,39 @@
                         </Viewbox>
                     </Button>
 
-                    <TextBlock Grid.Column="1" Text="Worksheets Creation Studio" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" Margin="18,0,0,0"/>
+                    <TextBlock Grid.Column="1" Text="Exams Creation Studio" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" Margin="16,0,0,0"/>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            
+                        <!-- Term Selector with Label -->
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="Term:" 
+                                       Foreground="{DynamicResource PrimaryTextBrush}" 
+                                       FontWeight="Medium" 
+                                       VerticalAlignment="Center"/>
+                            <ComboBox SelectedItem="{Binding SelectedTerm}"
+                                      ItemsSource="{Binding AvailableTerms}"
+                                      Width="110"
+                                      CornerRadius="6"
+                                      Padding="8,6"
+                                      VerticalAlignment="Center"
+                                      ToolTip.Tip="Select Exam Term">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
                         <Button Command="{Binding OpenTaskTypePickerCommand}"
                                 Background="{DynamicResource PrimaryButtonBrush}"
                                 Foreground="{DynamicResource PrimaryButtonTextBrush}"
                                 CornerRadius="6"
-                                Padding="12,8"
+                                Padding="10,8"
                                 Cursor="Hand"
                                 ToolTip.Tip="Manually add interactive activity tasks">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Viewbox Width="16" Height="16">
                                     <Path Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Fill="{Binding $parent[Button].Foreground}" Stretch="Uniform"/>
                                 </Viewbox>
@@ -155,10 +179,10 @@
                                 Background="{DynamicResource SecondaryButtonBrush}"
                                 Foreground="{DynamicResource PrimaryTextBrush}"
                                 CornerRadius="6"
-                                Padding="12,8"
+                                Padding="10,8"
                                 Cursor="Hand"
                                 ToolTip.Tip="Generate worksheet content using local AI">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Viewbox Width="16" Height="16">
                                     <Path Data="M12,2L14.39,8.26L20.65,10.65L14.39,13.04L12,19.3L9.61,13.04L3.35,10.65L9.61,8.26L12,2Z" Fill="{DynamicResource PrimaryTextBrush}" Stretch="Uniform"/>
                                 </Viewbox>
@@ -182,7 +206,7 @@
                                     Orientation="Horizontal"
                                     Spacing="8"
                                     IsVisible="{Binding IsEditorLoading}">
-                            <TextBlock Text="Loading worksheet editor..." 
+                            <TextBlock Text="Loading Exam editor..." 
                                        Foreground="{DynamicResource MutedTextBrush}" 
                                        FontSize="14" 
                                        FontWeight="Medium" 
@@ -221,7 +245,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Path Data="M4,6H2v14c0,1.1,0.9,2,2,2h14v-2H4V6z M20,2H8c-1.1,0-2,0.9-2,2v12c0,1.1,0.9,2,2,2h12c1.1,0,2-0.9,2-2V4C22,2.9,21.1,2,20,2z M20,16H8V4h12V16z"
                                       Fill="{Binding $parent[Button].Foreground}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
-                                <TextBlock Text="Worksheets Library" VerticalAlignment="Center"/>
+                                <TextBlock Text="Exams Library" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
@@ -237,15 +261,21 @@
             </Border>
         </Grid>
 
+        <!-- Syllabus Tree Drawer Overlay -->
         <Grid Grid.RowSpan="3" IsVisible="{Binding IsDrawerOpen}">
             <Button Classes="BackdropBtn" Command="{Binding ToggleDrawerCommand}"/>
             <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="0,12,12,0" Width="360" HorizontalAlignment="Left" VerticalAlignment="Stretch" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
                 <Grid RowDefinitions="Auto, *">
                     <TextBlock Grid.Row="0" Text="Syllabus Sessions" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,16"/>
-                    <TreeView Grid.Row="1" ItemsSource="{Binding CurriculumNodes}" SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}">
+            
+                    <TreeView Grid.Row="1" ItemsSource="{Binding CheckableCurriculumNodes}" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}">
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate ItemsSource="{Binding Children}">
-                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource PrimaryTextBrush}" Padding="4,2"/>
+                                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                            Content="{Binding Title}"
+                                            Foreground="{DynamicResource PrimaryTextBrush}"
+                                            Padding="8,2"
+                                            Margin="0,2"/>
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>
                     </TreeView>
@@ -253,6 +283,7 @@
             </Border>
         </Grid>
 
+        <!-- Task Picker Overlay -->
         <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsTaskTypePickerOpen}">
             <Border Background="{DynamicResource SurfaceBackgroundBrush}" 
                     CornerRadius="16" 
@@ -460,6 +491,7 @@
             </Border>
         </Grid>
 
+        <!-- Exams Library Overlay -->
         <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsLibraryOverlayOpen}">
             <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="720" Height="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                 <Grid RowDefinitions="Auto, *, Auto">
@@ -468,21 +500,21 @@
                         <Button Grid.Column="1" Content="✕" Command="{Binding CloseLibraryCommand}" Background="Transparent" Foreground="{DynamicResource SubTextBrush}" FontSize="16" Padding="6"/>
                     </Grid>
 
-                    <ListBox Grid.Row="1" ItemsSource="{Binding SessionWorksheets}" Background="Transparent">
+                    <ListBox Grid.Row="1" ItemsSource="{Binding SessionExams}" Background="Transparent">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{DynamicResource InfoPanelBrush}" CornerRadius="6" Padding="12,10" Margin="0,4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                                     <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto">
                                         <Button Grid.Column="0" Command="{Binding $parent[Window].DataContext.ToggleSetActiveCardCommand}" CommandParameter="{Binding}" Background="Transparent" Padding="4" VerticalAlignment="Center">
                                             <Panel Width="16" Height="16">
-                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" Fill="{DynamicResource PrintButtonBrush}" Stretch="Uniform" IsVisible="{Binding IsActiveWorksheet}"/>
-                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" Stroke="{DynamicResource SubTextBrush}" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform" IsVisible="{Binding !IsActiveWorksheet}"/>
+                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" Fill="{DynamicResource PrintButtonBrush}" Stretch="Uniform" IsVisible="{Binding IsActiveExam}"/>
+                                                <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27M12,6.5L13.4,9.93L17.1,10.25L14.25,12.75L15.1,16.45L12,14.45L8.9,16.45L9.75,12.75L6.9,10.25L10.6,9.93L12,6.5Z" Stroke="{DynamicResource SubTextBrush}" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform" IsVisible="{Binding !IsActiveExam}"/>
                                             </Panel>
                                         </Button>
 
                                         <Button Grid.Column="1" Command="{Binding $parent[Window].DataContext.SelectCardCommand}" CommandParameter="{Binding}" Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="8,0" Padding="4">
                                             <StackPanel Spacing="2">
-                                                <TextBlock Text="{Binding WorksheetTitle}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="14"/>
+                                                <TextBlock Text="{Binding ExamTitle}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="14"/>
                                                 <TextBlock Text="Click to load worksheet on canvas" Foreground="{DynamicResource SubTextBrush}" FontSize="11"/>
                                             </StackPanel>
                                         </Button>
@@ -509,6 +541,7 @@
             </Border>
         </Grid>
 
+        <!-- Exams Library Rename Overlay -->
         <Grid Grid.RowSpan="3" Background="{DynamicResource OverlayBackgroundBrush}" IsVisible="{Binding IsRenameModalOpen}">
             <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="12" Width="420" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5">
                 <StackPanel Spacing="14">
@@ -523,6 +556,7 @@
             </Border>
         </Grid>
 
+        <!-- AI Confirmation Overlay -->
         <Grid Grid.RowSpan="3" 
               Background="{DynamicResource OverlayBackgroundBrush}" 
               IsVisible="{Binding IsConfirmModalOpen}">
@@ -582,6 +616,7 @@
             </Border>
         </Grid>
 
+        <!-- AI Generation Loading Overlay -->
         <Grid Grid.RowSpan="3"
               Background="{DynamicResource OverlayBackgroundBrush}"
               IsVisible="{Binding IsAiGenerating}"

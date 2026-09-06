@@ -43,9 +43,6 @@ namespace Teacher_companion.ViewModels
         private int _selectedSessionId = -1;
         private bool _isUpdatingFromTimer = false;
         private ProjectionWindow? _activeProjectionWindow;
-
-        private FpdfDocumentT? _cardPdfDocument;
-        private FpdfDocumentT? _worksheetPdfDocument;
         #endregion
 
         #region Properties
@@ -137,11 +134,11 @@ namespace Teacher_companion.ViewModels
 
                 if (ActiveTabIndex == 1)
                 {
-                    RenderWorksheetPage(clampedValue);
+                    
                 }
                 else
                 {
-                    RenderPdfPage(clampedValue);
+                    
                 }
                 OnPropertyChanged(nameof(CurrentPage));
             }
@@ -281,11 +278,11 @@ namespace Teacher_companion.ViewModels
         {
             if (ActiveTabIndex == 1)
             {
-                RenderWorksheetPage(CurrentWorksheetPage);
+                
             }
             else
             {
-                RenderPdfPage(CurrentPdfPage);
+                
             }
         }
 
@@ -422,11 +419,11 @@ namespace Teacher_companion.ViewModels
         {
             if (ActiveTabIndex == 1)
             {
-                ExportWorksheetCopy();
+                
             }
             else
             {
-                ExportPdfCopy();
+                
             }
         }
 
@@ -700,148 +697,6 @@ namespace Teacher_companion.ViewModels
         private void UpdateSlideTitle()
         {
             CurrentSlideTitle = $"Slide {CurrentSlideIndex} of {TotalSlides}";
-        }
-        #endregion
-
-        #region PDF Rendering Internal Logic (PDFiumCore)
-        private void RenderPdfPage(int pageNumber)
-        {
-            if (_cardPdfDocument == null)
-            {
-                CurrentPdfPageImage = null;
-                TotalPdfPages = 1;
-                return;
-            }
-
-            try
-            {
-                TotalPdfPages = fpdfview.FPDF_GetPageCount(_cardPdfDocument);
-                if (TotalPdfPages <= 0)
-                {
-                    CurrentPdfPageImage = null;
-                    return;
-                }
-
-                int pageIndex = Math.Clamp(pageNumber - 1, 0, TotalPdfPages - 1);
-                CurrentPdfPage = pageIndex + 1;
-
-                var page = fpdfview.FPDF_LoadPage(_cardPdfDocument, pageIndex);
-                if (page == null) return;
-
-                double width = fpdfview.FPDF_GetPageWidth(page);
-                double height = fpdfview.FPDF_GetPageHeight(page);
-
-                int renderWidth = Math.Max(10, (int)(width * 2 * ZoomFactor));
-                int renderHeight = Math.Max(10, (int)(height * 2 * ZoomFactor));
-
-                using var bitmap = new SKBitmap(new SKImageInfo(renderWidth, renderHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
-                var fpdfBitmap = fpdfview.FPDFBitmapCreateEx(renderWidth, renderHeight, 4, bitmap.GetPixels(), bitmap.RowBytes);
-
-                if (fpdfBitmap != null)
-                {
-                    fpdfview.FPDFBitmapFillRect(fpdfBitmap, 0, 0, renderWidth, renderHeight, 0xFFFFFFFF);
-                    fpdfview.FPDF_RenderPageBitmap(fpdfBitmap, page, 0, 0, renderWidth, renderHeight, 0, 4);
-                    fpdfview.FPDFBitmapDestroy(fpdfBitmap);
-                }
-
-                fpdfview.FPDF_ClosePage(page);
-
-                using var image = SKImage.FromBitmap(bitmap);
-                using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-                using var stream = data.AsStream();
-
-                CurrentPdfPageImage = new Bitmap(stream);
-
-                CanGoToPreviousPdfPage = CurrentPdfPage > 1;
-                CanGoToNextPdfPage = CurrentPdfPage < TotalPdfPages;
-            }
-            catch
-            {
-                CurrentPdfPageImage = null;
-            }
-            OnPropertyChanged(nameof(CurrentPage));
-            OnPropertyChanged(nameof(TotalPages));
-        }
-
-        private void ExportPdfCopy()
-        {
-            if (File.Exists(ActiveCardPdfPath))
-            {
-                string exportFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                string destPath = Path.Combine(exportFolder, Path.GetFileName(ActiveCardPdfPath));
-                File.Copy(ActiveCardPdfPath, destPath, overwrite: true);
-                _pdfService.OpenPdf(destPath);
-            }
-        }
-
-        private void RenderWorksheetPage(int pageNumber)
-        {
-            if (_worksheetPdfDocument == null)
-            {
-                CurrentWorksheetPageImage = null;
-                TotalWorksheetPages = 1;
-                return;
-            }
-
-            try
-            {
-                TotalWorksheetPages = fpdfview.FPDF_GetPageCount(_worksheetPdfDocument);
-                if (TotalWorksheetPages <= 0)
-                {
-                    CurrentWorksheetPageImage = null;
-                    return;
-                }
-
-                int pageIndex = Math.Clamp(pageNumber - 1, 0, TotalWorksheetPages - 1);
-                CurrentWorksheetPage = pageIndex + 1;
-
-                var page = fpdfview.FPDF_LoadPage(_worksheetPdfDocument, pageIndex);
-                if (page == null) return;
-
-                double width = fpdfview.FPDF_GetPageWidth(page);
-                double height = fpdfview.FPDF_GetPageHeight(page);
-
-                int renderWidth = Math.Max(10, (int)(width * 2 * ZoomFactor));
-                int renderHeight = Math.Max(10, (int)(height * 2 * ZoomFactor));
-
-                using var bitmap = new SKBitmap(new SKImageInfo(renderWidth, renderHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
-                var fpdfBitmap = fpdfview.FPDFBitmapCreateEx(renderWidth, renderHeight, 4, bitmap.GetPixels(), bitmap.RowBytes);
-
-                if (fpdfBitmap != null)
-                {
-                    fpdfview.FPDFBitmapFillRect(fpdfBitmap, 0, 0, renderWidth, renderHeight, 0xFFFFFFFF);
-                    fpdfview.FPDF_RenderPageBitmap(fpdfBitmap, page, 0, 0, renderWidth, renderHeight, 0, 4);
-                    fpdfview.FPDFBitmapDestroy(fpdfBitmap);
-                }
-
-                fpdfview.FPDF_ClosePage(page);
-
-                using var image = SKImage.FromBitmap(bitmap);
-                using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-                using var stream = data.AsStream();
-
-                CurrentWorksheetPageImage = new Bitmap(stream);
-
-                CanGoToPreviousWorksheetPage = CurrentWorksheetPage > 1;
-                CanGoToNextWorksheetPage = CurrentWorksheetPage < TotalWorksheetPages;
-            }
-            catch
-            {
-                CurrentWorksheetPageImage = null;
-            }
-            OnPropertyChanged(nameof(CurrentPage));
-            OnPropertyChanged(nameof(TotalPages));
-        }
-
-        private void ExportWorksheetCopy()
-        {
-            if (File.Exists(ActiveWorksheetPath))
-            {
-                string exportFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                string destPath = Path.Combine(exportFolder, Path.GetFileName(ActiveWorksheetPath));
-                File.Copy(ActiveWorksheetPath, destPath, overwrite: true);
-                _pdfService.OpenPdf(destPath);
-            }
         }
         #endregion
 

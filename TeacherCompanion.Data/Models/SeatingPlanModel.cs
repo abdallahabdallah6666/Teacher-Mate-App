@@ -13,19 +13,19 @@ namespace TeacherCompanion.Models
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int DeskId { get; set; } // Unique primary identity key for every single desk [cite: 145, 146]
+        public int DeskId { get; set; } // Unique primary identity key for every single desk
 
         [Required]
-        public int ClassroomId { get; set; } // Which room does it belong to? [cite: 146]
+        public int ClassroomId { get; set; } // Which room does it belong to?
 
         [Required]
-        public int RowIndex { get; set; } // Vertical coordinate in the UI layout [cite: 147]
+        public int RowIndex { get; set; } // Vertical coordinate in the UI layout
 
         [Required]
-        public int ColumnIndex { get; set; } // Horizontal coordinate in the UI layout [cite: 147]
+        public int ColumnIndex { get; set; } // Horizontal coordinate in the UI layout
 
         [Required]
-        public int TableSide { get; set; } // 0 = Left Desk, 1 = Right Desk of that double-table [cite: 149]
+        public int TableSide { get; set; } // 0 = Left Desk, 1 = Right Desk of that double-table
     }
 
     [Table("SeatingAssignments")]
@@ -33,13 +33,13 @@ namespace TeacherCompanion.Models
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.None)]
-        public int PupilId { get; set; } // Primary Key (One pupil can only have one desk) [cite: 154]
+        public int PupilId { get; set; } // Primary Key (One pupil can only have one desk)
 
         [Required]
-        public int DeskId { get; set; } // Foreign Key pointing directly to a specific ClassroomDesk record [cite: 155]
+        public int DeskId { get; set; } // Foreign Key pointing directly to a specific ClassroomDesk record
 
         [Required]
         [StringLength(20)]
-        public string AcademicYear { get; set; } = string.Empty; // For historical records tracking year-by-year [cite: 155, 156]
+        public string AcademicYear { get; set; } = string.Empty; // For historical records tracking year-by-year
     }
 }

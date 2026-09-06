@@ -187,33 +187,34 @@ namespace TeacherCompanion.Models
         #endregion
     }
 
-    #endregion
+	#endregion
 
-    #region Data Management Domain Models
+	#region Data Management Settings Models
 
-    public class Classroom
-    {
-        public int Id { get; set; }
+	public class Classroom
+	{
+		public int Id { get; set; }
 
-        public int Grade { get; set; }
+		public int Grade { get; set; }
 
-        // A - F class name
-        public string Name { get; set; } = string.Empty;
+		// A - F class name
+		public string Name { get; set; } = string.Empty;
 
-        [NotMapped]
-        public bool IsPlaceholder { get; set; }
+		[NotMapped]
+		public bool IsPlaceholder { get; set; }
 
-        [NotMapped]
-        public int PupilCount { get; set; }
+		[NotMapped]
+		public int PupilCount { get; set; }
 
-        [NotMapped]
-        public bool IsSelected { get; set; }
+		[NotMapped]
+		public bool IsSelected { get; set; }
 
-        // Navigation property
-        public ICollection<PupilModel> Pupils { get; set; } = new HashSet<PupilModel>();
-    }
+		public ICollection<PupilModel> Pupils { get; set; } = new HashSet<PupilModel>();
 
-    public partial class PupilModel : ObservableObject
+		public ICollection<ExamModel> Exams { get; set; } = new HashSet<ExamModel>();
+	}
+
+	public partial class PupilModel : ObservableObject
     {
         public int Id { get; set; }
         public string FirstName { get; set; } = "";

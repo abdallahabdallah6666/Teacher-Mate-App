@@ -10,6 +10,12 @@
 
 	<!-- Assets & Content Files -->
 	<ItemGroup>
+		<Content Include="Assets\Editors\ExamEditor.html">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="Assets\HTMLTemplates\ExamTemplate.html">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
 		<Content Include="Assets\HTMLTemplates\WorksheetTemplate.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\HTMLTemplates\TeachingCardTemplate.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\faq.txt" CopyToOutputDirectory="PreserveNewest" />

@@ -256,7 +256,7 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private async Task ImportPupilListAsync()
         {
-            //Implementation for import excel list
+            await Task.CompletedTask;
         }
 
         [RelayCommand]

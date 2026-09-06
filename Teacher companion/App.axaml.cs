@@ -1,23 +1,16 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.Threading;
-using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 using TeacherCompanion.Models;
-using TeacherCompanion.Services;
 
 namespace Teacher_companion
 {
@@ -32,7 +25,6 @@ namespace Teacher_companion
         public static GradeClassData ClassData { get; private set; } = null!;
         public static TimerService timerService { get; private set; } = null!;
         public static NotificationService NotificationService { get; private set; } = null!;
-        public static IActivityDataService ActivityDataService { get; private set; } = null!;
         public static IWindowService WindowService { get; private set; } = null!;
         public static ISettingsService SettingsService { get; private set; } = null!;
         public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
@@ -134,7 +126,6 @@ namespace Teacher_companion
             timerService = new TimerService(NotificationService);
             WizardService = new WizardService();
             ClassData = new GradeClassData();
-            ActivityDataService = new ActivityDataService();
 
             // ==============================================================
             // 6. WINDOW SERVICE & WINDOW-DEPENDENT SETTINGS
@@ -268,23 +259,6 @@ namespace Teacher_companion
         private static async Task RunPreHeatingAsync()
         {
             await Task.Yield();
-
-            // Database pre-heating
-            try
-            {
-                using var tempContext = new AppDbContext();
-                if (tempContext.Database.CanConnect())
-                {
-                    _ = tempContext.Classrooms.Any();
-                    _ = tempContext.MediaSupports.FirstOrDefault();
-                    _ = tempContext.WordDictionaries.FirstOrDefault();
-                }
-                Debug.WriteLine("Database pre-heating complete.");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Database pre-heating ignored: {ex.Message}");
-            }
 
             // LibVLC pre-heating
             try
