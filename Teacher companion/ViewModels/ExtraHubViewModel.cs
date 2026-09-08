@@ -179,7 +179,7 @@ namespace Teacher_companion.ViewModels
                     new ProcessStartInfo
                     {
                         FileName =
-                            "https://teacher-companion-1.ai.studio/",
+							"https://teachermate.ai.studio/",
                         UseShellExecute = true
                     });
             }

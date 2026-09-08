@@ -148,7 +148,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 5. FINAL ELEMENT: Developer / Creator Ownership Card (Now Identical in Style) -->
+                <!-- 5. Developer / Creator Ownership Card -->
                 <Border Classes="LibCard">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Spacing="4">
@@ -168,6 +168,32 @@
                                 Padding="8,4" 
                                 VerticalAlignment="Center">
                             <TextBlock Text="v1.0.0 (2026)" 
+                                       FontSize="11" 
+                                       Foreground="#38BDF8"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 6. Funding & Management Card -->
+                <Border Classes="LibCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Funding &amp; Management by Bourrich Abderrahamane" 
+                                       FontSize="18" 
+                                       FontWeight="Bold" 
+                                       Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Project oversight, operational support, and resource sponsorship." 
+                                       FontSize="13" 
+                                       Foreground="{DynamicResource SubTextBrush}" 
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}" 
+                                CornerRadius="4" 
+                                Padding="8,4" 
+                                VerticalAlignment="Center">
+                            <TextBlock Text="Management" 
                                        FontSize="11" 
                                        Foreground="#38BDF8"/>
                         </Border>

@@ -17,6 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
+using Avalonia.Media.Imaging;
 
 namespace Teacher_companion.ViewModels
 {
@@ -49,10 +50,39 @@ namespace Teacher_companion.ViewModels
 
 			SelectedClass = NormalizeClassName(rawClass);
 			SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
-			IsDrawerOpen = false;
 
-			// Fire-and-forget async load or invoke from view attached event
-			_ = LoadExamsFromDbAsync();
+			if (SelectedGrade.Contains('4'))
+			{ 
+				IsTextBasedTabEnabled = true;
+				SelectedTaskPickerTabIndex = 0;
+			}
+			else if (SelectedGrade.Contains('5'))
+			{
+				IsTextBasedTabEnabled = true;
+				IsWrittenProductionTabEnabled = true;
+				SelectedTaskPickerTabIndex = 0;
+			}
+
+				IsDrawerOpen = false;
+
+			// Run initial database fetches
+			_ = InitializeAsync();
+		}
+
+		private async Task InitializeAsync()
+		{
+			try
+			{
+				await Task.WhenAll(
+					LoadExamsFromDbAsync(),
+					LoadCurriculumTreeAsync()
+				);
+			}
+			catch (Exception ex)
+			{
+				// Log or handle initialization errors safely
+				System.Diagnostics.Debug.WriteLine($"Failed to load initial data: {ex.Message}");
+			}
 		}
 
 		public async Task LoadExamsFromDbAsync()
@@ -100,7 +130,7 @@ namespace Teacher_companion.ViewModels
 		private bool _isConfirmModalOpen = false;
 
 		[ObservableProperty]
-		private string _confirmMessageText = "The AI generation will clear the actual workshExameet content. Do you want to proceed?";
+		private string _confirmMessageText = "The AI generation will clear the actual Exam content. Do you want to proceed?";
 
 		[ObservableProperty]
 		private string _confirmTitleText = "Clear Exam?";
@@ -141,22 +171,6 @@ namespace Teacher_companion.ViewModels
 		private string _selectedTerm = "First";
 
 		public List<string> AvailableTerms { get; } = new() { "First", "Second", "Third" };
-
-		#endregion
-
-		#region Observable Properties - Syllabus Drawer Tree
-
-		[ObservableProperty]
-		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
-		private bool _isDrawerOpen = true;
-
-		// Expose the checkable nodes to the UI
-		[ObservableProperty]
-		private ObservableCollection<CheckableCurriculumNodeViewModel> _checkableCurriculumNodes = new();
-
-		// Keep your original collection intact if needed elsewhere
-		[ObservableProperty]
-		private ObservableCollection<CurriculumNodeViewModel> _curriculumNodes = new();
 
 		#endregion
 
@@ -211,9 +225,11 @@ namespace Teacher_companion.ViewModels
 		}
 
 		public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsConfirmModalOpen || IsAiGenerating ||
-			IsTaskTypePickerOpen || IsMatchEditorOpen || IsFillInTheBlanksEditorOpen || IsCategorySortingEditorOpen
-			|| IsOddOneOutEditorOpen || IsHandwritingEditorOpen || IsPictureOrderingEditorOpen || IsDiagramLabelingEditorOpen ||
-			IsWordUnscrambleEditorOpen || IsSentenceScrambleEditorOpen || IsImageWordMatchEditorOpen) && !IsEditorLoading;
+			IsTaskTypePickerOpen || IsMatchEditorOpen || IsFillInTheBlanksEditorOpen || IsCategorySortingEditorOpen ||
+			IsOddOneOutEditorOpen || IsHandwritingEditorOpen || IsPictureOrderingEditorOpen || IsDiagramLabelingEditorOpen ||
+			IsWordUnscrambleEditorOpen || IsSentenceScrambleEditorOpen || IsImageWordMatchEditorOpen || IsTextPassageEditorOpen ||
+			IsTrueFalseEditorOpen || IsWhQuestionsEditorOpen || IsMultipleChoiceEditorOpen || IsIdCardEditorOpen || 
+			IsTableTaskEditorOpen || IsWrittenProductionEditorOpen) && !IsEditorLoading;
 
 		#endregion
 
@@ -236,6 +252,18 @@ namespace Teacher_companion.ViewModels
 		{
 			IsTaskTypePickerOpen = false;
 		}
+
+		[ObservableProperty]
+		private int _selectedTaskPickerTabIndex = 1;
+
+		[ObservableProperty]
+		private bool _isStandaloneTabEnabled = true;
+
+		[ObservableProperty]
+		private bool _isWrittenProductionTabEnabled = false;
+
+		[ObservableProperty]
+		private bool _isTextBasedTabEnabled = false;
 
 		[RelayCommand]
 		private void AddNewTask(string taskType)
@@ -284,6 +312,34 @@ namespace Teacher_companion.ViewModels
 
 				case "sentenceJumble":
 					OpenSentenceScrambleEditorForNewTask();
+					break;
+
+				case "textPassage":
+					OpenTextPassageEditorForNewTask();
+					break;
+
+				case "trueFalse":
+					OpenTrueFalseEditorForNewTask();
+					break;
+
+				case "mcq":
+					OpenMultipleChoiceEditorForNewTask();
+					break;
+
+				case "whQuestions":
+					OpenWhQuestionsEditorForNewTask();
+					break;
+
+				case "idCardFilling":
+					OpenIdCardEditorForNewTask();
+					break;
+
+				case "textExtraction":
+					OpenTableTaskEditorForNewTask();
+					break;
+
+				case "writtenProduction":
+					OpenWrittenProductionEditorForNewTask();
 					break;
 
 				default:
@@ -1721,6 +1777,765 @@ namespace Teacher_companion.ViewModels
 
 		#endregion
 
+		#region Text Passage Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isTextPassageEditorOpen = false;
+
+		// Task metadata & content properties
+		[ObservableProperty]
+		private string _textPassageInstructionText = "Read the passage carefully and answer the questions below:";
+
+		[ObservableProperty]
+		private string _textPassageContent = string.Empty;
+
+		[ObservableProperty]
+		private Bitmap? _textPassageImage;
+
+		[ObservableProperty]
+		private string? _textPassageImagePath;
+
+		private void OpenTextPassageEditorForNewTask()
+		{
+			TextPassageInstructionText = "Read the passage carefully and answer the questions below:";
+			TextPassageContent = string.Empty;
+			TextPassageImagePath = null;
+			TextPassageImage = null;
+
+			IsTextPassageEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private async Task ImportTextPassageImageAsync()
+		{
+			var sourcePath = await SelectTextPassageImagePathAsync();
+			if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
+			{
+				// Clean up previous image if replacing an existing one in local app storage
+				RemoveLocalPassageImageFile();
+
+				string appImagesDirectory = System.IO.Path.Combine(
+					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+					"TeacherCompanion",
+					"TaskImages");
+
+				System.IO.Directory.CreateDirectory(appImagesDirectory);
+
+				string fileName = $"{Guid.NewGuid()}_{System.IO.Path.GetFileName(sourcePath)}";
+				string destinationPath = System.IO.Path.Combine(appImagesDirectory, fileName);
+
+				System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
+
+				TextPassageImagePath = destinationPath;
+
+				// Load Avalonia Bitmap for UI preview rendering
+				using (var stream = System.IO.File.OpenRead(destinationPath))
+				{
+					TextPassageImage = new Bitmap(stream);
+				}
+			}
+		}
+
+		[RelayCommand]
+		private void RemoveTextPassageImage()
+		{
+			RemoveLocalPassageImageFile();
+			TextPassageImagePath = null;
+
+			TextPassageImage?.Dispose();
+			TextPassageImage = null;
+		}
+
+		[RelayCommand]
+		private void SaveTextPassageTask()
+		{
+			// Build a clean, structured payload designed for HTML/WebView parsing
+			var taskPayload = new
+			{
+				Type = "textPassage",
+				Instruction = TextPassageInstructionText,
+				Content = TextPassageContent,
+				ImagePath = TextPassageImagePath,
+				ImageBase64 = !string.IsNullOrEmpty(TextPassageImagePath) && System.IO.File.Exists(TextPassageImagePath)
+					? $"data:image/{System.IO.Path.GetExtension(TextPassageImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(TextPassageImagePath))}"
+					: null,
+				HasImage = !string.IsNullOrEmpty(TextPassageImagePath)
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetTextPassageEditor();
+		}
+
+		[RelayCommand]
+		private void CancelTextPassageTask()
+		{
+			// Clean up temporary copied file if cancelled without saving
+			RemoveLocalPassageImageFile();
+			CloseAndResetTextPassageEditor();
+		}
+
+		private void CloseAndResetTextPassageEditor()
+		{
+			IsTextPassageEditorOpen = false;
+			TextPassageInstructionText = "Read the passage carefully and answer the questions below:";
+			TextPassageContent = string.Empty;
+			TextPassageImagePath = null;
+
+			TextPassageImage?.Dispose();
+			TextPassageImage = null;
+		}
+
+		private void RemoveLocalPassageImageFile()
+		{
+			if (!string.IsNullOrEmpty(TextPassageImagePath))
+			{
+				try
+				{
+					string appImagesDirectory = System.IO.Path.Combine(
+						Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+						"TeacherCompanion",
+						"TaskImages");
+
+					if (TextPassageImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
+						&& System.IO.File.Exists(TextPassageImagePath))
+					{
+						System.IO.File.Delete(TextPassageImagePath);
+					}
+				}
+				catch
+				{
+					// Suppress IO exceptions if file is locked or already deleted
+				}
+			}
+		}
+
+		private async Task<string?> SelectTextPassageImagePathAsync()
+		{
+			TopLevel? topLevel = null;
+
+			if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+			{
+				var targetWindow = desktop.Windows.FirstOrDefault(w => w.IsActive)
+								?? desktop.MainWindow
+								?? desktop.Windows.FirstOrDefault();
+
+				if (targetWindow != null)
+				{
+					topLevel = TopLevel.GetTopLevel(targetWindow);
+				}
+			}
+
+			if (topLevel?.StorageProvider == null || !topLevel.StorageProvider.CanOpen)
+			{
+				return null;
+			}
+
+			var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+			{
+				Title = "Select Text Passage Image",
+				AllowMultiple = false,
+				FileTypeFilter = new[]
+				{
+			FilePickerFileTypes.ImageAll
+		}
+			});
+
+			if (files != null && files.Count > 0)
+			{
+				return files[0].Path.LocalPath;
+			}
+
+			return null;
+		}
+
+		#endregion
+
+		#region True / False Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isTrueFalseEditorOpen = false;
+
+		[ObservableProperty]
+		private string _trueFalseInstructionText = "Read the statements carefully and select True or False:";
+
+		[ObservableProperty]
+		private ObservableCollection<TrueFalseItemViewModel> _editingTrueFalseItems = new();
+
+		private void OpenTrueFalseEditorForNewTask()
+		{
+			TrueFalseInstructionText = "Read the statements carefully and select True or False:";
+			EditingTrueFalseItems.Clear();
+
+			// Add 2 default empty statements to start with
+			EditingTrueFalseItems.Add(new TrueFalseItemViewModel { StatementText = "", IsTrue = true });
+			EditingTrueFalseItems.Add(new TrueFalseItemViewModel { StatementText = "", IsTrue = false });
+
+			IsTrueFalseEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private void AddTrueFalseItem()
+		{
+			EditingTrueFalseItems.Add(new TrueFalseItemViewModel
+			{
+				StatementText = string.Empty,
+				IsTrue = true
+			});
+		}
+
+		[RelayCommand]
+		private void DeleteTrueFalseItem(TrueFalseItemViewModel item)
+		{
+			if (item != null && EditingTrueFalseItems.Contains(item))
+			{
+				EditingTrueFalseItems.Remove(item);
+			}
+		}
+
+		[RelayCommand]
+		private void SaveTrueFalseTask()
+		{
+			// Filter out statements that are empty
+			var validStatements = EditingTrueFalseItems
+				.Where(x => !string.IsNullOrWhiteSpace(x.StatementText))
+				.Select(x => new
+				{
+					statement = x.StatementText.Trim(),
+					isTrue = x.IsTrue
+				})
+				.ToList();
+
+			var taskPayload = new
+			{
+				type = "trueFalse",
+				instruction = TrueFalseInstructionText,
+				statements = validStatements
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetTrueFalseEditor();
+		}
+
+		[RelayCommand]
+		private void CancelTrueFalseTask()
+		{
+			CloseAndResetTrueFalseEditor();
+		}
+
+		private void CloseAndResetTrueFalseEditor()
+		{
+			IsTrueFalseEditorOpen = false;
+			TrueFalseInstructionText = "Read the statements carefully and select True or False:";
+			EditingTrueFalseItems.Clear();
+		}
+
+		#endregion
+
+		#region WH / Open Questions Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isWhQuestionsEditorOpen = false;
+
+		[ObservableProperty]
+		private string _whQuestionsInstructionText = "Answer the following questions in complete sentences:";
+
+		[ObservableProperty]
+		private ObservableCollection<WhQuestionItemViewModel> _editingWhQuestionItems = new();
+
+		private void OpenWhQuestionsEditorForNewTask()
+		{
+			WhQuestionsInstructionText = "Answer the following questions in complete sentences:";
+			EditingWhQuestionItems.Clear();
+
+			// Add 2 default empty questions to start with
+			EditingWhQuestionItems.Add(new WhQuestionItemViewModel { QuestionText = "", AnswerLines = 2 });
+			EditingWhQuestionItems.Add(new WhQuestionItemViewModel { QuestionText = "", AnswerLines = 2 });
+
+			IsWhQuestionsEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private void AddWhQuestionItem()
+		{
+			EditingWhQuestionItems.Add(new WhQuestionItemViewModel
+			{
+				QuestionText = string.Empty,
+				AnswerLines = 2
+			});
+		}
+
+		[RelayCommand]
+		private void DeleteWhQuestionItem(WhQuestionItemViewModel item)
+		{
+			if (item != null && EditingWhQuestionItems.Contains(item))
+			{
+				EditingWhQuestionItems.Remove(item);
+			}
+		}
+
+		[RelayCommand]
+		private void SaveWhQuestionsTask()
+		{
+			// Filter out questions with empty text
+			var validQuestions = EditingWhQuestionItems
+				.Where(x => !string.IsNullOrWhiteSpace(x.QuestionText))
+				.Select(x => new
+				{
+					question = x.QuestionText.Trim(),
+					lines = Math.Clamp(x.AnswerLines, 1, 10)
+				})
+				.ToList();
+
+			var taskPayload = new
+			{
+				type = "whQuestions",
+				instruction = WhQuestionsInstructionText,
+				questions = validQuestions
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetWhQuestionsEditor();
+		}
+
+		[RelayCommand]
+		private void CancelWhQuestionsTask()
+		{
+			CloseAndResetWhQuestionsEditor();
+		}
+
+		private void CloseAndResetWhQuestionsEditor()
+		{
+			IsWhQuestionsEditorOpen = false;
+			WhQuestionsInstructionText = "Answer the following questions in complete sentences:";
+			EditingWhQuestionItems.Clear();
+		}
+
+		#endregion
+
+		#region Multiple Choice Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isMultipleChoiceEditorOpen = false;
+
+		[ObservableProperty]
+		private string _multipleChoiceInstructionText = "Choose the correct answer for each question:";
+
+		[ObservableProperty]
+		private ObservableCollection<MultipleChoiceQuestionViewModel> _editingMultipleChoiceQuestions = new();
+
+		private void OpenMultipleChoiceEditorForNewTask()
+		{
+			MultipleChoiceInstructionText = "Choose the correct answer for each question:";
+			EditingMultipleChoiceQuestions.Clear();
+
+			// Add 1 default question with 3 options
+			AddMultipleChoiceQuestion();
+
+			IsMultipleChoiceEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private void AddMultipleChoiceQuestion()
+		{
+			var question = new MultipleChoiceQuestionViewModel
+			{
+				QuestionText = string.Empty
+			};
+
+			question.AddOption();
+			question.AddOption();
+			question.AddOption();
+
+			if (question.Options.Count > 0)
+			{
+				question.Options[0].IsCorrect = true;
+			}
+
+			EditingMultipleChoiceQuestions.Add(question);
+		}
+
+		[RelayCommand]
+		private void DeleteMultipleChoiceQuestion(MultipleChoiceQuestionViewModel question)
+		{
+			if (question != null && EditingMultipleChoiceQuestions.Contains(question))
+			{
+				EditingMultipleChoiceQuestions.Remove(question);
+			}
+		}
+
+		[RelayCommand]
+		private void SaveMultipleChoiceTask()
+		{
+			var validQuestions = EditingMultipleChoiceQuestions
+				.Where(q => !string.IsNullOrWhiteSpace(q.QuestionText))
+				.Select(q => new
+				{
+					question = q.QuestionText.Trim(),
+					options = q.Options
+						.Where(o => !string.IsNullOrWhiteSpace(o.OptionText))
+						.Select(o => new
+						{
+							text = o.OptionText.Trim(),
+							isCorrect = o.IsCorrect
+						})
+						.ToList()
+				})
+				.Where(q => q.options.Count > 0)
+				.ToList();
+
+			var taskPayload = new
+			{
+				type = "multipleChoice",
+				instruction = MultipleChoiceInstructionText,
+				questions = validQuestions
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetMultipleChoiceEditor();
+		}
+
+		[RelayCommand]
+		private void CancelMultipleChoiceTask()
+		{
+			CloseAndResetMultipleChoiceEditor();
+		}
+
+		private void CloseAndResetMultipleChoiceEditor()
+		{
+			IsMultipleChoiceEditorOpen = false;
+			MultipleChoiceInstructionText = "Choose the correct answer for each question:";
+			EditingMultipleChoiceQuestions.Clear();
+		}
+
+		#endregion
+
+		#region ID / Information Card Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isIdCardEditorOpen = false;
+
+		[ObservableProperty]
+		private string _idCardInstructionText = "Read the text carefully and complete the information card:";
+
+		[ObservableProperty]
+		private string _idCardTitle = "Information Card";
+
+		public ObservableCollection<IdCardFieldItemViewModel> EditingIdCardFields { get; } = new();
+
+		private void OpenIdCardEditorForNewTask()
+		{
+			IdCardInstructionText = "Read the text carefully and complete the information card:";
+			IdCardTitle = "Information Card";
+
+			EditingIdCardFields.Clear();
+			EditingIdCardFields.Add(new IdCardFieldItemViewModel { FieldLabel = "Full Name:" });
+			EditingIdCardFields.Add(new IdCardFieldItemViewModel { FieldLabel = "Age:" });
+			EditingIdCardFields.Add(new IdCardFieldItemViewModel { FieldLabel = "Country:" });
+			EditingIdCardFields.Add(new IdCardFieldItemViewModel { FieldLabel = "Occupation:" });
+
+			IsIdCardEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private void AddIdCardField()
+		{
+			EditingIdCardFields.Add(new IdCardFieldItemViewModel
+			{
+				FieldLabel = string.Empty
+			});
+		}
+
+		[RelayCommand]
+		private void DeleteIdCardField(IdCardFieldItemViewModel field)
+		{
+			if (field != null && EditingIdCardFields.Contains(field))
+			{
+				EditingIdCardFields.Remove(field);
+			}
+		}
+
+		[RelayCommand]
+		private void SaveIdCardTask()
+		{
+			var validFields = EditingIdCardFields
+				.Where(f => !string.IsNullOrWhiteSpace(f.FieldLabel))
+				.Select(f => f.FieldLabel.Trim())
+				.ToList();
+
+			var taskPayload = new
+			{
+				type = "idCard",
+				instruction = IdCardInstructionText,
+				title = IdCardTitle,
+				fields = validFields
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetIdCardEditor();
+		}
+
+		[RelayCommand]
+		private void CancelIdCardTask()
+		{
+			CloseAndResetIdCardEditor();
+		}
+
+		private void CloseAndResetIdCardEditor()
+		{
+			IsIdCardEditorOpen = false;
+			IdCardInstructionText = "Read the text carefully and complete the information card:";
+			IdCardTitle = "Information Card";
+			EditingIdCardFields.Clear();
+		}
+
+		#endregion
+
+		#region Table Extraction Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isTableTaskEditorOpen = false;
+
+		[ObservableProperty]
+		private string _tableInstructionText = "Read the text carefully and complete the table:";
+
+		[ObservableProperty]
+		private int _tableRowCount = 1;
+
+		public ObservableCollection<TableColumnItemViewModel> EditingTableColumns { get; } = new();
+
+		private void OpenTableTaskEditorForNewTask()
+		{
+			TableInstructionText = "Read the text carefully and complete the table:";
+			TableRowCount = 4;
+
+			EditingTableColumns.Clear();
+			EditingTableColumns.Add(new TableColumnItemViewModel { HeaderName = "Name" });
+			EditingTableColumns.Add(new TableColumnItemViewModel { HeaderName = "Age" });
+			EditingTableColumns.Add(new TableColumnItemViewModel { HeaderName = "Country" });
+
+			IsTableTaskEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private void AddTableColumn()
+		{
+			EditingTableColumns.Add(new TableColumnItemViewModel
+			{
+				HeaderName = string.Empty
+			});
+		}
+
+		[RelayCommand]
+		private void DeleteTableColumn(TableColumnItemViewModel column)
+		{
+			if (column != null && EditingTableColumns.Contains(column))
+			{
+				EditingTableColumns.Remove(column);
+			}
+		}
+
+		[RelayCommand]
+		private void SaveTableTask()
+		{
+			var validColumns = EditingTableColumns
+				.Where(c => !string.IsNullOrWhiteSpace(c.HeaderName))
+				.Select(c => c.HeaderName.Trim())
+				.ToList();
+
+			var taskPayload = new
+			{
+				type = "tableExtraction",
+				instruction = TableInstructionText,
+				rowCount = TableRowCount < 1 ? 1 : TableRowCount,
+				columns = validColumns
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetTableTaskEditor();
+		}
+
+		[RelayCommand]
+		private void CancelTableTask()
+		{
+			CloseAndResetTableTaskEditor();
+		}
+
+		private void CloseAndResetTableTaskEditor()
+		{
+			IsTableTaskEditorOpen = false;
+			TableInstructionText = "Read the text carefully and complete the table:";
+			TableRowCount = 4;
+			EditingTableColumns.Clear();
+		}
+
+		#endregion
+
+		#region Written Production Task Editor Modal
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isWrittenProductionEditorOpen = false;
+
+		[ObservableProperty]
+		private string _writtenContextText = string.Empty;
+
+		[ObservableProperty]
+		private string _writtenInstructionText = string.Empty;
+
+		[ObservableProperty]
+		private string _writtenVocabularyText = string.Empty;
+
+		[ObservableProperty]
+		private string _writtenConnectorsText = string.Empty;
+
+		[ObservableProperty]
+		private string _writtenGrammarText = string.Empty;
+
+		[ObservableProperty]
+		private int _writtenLineCount = 8;
+
+		private void OpenWrittenProductionEditorForNewTask()
+		{
+			WrittenContextText = "Your friend is planning to visit your town next summer and wants to learn more about it.";
+			WrittenInstructionText = "Write a paragraph of 60 to 80 words describing your town using the words and connectors from the toolbox.";
+			WrittenVocabularyText = "beautiful, historic, famous, local food, crowded";
+			WrittenConnectorsText = "First, In addition, Because, Finally";
+			WrittenGrammarText = "Use the Present Simple tense and at least 3 adjectives.";
+			WrittenLineCount = 8;
+
+			IsWrittenProductionEditorOpen = true;
+		}
+
+		[RelayCommand]
+		private void SaveWrittenProduction()
+		{
+			var taskPayload = new
+			{
+				type = "writtenProduction",
+				context = WrittenContextText,
+				instruction = WrittenInstructionText,
+				toolbox = new
+				{
+					vocabulary = WrittenVocabularyText,
+					connectors = WrittenConnectorsText,
+					grammar = WrittenGrammarText
+				},
+				lineCount = WrittenLineCount < 3 ? 3 : WrittenLineCount
+			};
+
+			var jsonOptions = new System.Text.Json.JsonSerializerOptions
+			{
+				WriteIndented = true,
+				PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+			};
+
+			string jsonString = System.Text.Json.JsonSerializer.Serialize(taskPayload, jsonOptions);
+
+			if (ActiveCard != null && !string.IsNullOrEmpty(ActiveCard.HtmlContent))
+			{
+				ActiveCard.HtmlContent = AppendTaskToHtmlExamString(ActiveCard.HtmlContent, jsonString);
+			}
+
+			CloseAndResetWrittenProductionEditor();
+		}
+
+		[RelayCommand]
+		private void CancelWrittenProduction()
+		{
+			CloseAndResetWrittenProductionEditor();
+		}
+
+		private void CloseAndResetWrittenProductionEditor()
+		{
+			IsWrittenProductionEditorOpen = false;
+			WrittenContextText = string.Empty;
+			WrittenInstructionText = string.Empty;
+			WrittenVocabularyText = string.Empty;
+			WrittenConnectorsText = string.Empty;
+			WrittenGrammarText = string.Empty;
+			WrittenLineCount = 8;
+		}
+
+		#endregion
+
 		#endregion
 
 		#region Navigation Commands
@@ -1734,10 +2549,19 @@ namespace Teacher_companion.ViewModels
 
 		#endregion
 
-		#region Drawer Commands
+		#region Syllabus Drawer Tree
+
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
+		private bool _isDrawerOpen;
+
+		public ObservableCollection<CheckableCurriculumNode> CheckableCurriculumNodes { get; } = new();
 
 		[RelayCommand]
-		private void ToggleDrawer() => IsDrawerOpen = !IsDrawerOpen;
+		private void ToggleDrawer()
+		{
+			IsDrawerOpen = !IsDrawerOpen;
+		}
 
 		[RelayCommand]
 		private void OpenDrawer() => IsDrawerOpen = true;
@@ -1745,68 +2569,60 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void CloseDrawer() => IsDrawerOpen = false;
 
-		#endregion
-
-		#region Syllabus & Session Management Commands
-
-		[RelayCommand]
-		public async Task LoadSyllabusTreeAsync()
+		public async Task LoadCurriculumTreeAsync()
 		{
-			CurriculumNodes.Clear();
+			// 1. Retrieve entity hierarchy
+			var sequences = await RunDbAsync(async db =>
+				await db.Set<SequenceModel>()
+					.AsNoTracking()
+					.Where(s => s.Level == SelectedGrade)
+					.Include(s => s.Sections)
+						.ThenInclude(sec => sec.Sessions)
+					.OrderBy(s => s.SequenceIndex)
+					.ToListAsync());
+
+			// 2. Build the visual node tree
 			CheckableCurriculumNodes.Clear();
 
-			try
+			foreach (var seq in sequences)
 			{
-				var sequences = await RunDbAsync(async db =>
-					await db.Set<SequenceModel>()
-						.AsNoTracking()
-						.Where(s => s.Level == SelectedGrade)
-						.Include(s => s.Sections)
-							.ThenInclude(sec => sec.Sessions)
-						.OrderBy(s => s.SequenceIndex)
-						.ToListAsync());
-
-				foreach (var seq in sequences)
+				var seqNode = new CheckableCurriculumNode
 				{
-					var seqNode = new CurriculumNodeViewModel { Title = seq.SequenceTitle };
+					Title = string.IsNullOrWhiteSpace(seq.SequenceTitle)
+						? seq.SequenceIdText
+						: $"{seq.SequenceIdText}: {seq.SequenceTitle}",
+					RawEntity = seq
+				};
 
-					foreach (var sec in seq.Sections)
+				foreach (var sec in seq.Sections.OrderBy(s => s.Id))
+				{
+					var secNode = new CheckableCurriculumNode
 					{
-						var secNode = new CurriculumNodeViewModel { Title = sec.SectionTitle };
+						Title = string.IsNullOrWhiteSpace(sec.SectionTitle)
+							? $"Section {sec.Id}"
+							: sec.SectionTitle,
+						RawEntity = sec,
+						Parent = seqNode
+					};
 
-						foreach (var sess in sec.Sessions)
+					foreach (var session in sec.Sessions.OrderBy(s => s.Id))
+					{
+						var sessionNode = new CheckableCurriculumNode
 						{
-							var sessNode = new CurriculumNodeViewModel
-							{
-								Title = sess.SessionTypeName,
-								SessionId = sess.Id
-							};
+							Title = string.IsNullOrWhiteSpace(session.SessionTypeName)
+								? $"Session {session.Id}"
+								: session.SessionTypeName,
+							RawEntity = session,
+							Parent = secNode
+						};
 
-							secNode.Children.Add(sessNode);
-						}
-
-						seqNode.Children.Add(secNode);
+						secNode.Children.Add(sessionNode);
 					}
 
-					CurriculumNodes.Add(seqNode);
-
-					// Wrap the node without modifying its original definition
-					var checkableNode = new CheckableCurriculumNodeViewModel(seqNode);
-					RegisterSessionCheckCallbacks(checkableNode);
-					CheckableCurriculumNodes.Add(checkableNode);
+					seqNode.Children.Add(secNode);
 				}
-			}
-			catch (Exception)
-			{
-				// Intentionally ignored
-			}
-		}
 
-		private void RegisterSessionCheckCallbacks(CheckableCurriculumNodeViewModel node)
-		{
-			foreach (var child in node.Children)
-			{
-				RegisterSessionCheckCallbacks(child);
+				CheckableCurriculumNodes.Add(seqNode);
 			}
 		}
 
@@ -3628,6 +4444,33 @@ namespace Teacher_companion.ViewModels
 			.Count;
 		}
 
+		private string[] GetSelectedSectionTitles()
+		{
+			var sectionTitles = new List<string>();
+
+			foreach (var seqNode in CheckableCurriculumNodes)
+			{
+				// Traverses sequences that are fully (true) or partially (null) checked
+				if (seqNode.IsChecked != false)
+				{
+					foreach (var secNode in seqNode.Children)
+					{
+						// Captures sections that are fully (true) or partially (null) checked
+						if (secNode.IsChecked != false && secNode.RawEntity is SectionModel sec)
+						{
+							string title = string.IsNullOrWhiteSpace(sec.SectionTitle)
+								? $"Section {sec.Id}"
+								: sec.SectionTitle;
+
+							sectionTitles.Add(title);
+						}
+					}
+				}
+			}
+
+			return sectionTitles.ToArray();
+		}
+
 		#endregion
 
 		#region Grade & Class parsing
@@ -4485,6 +5328,371 @@ namespace Teacher_companion.ViewModels
 					return sb.ToString();
 				}
 
+				if (type == "textPassage")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					string content = root.TryGetProperty("content", out var contentProp) ? contentProp.GetString() ?? "" : "";
+					string imgBase64 = root.TryGetProperty("imageBase64", out var imgProp) ? imgProp.GetString() ?? "" : "";
+					bool hasImage = !string.IsNullOrEmpty(imgBase64);
+
+					sb.AppendLine("<div class=\"task-card text-passage-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Instruction Header
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					}
+
+					// Passage Container: Flex layout side-by-side if image exists, or full width if text-only
+					sb.AppendLine("  <div class=\"passage-container\" style=\"display: flex; gap: 16px; align-items: flex-start; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px;\">");
+
+					// Left Column: Reading Passage Content
+					sb.AppendLine("    <div class=\"passage-text\" style=\"flex: 1; color: #334155; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;\">");
+					sb.AppendLine($"      {System.Net.WebUtility.HtmlEncode(content)}");
+					sb.AppendLine("    </div>");
+
+					// Right Column: Optional Passage Image
+					if (hasImage)
+					{
+						sb.AppendLine("    <div class=\"passage-image-container\" style=\"flex-shrink: 0; max-width: 200px;\">");
+						sb.AppendLine($"      <img src=\"{imgBase64}\" style=\"width: 100%; max-height: 250px; object-fit: contain; border-radius: 6px; border: 1px solid #cbd5e1;\" />");
+						sb.AppendLine("    </div>");
+					}
+
+					sb.AppendLine("  </div>");
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
+				if (type == "trueFalse")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					sb.AppendLine("<div class=\"task-card true-false-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Instruction Header
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 12px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					}
+
+					// Statements Container Table / List
+					sb.AppendLine("  <div class=\"true-false-statements\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
+
+					if (root.TryGetProperty("statements", out var statementsProp) && statementsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						int index = 1;
+						foreach (var statementItem in statementsProp.EnumerateArray())
+						{
+							string statementText = statementItem.TryGetProperty("statement", out var st) ? st.GetString() ?? "" : "";
+							bool isTrue = statementItem.TryGetProperty("isTrue", out var it) && it.GetBoolean();
+
+							sb.AppendLine("    <div class=\"tf-row\" style=\"display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+
+							// Statement Number and Text
+							sb.AppendLine("      <div style=\"display: flex; gap: 10px; align-items: flex-start; flex: 1;\">");
+							sb.AppendLine($"        <span style=\"font-weight: 600; color: #64748b; min-width: 20px;\">{index}.</span>");
+							sb.AppendLine($"        <span style=\"color: #334155; font-size: 14px; line-height: 1.5; word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(statementText)}</span>");
+							sb.AppendLine("      </div>");
+
+							// True / False Selection Checkboxes for Printable/Interactive View
+							sb.AppendLine("      <div style=\"display: flex; gap: 12px; align-items: center; flex-shrink: 0; font-weight: 600; font-size: 13px; color: #475569;\">");
+							sb.AppendLine("        <label style=\"display: inline-flex; align-items: center; gap: 4px;\">[ &nbsp; ] T</label>");
+							sb.AppendLine("        <label style=\"display: inline-flex; align-items: center; gap: 4px;\">[ &nbsp; ] F</label>");
+							sb.AppendLine("      </div>");
+
+							sb.AppendLine("    </div>");
+							index++;
+						}
+					}
+
+					sb.AppendLine("  </div>");
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
+				if (type == "whQuestions")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					sb.AppendLine("<div class=\"task-card wh-questions-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Instruction Header
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					}
+
+					// Questions Container
+					sb.AppendLine("  <div class=\"wh-questions-list\" style=\"display: flex; flex-direction: column; gap: 16px;\">");
+
+					if (root.TryGetProperty("questions", out var questionsProp) && questionsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						int index = 1;
+						foreach (var qItem in questionsProp.EnumerateArray())
+						{
+							string questionText = qItem.TryGetProperty("question", out var qt) ? qt.GetString() ?? "" : "";
+							int linesCount = qItem.TryGetProperty("lines", out var l) ? l.GetInt32() : 2;
+
+							sb.AppendLine("    <div class=\"wh-question-item\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
+
+							// Question Label & Text
+							sb.AppendLine("      <div style=\"display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #1e293b; font-weight: 500;\">");
+							sb.AppendLine($"        <span style=\"font-weight: 600; color: #64748b; min-width: 22px;\">{index}.</span>");
+							sb.AppendLine($"        <span style=\"line-height: 1.5; word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(questionText)}</span>");
+							sb.AppendLine("      </div>");
+
+							// Blank Writing Lines
+							sb.AppendLine("      <div class=\"answer-lines\" style=\"padding-left: 30px; display: flex; flex-direction: column; gap: 12px; margin-top: 4px;\">");
+							for (int i = 0; i < linesCount; i++)
+							{
+								sb.AppendLine("        <div style=\"border-bottom: 1px dashed #94a3b8; height: 16px; width: 100%;\"></div>");
+							}
+							sb.AppendLine("      </div>");
+
+							sb.AppendLine("    </div>");
+							index++;
+						}
+					}
+
+					sb.AppendLine("  </div>");
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
+				if (type == "multipleChoice")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					sb.AppendLine("<div class=\"task-card multiple-choice-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					}
+
+					sb.AppendLine("  <div class=\"mc-questions-list\" style=\"display: flex; flex-direction: column; gap: 16px;\">");
+
+					if (root.TryGetProperty("questions", out var questionsProp) && questionsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						int qIndex = 1;
+						foreach (var qItem in questionsProp.EnumerateArray())
+						{
+							string questionText = qItem.TryGetProperty("question", out var qt) ? qt.GetString() ?? "" : "";
+
+							sb.AppendLine("    <div class=\"mc-question-item\" style=\"display: flex; flex-direction: column; gap: 8px;\">");
+
+							// Question Label & Text
+							sb.AppendLine("      <div style=\"display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #1e293b; font-weight: 500;\">");
+							sb.AppendLine($"        <span style=\"font-weight: 600; color: #64748b; min-width: 22px;\">{qIndex}.</span>");
+							sb.AppendLine($"        <span style=\"line-height: 1.5; word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(questionText)}</span>");
+							sb.AppendLine("      </div>");
+
+							// Options Grid (A, B, C, D style)
+							sb.AppendLine("      <div class=\"mc-options\" style=\"padding-left: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 4px;\">");
+
+							if (qItem.TryGetProperty("options", out var optionsProp) && optionsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+							{
+								int optIndex = 0;
+								foreach (var optItem in optionsProp.EnumerateArray())
+								{
+									string optionText = optItem.TryGetProperty("text", out var ot) ? ot.GetString() ?? "" : "";
+									char letter = (char)('A' + optIndex);
+
+									sb.AppendLine("        <div style=\"display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; background: #f8fafc; padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 6px;\">");
+									sb.AppendLine($"          <span style=\"font-weight: 700; color: #6366f1;\">{letter})</span>");
+									sb.AppendLine($"          <span style=\"word-break: break-word;\">{System.Net.WebUtility.HtmlEncode(optionText)}</span>");
+									sb.AppendLine("        </div>");
+
+									optIndex++;
+								}
+							}
+
+							sb.AppendLine("      </div>");
+							sb.AppendLine("    </div>");
+							qIndex++;
+						}
+					}
+
+					sb.AppendLine("  </div>");
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
+				if (type == "idCard")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					string title = root.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? "" : "Information Card";
+
+					sb.AppendLine("<div class=\"task-card id-card-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Instruction Header
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					}
+
+					// ID Card Frame
+					sb.AppendLine("  <div class=\"id-card-frame\" style=\"max-width: 440px; margin: 0 auto; border: 2px solid #0284c7; border-radius: 8px; background: #ffffff; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05);\">");
+
+					// Card Title Header Banner
+					sb.AppendLine($"    <div style=\"background: #0284c7; color: #ffffff; padding: 8px 16px; font-weight: 700; font-size: 14px; text-align: center; text-transform: uppercase; letter-spacing: 0.5px;\">{System.Net.WebUtility.HtmlEncode(title)}</div>");
+
+					// Card Fields List
+					sb.AppendLine("    <div style=\"display: flex; flex-direction: column; gap: 12px; padding: 16px;\">");
+
+					if (root.TryGetProperty("fields", out var fieldsProp) && fieldsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						foreach (var field in fieldsProp.EnumerateArray())
+						{
+							string label = field.ValueKind == System.Text.Json.JsonValueKind.String ? field.GetString() ?? "" : "";
+
+							if (!string.IsNullOrWhiteSpace(label))
+							{
+								// Ensure label ends with a colon for neat layout
+								string formattedLabel = label.EndsWith(":") ? label : label + ":";
+
+								sb.AppendLine("      <div style=\"display: flex; align-items: flex-end; gap: 8px; font-size: 13px;\">");
+								sb.AppendLine($"        <span style=\"font-weight: 700; color: #334155; white-space: nowrap;\">{System.Net.WebUtility.HtmlEncode(formattedLabel)}</span>");
+								sb.AppendLine("        <div style=\"flex: 1; border-bottom: 1px dashed #94a3b8; height: 16px;\"></div>");
+								sb.AppendLine("      </div>");
+							}
+						}
+					}
+
+					sb.AppendLine("    </div>");
+					sb.AppendLine("  </div>");
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
+				if (type == "tableExtraction")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					int rowCount = root.TryGetProperty("rowCount", out var rowProp) && rowProp.TryGetInt32(out int rc) ? rc : 4;
+
+					sb.AppendLine("<div class=\"task-card table-task\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Instruction
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <p class=\"task-instruction\" style=\"font-weight: 600; margin-bottom: 14px; color: #1e293b; text-align: left;\">{System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+					}
+
+					// Table Element
+					sb.AppendLine("  <table style=\"width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px;\">");
+
+					// Table Header Row
+					if (root.TryGetProperty("columns", out var colsProp) && colsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+					{
+						sb.AppendLine("    <thead>");
+						sb.AppendLine("      <tr style=\"background-color: #f1f5f9;\">");
+
+						foreach (var col in colsProp.EnumerateArray())
+						{
+							string colName = col.ValueKind == System.Text.Json.JsonValueKind.String ? col.GetString() ?? "" : "";
+							if (!string.IsNullOrWhiteSpace(colName))
+							{
+								sb.AppendLine($"        <th style=\"border: 1px solid #64748b; padding: 10px; font-weight: 700; color: #0f172a; text-align: center;\">{System.Net.WebUtility.HtmlEncode(colName)}</th>");
+							}
+						}
+
+						sb.AppendLine("      </tr>");
+						sb.AppendLine("    </thead>");
+
+						// Table Body Rows
+						sb.AppendLine("    <tbody>");
+						for (int r = 0; r < rowCount; r++)
+						{
+							sb.AppendLine("      <tr>");
+							foreach (var col in colsProp.EnumerateArray())
+							{
+								string colName = col.ValueKind == System.Text.Json.JsonValueKind.String ? col.GetString() ?? "" : "";
+								if (!string.IsNullOrWhiteSpace(colName))
+								{
+									sb.AppendLine("        <td style=\"border: 1px solid #cbd5e1; padding: 14px 8px; height: 32px;\"></td>");
+								}
+							}
+							sb.AppendLine("      </tr>");
+						}
+						sb.AppendLine("    </tbody>");
+					}
+
+					sb.AppendLine("  </table>");
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
+				if (type == "writtenProduction")
+				{
+					var sb = new System.Text.StringBuilder();
+
+					string context = root.TryGetProperty("context", out var ctx) ? ctx.GetString() ?? "" : "";
+					int lineCount = root.TryGetProperty("lineCount", out var lines) && lines.TryGetInt32(out int l) ? l : 8;
+
+					sb.AppendLine("<div class=\"task-card written-production-task\" style=\"margin: 20px 0; padding: 18px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;\">");
+
+					// Context / Situation
+					if (!string.IsNullOrWhiteSpace(context))
+					{
+						sb.AppendLine($"  <p style=\"font-size: 14px; color: #334155; margin-bottom: 12px; font-style: italic;\">{System.Net.WebUtility.HtmlEncode(context)}</p>");
+					}
+
+					// Toolbox Block
+					if (root.TryGetProperty("toolbox", out var tb))
+					{
+						string vocab = tb.TryGetProperty("vocabulary", out var v) ? v.GetString() ?? "" : "";
+						string connectors = tb.TryGetProperty("connectors", out var c) ? c.GetString() ?? "" : "";
+						string grammar = tb.TryGetProperty("grammar", out var g) ? g.GetString() ?? "" : "";
+
+						if (!string.IsNullOrWhiteSpace(vocab) || !string.IsNullOrWhiteSpace(connectors) || !string.IsNullOrWhiteSpace(grammar))
+						{
+							sb.AppendLine("  <div style=\"border: 1px dashed #f59e0b; background-color: #fffbebfb; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px;\">");
+							sb.AppendLine("    <span style=\"font-weight: 700; color: #b45309; font-size: 12px; text-transform: uppercase; display: block; margin-bottom: 4px;\">🧰 Toolbox</span>");
+
+							if (!string.IsNullOrWhiteSpace(vocab))
+								sb.AppendLine($"    <div style=\"font-size: 12px; color: #1e293b;\"><strong>Vocabulary:</strong> {System.Net.WebUtility.HtmlEncode(vocab)}</div>");
+
+							if (!string.IsNullOrWhiteSpace(connectors))
+								sb.AppendLine($"    <div style=\"font-size: 12px; color: #1e293b;\"><strong>Connectors:</strong> {System.Net.WebUtility.HtmlEncode(connectors)}</div>");
+
+							if (!string.IsNullOrWhiteSpace(grammar))
+								sb.AppendLine($"    <div style=\"font-size: 12px; color: #1e293b;\"><strong>Grammar Hints:</strong> {System.Net.WebUtility.HtmlEncode(grammar)}</div>");
+
+							sb.AppendLine("  </div>");
+						}
+					}
+
+					// Instruction / Bottom Line
+					if (!string.IsNullOrWhiteSpace(instruction))
+					{
+						sb.AppendLine($"  <div style=\"background-color: #f3e8ff; border-left: 4px solid #8b5cf6; padding: 10px; margin-bottom: 16px;\">");
+						sb.AppendLine($"    <p style=\"font-weight: 700; color: #6b21a8; font-size: 13px; margin: 0;\">Task: {System.Net.WebUtility.HtmlEncode(instruction)}</p>");
+						sb.AppendLine("  </div>");
+					}
+
+					// Dotted Writing Lines
+					sb.AppendLine("  <div style=\"margin-top: 10px;\">");
+					for (int i = 0; i < lineCount; i++)
+					{
+						sb.AppendLine("    <div style=\"border-bottom: 1px dotted #94a3b8; height: 26px; width: 100%;\"></div>");
+					}
+					sb.AppendLine("  </div>");
+
+					sb.AppendLine("</div>");
+
+					return sb.ToString();
+				}
+
 				// Fallback for general tasks
 				return $"<div class=\"task-card\" style=\"margin: 20px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px;\"><p><b>{System.Net.WebUtility.HtmlEncode(instruction)}</b></p></div>";
 			}
@@ -4792,6 +6000,93 @@ namespace Teacher_companion.ViewModels
 				CorrectWord = correctWord;
 				OptionsText = optionsText;
 			}
+		}
+
+		public partial class TrueFalseItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _statementText = string.Empty;
+
+			[ObservableProperty]
+			private bool _isTrue = true;
+
+			[RelayCommand]
+			private void SetIsTrue()
+			{
+				IsTrue = true;
+			}
+
+			[RelayCommand]
+			private void SetIsFalse()
+			{
+				IsTrue = false;
+			}
+		}
+
+		public partial class WhQuestionItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _questionText = string.Empty;
+
+			[ObservableProperty]
+			private int _answerLines = 2;
+		}
+
+		public partial class MultipleChoiceQuestionViewModel : ObservableObject
+		{
+			public string QuestionId { get; } = Guid.NewGuid().ToString("N");
+
+			[ObservableProperty]
+			private string _questionText = string.Empty;
+
+			public ObservableCollection<MultipleChoiceOptionViewModel> Options { get; } = new();
+
+			[RelayCommand]
+			public void AddOption()
+			{
+				var opt = new MultipleChoiceOptionViewModel { OptionText = string.Empty, IsCorrect = false };
+				if (Options.Count == 0)
+				{
+					opt.IsCorrect = true;
+				}
+				Options.Add(opt);
+			}
+
+			[RelayCommand]
+			public void DeleteOption(MultipleChoiceOptionViewModel option)
+			{
+				if (option != null && Options.Contains(option))
+				{
+					Options.Remove(option);
+
+					// Ensure at least one option stays selected as correct if available
+					if (option.IsCorrect && Options.Count > 0)
+					{
+						Options[0].IsCorrect = true;
+					}
+				}
+			}
+		}
+
+		public partial class MultipleChoiceOptionViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _optionText = string.Empty;
+
+			[ObservableProperty]
+			private bool _isCorrect = false;
+		}
+
+		public partial class IdCardFieldItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _fieldLabel = string.Empty;
+		}
+
+		public partial class TableColumnItemViewModel : ObservableObject
+		{
+			[ObservableProperty]
+			private string _headerName = string.Empty;
 		}
 
 		#endregion

@@ -159,4 +159,44 @@ namespace Teacher_companion
             throw new NotImplementedException();
         }
     }
+
+	public class IsTrueConverter : IValueConverter
+	{
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			if (value is bool isTrue && isTrue)
+			{
+				// Active background brush for True selection (Emerald Green / Accent)
+				return SolidColorBrush.Parse("#10B981");
+			}
+
+			// Default inactive button background
+			return SolidColorBrush.Parse("#334155");
+		}
+
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			throw new NotImplementedException();
+		}
+	}
+
+	public class IsFalseConverter : IValueConverter
+	{
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			if (value is bool isTrue && !isTrue)
+			{
+				// Active background brush for False selection (Rose Red / Highlight)
+				return SolidColorBrush.Parse("#EF4444");
+			}
+
+			// Default inactive button background
+			return SolidColorBrush.Parse("#334155");
+		}
+
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			throw new NotImplementedException();
+		}
+	}
 }

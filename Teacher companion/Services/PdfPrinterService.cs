@@ -7,7 +7,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Teacher_companion.Documents;
-using Teacher_companion.Pdf;
 using Teacher_companion.Services.Pdf;
 using TeacherCompanion.Models;
 

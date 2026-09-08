@@ -271,23 +271,6 @@ namespace Teacher_companion
             {
                 Debug.WriteLine($"LibVLC pre-heating ignored: {ex.Message}");
             }
-
-            // Local AI pre-heating
-            try
-            {
-                string modelPath = Path.Combine(
-                    AppDomain.CurrentDomain.BaseDirectory,
-                    "Assets",
-                    "Models",
-                    "qwen.gguf");
-
-                LocalQwenAiService.Instance.InitializeModel(modelPath);
-                Debug.WriteLine("Local Qwen AI pre-heating complete.");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Local AI pre-heating ignored: {ex.Message}");
-            }
         }
     }
 }

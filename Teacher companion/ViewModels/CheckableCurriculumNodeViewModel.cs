@@ -7,8 +7,8 @@ using Teacher_companion.ViewModels;
 public partial class CheckableCurriculumNodeViewModel : ObservableObject
 {
 	private bool? _isChecked = false;
+	private bool _isUpdatingParentOrChildren = false;
 
-	// Reference to your original immutable node
 	public CurriculumNodeViewModel OriginalNode { get; }
 
 	public string Title => OriginalNode.Title;
@@ -34,60 +34,60 @@ public partial class CheckableCurriculumNodeViewModel : ObservableObject
 	public bool? IsChecked
 	{
 		get => _isChecked;
-		set
-		{
-			if (SetProperty(ref _isChecked, value))
-			{
-				// Cascade checks down to all children
-				if (value.HasValue)
-				{
-					foreach (var child in Children)
-					{
-						child.SetIsCheckedFromParent(value.Value);
-					}
-				}
-
-				// Propagate tri-state upward to parent
-				Parent?.UpdateParentCheckState();
-
-				// Trigger session logic if a session leaf is checked
-				if (value == true && IsSession && SessionId > 0)
-				{
-					OnSessionChecked?.Invoke(SessionId);
-				}
-			}
-		}
+		set => SetIsChecked(value, updateParent: true, updateChildren: true);
 	}
 
-	private void SetIsCheckedFromParent(bool value)
+	private void SetIsChecked(bool? value, bool updateParent, bool updateChildren)
 	{
-		_isChecked = value;
-		OnPropertyChanged(nameof(IsChecked));
+		if (_isChecked == value || _isUpdatingParentOrChildren)
+			return;
 
-		foreach (var child in Children)
+		_isUpdatingParentOrChildren = true;
+
+		try
 		{
-			child.SetIsCheckedFromParent(value);
+			bool? oldValue = _isChecked;
+			_isChecked = value;
+			OnPropertyChanged(nameof(IsChecked));
+
+			// 1. Cascade down to children
+			if (updateChildren && value.HasValue)
+			{
+				foreach (var child in Children)
+				{
+					child.SetIsChecked(value.Value, updateParent: false, updateChildren: true);
+				}
+			}
+
+			// 2. Propagate up to parent
+			if (updateParent)
+			{
+				Parent?.UpdateParentCheckState();
+			}
+
+			// 3. Trigger callback only when state becomes true (prevent duplicates)
+			if (value == true && oldValue != true && IsSession && SessionId > 0)
+			{
+				OnSessionChecked?.Invoke(SessionId);
+			}
 		}
-
-		if (value && IsSession && SessionId > 0)
+		finally
 		{
-			OnSessionChecked?.Invoke(SessionId);
+			_isUpdatingParentOrChildren = false;
 		}
 	}
 
 	private void UpdateParentCheckState()
 	{
+		if (Children.Count == 0)
+			return;
+
 		bool allChecked = Children.All(c => c.IsChecked == true);
 		bool allUnchecked = Children.All(c => c.IsChecked == false);
 
-		if (allChecked)
-			_isChecked = true;
-		else if (allUnchecked)
-			_isChecked = false;
-		else
-			_isChecked = null;
+		bool? targetState = allChecked ? true : allUnchecked ? false : null;
 
-		OnPropertyChanged(nameof(IsChecked));
-		Parent?.UpdateParentCheckState();
+		// Set state for parent, but do NOT push back down to children
+		SetIsChecked(targetState, updateParent: true, updateChildren: false);
 	}
 }
