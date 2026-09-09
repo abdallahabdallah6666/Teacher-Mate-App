@@ -30,6 +30,7 @@ namespace Teacher_companion.ViewModels
 		private CancellationTokenSource? _autoSaveCts;
 		private readonly GeminiService _geminiService;
 		private readonly int _selecetdClassroomId;
+		private string _textContent;
 
 		#endregion
 
@@ -39,7 +40,7 @@ namespace Teacher_companion.ViewModels
 		{
 			_windowService = windowService;
 			_geminiService = new GeminiService();
-
+			_textContent = "";
 			_selecetdClassroomId = App.ClassData?.SelectedClassroomId ?? 0;
 
 			TeacherName = App.AccountService.FullName;
@@ -50,6 +51,7 @@ namespace Teacher_companion.ViewModels
 
 			SelectedClass = NormalizeClassName(rawClass);
 			SelectedGrade = NormalizeGradeToDbLevel(rawGrade);
+
 
 			if (SelectedGrade.Contains('4'))
 			{ 
@@ -77,6 +79,7 @@ namespace Teacher_companion.ViewModels
 					LoadExamsFromDbAsync(),
 					LoadCurriculumTreeAsync()
 				);
+				SelectDefaultSequences();
 			}
 			catch (Exception ex)
 			{
@@ -119,6 +122,77 @@ namespace Teacher_companion.ViewModels
 				card.IsActiveExam &&
 				card.ClassroomId == _selecetdClassroomId)
 				?? AvailableCards.FirstOrDefault();
+		}
+
+		public void SelectDefaultSequences()
+		{
+			// Determine how many sequences to check based on the grade character
+			int countToSelect = 0;
+
+			if (SelectedGrade != null)
+			{
+				if (SelectedGrade.Contains('3') || SelectedGrade.Contains('4'))
+				{
+					countToSelect = 2;
+				}
+				else if (SelectedGrade.Contains('5'))
+				{
+					countToSelect = 1;
+				}
+			}
+
+			// Uncheck all nodes first to reset the state
+			foreach (var node in CheckableCurriculumNodes)
+			{
+				node.IsChecked = false;
+			}
+
+			// Check the required number of sequences from the top
+			for (int i = 0; i < Math.Min(countToSelect, CheckableCurriculumNodes.Count); i++)
+			{
+				CheckableCurriculumNodes[i].IsChecked = true;
+			}
+		}
+
+		public void SelectSequencesForTerm(int term)
+		{
+			if (SelectedGrade == null || term < 1 || term > 3)
+				return;
+
+			int skip = 0;
+			int take = 0;
+
+			if (SelectedGrade.Contains('3'))
+			{
+				// 6 sequences -> 2, 2, 2
+				take = 2;
+				skip = (term - 1) * 2;
+			}
+			else if (SelectedGrade.Contains('4'))
+			{
+				// 5 sequences -> 2, 2, 1
+				if (term == 1) { skip = 0; take = 2; }
+				else if (term == 2) { skip = 2; take = 2; }
+				else if (term == 3) { skip = 4; take = 1; }
+			}
+			else if (SelectedGrade.Contains('5'))
+			{
+				// 3 sequences -> 1, 1, 1
+				take = 1;
+				skip = term - 1;
+			}
+
+			// Reset all nodes
+			foreach (var node in CheckableCurriculumNodes)
+			{
+				node.IsChecked = false;
+			}
+
+			// Check target range safely
+			for (int i = skip; i < skip + take && i < CheckableCurriculumNodes.Count; i++)
+			{
+				CheckableCurriculumNodes[i].IsChecked = true;
+			}
 		}
 
 		#endregion
@@ -169,6 +243,10 @@ namespace Teacher_companion.ViewModels
 
 		[ObservableProperty]
 		private string _selectedTerm = "First";
+
+		[ObservableProperty]
+		private int _term = 1;
+		
 
 		public List<string> AvailableTerms { get; } = new() { "First", "Second", "Third" };
 
@@ -222,6 +300,10 @@ namespace Teacher_companion.ViewModels
 		{
 			_ = FetchCardsForCurrentTermAsync();
 			SelectActiveCard();
+			Term = SelectedTerm.Contains('1') || SelectedTerm.Contains("First") ? 1 :
+				   SelectedTerm.Contains('2') || SelectedTerm.Contains("Second") ? 2 :
+				   SelectedTerm.Contains('3') || SelectedTerm.Contains("Third") ? 3 : 1;
+			SelectSequencesForTerm(Term);
 		}
 
 		public bool IsWebViewOpen => !(IsDrawerOpen || IsLibraryOverlayOpen || IsConfirmModalOpen || IsAiGenerating ||
@@ -1783,25 +1865,18 @@ namespace Teacher_companion.ViewModels
 		[NotifyPropertyChangedFor(nameof(IsWebViewOpen))]
 		private bool _isTextPassageEditorOpen = false;
 
-		// Task metadata & content properties
 		[ObservableProperty]
-		private string _textPassageInstructionText = "Read the passage carefully and answer the questions below:";
-
-		[ObservableProperty]
-		private string _textPassageContent = string.Empty;
-
-		[ObservableProperty]
-		private Bitmap? _textPassageImage;
-
-		[ObservableProperty]
-		private string? _textPassageImagePath;
+		private TextPassageItemViewModel _editingTextPassage = new();
 
 		private void OpenTextPassageEditorForNewTask()
 		{
-			TextPassageInstructionText = "Read the passage carefully and answer the questions below:";
-			TextPassageContent = string.Empty;
-			TextPassageImagePath = null;
-			TextPassageImage = null;
+			EditingTextPassage = new TextPassageItemViewModel
+			{
+				InstructionText = "Read the passage carefully and answer the questions below:",
+				Content = string.Empty,
+				ImagePath = null,
+				Image = null
+			};
 
 			IsTextPassageEditorOpen = true;
 		}
@@ -1812,7 +1887,7 @@ namespace Teacher_companion.ViewModels
 			var sourcePath = await SelectTextPassageImagePathAsync();
 			if (!string.IsNullOrEmpty(sourcePath) && System.IO.File.Exists(sourcePath))
 			{
-				// Clean up previous image if replacing an existing one in local app storage
+				// Clean up previous image if replacing an existing one
 				RemoveLocalPassageImageFile();
 
 				string appImagesDirectory = System.IO.Path.Combine(
@@ -1827,12 +1902,11 @@ namespace Teacher_companion.ViewModels
 
 				System.IO.File.Copy(sourcePath, destinationPath, overwrite: true);
 
-				TextPassageImagePath = destinationPath;
+				EditingTextPassage.ImagePath = destinationPath;
 
-				// Load Avalonia Bitmap for UI preview rendering
 				using (var stream = System.IO.File.OpenRead(destinationPath))
 				{
-					TextPassageImage = new Bitmap(stream);
+					EditingTextPassage.Image = new Bitmap(stream);
 				}
 			}
 		}
@@ -1841,26 +1915,25 @@ namespace Teacher_companion.ViewModels
 		private void RemoveTextPassageImage()
 		{
 			RemoveLocalPassageImageFile();
-			TextPassageImagePath = null;
+			EditingTextPassage.ImagePath = null;
 
-			TextPassageImage?.Dispose();
-			TextPassageImage = null;
+			EditingTextPassage.Image?.Dispose();
+			EditingTextPassage.Image = null;
 		}
 
 		[RelayCommand]
 		private void SaveTextPassageTask()
 		{
-			// Build a clean, structured payload designed for HTML/WebView parsing
 			var taskPayload = new
 			{
 				Type = "textPassage",
-				Instruction = TextPassageInstructionText,
-				Content = TextPassageContent,
-				ImagePath = TextPassageImagePath,
-				ImageBase64 = !string.IsNullOrEmpty(TextPassageImagePath) && System.IO.File.Exists(TextPassageImagePath)
-					? $"data:image/{System.IO.Path.GetExtension(TextPassageImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(TextPassageImagePath))}"
+				Instruction = EditingTextPassage.InstructionText,
+				Content = EditingTextPassage.Content,
+				ImagePath = EditingTextPassage.ImagePath,
+				ImageBase64 = !string.IsNullOrEmpty(EditingTextPassage.ImagePath) && System.IO.File.Exists(EditingTextPassage.ImagePath)
+					? $"data:image/{System.IO.Path.GetExtension(EditingTextPassage.ImagePath).TrimStart('.')};base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(EditingTextPassage.ImagePath))}"
 					: null,
-				HasImage = !string.IsNullOrEmpty(TextPassageImagePath)
+				HasImage = !string.IsNullOrEmpty(EditingTextPassage.ImagePath)
 			};
 
 			var jsonOptions = new System.Text.Json.JsonSerializerOptions
@@ -1882,7 +1955,6 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void CancelTextPassageTask()
 		{
-			// Clean up temporary copied file if cancelled without saving
 			RemoveLocalPassageImageFile();
 			CloseAndResetTextPassageEditor();
 		}
@@ -1890,17 +1962,14 @@ namespace Teacher_companion.ViewModels
 		private void CloseAndResetTextPassageEditor()
 		{
 			IsTextPassageEditorOpen = false;
-			TextPassageInstructionText = "Read the passage carefully and answer the questions below:";
-			TextPassageContent = string.Empty;
-			TextPassageImagePath = null;
 
-			TextPassageImage?.Dispose();
-			TextPassageImage = null;
+			EditingTextPassage.Image?.Dispose();
+			EditingTextPassage = new TextPassageItemViewModel();
 		}
 
 		private void RemoveLocalPassageImageFile()
 		{
-			if (!string.IsNullOrEmpty(TextPassageImagePath))
+			if (!string.IsNullOrEmpty(EditingTextPassage?.ImagePath))
 			{
 				try
 				{
@@ -1909,15 +1978,15 @@ namespace Teacher_companion.ViewModels
 						"TeacherCompanion",
 						"TaskImages");
 
-					if (TextPassageImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
-						&& System.IO.File.Exists(TextPassageImagePath))
+					if (EditingTextPassage.ImagePath.StartsWith(appImagesDirectory, StringComparison.OrdinalIgnoreCase)
+						&& System.IO.File.Exists(EditingTextPassage.ImagePath))
 					{
-						System.IO.File.Delete(TextPassageImagePath);
+						System.IO.File.Delete(EditingTextPassage.ImagePath);
 					}
 				}
 				catch
 				{
-					// Suppress IO exceptions if file is locked or already deleted
+					// Suppress IO exceptions
 				}
 			}
 		}
@@ -1947,10 +2016,7 @@ namespace Teacher_companion.ViewModels
 			{
 				Title = "Select Text Passage Image",
 				AllowMultiple = false,
-				FileTypeFilter = new[]
-				{
-			FilePickerFileTypes.ImageAll
-		}
+				FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
 			});
 
 			if (files != null && files.Count > 0)
@@ -2984,37 +3050,47 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
+				var sectionTitles = GetSelectedSectionTitles();
+				ActiveSectionTitle = sectionTitles.Length > 0
+				? string.Join(", ", sectionTitles)
+				: "Section 01";
+
+				var sequenceTitles = GetSelectedSequenceTitles();
+				ActiveSequenceTitle = sequenceTitles.Length > 0
+				? string.Join(", ", sectionTitles)
+				: "Sequence 01";
+
 				// ---------------------------------------------------------
 				// SHOW INITIAL LOADING STATE
 				// ---------------------------------------------------------
 				await Dispatcher.UIThread.InvokeAsync(() =>
 				{
-					AiStatusMessage = "Choosing tasks randomly...";
+					AiStatusMessage = "Selecting grade-appropriate tasks...";
 
 					string initialLoadingHtml = """
-				<div style="text-align: center; padding: 40px; font-family: sans-serif; color: #555;">
-					<div class="spinner"
-						 style="border: 4px solid #f3f3f3;
-								border-top: 4px solid #3498db;
-								border-radius: 50%;
-								width: 36px;
-								height: 36px;
-								animation: spin 1s linear infinite;
-								margin: 0 auto 15px auto;">
-					</div>
+<div style="text-align: center; padding: 40px; font-family: sans-serif; color: #555;">
+	<div class="spinner"
+		 style="border: 4px solid #f3f3f3;
+				border-top: 4px solid #3498db;
+				border-radius: 50%;
+				width: 36px;
+				height: 36px;
+				animation: spin 1s linear infinite;
+				margin: 0 auto 15px auto;">
+	</div>
 
-					<p style="font-size: 16px; font-weight: bold; margin: 0;">
-						Generating AI Exam Tasks...
-					</p>
+	<p style="font-size: 16px; font-weight: bold; margin: 0;">
+		Generating AI Exam Tasks...
+	</p>
 
-					<style>
-						@keyframes spin {
-							0% { transform: rotate(0deg); }
-							100% { transform: rotate(360deg); }
-						}
-					</style>
-				</div>
-				""";
+	<style>
+		@keyframes spin {
+			0% { transform: rotate(0deg); }
+			100% { transform: rotate(360deg); }
+		}
+	</style>
+</div>
+""";
 
 					ActiveCard.HtmlContent =
 						UpdateCellContentById(
@@ -3024,27 +3100,93 @@ namespace Teacher_companion.ViewModels
 				});
 
 				// ---------------------------------------------------------
-				// AVAILABLE TASKS
+				// MASTER TASK REPOSITORY
 				// ---------------------------------------------------------
-				var availableTasks =
-					new Dictionary<int, (string Name, Func<CancellationToken, Task> Action)>()
-					{
-					{ 2, ("Fill in the Blanks", GenerateFillInBlanksTaskAsync) },
-					{ 3, ("Matching Task", GenerateMatchingTaskAsync) },
-					{ 4, ("Word Unscramble", GenerateWordUnscrambleTaskAsync) },
-					{ 7, ("Sentence Scramble", GenerateSentenceScrambleTaskAsync) },
-					{ 8, ("Handwriting Task", GenerateHandwritingTaskAsync) },
-					{ 9, ("Odd One Out", GenerateOddOneOutTaskAsync) },
-					{ 10, ("Category Sorting", GenerateCategorySortingTaskAsync) }
-					};
+				var availableTasks = new Dictionary<int, (string Name, Func<CancellationToken, Task> Action)>()
+		{
+			{ 2, ("Fill in the Blanks", GenerateFillInBlanksTaskAsync) },
+			{ 3, ("Matching Task", GenerateMatchingTaskAsync) },
+			{ 4, ("Word Unscramble", GenerateWordUnscrambleTaskAsync) },
+			{ 7, ("Sentence Scramble", GenerateSentenceScrambleTaskAsync) },
+			{ 8, ("Handwriting Task", GenerateHandwritingTaskAsync) },
+			{ 9, ("Odd One Out", GenerateOddOneOutTaskAsync) },
+			{ 10, ("Category Sorting", GenerateCategorySortingTaskAsync) },
+			{ 11, ("Text Passage", GenerateTextPassageTaskAsync) },
+			{ 12, ("True / False", GenerateTrueFalseTaskAsync) },
+			{ 13, ("WH Questions", GenerateWhQuestionsTaskAsync) },
+			{ 14, ("Multiple Choice", GenerateMultipleChoiceTaskAsync) },
+			{ 15, ("ID / Information Card", GenerateIdCardTaskAsync) },
+			{ 16, ("Table Extraction", GenerateTableTaskAsync) },
+			{ 17, ("Written Production", GenerateWrittenProductionTaskAsync) }
+		};
+
+				// Text-related comprehension pool: T/F (12), WH (13), MCQ (14), ID Card (15), Table (16)
+				var textRelatedPool = new List<int> { 12, 13, 14, 15, 16 };
 
 				// ---------------------------------------------------------
-				// RANDOMLY SELECT 3 TASKS
+				// GRADE-AWARE TASK SELECTION LOGIC (4 TASKS PER EXAM)
 				// ---------------------------------------------------------
-				var selectedTaskIds = availableTasks.Keys
-					.OrderBy(_ => Random.Shared.Next())
-					.Take(3)
-					.ToList();
+				var selectedTaskIds = new List<int>();
+
+				if (!string.IsNullOrEmpty(SelectedGrade) && SelectedGrade.Contains('3'))
+				{
+					// 3rd Grade: 4 random tasks from allowed pool
+					// Forbidden: 11 (Text), 12 (T/F), 14 (MCQ), 15 (ID Card), 16 (Table), 17 (Written Prod)
+					var forbidden3rdGrade = new HashSet<int> { 11, 12, 14, 15, 16, 17 };
+
+					var allowedPool = availableTasks.Keys
+						.Where(id => !forbidden3rdGrade.Contains(id))
+						.OrderBy(_ => Random.Shared.Next())
+						.Take(4)
+						.ToList();
+
+					selectedTaskIds.AddRange(allowedPool);
+				}
+				else if (!string.IsNullOrEmpty(SelectedGrade) && SelectedGrade.Contains('4'))
+				{
+					// 4th Grade: Mandatory Text Passage (11) + 1 Text-Related Task + 2 general random tasks
+					// Forbidden: 17 (Written Production)
+					selectedTaskIds.Add(11); // Task 1: Text Passage
+
+					// Task 2: Mandatory Text-Related Task
+					int textRelatedTask = textRelatedPool
+						.OrderBy(_ => Random.Shared.Next())
+						.First();
+					selectedTaskIds.Add(textRelatedTask);
+
+					// Tasks 3 & 4: Remaining random tasks
+					var forbidden4thGrade = new HashSet<int> { 11, 17, textRelatedTask };
+
+					var remainingPool = availableTasks.Keys
+						.Where(id => !forbidden4thGrade.Contains(id))
+						.OrderBy(_ => Random.Shared.Next())
+						.Take(2)
+						.ToList();
+
+					selectedTaskIds.AddRange(remainingPool);
+				}
+				else // Default / 5th Grade
+				{
+					// 5th Grade: Mandatory Text Passage (11) + 1 Text-Related Task + 1 general random task + Written Production (17)
+					selectedTaskIds.Add(11); // Task 1: Text Passage
+
+					// Task 2: Mandatory Text-Related Task
+					int textRelatedTask = textRelatedPool
+						.OrderBy(_ => Random.Shared.Next())
+						.First();
+					selectedTaskIds.Add(textRelatedTask);
+
+					// Task 3: 1 random task from remaining pool
+					var forbidden5thGrade = new HashSet<int> { 11, 17, textRelatedTask };
+
+					var middleTask = availableTasks.Keys
+						.Where(id => !forbidden5thGrade.Contains(id))
+						.OrderBy(_ => Random.Shared.Next())
+						.First();
+
+					selectedTaskIds.Add(middleTask); // Task 3
+					selectedTaskIds.Add(17);          // Task 4: Written Production last
+				}
 
 				// ---------------------------------------------------------
 				// CLEAR LOADING HTML
@@ -3065,6 +3207,7 @@ namespace Teacher_companion.ViewModels
 				// GENERATE SELECTED TASKS
 				// ---------------------------------------------------------
 				int currentTaskIndex = 1;
+				int totalTasks = selectedTaskIds.Count;
 
 				foreach (var taskId in selectedTaskIds)
 				{
@@ -3074,13 +3217,10 @@ namespace Teacher_companion.ViewModels
 
 					await Dispatcher.UIThread.InvokeAsync(() =>
 					{
-						AiStatusMessage =
-							$"Generating task {currentTaskIndex}/3: {task.Name}...";
+						AiStatusMessage = $"Generating task {currentTaskIndex}/{totalTasks}: {task.Name}...";
 					});
 
-					// IMPORTANT:
-					// Do NOT dispatch the whole task to the UI thread.
-					// Gemini HTTP requests should run asynchronously in the background.
+					// Execute AI generation in background thread
 					await task.Action(cancellationToken);
 
 					currentTaskIndex++;
@@ -4364,6 +4504,953 @@ namespace Teacher_companion.ViewModels
 				$"{lastException?.Message ?? "Invalid format returned."}");
 		}
 
+		private async Task GenerateIdCardTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+				? "General A1 Primary English"
+				: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+			// Extract generated text passage content if present
+			string passageText = !string.IsNullOrWhiteSpace(_textContent) ? _textContent : string.Empty;
+
+			string passageContext = !string.IsNullOrWhiteSpace(passageText)
+				? $"Reading Passage Context:\n\"{passageText}\"\n\nTask Requirement: Create an ID / Information Card based specifically on the details provided in the passage above (e.g., extract the person's name, age, pet, color, etc.)."
+				: "Task Requirement: Create a general ID / Information Card for primary school English pupils.";
+
+			string prompt = $$"""
+Curriculum Context:
+{{contextInfo}}
+
+{{passageContext}}
+
+Rules:
+- Generate an appropriate instruction string (e.g., "Read the text carefully and complete the information card:").
+- Generate a card title matching the subject (e.g., "Student Profile", "Identity Card", "Pet Card").
+- Generate 4 to 6 relevant field labels corresponding to the information present in the text passage (e.g., "Name:", "Age:", "Pet:", "Favorite Color:").
+- Field labels must be concise, relevant to young A1 learners, and formatted nicely.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Read the text carefully and complete the information card:",
+  "title": "Information Card",
+  "fields": [
+    { "label": "Full Name:" },
+    { "label": "Age:" },
+    { "label": "Country:" },
+    { "label": "Favorite Food:" }
+  ]
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, an assistant for primary school English teachers.
+
+Generate high-quality A1 English Information Card tasks based on the provided text passage or curriculum context.
+
+STRICT RULES:
+- Generate 4 to 6 field labels directly extractable from the provided reading passage (if available).
+- Field labels should end with a colon or be clear attribute names.
+
+Return ONLY a valid JSON object.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					if (!root.TryGetProperty("fields", out var fieldsProp) ||
+						fieldsProp.ValueKind != JsonValueKind.Array)
+					{
+						continue;
+					}
+
+					var generatedFields = new List<IdCardFieldItemViewModel>();
+
+					foreach (var fieldElement in fieldsProp.EnumerateArray())
+					{
+						string label = string.Empty;
+						if (fieldElement.TryGetProperty("label", out var l))
+						{
+							label = l.GetString()?.Trim() ?? "";
+						}
+
+						if (!string.IsNullOrWhiteSpace(label))
+						{
+							generatedFields.Add(new IdCardFieldItemViewModel
+							{
+								FieldLabel = label
+							});
+						}
+					}
+
+					if (generatedFields.Count < 3)
+						continue;
+
+					string instruction = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? "Read the text carefully and complete the information card:"
+						: "Read the text carefully and complete the information card:";
+
+					string title = root.TryGetProperty("title", out var titleProp)
+						? titleProp.GetString()?.Trim() ?? "Information Card"
+						: "Information Card";
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						IdCardInstructionText = instruction;
+						IdCardTitle = title;
+						EditingIdCardFields.Clear();
+
+						foreach (var field in generatedFields)
+						{
+							EditingIdCardFields.Add(field);
+						}
+
+						SaveIdCardTask();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				EditingIdCardFields.Clear();
+			});
+
+			throw new InvalidOperationException(
+				$"ID Card task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
+		private async Task GenerateTableTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+				? "General A1 Primary English"
+				: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+			// Extract generated text passage content if present
+			string passageText = !string.IsNullOrWhiteSpace(_textContent) ? _textContent : string.Empty;
+
+			string passageContext = !string.IsNullOrWhiteSpace(passageText)
+				? $"Reading Passage Context:\n\"{passageText}\"\n\nTask Requirement: Create a Table Extraction exercise based specifically on extracting structured information from the reading passage above."
+				: "Task Requirement: Create a general Table Extraction exercise for primary school English pupils.";
+
+			string prompt = $$"""
+Curriculum Context:
+{{contextInfo}}
+
+{{passageContext}}
+
+Rules:
+- Generate an instruction string for a table extraction exercise (e.g., "Read the text carefully and complete the table:").
+- Set rowCount to an integer between 2 and 5 corresponding to the entities/items mentioned in the passage (or standard rows needed).
+- Generate 3 to 5 clear, concise table column headers directly matching information provided in the passage (e.g., "Name", "Age", "Pet", "City").
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Read the text carefully and complete the table:",
+  "rowCount": 3,
+  "columns": [
+    { "headerName": "Name" },
+    { "headerName": "Age" },
+    { "headerName": "City" }
+  ]
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, an assistant for primary school English teachers.
+
+Generate high-quality A1 English Table Extraction tasks with clear column headers directly extractable from the provided text passage or curriculum context.
+
+STRICT RULES:
+- Column headers must directly align with details mentioned in the provided text passage (if present).
+- Generate 3 to 5 column headers appropriate for A1 primary school learners.
+- Set rowCount to an integer between 2 and 6.
+
+Return ONLY a valid JSON object.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					if (!root.TryGetProperty("columns", out var colsProp) ||
+						colsProp.ValueKind != JsonValueKind.Array)
+					{
+						continue;
+					}
+
+					var generatedColumns = new List<TableColumnItemViewModel>();
+
+					foreach (var colElement in colsProp.EnumerateArray())
+					{
+						string headerName = string.Empty;
+						if (colElement.TryGetProperty("headerName", out var h))
+						{
+							headerName = h.GetString()?.Trim() ?? "";
+						}
+						else if (colElement.ValueKind == JsonValueKind.String)
+						{
+							headerName = colElement.GetString()?.Trim() ?? "";
+						}
+
+						if (!string.IsNullOrWhiteSpace(headerName))
+						{
+							generatedColumns.Add(new TableColumnItemViewModel
+							{
+								HeaderName = headerName
+							});
+						}
+					}
+
+					if (generatedColumns.Count < 2)
+						continue;
+
+					string instruction = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? "Read the text carefully and complete the table:"
+						: "Read the text carefully and complete the table:";
+
+					int rowCount = root.TryGetProperty("rowCount", out var rcProp) && rcProp.TryGetInt32(out int rc)
+						? Math.Clamp(rc, 1, 10)
+						: 4;
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						TableInstructionText = instruction;
+						TableRowCount = rowCount;
+						EditingTableColumns.Clear();
+
+						foreach (var column in generatedColumns)
+						{
+							EditingTableColumns.Add(column);
+						}
+
+						SaveTableTask();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				EditingTableColumns.Clear();
+			});
+
+			throw new InvalidOperationException(
+				$"Table Extraction task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
+		private async Task GenerateMultipleChoiceTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+				? "General A1 Primary English"
+				: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+			// Extract generated text passage content if present
+			string passageText = !string.IsNullOrWhiteSpace(_textContent) ? _textContent : string.Empty;
+
+			string passageContext = !string.IsNullOrWhiteSpace(passageText)
+				? $"Reading Passage Context:\n\"{passageText}\"\n\nTask Requirement: Generate reading comprehension questions based specifically on the facts provided in the passage above."
+				: "Task Requirement: Generate general A1 multiple choice questions based on the curriculum context.";
+
+			string prompt = $$"""
+Curriculum Context:
+{{contextInfo}}
+
+{{passageContext}}
+
+Rules:
+- Generate 3 to 4 multiple choice questions suitable for young A1 learners.
+- If a text passage is provided, questions MUST directly test comprehension of that passage.
+- Each question must have 3 or 4 options.
+- EXACTLY ONE option per question must be correct (isCorrect = true), and the others false.
+- Vocabulary and questions must be clear, concise, and age-appropriate.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Choose the correct answer for each question:",
+  "questions": [
+    {
+      "question": "How old is Tom?",
+      "options": [
+        { "text": "Eight years old", "isCorrect": true },
+        { "text": "Ten years old", "isCorrect": false },
+        { "text": "Five years old", "isCorrect": false }
+      ]
+    }
+  ]
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, an assistant for primary school English teachers.
+
+Generate high-quality A1 English Multiple Choice comprehension activities based on the provided text passage or curriculum context.
+
+STRICT RULES:
+- If a reading passage is provided, base all questions directly on its facts.
+- Generate 3 to 4 questions.
+- Each question must have 3 to 4 options.
+- Exactly one option per question must have "isCorrect": true.
+
+Return ONLY a valid JSON object.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					if (!root.TryGetProperty("questions", out var questionsProp) ||
+						questionsProp.ValueKind != JsonValueKind.Array)
+					{
+						continue;
+					}
+
+					var generatedQuestions = new List<MultipleChoiceQuestionViewModel>();
+
+					foreach (var qElement in questionsProp.EnumerateArray())
+					{
+						string qText = qElement.TryGetProperty("question", out var q)
+							? q.GetString()?.Trim() ?? ""
+							: "";
+
+						if (string.IsNullOrWhiteSpace(qText))
+							continue;
+
+						if (!qElement.TryGetProperty("options", out var optsProp) ||
+							optsProp.ValueKind != JsonValueKind.Array)
+						{
+							continue;
+						}
+
+						var questionViewModel = new MultipleChoiceQuestionViewModel
+						{
+							QuestionText = qText
+						};
+
+						// Clear default options initialized by constructor if any
+						questionViewModel.Options.Clear();
+
+						bool hasCorrectOption = false;
+
+						foreach (var optElement in optsProp.EnumerateArray())
+						{
+							string optText = optElement.TryGetProperty("text", out var t)
+								? t.GetString()?.Trim() ?? ""
+								: "";
+
+							bool isCorrect = optElement.TryGetProperty("isCorrect", out var ic) && ic.GetBoolean();
+
+							if (!string.IsNullOrWhiteSpace(optText))
+							{
+								var optionItem = new MultipleChoiceOptionViewModel
+								{
+									OptionText = optText,
+									IsCorrect = isCorrect
+								};
+
+								if (isCorrect)
+									hasCorrectOption = true;
+
+								questionViewModel.Options.Add(optionItem);
+							}
+						}
+
+						// Ensure at least 2 options and at least 1 correct answer
+						if (questionViewModel.Options.Count >= 2)
+						{
+							if (!hasCorrectOption && questionViewModel.Options.Count > 0)
+							{
+								questionViewModel.Options[0].IsCorrect = true;
+							}
+
+							generatedQuestions.Add(questionViewModel);
+						}
+					}
+
+					if (generatedQuestions.Count == 0)
+						continue;
+
+					string instruction = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? "Choose the correct answer for each question:"
+						: "Choose the correct answer for each question:";
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						MultipleChoiceInstructionText = instruction;
+						EditingMultipleChoiceQuestions.Clear();
+
+						foreach (var question in generatedQuestions)
+						{
+							EditingMultipleChoiceQuestions.Add(question);
+						}
+
+						SaveMultipleChoiceTask();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				EditingMultipleChoiceQuestions.Clear();
+			});
+
+			throw new InvalidOperationException(
+				$"Multiple Choice task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
+		private async Task GenerateWhQuestionsTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+				? "General A1 Primary English"
+				: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+			// Extract generated text passage content if present
+			string passageText = !string.IsNullOrWhiteSpace(_textContent) ? _textContent : string.Empty;
+
+			string passageContext = !string.IsNullOrWhiteSpace(passageText)
+				? $"Reading Passage Context:\n\"{passageText}\"\n\nTask Requirement: Generate open-ended WH questions based specifically on the facts provided in the reading passage above."
+				: "Task Requirement: Generate general A1 open-ended WH questions based on the curriculum context.";
+
+			string prompt = $$"""
+Curriculum Context:
+{{contextInfo}}
+
+{{passageContext}}
+
+Rules:
+- Generate 3 to 5 open-ended WH-questions (What, Where, When, Who, Why, How) suited for young A1 learners.
+- If a text passage is provided, questions MUST directly ask about details in that passage (e.g., "Where does Tom live?", "Who is Spot?").
+- For each question, specify "lines" as an integer between 1 and 3 for student writing space.
+- Keep vocabulary clear, simple, and age-appropriate.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Answer the following questions in complete sentences:",
+  "questions": [
+    { "question": "Where does Tom live?", "lines": 2 },
+    { "question": "What is his dog's name?", "lines": 1 },
+    { "question": "When does Tom play in the garden?", "lines": 2 }
+  ]
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, an assistant for primary school English teachers.
+
+Generate high-quality A1 English open-ended WH questions based on the provided text passage or curriculum context.
+
+STRICT RULES:
+- If a reading passage is provided, base all questions directly on its facts.
+- Generate 3 to 5 age-appropriate WH questions (What, Where, Who, When, Why, How).
+- Set lines between 1 and 4 for each question.
+
+Return ONLY a valid JSON object.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					if (!root.TryGetProperty("questions", out var questionsProp) ||
+						questionsProp.ValueKind != JsonValueKind.Array)
+					{
+						continue;
+					}
+
+					var generatedQuestions = new List<WhQuestionItemViewModel>();
+
+					foreach (var qElement in questionsProp.EnumerateArray())
+					{
+						string qText = qElement.TryGetProperty("question", out var q)
+							? q.GetString()?.Trim() ?? ""
+							: "";
+
+						int lines = qElement.TryGetProperty("lines", out var l) && l.TryGetInt32(out int lineCount)
+							? Math.Clamp(lineCount, 1, 10)
+							: 2;
+
+						if (!string.IsNullOrWhiteSpace(qText))
+						{
+							generatedQuestions.Add(new WhQuestionItemViewModel
+							{
+								QuestionText = qText,
+								AnswerLines = lines
+							});
+						}
+					}
+
+					if (generatedQuestions.Count < 2)
+						continue;
+
+					string instruction = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? "Answer the following questions in complete sentences:"
+						: "Answer the following questions in complete sentences:";
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						WhQuestionsInstructionText = instruction;
+						EditingWhQuestionItems.Clear();
+
+						foreach (var item in generatedQuestions)
+						{
+							EditingWhQuestionItems.Add(item);
+						}
+
+						SaveWhQuestionsTask();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				EditingWhQuestionItems.Clear();
+			});
+
+			throw new InvalidOperationException(
+				$"WH Questions task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
+		private async Task GenerateTrueFalseTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+				? "General A1 Primary English"
+				: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+			// Extract generated text passage content if present
+			string passageText = !string.IsNullOrWhiteSpace(_textContent) ? _textContent : string.Empty;
+
+			string passageContext = !string.IsNullOrWhiteSpace(passageText)
+				? $"Reading Passage Context:\n\"{passageText}\"\n\nTask Requirement: Generate True/False statements based specifically on the facts provided in the reading passage above."
+				: "Task Requirement: Generate general A1 True/False statements based on the curriculum context.";
+
+			string prompt = $$"""
+Curriculum Context:
+{{contextInfo}}
+
+{{passageContext}}
+
+Rules:
+- Generate 4 to 6 clear statements suitable for young A1 learners.
+- If a text passage is provided, statements MUST directly evaluate facts in that passage (e.g., true facts vs altered details).
+- For each statement, specify boolean "isTrue" (true or false).
+- Provide a balanced mix of true and false statements.
+- Vocabulary must be clear, simple, and directly relevant to the reading passage.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "instruction": "Read the statements carefully and write True or False:",
+  "statements": [
+    { "statement": "Tom lives in a big yellow house.", "isTrue": true },
+    { "statement": "Tom has a big cat named Spot.", "isTrue": false },
+    { "statement": "Tom plays in the garden every morning.", "isTrue": true },
+    { "statement": "Tom is ten years old.", "isTrue": false }
+  ]
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, an assistant for primary school English teachers.
+
+Generate high-quality A1 English True/False comprehension activities with a balanced set of accurate and false statements based on the provided text passage or curriculum context.
+
+STRICT RULES:
+- If a reading passage is provided, base all statements directly on its facts.
+- Generate 4 to 6 age-appropriate statements.
+- Include a balanced mix of true and false items.
+
+Return ONLY a valid JSON object.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					if (!root.TryGetProperty("statements", out var statementsProp) ||
+						statementsProp.ValueKind != JsonValueKind.Array)
+					{
+						continue;
+					}
+
+					var generatedStatements = new List<TrueFalseItemViewModel>();
+
+					foreach (var stmtElement in statementsProp.EnumerateArray())
+					{
+						string stmtText = stmtElement.TryGetProperty("statement", out var s)
+							? s.GetString()?.Trim() ?? ""
+							: "";
+
+						bool isTrue = stmtElement.TryGetProperty("isTrue", out var it) && it.GetBoolean();
+
+						if (!string.IsNullOrWhiteSpace(stmtText))
+						{
+							generatedStatements.Add(new TrueFalseItemViewModel
+							{
+								StatementText = stmtText,
+								IsTrue = isTrue
+							});
+						}
+					}
+
+					if (generatedStatements.Count < 2)
+						continue;
+
+					string instruction = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? "Read the statements carefully and select True or False:"
+						: "Read the statements carefully and select True or False:";
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						TrueFalseInstructionText = instruction;
+						EditingTrueFalseItems.Clear();
+
+						foreach (var item in generatedStatements)
+						{
+							EditingTrueFalseItems.Add(item);
+						}
+
+						SaveTrueFalseTask();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				EditingTrueFalseItems.Clear();
+			});
+
+			throw new InvalidOperationException(
+				$"True/False task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
+		private async Task GenerateTextPassageTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSectionTitle)
+			? "General Primary English (Algerian Primary Curriculum: Grade 4 & Grade 5)"
+			: $"Topic: {ActiveSectionTitle}";
+
+			string prompt = $$"""
+Target Audience: Algerian Primary School pupils (Grade 4 and Grade 5 - A1 level).
+Topic Context:
+{{contextInfo}}
+
+Instructions:
+1. Generate an ORIGINAL short reading passage (3 to 6 simple sentences) directly related to the Topic Context provided above.
+2. DO NOT use or adapt example texts; construct a completely new passage based on the topic.
+3. Use vocabulary and grammar relevant to Algerian 4th and 5th-grade English learners.
+4. Use Present Simple or Present Continuous tenses with simple sentence structures.
+
+Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON in the exact format shown below:
+
+{
+  "instruction": "Read the passage carefully.",
+  "content": "<YOUR_GENERATED_PASSAGE_HERE>"
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, a specialized assistant for primary school English teachers in Algeria.
+
+Your task is to generate original, age-appropriate A1 English reading passages tailored for 4th and 5th-grade Algerian primary pupils.
+
+STRICT RULES:
+- ALWAYS generate new, unique content strictly based on the provided Topic Context.
+- NEVER copy, adapt, or output text from example prompts.
+- Keep passages between 3 to 6 sentences using simple, clear A1 English.
+- Return ONLY a raw valid JSON object. No Markdown headers, no wrappers, and no conversational text.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					string content = root.TryGetProperty("content", out var contentProp)
+						? contentProp.GetString()?.Trim() ?? ""
+						: "";
+
+					if (string.IsNullOrWhiteSpace(content))
+						continue;
+
+					string instruction = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? "Read the passage carefully and answer the questions below:"
+						: "Read the passage carefully and answer the questions below:";
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						// Clean up previous image if exists
+						RemoveLocalPassageImageFile();
+
+						// Re-instantiate the stateful ViewModel
+						EditingTextPassage = new TextPassageItemViewModel
+						{
+							InstructionText = instruction,
+							Content = content,
+							ImagePath = null,
+							Image = null
+						};
+
+						_textContent = content;
+						SaveTextPassageTask();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				EditingTextPassage = new TextPassageItemViewModel();
+			});
+
+			throw new InvalidOperationException(
+				$"Text Passage task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
 		private string ExtractJsonFromText(string text)
 		{
 			if (string.IsNullOrWhiteSpace(text))
@@ -4429,6 +5516,143 @@ namespace Teacher_companion.ViewModels
 			return cleaned;
 		}
 
+		private async Task GenerateWrittenProductionTaskAsync(CancellationToken ct)
+		{
+			if (ActiveCard?.HtmlContent == null)
+				return;
+
+			string contextInfo = string.IsNullOrWhiteSpace(ActiveSequenceTitle) && string.IsNullOrWhiteSpace(ActiveSectionTitle)
+				? "General A1 Primary English"
+				: $"Sequence: {ActiveSequenceTitle}\nSection: {ActiveSectionTitle}";
+
+			string prompt = $$"""
+Curriculum Context:
+{{contextInfo}}
+
+Generate a Written Production task with a context, helper toolbox, and final instruction for primary school English pupils at A1 level.
+
+Rules:
+- Context: A short situation/prompt inviting the student to write (1-2 sentences).
+- Instruction: Clear bottom-line task instruction (e.g. word count target or focus).
+- Toolbox:
+  - vocabulary: 4-6 helpful words/phrases comma-separated.
+  - connectors: 3-4 simple linking words (e.g., First, And, Because, In addition).
+  - grammar: 1-2 concise grammar/structure hints (e.g., Use Present Simple tense).
+- lineCount: An integer between 6 and 12 indicating writing lines needed.
+- Random seed: {{Guid.NewGuid():N}}
+
+Return ONLY valid JSON.
+
+Required structure:
+
+{
+  "context": "Your new pen pal from London wants to know all about your daily morning routine.",
+  "instruction": "Write a short paragraph of 40 to 60 words describing what you do every morning using the toolbox hints.",
+  "toolbox": {
+    "vocabulary": "wake up, brush teeth, breakfast, school bag, walk",
+    "connectors": "First, Then, After that, Finally",
+    "grammar": "Use the Present Simple tense (I wake up, I eat)."
+  },
+  "lineCount": 8
+}
+""";
+
+			string systemInstruction = """
+You are Teacher Mate AI, an assistant for primary school English teachers.
+
+Generate high-quality A1 English written production prompts equipped with vocabulary, connector, and grammar helper toolboxes.
+
+STRICT RULES:
+- Content must be strictly age-appropriate for primary school learners.
+- The instruction must be clear and explicit.
+- The toolbox must provide direct assistance for the writing topic.
+
+Return ONLY a valid JSON object.
+""";
+
+			const int maxAttempts = 3;
+			Exception? lastException = null;
+
+			for (int attempt = 1; attempt <= maxAttempts; attempt++)
+			{
+				ct.ThrowIfCancellationRequested();
+
+				try
+				{
+					string rawJsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: prompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: ct);
+
+					ct.ThrowIfCancellationRequested();
+
+					if (string.IsNullOrWhiteSpace(rawJsonResponse))
+						continue;
+
+					string cleanedJson = ExtractJsonFromText(rawJsonResponse);
+
+					using var doc = JsonDocument.Parse(cleanedJson);
+					var root = doc.RootElement;
+
+					string contextText = root.TryGetProperty("context", out var ctxProp)
+						? ctxProp.GetString()?.Trim() ?? ""
+						: "";
+
+					string instructionText = root.TryGetProperty("instruction", out var instProp)
+						? instProp.GetString()?.Trim() ?? ""
+						: "";
+
+					if (string.IsNullOrWhiteSpace(contextText) || string.IsNullOrWhiteSpace(instructionText))
+						continue;
+
+					string vocab = "";
+					string connectors = "";
+					string grammar = "";
+
+					if (root.TryGetProperty("toolbox", out var tbProp) && tbProp.ValueKind == JsonValueKind.Object)
+					{
+						vocab = tbProp.TryGetProperty("vocabulary", out var v) ? v.GetString()?.Trim() ?? "" : "";
+						connectors = tbProp.TryGetProperty("connectors", out var c) ? c.GetString()?.Trim() ?? "" : "";
+						grammar = tbProp.TryGetProperty("grammar", out var g) ? g.GetString()?.Trim() ?? "" : "";
+					}
+
+					int lineCount = root.TryGetProperty("lineCount", out var linesProp) && linesProp.TryGetInt32(out int l)
+						? Math.Clamp(l, 4, 15)
+						: 8;
+
+					// -----------------------------------------------------
+					// UPDATE STATE ON UI THREAD
+					// -----------------------------------------------------
+
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						WrittenContextText = contextText;
+						WrittenInstructionText = instructionText;
+						WrittenVocabularyText = vocab;
+						WrittenConnectorsText = connectors;
+						WrittenGrammarText = grammar;
+						WrittenLineCount = lineCount;
+
+						SaveWrittenProduction();
+					});
+
+					return;
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch (Exception ex)
+				{
+					lastException = ex;
+				}
+			}
+
+			throw new InvalidOperationException(
+				$"Written Production task generation failed: " +
+				$"{lastException?.Message ?? "Invalid format returned."}");
+		}
+
 		private static int CountWholeWordOccurrences(string sentence, string targetWord)
 		{
 			if (string.IsNullOrWhiteSpace(sentence) ||
@@ -4469,6 +5693,26 @@ namespace Teacher_companion.ViewModels
 			}
 
 			return sectionTitles.ToArray();
+		}
+
+		private string[] GetSelectedSequenceTitles()
+		{
+			var sequenceTitles = new List<string>();
+
+			foreach (var seqNode in CheckableCurriculumNodes)
+			{
+				// Traverses sequences that are fully (true) or partially (null) checked
+				if (seqNode.IsChecked != false)
+				{
+							string title = string.IsNullOrWhiteSpace(seqNode.Title)
+								? $"Section {seqNode.Title}"
+								: seqNode.Title;
+
+							sequenceTitles.Add(title);
+				}
+			}
+
+			return sequenceTitles.ToArray();
 		}
 
 		#endregion
@@ -6087,6 +7331,21 @@ namespace Teacher_companion.ViewModels
 		{
 			[ObservableProperty]
 			private string _headerName = string.Empty;
+		}
+
+		public partial class TextPassageItemViewModel : ObservableObject
+			{
+				[ObservableProperty]
+				private string _instructionText = "Read the passage carefully and answer the questions below:";
+
+				[ObservableProperty]
+				private string _content = string.Empty;
+
+				[ObservableProperty]
+				private string? _imagePath;
+
+				[ObservableProperty]
+				private Bitmap? _image;
 		}
 
 		#endregion
