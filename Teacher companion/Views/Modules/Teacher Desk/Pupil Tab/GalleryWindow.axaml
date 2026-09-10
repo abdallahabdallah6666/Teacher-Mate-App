@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="Teacher_companion.Views.Modules.Teacher_Desk.Pupil_Tab.GalleryWindow"
+        Title="GalleryWindow">
+
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button Command="{Binding GoBackCommand}" Classes="BackBtn" Width="46" Height="46">
+                            <Viewbox Width="24" Height="24">
+                                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="{DynamicResource PrimaryTextBrush}" Stretch="Uniform"/>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+</Window>

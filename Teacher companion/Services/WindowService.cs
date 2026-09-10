@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Teacher_companion.ViewModels;
 using Teacher_companion.Views;
 using Teacher_companion.Views.Modules.Extra;
+using Teacher_companion.Views.Modules.Teacher_Desk.Pupil_Tab;
 
 namespace Teacher_companion.Services
 {
@@ -59,7 +60,8 @@ namespace Teacher_companion.Services
                 { typeof(CreditsViewModel), () => new CreditsWindow() },
                 { typeof(AssistantAIViewModel), () => new AssistantAIWindow() },
                 { typeof(UserGuideViewModel), () => new UserGuideWindow() },
-                { typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
+				{ typeof(GalleryViewModel), () => new GalleryWindow() },
+				{ typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
             };
         }
 

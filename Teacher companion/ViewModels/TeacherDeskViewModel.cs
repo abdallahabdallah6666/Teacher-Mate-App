@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
 
@@ -41,7 +42,7 @@ public partial class TeacherDeskViewModel : ViewModelBase
         // Handle routing back to the right tab
         SelectedTabIndex = LastOpenedView switch
         {
-            "SeatsPlan" or "Lessons" or "Worksheets" or "ExamCreator" or "Activities" or "SchoolTextBooks" => 1,
+            "TeachingCards" or "Gallery" or "Worksheets" or "ExamCreator" or "Activities" or "Planner" => 1,
             _ => 0
         };
 
@@ -49,13 +50,14 @@ public partial class TeacherDeskViewModel : ViewModelBase
         LastOpenedView = string.Empty;
     }
 
-    private void UpdateDateTime()
-    {
-        CurrentDate = DateTime.Now.ToString("dddd, MMMM dd, yyyy");
-        CurrentTime = DateTime.Now.ToString("hh:mm:ss tt");
-    }
+	private void UpdateDateTime()
+	{
+		// CultureInfo.InvariantCulture forces English formatting for date and time names
+		CurrentDate = DateTime.Now.ToString("dddd, MMMM dd, yyyy", CultureInfo.InvariantCulture);
+		CurrentTime = DateTime.Now.ToString("hh:mm:ss tt", CultureInfo.InvariantCulture);
+	}
 
-    [RelayCommand]
+	[RelayCommand]
     private void GoBackToLaunch()
     {
         if (App.DbContext != null)
@@ -70,6 +72,7 @@ public partial class TeacherDeskViewModel : ViewModelBase
     [RelayCommand]
     private void OpenPlanner()
     {
+        LastOpenedView = "Planner";
         _windowService.OpenWindow<PlannerViewModel>();
         _windowService.CloseCurrentWindow(this);
     }
@@ -80,7 +83,7 @@ public partial class TeacherDeskViewModel : ViewModelBase
         ActiveFeature = featureName;
 
         // Pass "GradesOnly" for features that only need Grade level (Lessons, TeachingCards, Worksheets)
-        object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities" || featureName == "DidacticGuide" || featureName == "SchoolTextBooks") ? "GradesOnly" : null;
+        object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities" || featureName == "DidacticGuide" || featureName == "SchoolTextBooks" || featureName == "Gallery") ? "GradesOnly" : null;
 
         if (App.WizardService == null) return;
         var result = await App.WizardService.ShowWizardAsync(options);
@@ -133,7 +136,10 @@ public partial class TeacherDeskViewModel : ViewModelBase
             case "SchoolTextBooks":
                 _windowService.OpenWindow<SchoolTextBooksViewModel>();
                 break;
-        }
+			case "Gallery":
+				_windowService.OpenWindow<GalleryViewModel>();
+				break;
+		}
 
         _windowService.CloseCurrentWindow(this);
     }
