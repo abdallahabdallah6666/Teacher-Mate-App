@@ -109,21 +109,24 @@
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Session Timing" Foreground="{DynamicResource SubTextBrush}" FontWeight="Medium"/>
                                 <ComboBox ItemsSource="{Binding TimingFilters}" 
-                                          SelectedItem="{Binding SelectedTimingFilter, Mode=TwoWay}"/>
+                                          SelectedItem="{Binding SelectedTimingFilter, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch"/>
                             </StackPanel>
 
                             <!-- Competency Filter -->
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Competency" Foreground="{DynamicResource SubTextBrush}" FontWeight="Medium"/>
                                 <ComboBox ItemsSource="{Binding CompetencyFilters}" 
-                                          SelectedItem="{Binding SelectedCompetencyFilter, Mode=TwoWay}"/>
+                                          SelectedItem="{Binding SelectedCompetencyFilter, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch"/>
                             </StackPanel>
 
                             <!-- Task Type Filter -->
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Task Type" Foreground="{DynamicResource SubTextBrush}" FontWeight="Medium"/>
                                 <ComboBox ItemsSource="{Binding TaskTypeFilters}" 
-                                          SelectedItem="{Binding SelectedTaskTypeFilter, Mode=TwoWay}"/>
+                                          SelectedItem="{Binding SelectedTaskTypeFilter, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch"/>
                             </StackPanel>
 
                             <!-- Reset Filters Button -->
@@ -131,7 +134,8 @@
                                     Content="Reset Filters" 
                                     Command="{Binding ResetFiltersCommand}" 
                                     Background="{DynamicResource SecondaryButtonBrush}"
-                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    Foreground="{DynamicResource PrimaryTextBrush}"
+                                    HorizontalAlignment="Stretch"/>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
@@ -139,22 +143,25 @@
                 <!-- RIGHT SIDE: Activities Grid Container -->
                 <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding FilteredActivities}">
+                        <!-- UniformGrid forces 3 equal-width columns filling the entire right space -->
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <WrapPanel ItemWidth="280" ItemHeight="210"/>
+                                <UniformGrid Columns="3"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
+            
                         <ItemsControl.ItemTemplate>
-                             <DataTemplate>
+                            <DataTemplate>
                                 <!-- Activity Card Template with Hover Effect & Action Button -->
                                 <Border Background="{DynamicResource CardBackgroundBrush}" 
                                         BorderBrush="{DynamicResource BorderBrush}" 
                                         BorderThickness="1" 
                                         CornerRadius="12" 
                                         Margin="0,0,15,15" 
-                                        Padding="16">
+                                        Padding="16"
+                                        MinHeight="210">
                                     <Grid RowDefinitions="Auto,*,Auto,Auto">
-                                        
+                            
                                         <!-- Card Header: Title & Timing Badge -->
                                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                                             <TextBlock Grid.Column="0" 
@@ -162,13 +169,15 @@
                                                        FontWeight="Bold" 
                                                        Foreground="{DynamicResource PrimaryTextBrush}" 
                                                        FontSize="15"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                                
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"/>
+                                    
                                             <Border Grid.Column="1" 
                                                     Background="#3B82F6" 
                                                     CornerRadius="4" 
                                                     Padding="6,2" 
-                                                    Margin="5,0,0,0">
+                                                    Margin="5,0,0,0"
+                                                    VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Timing}" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
                                             </Border>
                                         </Grid>
@@ -192,7 +201,7 @@
 
                                         <!-- Card Action Button -->
                                         <Button Grid.Row="3"
-                                                Content="Launch Activity"
+                                                Content="View Activity"
                                                 Command="{Binding $parent[Window].DataContext.OpenActivityDetailsCommand}"
                                                 CommandParameter="{Binding}"
                                                 IsEnabled="True"
@@ -200,6 +209,8 @@
                                                 Foreground="White"
                                                 CornerRadius="6"
                                                 Padding="12,6"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
                                                 Cursor="Hand" />
                                     </Grid>
                                 </Border>

@@ -1,119 +1,149 @@
-﻿using LibVLCSharp.Shared;
+﻿using Avalonia.Threading;
+using LibVLCSharp.Shared;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Teacher_companion.Views;
+using TeacherMate.Views;
 
 namespace Teacher_companion.Services
 {
-    public sealed class NotificationService : IDisposable
-    {
-        private LibVLC? _libVlc;
-        private MediaPlayer? _mediaPlayer;
-        private Media? _currentMedia;
+	public sealed class NotificationService : IDisposable
+	{
+		private static readonly Lazy<NotificationService> _instance =
+			new Lazy<NotificationService>(() => new NotificationService());
 
-        private bool _isInitialized;
-        private readonly SemaphoreSlim _initLock = new(1, 1);
-        private readonly object _audioLock = new();
+		public static NotificationService Instance => _instance.Value;
 
-        public async Task InitializeAsync()
-        {
-            if (_isInitialized) return;
+		private LibVLC? _libVlc;
+		private MediaPlayer? _mediaPlayer;
+		private Media? _currentMedia;
 
-            await _initLock.WaitAsync();
-            try
-            {
-                if (_isInitialized) return;
+		private bool _isInitialized;
+		private readonly SemaphoreSlim _initLock = new(1, 1);
+		private readonly object _audioLock = new();
 
-                // Initialize LibVLC Audio Engine for Alarms
-                try
-                {
-                    Core.Initialize();
-                    _libVlc = new LibVLC("--no-video", "--quiet"); // Headless audio mode
-                    _mediaPlayer = new MediaPlayer(_libVlc);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[NotificationService] LibVLC Core.Initialize Error: {ex.Message}");
-                }
+		public NotificationService()
+		{
+		}
 
-                _isInitialized = true;
-            }
-            finally
-            {
-                _initLock.Release();
-            }
-        }
+		public async Task InitializeAsync()
+		{
+			if (_isInitialized) return;
 
-        public async Task SendNotificationAsync(string title, string message, string? soundFilePath = null)
-        {
-            if (!_isInitialized)
-            {
-                await InitializeAsync();
-            }
+			await _initLock.WaitAsync();
+			try
+			{
+				if (_isInitialized) return;
 
-            // Trigger the audio alarm directly
-            PlayAlarmSound(soundFilePath);
+				// Initialize LibVLC Audio Engine for Alarms
+				try
+				{
+					Core.Initialize();
+					_libVlc = new LibVLC("--no-video", "--quiet"); // Headless audio mode
+					_mediaPlayer = new MediaPlayer(_libVlc);
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"[NotificationService] LibVLC Core.Initialize Error: {ex.Message}");
+				}
 
-            // Optional: Log or handle notification intent internally if needed
-            Debug.WriteLine($"[Alarm Triggered] Title: {title} | Message: {message}");
-        }
+				_isInitialized = true;
+			}
+			finally
+			{
+				_initLock.Release();
+			}
+		}
 
-        private void PlayAlarmSound(string? soundFilePath)
-        {
-            lock (_audioLock)
-            {
-                try
-                {
-                    string audioPath = soundFilePath ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "alarm.mp3");
-                    string fullPath = Path.GetFullPath(audioPath);
+		public async Task SendNotificationAsync(string title, string message, string? soundFilePath = null, int durationMs = 5000)
+		{
+			if (!_isInitialized)
+			{
+				await InitializeAsync();
+			}
 
-                    if (_mediaPlayer == null || _libVlc == null || !File.Exists(fullPath))
-                    {
-                        return;
-                    }
+			// 1. Trigger the audio alarm if provided/available
+			PlayAlarmSound(soundFilePath);
 
-                    if (_mediaPlayer.IsPlaying)
-                    {
-                        _mediaPlayer.Stop();
-                    }
+			// 2. Trigger the notification window on Avalonia UI thread
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				try
+				{
+					var window = new NotificationWindow(message);
+					window.ShowToast(durationMs); // Displays window top-most and auto-closes
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"[NotificationService] UI Window Error: {ex.Message}");
+				}
+			});
 
-                    // Dispose previous media instance before assigning new one
-                    _currentMedia?.Dispose();
+			Debug.WriteLine($"[Alarm Triggered] Title: {title} | Message: {message}");
+		}
 
-                    _currentMedia = new Media(_libVlc, new Uri(fullPath));
-                    _mediaPlayer.Play(_currentMedia);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[NotificationService] Audio playback error: {ex.Message}");
-                }
-            }
-        }
+		public void ShowNotification(string message, int durationMs = 3000)
+		{
+			_ = SendNotificationAsync(title: "Notification", message: message, durationMs: durationMs);
+		}
 
-        public void Dispose()
-        {
-            lock (_audioLock)
-            {
-                if (_mediaPlayer != null)
-                {
-                    if (_mediaPlayer.IsPlaying)
-                    {
-                        _mediaPlayer.Stop();
-                    }
-                    _mediaPlayer.Dispose();
-                    _mediaPlayer = null;
-                }
+		private void PlayAlarmSound(string? soundFilePath)
+		{
+			lock (_audioLock)
+			{
+				try
+				{
+					string audioPath = soundFilePath ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "alarm.mp3");
+					string fullPath = Path.GetFullPath(audioPath);
 
-                _currentMedia?.Dispose();
-                _currentMedia = null;
+					if (_mediaPlayer == null || _libVlc == null || !File.Exists(fullPath))
+					{
+						return;
+					}
 
-                _libVlc?.Dispose();
-                _libVlc = null;
-            }
+					if (_mediaPlayer.IsPlaying)
+					{
+						_mediaPlayer.Stop();
+					}
 
-            _initLock.Dispose();
-        }
-    }
+					// Dispose previous media instance before assigning new one
+					_currentMedia?.Dispose();
+
+					_currentMedia = new Media(_libVlc, new Uri(fullPath));
+					_mediaPlayer.Play(_currentMedia);
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"[NotificationService] Audio playback error: {ex.Message}");
+				}
+			}
+		}
+
+		public void Dispose()
+		{
+			lock (_audioLock)
+			{
+				if (_mediaPlayer != null)
+				{
+					if (_mediaPlayer.IsPlaying)
+					{
+						_mediaPlayer.Stop();
+					}
+					_mediaPlayer.Dispose();
+					_mediaPlayer = null;
+				}
+
+				_currentMedia?.Dispose();
+				_currentMedia = null;
+
+				_libVlc?.Dispose();
+				_libVlc = null;
+			}
+
+			_initLock.Dispose();
+		}
+	}
 }

@@ -15,21 +15,54 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
-        <!-- Topic Card Style -->
-        <Style Selector="Border.TopicCard">
+        <!-- ListBox Container Reset -->
+        <Style Selector="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+
+        <!-- ListBoxItem Override -->
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <!-- Topic Card Base Style -->
+        <Style Selector="ListBoxItem Border.TopicCard">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="14"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Border.TopicCard:pointerover">
+
+        <!-- Pointer Over State -->
+        <Style Selector="ListBoxItem:pointerover Border.TopicCard">
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
         </Style>
 
-        <!-- Back Floating Action Button Style -->
+        <!-- Selected State (Cyan Accent Border) -->
+        <Style Selector="ListBoxItem:selected Border.TopicCard">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+        </Style>
+
+        <!-- Typography Switching for Selection -->
+        <Style Selector="ListBoxItem TextBlock.TopicTitle">
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected TextBlock.TopicTitle">
+            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- Back Button Styling -->
         <Style Selector="Button.BackBtn">
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
@@ -91,7 +124,7 @@
         <!-- Main Content Area: Sidebar + Reading Pane -->
         <Grid Grid.Row="1" ColumnDefinitions="280,*">
             
-            <!-- Left Sidebar (Topics List) -->
+            <!-- Left Sidebar (Dynamic Topics List) -->
             <Border Grid.Column="0" 
                     Background="{DynamicResource CardBackgroundBrush}" 
                     BorderBrush="{DynamicResource ControlBorderBrush}"
@@ -99,51 +132,30 @@
                     CornerRadius="16" 
                     Padding="16" 
                     Margin="0,0,20,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="TOPICS" 
-                                   FontSize="11" 
-                                   FontWeight="Bold" 
-                                   Foreground="{DynamicResource SubTextBrush}" 
-                                   Margin="4,4,0,12"
-                                   LetterSpacing="1"/>
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Grid.Row="0"
+                               Text="TOPICS" 
+                               FontSize="11" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource SubTextBrush}" 
+                               Margin="4,4,0,12"
+                               LetterSpacing="1"/>
 
-                        <Border Classes="TopicCard">
-                            <TextBlock Text="Getting Started" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#38BDF8"
-                                       FontSize="14"/>
-                        </Border>
-                        
-                        <Border Classes="TopicCard">
-                            <TextBlock Text="Curriculum &amp; Distributions" 
-                                       FontWeight="Medium" 
-                                       Foreground="{DynamicResource AppTextBrush}"
-                                       FontSize="14"/>
-                        </Border>
-
-                        <Border Classes="TopicCard">
-                            <TextBlock Text="Worksheet Generator" 
-                                       FontWeight="Medium" 
-                                       Foreground="{DynamicResource AppTextBrush}"
-                                       FontSize="14"/>
-                        </Border>
-
-                        <Border Classes="TopicCard">
-                            <TextBlock Text="Flashcards &amp; Audio" 
-                                       FontWeight="Medium" 
-                                       Foreground="{DynamicResource AppTextBrush}"
-                                       FontSize="14"/>
-                        </Border>
-
-                        <Border Classes="TopicCard">
-                            <TextBlock Text="Offline AI Assistant" 
-                                       FontWeight="Medium" 
-                                       Foreground="{DynamicResource AppTextBrush}"
-                                       FontSize="14"/>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding Topics}"
+                             SelectedItem="{Binding SelectedTopic}"
+                             BorderThickness="0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:HelpTopic">
+                                <Border Classes="TopicCard">
+                                    <TextBlock Text="{Binding Title}" 
+                                               Classes="TopicTitle"
+                                               FontSize="14"/>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
             </Border>
 
             <!-- Right Reading Pane -->
@@ -154,18 +166,19 @@
                     CornerRadius="16" 
                     Padding="30">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="20">
-                        <TextBlock Text="Getting Started with Teacher Companion" 
+                    <StackPanel Spacing="20" DataContext="{Binding SelectedTopic}">
+                        <TextBlock Text="{Binding Title}" 
                                    FontSize="22" 
                                    FontWeight="Bold" 
                                    Foreground="{DynamicResource AppTextBrush}"/>
                         
-                        <TextBlock Text="Teacher Companion is engineered specifically for Algerian primary school English educators (Grades 3AP, 4AP, and 5AP). It simplifies lesson preparation, resource generation, and classroom management into an offline-first desktop experience." 
+                        <TextBlock Text="{Binding Description}" 
                                    FontSize="14" 
                                    Foreground="{DynamicResource SubTextBrush}" 
                                    TextWrapping="Wrap" 
                                    LineHeight="22"/>
 
+                        <!-- Quick Tip Box -->
                         <Border Background="{DynamicResource ControlBackgroundBrush}" 
                                 BorderBrush="{DynamicResource ControlBorderBrush}"
                                 BorderThickness="1"
@@ -173,8 +186,11 @@
                                 Padding="18">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="💡 Quick Tip" FontWeight="Bold" Foreground="#38BDF8" FontSize="14"/>
-                                <TextBlock Text="All generated worksheets and flashcard PDFs can be rasterized and printed directly without an internet connection." 
-                                           FontSize="13" Foreground="{DynamicResource AppTextBrush}" TextWrapping="Wrap" LineHeight="20"/>
+                                <TextBlock Text="{Binding QuickTip}" 
+                                           FontSize="13" 
+                                           Foreground="{DynamicResource AppTextBrush}" 
+                                           TextWrapping="Wrap" 
+                                           LineHeight="20"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
