@@ -1,16 +1,517 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="Teacher_companion.Views.Modules.Teacher_Desk.Pupil_Tab.GalleryWindow"
-        Title="GalleryWindow">
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        xmlns:converters="clr-namespace:Teacher_companion"
+        x:Class="Teacher_companion.GalleryWindow"
+        x:DataType="vm:GalleryViewModel"
+        Title="Media Gallery"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
+        WindowState="Maximized" 
+        WindowStartupLocation="CenterScreen"
+        Width="1200" Height="750">
 
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <Button Command="{Binding GoBackCommand}" Classes="BackBtn" Width="46" Height="46">
-                            <Viewbox Width="24" Height="24">
-                                <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="{DynamicResource PrimaryTextBrush}" Stretch="Uniform"/>
-                            </Viewbox>
-                        </Button>
+    <Window.Resources>
+        <converters:BoolToStarConverter x:Key="BoolToStarConverter"/>
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- Common Control Styles -->
+        <Style Selector="Button.BackBtn">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.BackBtn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+        <Style Selector="Button.BackBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        </Style>
+
+        <Style Selector="Button.PrimaryBtn">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.PrimaryBtn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+
+        <!-- Round Action Button Style for Cards -->
+        <Style Selector="Button.CardActionBtn">
+            <Setter Property="Background" Value="#80000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="15"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.CardActionBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#CC000000"/>
+        </Style>
+
+        <Style Selector="ComboBox.FilterCombo">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="0,4,0,12"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="*, 80">
+        
+        <!-- Main Area -->
+        <Border Grid.Row="0" 
+                Margin="20,20,20,10" 
+                Background="{DynamicResource CardBackgroundBrush}" 
+                CornerRadius="12" 
+                BorderBrush="{DynamicResource BorderBrush}" 
+                BorderThickness="1"
+                ClipToBounds="True">
+            <Grid ColumnDefinitions="260, *">
+                
+                <!-- Left Drawer: Filters Section -->
+                <Border Grid.Column="0" Background="{DynamicResource SurfaceBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,1,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+                        <StackPanel Spacing="4">
+                            
+                            <!-- Filters Section Header -->
+                            <TextBlock Text="Filters" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="16" Margin="0,0,0,12"/>
+                            
+                            <!-- Grade Filter -->
+                            <TextBlock Text="Grade" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
+                            <ComboBox ItemsSource="{Binding GradesList}" 
+                                      SelectedItem="{Binding SelectedGrade}" 
+                                      Classes="FilterCombo"/>
+
+                            <!-- Media Type Filter -->
+                            <TextBlock Text="Media Type" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
+                            <ComboBox ItemsSource="{Binding MediaTypesList}" 
+                                      SelectedItem="{Binding SelectedMediaType}" 
+                                      Classes="FilterCombo"/>
+
+                            <!-- Content Type Filter -->
+                            <TextBlock Text="Content Type" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
+                            <ComboBox ItemsSource="{Binding ContentTypesList}" 
+                                      SelectedItem="{Binding SelectedContentType}" 
+                                      Classes="FilterCombo"/>
+
+                            <!-- Reset Filters Button -->
+                            <Button Content="Reset Filters" 
+                                    Command="{Binding ResetFiltersCommand}" 
+                                    Classes="BackBtn" 
+                                    HorizontalAlignment="Stretch" 
+                                    Height="32" 
+                                    Margin="0,8,0,0"/>
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- Right Area: Content Workspace -->
+                <Grid Grid.Column="1" RowDefinitions="Auto, *">
+                    
+                    <!-- Top Control Bar: Search & Sorting Controls -->
+                    <Border Grid.Row="0" Padding="16,12" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*, Auto, Auto">
+                            
+                            <!-- Integrated Search Bar -->
+                            <TextBox Grid.Column="0" 
+                                     Text="{Binding SearchQuery, Mode=TwoWay}" 
+                                     PlaceholderText="Search media by title, tag..." 
+                                     Height="36" 
+                                     VerticalContentAlignment="Center" 
+                                     Margin="0,0,16,0"/>
+
+                            <!-- Sort By Dropdown -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                                <TextBlock Text="Sort by:" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                <ComboBox ItemsSource="{Binding SortOptionsList}" 
+                                          SelectedItem="{Binding SelectedSortOption}" 
+                                          Width="140" 
+                                          Height="36" 
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <!-- Ascending/Descending Toggle Button -->
+                            <Button Grid.Column="2" 
+                                    Command="{Binding ToggleSortDirectionCommand}" 
+                                    Classes="BackBtn" 
+                                    Width="36" Height="36" 
+                                    Padding="0" 
+                                    ToolTip.Tip="Toggle Sort Direction (Ascending / Descending)">
+                                <Viewbox Width="16" Height="16">
+                                    <Path Data="{Binding SortDirectionIconData}" Fill="{DynamicResource AppTextBrush}" Stretch="Uniform"/>
+                                </Viewbox>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Middle Workspace: Scrollable Grid of Media Cards -->
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="16">
+                        <Panel>
+                            <!-- Empty State Container -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" IsVisible="{Binding IsEmpty}">
+                                <TextBlock Text="No media found" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="Try adjusting your search queries or clearing your active filters." Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center"/>
+                                <Button Content="Clear All Filters" Command="{Binding ResetFiltersCommand}" Classes="BackBtn" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            </StackPanel>
+
+                            <!-- Gallery Items -->
+                            <ItemsControl ItemsSource="{Binding MediaItems}" IsVisible="{Binding !IsEmpty}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="220" Height="240" Margin="10" 
+                                                Background="{DynamicResource SurfaceBackgroundBrush}" 
+                                                BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                                BorderThickness="1" 
+                                                CornerRadius="10" 
+                                                ClipToBounds="True">
+                                            <!-- Entire Card Clickable to Trigger Play / Open Media -->
+                                            <Button Command="{Binding $parent[ItemsControl].DataContext.SelectMediaItemCommand}" 
+                                                    CommandParameter="{Binding}" 
+                                                    HorizontalAlignment="Stretch" 
+                                                    VerticalAlignment="Stretch" 
+                                                    Padding="0" 
+                                                    BorderThickness="0" 
+                                                    Background="Transparent">
+
+                                                <Button.Template>
+                                                    <ControlTemplate>
+                                                        <ContentPresenter Content="{TemplateBinding Content}"/>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+
+                                                <Grid RowDefinitions="*, Auto">
+                                                    
+                                                    <!-- Card Preview Section -->
+                                                    <Panel Grid.Row="0" Background="#1E293B">
+                                                        <!-- Image Thumbnail -->
+                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding IsImage}"/>
+
+                                                        <!-- Video Logo -->
+                                                        <Viewbox Width="48" Height="48" IsVisible="{Binding IsVideo}">
+                                                            <Path Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" Fill="#22C55E"/>
+                                                        </Viewbox>
+
+                                                        <!-- Document Logo -->
+                                                        <Viewbox Width="44" Height="44" IsVisible="{Binding IsDocument}">
+                                                            <Path Data="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" Fill="#EAB308"/>
+                                                        </Viewbox>
+
+                                                        <!-- Audio Logo -->
+                                                        <Viewbox Width="44" Height="44" IsVisible="{Binding IsAudio}">
+                                                            <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" Fill="#3B82F6"/>
+                                                        </Viewbox>
+
+                                                        <!-- Favorite Button -->
+                                                        <Button Command="{Binding $parent[ItemsControl].DataContext.ToggleFavoriteCommand}" 
+                                                                CommandParameter="{Binding .}" 
+                                                                Classes="CardActionBtn" 
+                                                                HorizontalAlignment="Right" 
+                                                                VerticalAlignment="Top" 
+                                                                Margin="8" 
+                                                                ToolTip.Tip="Toggle Favorite">
+                                                            <TextBlock Text="{Binding FavoriteIcon}" Foreground="#F59E0B" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                        </Button>
+
+                                                        <!-- Type Badge -->
+                                                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" Padding="6,2" CornerRadius="4" Background="#CC000000">
+                                                            <TextBlock Text="{Binding MediaType}" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                                                        </Border>
+
+                                                        <!-- Duration Overlay (for audio/video) -->
+                                                        <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" Padding="4,2" CornerRadius="4" Background="#99000000" IsVisible="{Binding HasDuration}">
+                                                            <TextBlock Text="{Binding DurationText}" Foreground="White" FontSize="10"/>
+                                                        </Border>
+                                                    </Panel>
+
+                                                    <!-- Card Details Footer -->
+                                                    <Border Grid.Row="1" Padding="10" Background="{DynamicResource CardBackgroundBrush}">
+                                                        <Grid ColumnDefinitions="*, Auto">
+                                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,4,0">
+                                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"/>
+                                                                <TextBlock Text="{Binding DetailsText}" Foreground="{DynamicResource SubTextBrush}" FontSize="11"/>
+                                                            </StackPanel>
+                                                            
+                                                            <!-- Card Actions: Edit, Export, Delete -->
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                <!-- Edit Button -->
+                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.EditMediaCommand}" 
+                                                                        CommandParameter="{Binding .}" 
+                                                                        Classes="BackBtn" Width="26" Height="26" Padding="0" ToolTip.Tip="Edit Media">
+                                                                    <Viewbox Width="12" Height="12">
+                                                                        <Path Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" Fill="{DynamicResource AppTextBrush}"/>
+                                                                    </Viewbox>
+                                                                </Button>
+
+                                                                <!-- Export Button -->
+                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.ExportMediaCommand}" 
+                                                                        CommandParameter="{Binding .}" 
+                                                                        Classes="BackBtn" Width="26" Height="26" Padding="0" ToolTip.Tip="Export Media">
+                                                                    <Viewbox Width="12" Height="12">
+                                                                        <Path Data="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" Fill="{DynamicResource AppTextBrush}"/>
+                                                                    </Viewbox>
+                                                                </Button>
+
+                                                                <!-- Delete Button -->
+                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.DeleteMediaCommand}" 
+                                                                        CommandParameter="{Binding .}" 
+                                                                        Classes="BackBtn" Width="26" Height="26" Padding="0" ToolTip.Tip="Delete Media">
+                                                                    <Viewbox Width="12" Height="12">
+                                                                        <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" Fill="#EF4444"/>
+                                                                    </Viewbox>
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                            </Button>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Panel>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Window Footer Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" Padding="25,0">
+            <Grid ColumnDefinitions="Auto, *, Auto">
+                <!-- Back Button -->
+                <Button Grid.Column="0"
+                        Command="{Binding GoBackCommand}" 
+                        Classes="BackBtn" 
+                        Width="46" 
+                        Height="46"
+                        ToolTip.Tip="Go Back"
+                        VerticalAlignment="Center">
+                    <Viewbox Width="20" Height="20">
+                        <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="{DynamicResource AppTextBrush}" Stretch="Uniform"/>
+                    </Viewbox>
+                </Button>
+
+                <!-- Primary Action: Import -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Command="{Binding OpenImportModalCommand}" Classes="PrimaryBtn" Width="150" Height="46">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="+" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Import Media" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 1. IMPORT MEDIA MODAL -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsImportModalOpen}" Background="#80000000">
+            <Border Width="450" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    BorderBrush="{DynamicResource ControlBorderBrush}" 
+                    BorderThickness="1" 
+                    CornerRadius="12" 
+                    Padding="24">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="Import Media" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    
+                    <!-- File Path Selection -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="File Path" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBox Grid.Column="0" Text="{Binding ImportFilePath}" PlaceholderText="Select file..." IsReadOnly="True" Height="36"/>
+                            <Button Grid.Column="1" Content="Browse" Command="{Binding BrowseImportFileCommand}" Classes="BackBtn" Margin="8,0,0,0" Height="36"/>
+                        </Grid>
                     </StackPanel>
+
+                    <!-- Title -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Title" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding ImportTitle}" PlaceholderText="Enter media title..." Height="36"/>
+                    </StackPanel>
+
+                    <!-- Grade Level -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Target Grade" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <ComboBox ItemsSource="{Binding GradesList}" SelectedItem="{Binding ImportSelectedGrade}" HorizontalAlignment="Stretch" Height="36"/>
+                    </StackPanel>
+
+                    <!-- Content Type -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Content Type" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <ComboBox ItemsSource="{Binding ContentTypesList}" SelectedItem="{Binding ImportSelectedContentType}" HorizontalAlignment="Stretch" Height="36"/>
+                    </StackPanel>
+
+                    <!-- Modal Actions -->
+                    <Grid ColumnDefinitions="*, *" Margin="0,12,0,0">
+                        <Button Grid.Column="0" Content="Cancel" Command="{Binding CloseImportModalCommand}" Classes="BackBtn" HorizontalAlignment="Stretch" Margin="0,0,6,0" Height="38"/>
+                        <Button Grid.Column="1" Content="Import" Command="{Binding ConfirmImportCommand}" Classes="PrimaryBtn" HorizontalAlignment="Stretch" Margin="6,0,0,0" Height="38"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 2. EDIT MEDIA MODAL -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsEditModalOpen}" Background="#80000000">
+            <Border Width="450" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    BorderBrush="{DynamicResource ControlBorderBrush}" 
+                    BorderThickness="1" 
+                    CornerRadius="12" 
+                    Padding="24">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="Edit Media Details" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+
+                    <!-- Title -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Title" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding EditTitle}" PlaceholderText="Media title..." Height="36"/>
+                    </StackPanel>
+
+                    <!-- Grade Level -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Grade Level" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <ComboBox ItemsSource="{Binding GradesList}" SelectedItem="{Binding EditSelectedGrade}" HorizontalAlignment="Stretch" Height="36"/>
+                    </StackPanel>
+
+                    <!-- Content Type -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Content Type" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
+                        <ComboBox ItemsSource="{Binding ContentTypesList}" SelectedItem="{Binding EditSelectedContentType}" HorizontalAlignment="Stretch" Height="36"/>
+                    </StackPanel>
+
+                    <!-- Modal Actions -->
+                    <Grid ColumnDefinitions="*, *" Margin="0,12,0,0">
+                        <Button Grid.Column="0" Content="Cancel" Command="{Binding CloseEditModalCommand}" Classes="BackBtn" HorizontalAlignment="Stretch" Margin="0,0,6,0" Height="38"/>
+                        <Button Grid.Column="1" Content="Save Changes" Command="{Binding ConfirmEditCommand}" Classes="PrimaryBtn" HorizontalAlignment="Stretch" Margin="6,0,0,0" Height="38"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+        
+        <!-- 3. VISUALIZE MEDIA MODAL -->
+        <Grid Grid.RowSpan="2" 
+              Grid.ColumnSpan="2"
+              Background="#80000000" 
+              IsVisible="{Binding IsModalVisible}"
+              ZIndex="100">
+
+            <!-- Modal Dialog Card -->
+            <Border HorizontalAlignment="Center" 
+                    VerticalAlignment="Center"
+                    Width="850" 
+                    Height="600"
+                    Background="{DynamicResource SystemRegionBrush}"
+                    CornerRadius="12"
+                    BoxShadow="0 10 30 0 #40000000"
+                    ClipToBounds="True">
+
+                <Grid RowDefinitions="Auto, *, Auto">
+
+                    <!-- 1. HEADER (Title & Close Button) -->
+                    <Border Grid.Row="0" 
+                            Padding="16,12" 
+                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBlock Grid.Column="0" 
+                                       Text="{Binding SelectedItemTitle, FallbackValue='Item Preview'}" 
+                                       FontSize="16" 
+                                       FontWeight="SemiBold" 
+                                       VerticalAlignment="Center"/>
+
+                            <!-- Close "X" Button -->
+                            <Button Grid.Column="1" 
+                                    Command="{Binding CloseModalCommand}"
+                                    Width="32" Height="32"
+                                    Padding="0"
+                                    CornerRadius="16"
+                                    Background="Transparent"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    ToolTip.Tip="Close">
+                                <TextBlock Text="✕" FontSize="14" FontWeight="Bold"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- 2. NATIVE WEBVIEW BODY -->
+                    <Border Grid.Row="1" Background="White">
+                        <NativeWebView x:Name="EditorWebView" 
+                                       NavigationCompleted="EditorWebView_NavigationCompleted" 
+                                       WebMessageReceived="EditorWebView_WebMessageReceived" />
+                    </Border>
+
+                    <!-- 3. FOOTER ACTION BAR -->
+                    <Border Grid.Row="2" 
+                            Padding="16,12" 
+                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                        <Grid ColumnDefinitions="Auto, *, Auto">
+
+                            <!-- Left-aligned Actions (Delete) -->
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                <Button Command="{Binding DeleteItemCommand}"
+                                        Classes="DangerBtn"
+                                        Padding="12,6"
+                                        CornerRadius="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="🗑" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Delete" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Right-aligned Actions (Favorite & Export) -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        
+                                <!-- Favorite Toggle Button -->
+                                <Button Command="{Binding ToggleFavoriteCommand}"
+                                        Padding="12,6"
+                                        CornerRadius="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding IsFavorite, Converter={StaticResource BoolToStarConverter}, FallbackValue='★'}" 
+                                                   Foreground="#FFD700" 
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Text="Favorite" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Export Button -->
+                                <Button Command="{Binding ExportItemCommand}"
+                                        Classes="PrimaryBtn"
+                                        Padding="12,6"
+                                        CornerRadius="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="⤓" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Export" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                        
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </Window>

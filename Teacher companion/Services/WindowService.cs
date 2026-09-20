@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Teacher_companion.ViewModels;
 using Teacher_companion.Views;
 using Teacher_companion.Views.Modules.Extra;
-using Teacher_companion.Views.Modules.Teacher_Desk.Pupil_Tab;
 
 namespace Teacher_companion.Services
 {

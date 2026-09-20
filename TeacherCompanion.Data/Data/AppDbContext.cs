@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO; // Added for Path and Directory
 using System.Linq;
 using System.Runtime.CompilerServices; // Added for [CallerFilePath]
+using Teacher_companion.Models;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Data
@@ -47,6 +48,7 @@ namespace Teacher_companion.Data
 		public DbSet<PupilAbsence> PupilAbsences { get; set; }
 		public DbSet<StudentMarks> StudentMarks { get; set; }
 		public DbSet<SeatingAssignment> SeatingAssignments { get; set; }
+		public DbSet<MediaItem> MediaItems => Set<MediaItem>();
 
 		#endregion
 
@@ -114,6 +116,43 @@ namespace Teacher_companion.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+			#region Media Gallery
+
+			modelBuilder.Entity<MediaItem>(entity =>
+			{
+				// Primary Key setup
+				entity.HasKey(m => m.Id);
+
+				// --- IGNORE UI-ONLY & COMPUTED PROPERTIES ---
+				// Avalonia Image Object (Cannot be directly stored in DB)
+				entity.Ignore(m => m.Thumbnail);
+
+				// Computed Boolean Flags
+				entity.Ignore(m => m.IsImage);
+				entity.Ignore(m => m.IsVideo);
+				entity.Ignore(m => m.IsDocument);
+				entity.Ignore(m => m.IsAudio);
+				entity.Ignore(m => m.HasThumbnail);
+				entity.Ignore(m => m.HasDuration);
+
+				// UI Display Strings
+				entity.Ignore(m => m.FavoriteIcon);
+				entity.Ignore(m => m.ContentTypeDisplay);
+				entity.Ignore(m => m.DetailsText);
+
+				// UI Interactive States (Ignore unless you want to persist selections across app restarts)
+				entity.Ignore(m => m.IsSelected);
+
+				// --- CONVERT ENUMS TO STRINGS (RECOMMENDED FOR READABILITY) ---
+				entity.Property(m => m.ContentType)
+					  .HasConversion<string>();
+
+				entity.Property(m => m.MediaType)
+					  .HasConversion<string>();
+			});
+
+			#endregion
 
 			#region General Settings
 

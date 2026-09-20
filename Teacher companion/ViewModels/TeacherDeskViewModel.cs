@@ -77,13 +77,21 @@ public partial class TeacherDeskViewModel : ViewModelBase
         _windowService.CloseCurrentWindow(this);
     }
 
-    [RelayCommand]
+	[RelayCommand]
+	private void OpenGallery()
+	{
+		LastOpenedView = "Gallery";
+		_windowService.OpenWindow<GalleryViewModel>();
+		_windowService.CloseCurrentWindow(this);
+	}
+
+	[RelayCommand]
     private async Task OpenWizard(string featureName)
     {
         ActiveFeature = featureName;
 
         // Pass "GradesOnly" for features that only need Grade level (Lessons, TeachingCards, Worksheets)
-        object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities" || featureName == "DidacticGuide" || featureName == "SchoolTextBooks" || featureName == "Gallery") ? "GradesOnly" : null;
+        object? options = (featureName == "Lessons" || featureName == "TeachingCards" || featureName == "Worksheets" || featureName == "Activities" || featureName == "DidacticGuide" || featureName == "SchoolTextBooks") ? "GradesOnly" : null;
 
         if (App.WizardService == null) return;
         var result = await App.WizardService.ShowWizardAsync(options);
@@ -136,9 +144,6 @@ public partial class TeacherDeskViewModel : ViewModelBase
             case "SchoolTextBooks":
                 _windowService.OpenWindow<SchoolTextBooksViewModel>();
                 break;
-			case "Gallery":
-				_windowService.OpenWindow<GalleryViewModel>();
-				break;
 		}
 
         _windowService.CloseCurrentWindow(this);

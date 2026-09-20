@@ -271,51 +271,62 @@ namespace Teacher_companion
             await EditorWebView.InvokeScript($"setContent({json});");
         }
 
-        #endregion
+		#endregion
 
-        #region PDF Export
+		#region PDF Export
 
-        private async Task ExportEditorToPdfAsync()
-        {
-            if (ViewModel?.ActiveCard == null ||
-                string.IsNullOrWhiteSpace(ViewModel.ActiveCard.HtmlContent))
-            {
-                return;
-            }
+		private async Task ExportEditorToPdfAsync()
+		{
+			if (ViewModel?.ActiveCard == null ||
+				string.IsNullOrWhiteSpace(ViewModel.ActiveCard.HtmlContent))
+			{
+				return;
+			}
 
-            if (!_isEditorLoaded || EditorWebView == null)
-                return;
+			if (!_isEditorLoaded || EditorWebView == null)
+				return;
 
-            try
-            {
-                await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
+			try
+			{
+				await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
 
-                string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                string title = ViewModel.ActiveCard.CardTitle ?? "Teaching Card";
+				// 1. Resolve and ensure the dedicated LocalApplicationData directory
+				string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+				string pdfDirectory = Path.Combine(localAppData, "TeacherMate", "PDFs");
 
-                foreach (char invalidChar in Path.GetInvalidFileNameChars())
-                {
-                    title = title.Replace(invalidChar, '_');
-                }
+				if (!Directory.Exists(pdfDirectory))
+				{
+					Directory.CreateDirectory(pdfDirectory);
+				}
 
-                string pdfPath = Path.Combine(desktopPath, $"{title}.pdf");
+				// 2. Sanitize title and form path
+				string title = ViewModel.ActiveCard.CardTitle ?? "Teaching Card";
 
-                await using FileStream fileStream = File.Create(pdfPath);
-                await pdfStream.CopyToAsync(fileStream);
+				foreach (char invalidChar in Path.GetInvalidFileNameChars())
+				{
+					title = title.Replace(invalidChar, '_');
+				}
 
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = pdfPath,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"PDF export failed: {ex}");
-            }
-        }
+				string pdfPath = Path.Combine(pdfDirectory, $"{title}.pdf");
 
-        private async void ExportPdfButton_Click(object? sender, RoutedEventArgs e)
+				// 3. Save PDF stream to file
+				await using FileStream fileStream = File.Create(pdfPath);
+				await pdfStream.CopyToAsync(fileStream);
+
+				// 4. Open exported PDF with default viewer
+				Process.Start(new ProcessStartInfo
+				{
+					FileName = pdfPath,
+					UseShellExecute = true
+				});
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"PDF export failed: {ex}");
+			}
+		}
+
+		private async void ExportPdfButton_Click(object? sender, RoutedEventArgs e)
         {
             await ExportEditorToPdfAsync();
         }

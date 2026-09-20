@@ -1064,7 +1064,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 9, 9, 22, 29, 8, 126, DateTimeKind.Utc).AddTicks(1096),
+                            DateAdded = new DateTime(2026, 9, 16, 23, 20, 8, 275, DateTimeKind.Utc).AddTicks(5048),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1074,7 +1074,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 9, 9, 22, 29, 8, 126, DateTimeKind.Utc).AddTicks(1100),
+                            DateAdded = new DateTime(2026, 9, 16, 23, 20, 8, 275, DateTimeKind.Utc).AddTicks(5052),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1084,7 +1084,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 9, 9, 22, 29, 8, 126, DateTimeKind.Utc).AddTicks(1102),
+                            DateAdded = new DateTime(2026, 9, 16, 23, 20, 8, 275, DateTimeKind.Utc).AddTicks(5054),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1362,6 +1362,48 @@ namespace TeacherCompanion.Data.Migrations
                     b.HasIndex("SessionModelId");
 
                     b.ToTable("Worksheets");
+                });
+
+            modelBuilder.Entity("Teacher_companion.Models.MediaItem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DurationText")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MediaItems");
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.ClassroomDesk", b =>
