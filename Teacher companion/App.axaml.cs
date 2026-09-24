@@ -36,10 +36,6 @@ namespace Teacher_companion
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
-        // ==================================================================
-        // AUTO LOCK
-        // ==================================================================
-
         private void OnAutoLockTriggered()
         {
             Dispatcher.UIThread.InvokeAsync(() =>
@@ -134,7 +130,7 @@ namespace Teacher_companion
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 WindowService = new WindowService();
-                WindowService.OpenWindow<LaunchViewModel>();
+                WindowService.OpenWindow<LicenseScreenViewModel>();
 
                 // Apply complete settings (including resolution & FlowDirection) to the active window
                 if (initialSettings != null)

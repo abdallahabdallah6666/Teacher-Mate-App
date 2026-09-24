@@ -3,11 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using LicenseSeat;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Teacher_companion.ViewModels;
 using Teacher_companion.Views;
+using Teacher_companion.Views.Modules;
 using Teacher_companion.Views.Modules.Extra;
 
 namespace Teacher_companion.Services
@@ -60,6 +62,7 @@ namespace Teacher_companion.Services
                 { typeof(AssistantAIViewModel), () => new AssistantAIWindow() },
                 { typeof(UserGuideViewModel), () => new UserGuideWindow() },
 				{ typeof(GalleryViewModel), () => new GalleryWindow() },
+				{ typeof(LicenseScreenViewModel), () => new LicenseScreen() },
 				{ typeof(SeatsPlanViewModel), () => new SeatsPlanWindow() }
             };
         }

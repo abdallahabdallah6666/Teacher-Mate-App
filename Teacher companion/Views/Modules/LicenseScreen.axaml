@@ -1,0 +1,220 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Teacher_companion.ViewModels"
+        x:Class="Teacher_companion.LicenseScreen"
+        x:DataType="vm:LicenseScreenViewModel"
+        Title="Welcome"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppTextBrush}"
+        WindowState="Maximized">
+
+    <Window.Styles>
+        <!-- Form Controls -->
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Buttons -->
+        <Style Selector="Button.ActionBtn">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.ActionBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+
+        <Style Selector="Button.SecondaryBtn">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="BorderBrush" Value="#38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.SecondaryBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}"/>
+        </Style>
+
+        <!-- Numeric Stepper Button -->
+        <Style Selector="Button.StepBtn">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.StepBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="35,25" RowDefinitions="Auto,*,Auto">
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
+                <TextBlock Text="INITIAL SETUP" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" LetterSpacing="1"/>
+            </Border>
+            <TextBlock Text="Welcome! Setup Your Profile" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" Foreground="{DynamicResource AppTextBrush}"/>
+            <TextBlock Text="Please complete your teacher profile and activate your account license below." FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Main Content Area -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,15">
+            <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto">
+
+                <!-- LEFT CARD: Personal Information -->
+                <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="22"
+                        BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Margin="0,0,0,16" VerticalAlignment="Top">
+                    <StackPanel Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Data="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                                  Fill="#38BDF8" Width="18" Height="18" Stretch="Uniform"/>
+                            <TextBlock Text="Teacher Identity" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                        </StackPanel>
+
+                        <!-- First & Last Name -->
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Text="First Name" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <TextBox Text="{Binding FirstName, Mode=TwoWay}" PlaceholderText="First name..."/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="Last Name" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <TextBox Text="{Binding LastName, Mode=TwoWay}" PlaceholderText="Last name..."/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Gender & Classes -->
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Text="Gender" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <ComboBox SelectedItem="{Binding SelectedGender, Mode=TwoWay}" PlaceholderText="Select gender">
+                                    <ComboBoxItem Content="Male"/>
+                                    <ComboBoxItem Content="Female"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="Number of Classes" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Button Grid.Column="0" Command="{Binding DecrementClassesCommand}" Classes="StepBtn">
+                                        <TextBlock Text="-" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
+                                    </Button>
+                                    <TextBox Grid.Column="1" Text="{Binding NumberOfClasses, Mode=TwoWay}"
+                                             HorizontalContentAlignment="Center" Margin="6,0"/>
+                                    <Button Grid.Column="2" Command="{Binding IncrementClassesCommand}" Classes="StepBtn">
+                                        <TextBlock Text="+" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- RIGHT CARD: Regional & School Info -->
+                <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="22"
+                        BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Margin="0,0,0,16" VerticalAlignment="Top">
+                    <StackPanel Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Data="M12 3L1 9l11 6l9-4.91V17h2V9L12 3z M5 13.18v4.27l7 3.82l7-3.82v-4.27l-7 3.82L5 13.18z"
+                                  Fill="#38BDF8" Width="18" Height="18" Stretch="Uniform"/>
+                            <TextBlock Text="School Assignment" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Wilaya / State" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                            <TextBox Text="{Binding Wilaya, Mode=TwoWay}" PlaceholderText="Enter wilaya..."/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Primary School Name" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                            <TextBox Text="{Binding SchoolName, Mode=TwoWay}" PlaceholderText="Enter school name..."/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- BOTTOM CARD: License & Email Verification (Spans 2 Columns) -->
+                <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="22"
+                        BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" VerticalAlignment="Top">
+                    <StackPanel Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Data="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3 3.1-3 1.71 0 3.1 1.29 3.1 3v2z"
+                                  Fill="#38BDF8" Width="18" Height="18" Stretch="Uniform"/>
+                            <TextBlock Text="Account Verification &amp; License" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,16,*">
+                            <!-- Email & Verification Code -->
+                            <StackPanel Grid.Column="0" Spacing="12">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Email Address" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <Grid ColumnDefinitions="*,10,Auto">
+                                        <TextBox Grid.Column="0" Text="{Binding Email, Mode=TwoWay}" PlaceholderText="name@example.com"/>
+                                        <Button Grid.Column="2" Content="Send Code" Command="{Binding SendVerificationCodeCommand}" Classes="SecondaryBtn"/>
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Verification Code" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                    <TextBox Text="{Binding VerificationCode, Mode=TwoWay}" PlaceholderText="Enter 6-digit code..."/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Serial Code Key -->
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="License / Serial Code" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                                <TextBox Text="{Binding SerialCode, Mode=TwoWay}" PlaceholderText="XXXX-XXXX-XXXX-XXXX"/>
+                                <TextBlock Text="Enter the license serial key provided with your license purchase." 
+                                           FontSize="11" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Footer Actions -->
+        <Grid Grid.Row="2">
+            <Button Content="Complete Setup &amp; Launch"
+                    Command="{Binding CompleteSetupCommand}"
+                    Classes="ActionBtn"
+                    HorizontalAlignment="Right"
+                    Height="46" FontSize="14" Padding="24,0"/>
+        </Grid>
+
+    </Grid>
+</Window>
