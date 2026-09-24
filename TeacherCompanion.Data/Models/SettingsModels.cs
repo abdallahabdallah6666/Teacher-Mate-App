@@ -103,8 +103,7 @@ namespace TeacherCompanion.Models
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public string Wilaya { get; set; } = string.Empty;
-        public string SelectedGrade { get; set; } = string.Empty;
-        public string EncryptedApiToken { get; set; } = string.Empty;
+        public string LicenseKey { get; set; } = string.Empty;
 
         /// <summary>
         /// Stores the assigned schools list as a serialized JSON string in SQLite.
