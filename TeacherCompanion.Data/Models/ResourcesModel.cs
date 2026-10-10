@@ -35,64 +35,94 @@ namespace TeacherCompanion.Models
         public int LastPageRead { get; set; } = 1;
 
         public DateTime DateAdded { get; set; } = DateTime.UtcNow;
-    }
+	}
 
-    [Table("LessonResources")]
-    public class LessonResource
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int Id { get; set; }
+	[Table("LessonResources")]
+	public class LessonResource
+	{
+		[Key]
+		[DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+		public int Id { get; set; }
 
-        [Required]
-        public ResourceType Type { get; set; }
+		[Required]
+		public ResourceType Type { get; set; }
 
-        /// <summary>
-        /// Stores relative path in DB (e.g. "Assets/Audios/3AP_Seq1_Song.mp3")
-        /// </summary>
-        [Required]
-        [MaxLength(500)]
-        public string ResourcePath { get; set; } = string.Empty;
+		/// <summary>
+		/// Relative path stored in DB (e.g., "Assets/LessonResources/file.png" or "Media/file.png")
+		/// </summary>
+		[Required]
+		[MaxLength(500)]
+		public string ResourcePath { get; set; } = string.Empty;
 
-        [MaxLength(100)]
-        public string? Title { get; set; }
+		[MaxLength(100)]
+		public string? Title { get; set; }
 
-        // Foreign Key tracking back directly to the Session Primary Key ID
-        [Required]
-        public int SessionModelId { get; set; }
+		/// <summary>
+		/// Nullable flag marking built-in/shipped app assets.
+		/// True = App Installation Directory (Program Files - Read-Only)
+		/// False or null = User Data Directory (AppData - Read-Write)
+		/// </summary>
+		public bool? IsBuiltIn { get; set; }
 
-        // Inverse navigation property back to Session Parent
-        [ForeignKey(nameof(SessionModelId))]
-        [JsonIgnore]
-        public virtual SessionModel? Session { get; set; }
+		// Foreign Key tracking back directly to the Session Primary Key ID
+		[Required]
+		public int SessionModelId { get; set; }
 
-        /// <summary>
-        /// Ignored by EF Core / Database. Dynamically resolves the absolute system path.
-        /// </summary>
-        [NotMapped]
-        public string FullPath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ResourcePath);
+		// Inverse navigation property back to Session Parent
+		[ForeignKey(nameof(SessionModelId))]
+		[JsonIgnore]
+		public virtual SessionModel? Session { get; set; }
 
-        /// <summary>
-        /// Ignored by EF Core / Database. Decodes the image bitmap dynamically for UI thumbnail rendering.
-        /// </summary>
-        [NotMapped]
-        public Bitmap? ImageBitmap
-        {
-            get
-            {
-                if (!string.IsNullOrEmpty(FullPath) && File.Exists(FullPath))
-                {
-                    try
-                    {
-                        return new Bitmap(FullPath);
-                    }
-                    catch
-                    {
-                        return null;
-                    }
-                }
-                return null;
-            }
-        }
-    }
+		/// <summary>
+		/// Ignored by EF Core. Dynamically resolves the absolute system path based on IsBuiltIn.
+		/// </summary>
+		[NotMapped]
+		public string FullPath
+		{
+			get
+			{
+				if (string.IsNullOrWhiteSpace(ResourcePath))
+					return string.Empty;
+
+				if (IsBuiltIn == true)
+				{
+					// Look in installed application directory
+					return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ResourcePath);
+				}
+
+				// Look in AppData for user-imported assets
+				string appDataDir = Path.Combine(
+					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+					"TeacherMate"
+				);
+
+				return Path.Combine(appDataDir, ResourcePath);
+			}
+		}
+
+		/// <summary>
+		/// Ignored by EF Core. Decodes bitmap via a memory stream to prevent locking the file on disk.
+		/// </summary>
+		[NotMapped]
+		public Bitmap? ImageBitmap
+		{
+			get
+			{
+				if (!string.IsNullOrEmpty(FullPath) && File.Exists(FullPath))
+				{
+					try
+					{
+						// Safely open read stream to avoid locking bitmap file on disk
+						using var stream = File.OpenRead(FullPath);
+						return new Bitmap(stream);
+					}
+					catch
+					{
+						return null;
+					}
+				}
+				return null;
+			}
+		}
+	}
 }

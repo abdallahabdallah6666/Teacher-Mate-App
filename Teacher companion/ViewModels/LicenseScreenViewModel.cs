@@ -1,5 +1,5 @@
-﻿using Avalonia.Media.Imaging;
-using Avalonia.Platform;
+﻿using Avalonia.Media;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LicenseSeat;
@@ -17,6 +17,13 @@ using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
+	public enum MessageType
+	{
+		Info,
+		Success,
+		Error
+	}
+
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
@@ -58,6 +65,7 @@ namespace Teacher_companion.ViewModels
 
 		[ObservableProperty]
 		[NotifyCanExecuteChangedFor(nameof(CompleteSetupCommand))]
+		[NotifyCanExecuteChangedFor(nameof(SendVerificationCodeCommand))]
 		private string _email = string.Empty;
 
 		[ObservableProperty]
@@ -68,7 +76,19 @@ namespace Teacher_companion.ViewModels
 		private bool _isEmailSent;
 
 		[ObservableProperty]
+		private bool _isBusy;
+
+		[ObservableProperty]
 		private string _statusMessage = string.Empty;
+
+		[ObservableProperty]
+		private bool _hasStatusMessage;
+
+		[ObservableProperty]
+		private IBrush _statusBannerBackground = new SolidColorBrush(Color.Parse("#0F172A"));
+
+		[ObservableProperty]
+		private IBrush _statusBannerForeground = new SolidColorBrush(Color.Parse("#38BDF8"));
 
 		public ObservableCollection<string> GenderOptions { get; } = new() { "Male", "Female" };
 
@@ -77,7 +97,13 @@ namespace Teacher_companion.ViewModels
 			_windowService = windowService ?? App.WindowService;
 		}
 
+		private bool CanSendCode =>
+			!IsBusy &&
+			!string.IsNullOrWhiteSpace(Email) &&
+			Email.Contains("@");
+
 		private bool CanCompleteSetup =>
+			!IsBusy &&
 			!string.IsNullOrWhiteSpace(FirstName) &&
 			!string.IsNullOrWhiteSpace(LastName) &&
 			!string.IsNullOrWhiteSpace(Wilaya) &&
@@ -105,19 +131,20 @@ namespace Teacher_companion.ViewModels
 			}
 		}
 
-		[RelayCommand]
+		[RelayCommand(CanExecute = nameof(CanSendCode))]
 		private async Task SendVerificationCodeAsync()
 		{
 			if (string.IsNullOrWhiteSpace(Email) || !Email.Contains("@"))
 			{
-				StatusMessage = "Please enter a valid email address.";
+				SetStatus("Please enter a valid email address.", MessageType.Error);
 				return;
 			}
 
+			IsBusy = true;
+			SetStatus("Sending verification code...", MessageType.Info);
+
 			try
 			{
-				StatusMessage = "Sending verification code...";
-
 				_generatedOtp = Random.Shared.Next(100000, 999999).ToString();
 				_otpExpiryTime = DateTime.UtcNow.AddMinutes(10);
 
@@ -136,45 +163,55 @@ namespace Teacher_companion.ViewModels
 					}
 				}
 
-				StatusMessage = $"Verification code sent to {Email}.";
 				IsEmailSent = true;
+				SetStatus($"Verification code sent to {Email}.", MessageType.Success);
 			}
 			catch (Exception ex)
 			{
-				StatusMessage = "Failed to send email. Please check your internet connection.";
+				SetStatus("Failed to send email. Please check your internet connection.", MessageType.Error);
 				Debug.WriteLine($"SendVerificationCode error: {ex.Message}");
+			}
+			finally
+			{
+				IsBusy = false;
+				NotifyCommandStates();
 			}
 		}
 
 		[RelayCommand(CanExecute = nameof(CanCompleteSetup))]
 		private async Task CompleteSetupAsync()
 		{
+			IsBusy = true;
+			NotifyCommandStates();
+
 			try
 			{
 				// Validate OTP first
 				if (_generatedOtp == null || VerificationCode.Trim() != _generatedOtp)
 				{
-					StatusMessage = "Invalid verification code. Please try again.";
+					SetStatus("Invalid verification code. Please try again.", MessageType.Error);
 					return;
 				}
 
 				if (_otpExpiryTime.HasValue && DateTime.UtcNow > _otpExpiryTime.Value)
 				{
-					StatusMessage = "Verification code has expired. Please request a new one.";
+					SetStatus("Verification code has expired. Please request a new one.", MessageType.Error);
 					return;
 				}
 
-				StatusMessage = "Activating license key...";
+				SetStatus("Activating license key...", MessageType.Info);
 
 				string cleanKey = SerialCode.Trim();
 
-				// 1. Activate serial code with LicenseSeat static client
+				// 1. Activate serial code with LicenseSeat static client (Exact original code)
 				var seat = await LicenseSeat.LicenseSeat.Activate(cleanKey);
 				if (seat == null)
 				{
-					StatusMessage = "License key activation failed. Please try again.";
+					SetStatus("License key activation failed. Please try again.", MessageType.Error);
 					return;
 				}
+
+				SetStatus("Saving profile data...", MessageType.Info);
 
 				// 2. Local Account Setup DB Persist
 				string firstName = FirstName.Trim();
@@ -220,19 +257,64 @@ namespace Teacher_companion.ViewModels
 
 				App.AccountService?.LoadFromDb();
 
-				_windowService?.OpenWindow<LaunchViewModel>();
-				_windowService?.CloseCurrentWindow(this);
+				SetStatus("Account setup successful! Launching...", MessageType.Success);
+				await Task.Delay(500);
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					_windowService?.OpenWindow<LaunchViewModel>();
+					_windowService?.CloseCurrentWindow(this);
+				});
 			}
 			catch (LicenseSeatException ex)
 			{
-				StatusMessage = $"License activation error: {ex.Message}";
+				SetStatus($"License activation error: {ex.Message}", MessageType.Error);
 				Debug.WriteLine($"LicenseSeat error: {ex.Message}");
 			}
 			catch (Exception ex)
 			{
-				StatusMessage = "Error saving account setup.";
+				SetStatus("Error saving account setup.", MessageType.Error);
 				Debug.WriteLine($"Error in CompleteSetupAsync: {ex.Message}");
 			}
+			finally
+			{
+				IsBusy = false;
+				NotifyCommandStates();
+			}
+		}
+
+		private void SetStatus(string message, MessageType type)
+		{
+			Dispatcher.UIThread.Post(() =>
+			{
+				StatusMessage = message;
+				HasStatusMessage = !string.IsNullOrWhiteSpace(message);
+
+				switch (type)
+				{
+					case MessageType.Error:
+						StatusBannerBackground = new SolidColorBrush(Color.Parse("#450A0A"));
+						StatusBannerForeground = new SolidColorBrush(Color.Parse("#FCA5A5"));
+						break;
+					case MessageType.Success:
+						StatusBannerBackground = new SolidColorBrush(Color.Parse("#064E3B"));
+						StatusBannerForeground = new SolidColorBrush(Color.Parse("#6EE7B7"));
+						break;
+					default:
+						StatusBannerBackground = new SolidColorBrush(Color.Parse("#0F172A"));
+						StatusBannerForeground = new SolidColorBrush(Color.Parse("#38BDF8"));
+						break;
+				}
+			});
+		}
+
+		private void NotifyCommandStates()
+		{
+			Dispatcher.UIThread.Post(() =>
+			{
+				SendVerificationCodeCommand.NotifyCanExecuteChanged();
+				CompleteSetupCommand.NotifyCanExecuteChanged();
+			});
 		}
 	}
 }

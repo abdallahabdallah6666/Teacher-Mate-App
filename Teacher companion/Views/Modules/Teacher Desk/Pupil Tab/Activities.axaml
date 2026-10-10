@@ -6,7 +6,8 @@
         xmlns:modals="using:Teacher_companion.Views.Modals"
         x:Class="Teacher_companion.Activities"
         x:DataType="vm:ActivitiesViewModel"
-        Title="Activities Browser"
+        Title="Teacher Mate"
+        Icon="/Assets/app-icon.ico"
         Background="{DynamicResource AppBackgroundBrush}"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized">

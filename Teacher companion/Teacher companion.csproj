@@ -33,6 +33,11 @@
 		<EmbeddedResource Remove="Assets\Models\**" />
 		<Compile Remove="Data\**;Migrations\**;Models\**;Views\Modules\Extras\**" />
 	</ItemGroup>
+	<ItemGroup>
+	  <AvaloniaResource Include="Assets\app-icon.ico">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	</ItemGroup>
 
 	<!-- Avalonia UI -->
 	<ItemGroup>

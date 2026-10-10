@@ -62,10 +62,6 @@ namespace TeacherCompanion.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("SelectedGrade")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Wilaya")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -917,6 +913,9 @@ namespace TeacherCompanion.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("IsBuiltIn")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ResourcePath")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1064,7 +1063,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 9, 24, 4, 20, 16, 574, DateTimeKind.Utc).AddTicks(160),
+                            DateAdded = new DateTime(2026, 10, 10, 0, 58, 29, 747, DateTimeKind.Utc).AddTicks(1844),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1074,7 +1073,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 9, 24, 4, 20, 16, 574, DateTimeKind.Utc).AddTicks(165),
+                            DateAdded = new DateTime(2026, 10, 10, 0, 58, 29, 747, DateTimeKind.Utc).AddTicks(1848),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1084,7 +1083,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 9, 24, 4, 20, 16, 574, DateTimeKind.Utc).AddTicks(168),
+                            DateAdded = new DateTime(2026, 10, 10, 0, 58, 29, 747, DateTimeKind.Utc).AddTicks(1850),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,

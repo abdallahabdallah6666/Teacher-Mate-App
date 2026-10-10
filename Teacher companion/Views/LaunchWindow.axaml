@@ -6,7 +6,8 @@
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
         x:Class="Teacher_companion.Views.LaunchWindow"
         x:DataType="vm:LaunchViewModel"
-        Title="Teacher Companion"
+        Title="Teacher Mate"
+        Icon="/Assets/app-icon.ico"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource AppTextBrush}"
         ExtendClientAreaToDecorationsHint="True"
@@ -280,7 +281,7 @@
                     <!-- Password Input -->
                     <StackPanel Spacing="6">
                         <TextBlock Text="Master Password" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
-                        <TextBox PasswordChar="•" Text="{Binding UnlockPasswordInput}" PlaceholderText="Enter password" Height="42"/>
+                        <TextBox PasswordChar="*" Text="{Binding UnlockPasswordInput}" PlaceholderText="Enter password" Height="42"/>
                     </StackPanel>
 
                     <!-- Unlock Button -->

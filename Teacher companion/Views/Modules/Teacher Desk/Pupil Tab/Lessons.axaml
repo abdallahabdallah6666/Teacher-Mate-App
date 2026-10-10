@@ -6,7 +6,8 @@
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
         x:Class="Teacher_companion.Lessons"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
-        Title="Pupil Lessons &amp; Resources"
+        Title="Teacher Mate"
+        Icon="/Assets/app-icon.ico"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource AppTextBrush}"
         FontFamily="Segoe UI, Cantarell, Roboto, Helvetica Neue, sans-serif">

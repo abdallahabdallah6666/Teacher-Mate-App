@@ -3,7 +3,8 @@
         xmlns:vm="using:Teacher_companion.ViewModels"
         x:Class="Teacher_companion.LicenseScreen"
         x:DataType="vm:LicenseScreenViewModel"
-        Title="Welcome"
+        Title="Teacher Mate"
+        Icon="/Assets/app-icon.ico"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource AppTextBrush}"
         WindowState="Maximized">
@@ -79,7 +80,7 @@
         </Style>
     </Window.Styles>
 
-    <Grid Margin="35,25" RowDefinitions="Auto,*,Auto">
+    <Grid Margin="35,25" RowDefinitions="Auto,*,Auto" IsEnabled="{Binding !IsBusy}">
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,24">
@@ -88,6 +89,18 @@
             </Border>
             <TextBlock Text="Welcome! Setup Your Profile" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" Foreground="{DynamicResource AppTextBrush}"/>
             <TextBlock Text="Please complete your teacher profile and activate your account license below." FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
+
+            <!-- Status Alert Banner -->
+            <Border IsVisible="{Binding HasStatusMessage}" 
+                    Background="{Binding StatusBannerBackground}" 
+                    CornerRadius="8" Padding="12,10" Margin="0,14,0,0">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Path Grid.Column="0" Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" 
+                          Fill="{Binding StatusBannerForeground}" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Foreground="{Binding StatusBannerForeground}" 
+                               FontSize="13" FontWeight="Medium" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </Grid>
+            </Border>
         </StackPanel>
 
         <!-- Main Content Area -->
@@ -208,8 +221,14 @@
         </ScrollViewer>
 
         <!-- Footer Actions -->
-        <Grid Grid.Row="2">
-            <Button Content="Complete Setup &amp; Launch"
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" Spacing="10">
+                <ProgressBar IsIndeterminate="True" Width="100" Height="4" VerticalAlignment="Center"/>
+                <TextBlock Text="Processing setup..." Foreground="{DynamicResource SubTextBrush}" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Content="Complete Setup &amp; Launch"
                     Command="{Binding CompleteSetupCommand}"
                     Classes="ActionBtn"
                     HorizontalAlignment="Right"
