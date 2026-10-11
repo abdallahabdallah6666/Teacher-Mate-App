@@ -3,17 +3,19 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LicenseSeat;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
-using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
@@ -23,6 +25,138 @@ namespace Teacher_companion.ViewModels
 		Success,
 		Error
 	}
+
+	#region Offline License File Storage Models & Helper
+	public class LocalLicenseData
+	{
+		public string LicenseKey { get; set; } = string.Empty;
+		public DateTime? ExpiresAt { get; set; }
+		public DateTime LastVerifiedAt { get; set; }
+		public string HardwareId { get; set; } = string.Empty;
+		public string UserEmail { get; set; } = string.Empty;
+		public string FirstName { get; set; } = string.Empty;
+		public string LastName { get; set; } = string.Empty;
+		public string Wilaya { get; set; } = string.Empty;
+		public string SchoolName { get; set; } = string.Empty;
+		public int NumberOfClasses { get; set; }
+		public string Gender { get; set; } = string.Empty;
+	}
+
+	public static class LicenseStorageService
+	{
+		private static readonly string FolderPath = Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+			"TeacherMate"
+		);
+		private static readonly string FilePath = Path.Combine(FolderPath, "license.dat"); // Changed extension to .dat for binary encrypted data
+
+		public static void SaveLicense(
+			string key,
+			DateTime? expiresAt,
+			string email,
+			string firstName,
+			string lastName,
+			string wilaya,
+			string schoolName,
+			int numberOfClasses,
+			string gender)
+		{
+			try
+			{
+				if (!Directory.Exists(FolderPath))
+				{
+					Directory.CreateDirectory(FolderPath);
+				}
+
+				var data = new LocalLicenseData
+				{
+					LicenseKey = key,
+					ExpiresAt = expiresAt,
+					LastVerifiedAt = DateTime.UtcNow,
+					HardwareId = GetHardwareIdentifier(),
+					UserEmail = email,
+					FirstName = firstName,
+					LastName = lastName,
+					Wilaya = wilaya,
+					SchoolName = schoolName,
+					NumberOfClasses = numberOfClasses,
+					Gender = gender
+				};
+
+				string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = false });
+				byte[] plainBytes = Encoding.UTF8.GetBytes(json);
+
+				// Encrypt using Windows DPAPI (tied to current Windows user & machine)
+				byte[] encryptedBytes = ProtectedData.Protect(plainBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
+
+				File.WriteAllBytes(FilePath, encryptedBytes);
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Failed to save local encrypted license file: {ex.Message}");
+			}
+		}
+
+		public static LocalLicenseData? LoadLicense()
+		{
+			try
+			{
+				if (!File.Exists(FilePath))
+					return null;
+
+				byte[] encryptedBytes = File.ReadAllBytes(FilePath);
+
+				// Decrypt using Windows DPAPI
+				byte[] plainBytes = ProtectedData.Unprotect(encryptedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
+				string json = Encoding.UTF8.GetString(plainBytes);
+
+				return JsonSerializer.Deserialize<LocalLicenseData>(json);
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Failed to read or decrypt local license file (tampering suspected): {ex.Message}");
+				return null; // If decryption or deserialization fails, treat as invalid/missing license
+			}
+		}
+
+		public static (bool IsValid, string Reason) ValidateOfflineLicense()
+		{
+			var license = LoadLicense();
+			if (license == null || string.IsNullOrWhiteSpace(license.LicenseKey))
+			{
+				return (false, "No valid local license file found.");
+			}
+
+			// 1. Hardware binding verification
+			if (license.HardwareId != GetHardwareIdentifier())
+			{
+				return (false, "License file is bound to a different machine.");
+			}
+
+			// 2. Anti-clock rollback verification
+			if (DateTime.UtcNow < license.LastVerifiedAt)
+			{
+				return (false, "System clock discrepancy detected. Please correct your system time.");
+			}
+
+			// 3. Expiration date verification
+			if (license.ExpiresAt.HasValue && DateTime.UtcNow > license.ExpiresAt.Value)
+			{
+				return (false, $"License expired on {license.ExpiresAt.Value.ToShortDateString()}.");
+			}
+
+			return (true, "License is valid offline.");
+		}
+
+		public static string GetHardwareIdentifier()
+		{
+			string rawData = $"{Environment.MachineName}-{Environment.ProcessorCount}-{Environment.UserName}";
+			using var sha256 = SHA256.Create();
+			byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData));
+			return Convert.ToBase64String(hashBytes);
+		}
+	}
+	#endregion
 
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
@@ -203,7 +337,7 @@ namespace Teacher_companion.ViewModels
 
 				string cleanKey = SerialCode.Trim();
 
-				// 1. Activate serial code with LicenseSeat static client (Exact original code)
+				// 1. Activate serial code with LicenseSeat static client
 				var seat = await LicenseSeat.LicenseSeat.Activate(cleanKey);
 				if (seat == null)
 				{
@@ -211,51 +345,23 @@ namespace Teacher_companion.ViewModels
 					return;
 				}
 
-				SetStatus("Saving profile data...", MessageType.Info);
+				// Convert DateTimeOffset to UTC DateTime
+				DateTime? expiresAt = seat.ExpiresAt?.UtcDateTime;
 
-				// 2. Local Account Setup DB Persist
-				string firstName = FirstName.Trim();
-				string lastName = LastName.Trim();
-				string wilaya = Wilaya.Trim();
-				string school = SchoolName.Trim();
-				string gender = SelectedGender;
+				SetStatus("Saving secure local license...", MessageType.Info);
 
-				AvatarType defaultAvatar = gender.Equals("Female", StringComparison.OrdinalIgnoreCase)
-					? AvatarType.Avatar4
-					: AvatarType.Avatar1;
-
-				await RunDbAsync(db =>
-				{
-					var settings = db.AccountSettings.FirstOrDefault();
-					if (settings == null)
-					{
-						settings = new AccountSettingsModel();
-						db.AccountSettings.Add(settings);
-					}
-
-					settings.FirstName = firstName;
-					settings.LastName = lastName;
-					settings.Wilaya = wilaya;
-					settings.LicenseKey = cleanKey; // Persist license key to DB
-
-					if (settings.Avatar == default)
-					{
-						settings.Avatar = defaultAvatar;
-					}
-
-					if (!string.IsNullOrWhiteSpace(school))
-					{
-						settings.Schools ??= new List<string>();
-						if (!settings.Schools.Contains(school, StringComparer.OrdinalIgnoreCase))
-						{
-							settings.Schools.Add(school);
-						}
-					}
-
-					db.SaveChanges();
-				});
-
-				App.AccountService?.LoadFromDb();
+				// 2. Encrypt & save license data to local binary file
+				LicenseStorageService.SaveLicense(
+					cleanKey,
+					expiresAt,
+					Email.Trim(),
+					FirstName.Trim(),
+					LastName.Trim(),
+					Wilaya.Trim(),
+					SchoolName.Trim(),
+					NumberOfClasses,
+					SelectedGender
+				);
 
 				SetStatus("Account setup successful! Launching...", MessageType.Success);
 				await Task.Delay(500);
