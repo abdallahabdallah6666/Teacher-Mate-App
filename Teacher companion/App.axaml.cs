@@ -158,60 +158,59 @@ namespace Teacher_companion
 
 		#region Services and Startup Routing
 
-		private async Task InitializeInitialWindowAsync(IClassicDesktopStyleApplicationLifetime desktop, GeneralSettingsModel? initialSettings)
+		private async Task InitializeInitialWindowAsync(
+	IClassicDesktopStyleApplicationLifetime desktop,
+	GeneralSettingsModel? initialSettings)
 		{
 			bool isLicensed = false;
 
 			try
 			{
-				var (isValidOffline, reason) = LicenseStorageService.ValidateOfflineLicense();
+				var localLicense = LicenseStorageService.LoadLicense();
 
-				if (isValidOffline)
+				// Case 1: File doesn't exist -> Show licensing screen
+				if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
 				{
-					isLicensed = true;
-
-					var localLicense = LicenseStorageService.LoadLicense();
-					if (localLicense != null && !string.IsNullOrWhiteSpace(localLicense.LicenseKey))
-					{
-						_ = Task.Run(async () =>
-						{
-							try
-							{
-								var freshSeat = await LicenseSeat.LicenseSeat.Activate(localLicense.LicenseKey);
-								if (freshSeat != null)
-								{
-									DateTime? freshExpiry = freshSeat.ExpiresAt?.UtcDateTime;
-									LicenseStorageService.SaveLicense(
-										localLicense.LicenseKey,
-										freshExpiry,
-										localLicense.UserEmail,
-										localLicense.FirstName,
-										localLicense.LastName,
-										localLicense.Wilaya,
-										localLicense.SchoolName,
-										localLicense.NumberOfClasses,
-										localLicense.Gender
-									);
-								}
-							}
-							catch
-							{
-							}
-						});
-					}
+					isLicensed = false;
 				}
 				else
 				{
-					Debug.WriteLine($"Local license check failed: {reason}");
-					isLicensed = false;
+					// Case 2: File exists -> Verify online with Validate and enforce device binding
+					try
+					{
+						var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
+
+						bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
+
+						if (validationResult != null && validationResult.Valid && IsLicenseBound)
+						{
+							// Server confirmed the key is valid AND it's bound to this exact device!
+							isLicensed = true;
+						}
+						else
+						{
+							// Server rejected the key OR someone copied license.dat to a different machine
+							Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
+							ClearInvalidLocalLicense();
+							isLicensed = false;
+						}
+					}
+					catch (Exception networkEx)
+					{
+						// Offline Fallback: If offline, validate locally (which also verifies hardware ID & expiry)
+						Debug.WriteLine($"No internet connection ({networkEx.Message}). Checking local offline validity.");
+						var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
+						isLicensed = isValidOffline;
+					}
 				}
 			}
 			catch (Exception ex)
 			{
-				Debug.WriteLine($"License initialization error: {ex.Message}");
+				Debug.WriteLine($"License check error: {ex.Message}");
 				isLicensed = false;
 			}
 
+			// Dispatch window creation back to Avalonia's UI Thread
 			await Dispatcher.UIThread.InvokeAsync(() =>
 			{
 				if (isLicensed)
@@ -228,6 +227,26 @@ namespace Teacher_companion
 					SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
 				}
 			});
+		}
+
+		private void ClearInvalidLocalLicense()
+		{
+			try
+			{
+				string filePath = Path.Combine(
+					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+					"TeacherMate",
+					"license.dat"
+				);
+				if (File.Exists(filePath))
+				{
+					File.Delete(filePath);
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Failed to delete license file: {ex.Message}");
+			}
 		}
 
 		private static async Task InitializeNotificationServiceAsync()
