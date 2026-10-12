@@ -17,6 +17,8 @@ namespace Teacher_companion
 {
 	public partial class App : Application
 	{
+		#region Fields and Properties
+
 		public static bool IsAppUnlocked { get; set; } = false;
 		public static bool IsUpdateAvailable { get; set; } = false;
 		public static AccountDataService AccountService { get; private set; } = null!;
@@ -29,6 +31,10 @@ namespace Teacher_companion
 		public static IWindowService WindowService { get; private set; } = null!;
 		public static ISettingsService SettingsService { get; private set; } = null!;
 		public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
+
+		#endregion
+
+		#region Initialization
 
 		public override void Initialize()
 		{
@@ -50,21 +56,12 @@ namespace Teacher_companion
 			});
 		}
 
-		// ==================================================================
-		// APPLICATION INITIALIZATION
-		// ==================================================================
-
 		public override void OnFrameworkInitializationCompleted()
 		{
-			// Initialize LicenseSeat statically
 			LicenseSeat.LicenseSeat.Configure("pk_live_L6GVWQ2PKsVciA6kTLyDqnUFbu1Zh1aVw", "teacher-mate", options =>
 			{
 				options.AutoValidateInterval = TimeSpan.FromHours(1);
 			});
-
-			// ==============================================================
-			// 1. DATABASE
-			// ==============================================================
 
 			DbContext = new AppDbContext();
 
@@ -76,10 +73,6 @@ namespace Teacher_companion
 			{
 				Debug.WriteLine($"Database initialization failed: {ex.Message}");
 			}
-
-			// ==============================================================
-			// 2. SETTINGS SERVICES INITIALIZATION
-			// ==============================================================
 
 			SettingsService = new SettingsService(DbContext);
 			SettingsApplierService = new SettingsApplierService();
@@ -94,7 +87,6 @@ namespace Teacher_companion
 				Debug.WriteLine($"Failed to load initial settings from DB: {ex.Message}");
 			}
 
-			// Apply global non-window settings (Theme, ColorStyle, Language, Volume) immediately
 			if (initialSettings != null)
 			{
 				SettingsApplierService.ApplyTheme(initialSettings.Theme);
@@ -102,23 +94,11 @@ namespace Teacher_companion
 				SettingsApplierService.ApplyAudioVolume(initialSettings.MasterAudioVolume);
 			}
 
-			// ==============================================================
-			// 3. AUTO LOCK
-			// ==============================================================
-
 			AutoLockService = new AutoLockService();
 			AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
 			AutoLockService.Start();
 
-			// ==============================================================
-			// 4. AUTO BACKUP
-			// ==============================================================
-
 			_ = RunAutoBackupAsync();
-
-			// ==============================================================
-			// 5. DOMAIN SERVICES
-			// ==============================================================
 
 			AccountService = new AccountDataService();
 			AccountService.LoadFromDb();
@@ -130,26 +110,16 @@ namespace Teacher_companion
 			WizardService = new WizardService();
 			ClassData = new GradeClassData();
 
-			// ==============================================================
-			// 6. WINDOW SERVICE & ROUTING BASED ON EXISTING LICENSE
-			// ==============================================================
-
 			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 			{
 				WindowService = new WindowService();
 
-				// Check existing license status online / offline before opening initial window
 				_ = InitializeInitialWindowAsync(desktop, initialSettings);
-
-				// ----------------------------------------------------------
-				// Application exit cleanup
-				// ----------------------------------------------------------
 
 				desktop.Exit += (sender, args) =>
 				{
 					try
 					{
-						// Clean up LicenseSeat sessions on exit
 						LicenseSeat.LicenseSeat.Shutdown();
 					}
 					catch (Exception ex)
@@ -177,45 +147,29 @@ namespace Teacher_companion
 				};
 			}
 
-			// ==============================================================
-			// 7. ONE-TIME STARTUP UPDATE CHECK
-			// ==============================================================
-
 			_ = CheckForUpdatesAtStartupAsync();
 
-			// ==============================================================
-			// 8. OTHER PRE-HEATING TASKS
-			// ==============================================================
-
 			_ = RunPreHeatingAsync();
-
-			// ==============================================================
-			// FINISH AVALONIA INITIALIZATION
-			// ==============================================================
 
 			base.OnFrameworkInitializationCompleted();
 		}
 
-		// ==================================================================
-		// STARTUP ROUTING (STRICT LICENSE CHECK ON LAUNCH)
-		// ==================================================================
+		#endregion
 
-		private async Task InitializeInitialWindowAsync(
-			IClassicDesktopStyleApplicationLifetime desktop,
-			GeneralSettingsModel? initialSettings)
+		#region Services and Startup Routing
+
+		private async Task InitializeInitialWindowAsync(IClassicDesktopStyleApplicationLifetime desktop, GeneralSettingsModel? initialSettings)
 		{
 			bool isLicensed = false;
 
 			try
 			{
-				// 1. Check our secure local encrypted license file first (Handles offline & basic validation)
 				var (isValidOffline, reason) = LicenseStorageService.ValidateOfflineLicense();
 
 				if (isValidOffline)
 				{
 					isLicensed = true;
 
-					// 2. Optional: If online, perform a silent background check/refresh with LicenseSeat using Activate
 					var localLicense = LicenseStorageService.LoadLicense();
 					if (localLicense != null && !string.IsNullOrWhiteSpace(localLicense.LicenseKey))
 					{
@@ -226,7 +180,6 @@ namespace Teacher_companion
 								var freshSeat = await LicenseSeat.LicenseSeat.Activate(localLicense.LicenseKey);
 								if (freshSeat != null)
 								{
-									// Update expiry date and last verified timestamp from server
 									DateTime? freshExpiry = freshSeat.ExpiresAt?.UtcDateTime;
 									LicenseStorageService.SaveLicense(
 										localLicense.LicenseKey,
@@ -243,7 +196,6 @@ namespace Teacher_companion
 							}
 							catch
 							{
-								// Network offline or timeout - ignore since offline validation already passed successfully!
 							}
 						});
 					}
@@ -260,7 +212,6 @@ namespace Teacher_companion
 				isLicensed = false;
 			}
 
-			// Dispatch window creation back to Avalonia's UI Thread
 			await Dispatcher.UIThread.InvokeAsync(() =>
 			{
 				if (isLicensed)
@@ -269,21 +220,15 @@ namespace Teacher_companion
 				}
 				else
 				{
-					// Revoked, expired, missing, or tampered -> Redirect to activation view
 					WindowService.OpenWindow<LicenseScreenViewModel>();
 				}
 
-				// Apply window-dependent settings to the active MainWindow
 				if (initialSettings != null && desktop.MainWindow != null)
 				{
 					SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
 				}
 			});
 		}
-
-		// ==================================================================
-		// NOTIFICATION INITIALIZATION
-		// ==================================================================
 
 		private static async Task InitializeNotificationServiceAsync()
 		{
@@ -298,10 +243,6 @@ namespace Teacher_companion
 			}
 		}
 
-		// ==================================================================
-		// AUTO BACKUP
-		// ==================================================================
-
 		private static async Task RunAutoBackupAsync()
 		{
 			try
@@ -315,10 +256,6 @@ namespace Teacher_companion
 				Debug.WriteLine($"Auto-backup failed safely: {ex.Message}");
 			}
 		}
-
-		// ==================================================================
-		// ONE-TIME STARTUP UPDATE CHECK
-		// ==================================================================
 
 		private static async Task CheckForUpdatesAtStartupAsync()
 		{
@@ -346,15 +283,10 @@ namespace Teacher_companion
 			}
 		}
 
-		// ==================================================================
-		// PRE-HEATING
-		// ==================================================================
-
 		private static async Task RunPreHeatingAsync()
 		{
 			await Task.Yield();
 
-			// LibVLC pre-heating
 			try
 			{
 				LibVLCSharp.Shared.Core.Initialize();
@@ -366,5 +298,7 @@ namespace Teacher_companion
 				Debug.WriteLine($"LibVLC pre-heating ignored: {ex.Message}");
 			}
 		}
+
+		#endregion
 	}
 }
