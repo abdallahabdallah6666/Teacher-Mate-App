@@ -12,149 +12,163 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-    public partial class AssistantAIViewModel : ViewModelBase
-    {
-        private readonly IWindowService _windowService;
-        private CancellationTokenSource? _cts;
+	public partial class AssistantAIViewModel : ViewModelBase
+	{
+		private readonly IWindowService _windowService;
+		private CancellationTokenSource? _cts;
 
-        [ObservableProperty]
-        private string _userPrompt = string.Empty;
+		[ObservableProperty]
+		private string _userPrompt = string.Empty;
 
-        [ObservableProperty]
-        private bool _isThinking;
+		[ObservableProperty]
+		private bool _isThinking;
 
-        public ObservableCollection<ChatMessageModel> ChatMessages { get; } = new();
+		public ObservableCollection<ChatMessageModel> ChatMessages { get; } = new();
 
-        public AssistantAIViewModel(IWindowService windowService)
-        {
-            _windowService = windowService;
-        }
+		public AssistantAIViewModel(IWindowService windowService)
+		{
+			_windowService = windowService;
 
-        [RelayCommand]
-        private async Task SendMessageAsync()
-        {
-            if (string.IsNullOrWhiteSpace(UserPrompt) || IsThinking)
-                return;
+			// Warm up the LLM model in the background immediately when the view opens
+			// This eliminates the 1-second file-loading stutter on the very first user message
+			_ = Task.Run(async () =>
+			{
+				try
+				{
+					await LocalSmolLmAIService.Instance.InitializeModelAsync();
+				}
+				catch (Exception ex)
+				{
+					System.Diagnostics.Debug.WriteLine($"[AI Warmup Error] {ex.Message}");
+				}
+			});
+		}
 
-            string promptToSend = UserPrompt;
-            UserPrompt = string.Empty;
+		[RelayCommand]
+		private async Task SendMessageAsync()
+		{
+			if (string.IsNullOrWhiteSpace(UserPrompt) || IsThinking)
+				return;
 
-            // 1. Add User Message
-            ChatMessages.Add(new ChatMessageModel
-            {
-                SenderName = "YOU",
-                SenderColor = Brush.Parse("#38BDF8"),
-                Text = promptToSend,
-                Alignment = HorizontalAlignment.Right,
-                BubbleBackground = Brush.Parse("#1E293B"),
-                BubbleBorder = Brush.Parse("#334155"),
-                IsUser = true
-            });
+			string promptToSend = UserPrompt;
+			UserPrompt = string.Empty;
 
-            // 2. Set thinking state and set up cancellation
-            IsThinking = true;
-            _cts = new CancellationTokenSource();
+			// 1. Add User Message
+			ChatMessages.Add(new ChatMessageModel
+			{
+				SenderName = "YOU",
+				SenderColor = Brush.Parse("#38BDF8"),
+				Text = promptToSend,
+				Alignment = HorizontalAlignment.Right,
+				BubbleBackground = Brush.Parse("#1E293B"),
+				BubbleBorder = Brush.Parse("#334155"),
+				IsUser = true
+			});
 
-            // 3. Prepare AI Response Message Container with inline thinking state active
-            var aiMessage = new ChatMessageModel
-            {
-                SenderName = "AI ASSISTANT",
-                SenderColor = Brush.Parse("#818CF8"),
-                Text = string.Empty,
-                Alignment = HorizontalAlignment.Left,
-                BubbleBackground = Brush.Parse("#111827"),
-                BubbleBorder = Brush.Parse("#1F2937"),
-                IsUser = false,
-                IsThinking = true
-            };
-            ChatMessages.Add(aiMessage);
+			// 2. Set thinking state and set up cancellation
+			IsThinking = true;
+			_cts = new CancellationTokenSource();
 
-            try
-            {
-                var sb = new StringBuilder();
+			// 3. Prepare AI Response Message Container with inline thinking state active
+			var aiMessage = new ChatMessageModel
+			{
+				SenderName = "AI ASSISTANT",
+				SenderColor = Brush.Parse("#818CF8"),
+				Text = string.Empty,
+				Alignment = HorizontalAlignment.Left,
+				BubbleBackground = Brush.Parse("#111827"),
+				BubbleBorder = Brush.Parse("#1F2937"),
+				IsUser = false,
+				IsThinking = true
+			};
+			ChatMessages.Add(aiMessage);
 
-                // 4. Stream response tokens safely into the UI
-                await foreach (var token in LocalSmolLmAIService.Instance
-                    .GenerateContentStreamAsync(promptToSend, SystemRole.AppSupport, _cts.Token))
-                {
-                    sb.Append(token);
-                    string updatedText = sb.ToString();
+			try
+			{
+				var sb = new StringBuilder();
 
-                    // Ensure smooth Avalonia UI updates on the main UI thread
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        aiMessage.Text = updatedText;
-                    });
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    aiMessage.Text += " [Generation cancelled.]";
-                });
-            }
-            catch (Exception ex)
-            {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    aiMessage.Text = $"Error: {ex.Message}";
-                });
-            }
-            finally
-            {
-                // Turn off inline message bubble thinking state
-                Dispatcher.UIThread.Post(() =>
-                {
-                    aiMessage.IsThinking = false;
-                });
+				// 4. Stream response tokens safely into the UI
+				await foreach (var token in LocalSmolLmAIService.Instance
+					.GenerateContentStreamAsync(promptToSend, SystemRole.AppSupport, _cts.Token))
+				{
+					sb.Append(token);
+					string updatedText = sb.ToString();
 
-                IsThinking = false;
-                _cts?.Dispose();
-                _cts = null;
-            }
-        }
+					// Ensure smooth Avalonia UI updates on the main UI thread
+					Dispatcher.UIThread.Post(() =>
+					{
+						aiMessage.Text = updatedText;
+					});
+				}
+			}
+			catch (OperationCanceledException)
+			{
+				Dispatcher.UIThread.Post(() =>
+				{
+					aiMessage.Text += " [Generation cancelled.]";
+				});
+			}
+			catch (Exception ex)
+			{
+				Dispatcher.UIThread.Post(() =>
+				{
+					aiMessage.Text = $"Error: {ex.Message}";
+				});
+			}
+			finally
+			{
+				// Turn off inline message bubble thinking state
+				Dispatcher.UIThread.Post(() =>
+				{
+					aiMessage.IsThinking = false;
+				});
 
-        [RelayCommand]
-        private void ClearHistory()
-        {
-            if (IsThinking)
-                _cts?.Cancel();
+				IsThinking = false;
+				_cts?.Dispose();
+				_cts = null;
+			}
+		}
 
-            ChatMessages.Clear();
-            LocalSmolLmAIService.Instance.ResetSession();
-        }
+		[RelayCommand]
+		private void ClearHistory()
+		{
+			if (IsThinking)
+				_cts?.Cancel();
 
-        [RelayCommand]
-        private void GoBack()
-        {
-            if (IsThinking)
-                _cts?.Cancel();
+			ChatMessages.Clear();
+			LocalSmolLmAIService.Instance.ResetSession();
+		}
 
-            // Reset local context so next entry starts fresh
-            LocalSmolLmAIService.Instance.ResetSession();
+		[RelayCommand]
+		private void GoBack()
+		{
+			if (IsThinking)
+				_cts?.Cancel();
 
-            _windowService.OpenWindow<ExtraHubViewModel>();
-            _windowService.CloseCurrentWindow(this);
-        }
-    }
+			// Reset local context so next entry starts fresh
+			LocalSmolLmAIService.Instance.ResetSession();
 
-    /// <summary>
-    /// Data model representing individual chat message bubbles.
-    /// </summary>
-    public partial class ChatMessageModel : ObservableObject
-    {
-        public string SenderName { get; set; } = string.Empty;
-        public IBrush SenderColor { get; set; } = Brushes.White;
-        public HorizontalAlignment Alignment { get; set; } = HorizontalAlignment.Left;
-        public IBrush BubbleBackground { get; set; } = Brushes.Transparent;
-        public IBrush BubbleBorder { get; set; } = Brushes.Transparent;
-        public bool IsUser { get; set; }
+			_windowService.OpenWindow<ExtraHubViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}
+	}
 
-        [ObservableProperty]
-        private bool _isThinking;
+	/// <summary>
+	/// Data model representing individual chat message bubbles.
+	/// </summary>
+	public partial class ChatMessageModel : ObservableObject
+	{
+		public string SenderName { get; set; } = string.Empty;
+		public IBrush SenderColor { get; set; } = Brushes.White;
+		public HorizontalAlignment Alignment { get; set; } = HorizontalAlignment.Left;
+		public IBrush BubbleBackground { get; set; } = Brushes.Transparent;
+		public IBrush BubbleBorder { get; set; } = Brushes.Transparent;
+		public bool IsUser { get; set; }
 
-        [ObservableProperty]
-        private string _text = string.Empty;
-    }
+		[ObservableProperty]
+		private bool _isThinking;
+
+		[ObservableProperty]
+		private string _text = string.Empty;
+	}
 }

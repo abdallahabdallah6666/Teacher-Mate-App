@@ -11,6 +11,9 @@
 
 	<!-- Assets & Content Files -->
 	<ItemGroup>
+		<None Update="Models\smollm2-360m-instruct-q4_0.gguf">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
 		<Content Include="Assets\Editors\ExamEditor.html">
 		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
@@ -32,7 +35,7 @@
 		<None Remove="Assets\Models\**" />
 		<Compile Remove="Assets\Models\**" />
 		<EmbeddedResource Remove="Assets\Models\**" />
-		<Compile Remove="Data\**;Migrations\**;Models\**;Views\Modules\Extras\**" />
+		<Compile Remove="Data\**;Migrations\**;Views\Modules\Extras\**" />
 	</ItemGroup>
 	<ItemGroup>
 	  <AvaloniaResource Include="Assets\app-icon.ico">
@@ -120,6 +123,7 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <Folder Include="Assets\tinymce\" />
+	  <Folder Include="Models\" />
 	</ItemGroup>
 
 </Project>

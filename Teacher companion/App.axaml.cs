@@ -208,68 +208,56 @@ namespace Teacher_companion
 
 			try
 			{
-				// 1. Retrieve the saved license key from SQLite DB / AccountService
-				var storedKey = AccountService?.LicenseKey;
+				// 1. Check our secure local encrypted license file first (Handles offline & basic validation)
+				var (isValidOffline, reason) = LicenseStorageService.ValidateOfflineLicense();
 
-				if (!string.IsNullOrWhiteSpace(storedKey))
+				if (isValidOffline)
 				{
-					// Validate online using the saved license key
-					var validationResult = await LicenseSeat.LicenseSeat.Validate(storedKey);
+					isLicensed = true;
 
-					if (validationResult != null && validationResult.Valid)
+					// 2. Optional: If online, perform a silent background check/refresh with LicenseSeat using Activate
+					var localLicense = LicenseStorageService.LoadLicense();
+					if (localLicense != null && !string.IsNullOrWhiteSpace(localLicense.LicenseKey))
 					{
-						isLicensed = true;
-					}
-					else
-					{
-						// Key is explicitly revoked, expired, or invalid on the server
-						isLicensed = false;
+						_ = Task.Run(async () =>
+						{
+							try
+							{
+								var freshSeat = await LicenseSeat.LicenseSeat.Activate(localLicense.LicenseKey);
+								if (freshSeat != null)
+								{
+									// Update expiry date and last verified timestamp from server
+									DateTime? freshExpiry = freshSeat.ExpiresAt?.UtcDateTime;
+									LicenseStorageService.SaveLicense(
+										localLicense.LicenseKey,
+										freshExpiry,
+										localLicense.UserEmail,
+										localLicense.FirstName,
+										localLicense.LastName,
+										localLicense.Wilaya,
+										localLicense.SchoolName,
+										localLicense.NumberOfClasses,
+										localLicense.Gender
+									);
+								}
+							}
+							catch
+							{
+								// Network offline or timeout - ignore since offline validation already passed successfully!
+							}
+						});
 					}
 				}
 				else
 				{
-					// No saved key found locally -> Fallback to cached session or status
-					var currentLicense = LicenseSeat.LicenseSeat.GetCurrentLicense();
-					if (currentLicense != null)
-					{
-						isLicensed = true;
-					}
-					else
-					{
-						var status = LicenseSeat.LicenseSeat.GetStatus();
-						if (status != null && status.IsValid)
-						{
-							isLicensed = true;
-						}
-					}
+					Debug.WriteLine($"Local license check failed: {reason}");
+					isLicensed = false;
 				}
 			}
 			catch (Exception ex)
 			{
-				Debug.WriteLine($"Online license validation failed: {ex.Message}. Falling back to cached token.");
-
-				// 2. Offline fallback: Network failed, verify offline token cache
-				try
-				{
-					var currentLicense = LicenseSeat.LicenseSeat.GetCurrentLicense();
-					if (currentLicense != null)
-					{
-						isLicensed = true;
-					}
-					else
-					{
-						var status = LicenseSeat.LicenseSeat.GetStatus();
-						if (status != null && status.IsValid)
-						{
-							isLicensed = true;
-						}
-					}
-				}
-				catch (Exception fallbackEx)
-				{
-					Debug.WriteLine($"Offline license validation failed: {fallbackEx.Message}");
-					isLicensed = false;
-				}
+				Debug.WriteLine($"License initialization error: {ex.Message}");
+				isLicensed = false;
 			}
 
 			// Dispatch window creation back to Avalonia's UI Thread
@@ -281,7 +269,7 @@ namespace Teacher_companion
 				}
 				else
 				{
-					// Revoked, expired, or unactivated -> Redirect to activation view
+					// Revoked, expired, missing, or tampered -> Redirect to activation view
 					WindowService.OpenWindow<LicenseScreenViewModel>();
 				}
 
