@@ -120,9 +120,6 @@ public partial class TeacherDeskViewModel : ViewModelBase
             case "MarksEntry":
                 _windowService.OpenWindow<MarksEntryViewModel>();
                 break;
-            case "Assessment":
-                _windowService.OpenWindow<AssessmentViewModel>();
-                break;
             case "SeatsPlan":
                 _windowService.OpenWindow<SeatsPlanViewModel>();
                 break;
@@ -137,9 +134,6 @@ public partial class TeacherDeskViewModel : ViewModelBase
                 break;
             case "Activities":
                 _windowService.OpenWindow<ActivitiesViewModel>();
-                break;
-            case "DidacticGuide":
-                _windowService.OpenWindow<DidacticGuideViewModel>();
                 break;
             case "SchoolTextBooks":
                 _windowService.OpenWindow<SchoolTextBooksViewModel>();
