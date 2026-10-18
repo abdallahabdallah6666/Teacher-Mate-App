@@ -31,6 +31,7 @@ namespace Teacher_companion
 		public static IWindowService WindowService { get; private set; } = null!;
 		public static ISettingsService SettingsService { get; private set; } = null!;
 		public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
+		public static IPathService PathService { get; private set; } = null!;
 
 		#endregion
 
@@ -110,6 +111,9 @@ namespace Teacher_companion
 			WizardService = new WizardService();
 			ClassData = new GradeClassData();
 
+			PathService = new PathService();
+			PathService.InitializeStorage();
+
 			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 			{
 				WindowService = new WindowService();
@@ -159,88 +163,83 @@ namespace Teacher_companion
 		#region Services and Startup Routing
 
 		private async Task InitializeInitialWindowAsync(
-	IClassicDesktopStyleApplicationLifetime desktop,
-	GeneralSettingsModel? initialSettings)
-		{
-			bool isLicensed = false;
-
-			try
-			{
-				var localLicense = LicenseStorageService.LoadLicense();
-
-				// Case 1: File doesn't exist -> Show licensing screen
-				if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
+			IClassicDesktopStyleApplicationLifetime desktop,
+			GeneralSettingsModel? initialSettings)
 				{
-					isLicensed = false;
-				}
-				else
-				{
-					// Case 2: File exists -> Verify online with Validate and enforce device binding
+					bool isLicensed = false;
+
 					try
 					{
-						var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
+						var localLicense = LicenseStorageService.LoadLicense();
 
-						bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
-
-						if (validationResult != null && validationResult.Valid && IsLicenseBound)
+						// Case 1: File doesn't exist -> Show licensing screen
+						if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
 						{
-							// Server confirmed the key is valid AND it's bound to this exact device!
-							isLicensed = true;
+							isLicensed = false;
 						}
 						else
 						{
-							// Server rejected the key OR someone copied license.dat to a different machine
-							Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
-							ClearInvalidLocalLicense();
-							isLicensed = false;
+							// Case 2: File exists -> Verify online with Validate and enforce device binding
+							try
+							{
+								var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
+
+								bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
+
+								if (validationResult != null && validationResult.Valid && IsLicenseBound)
+								{
+									// Server confirmed the key is valid AND it's bound to this exact device!
+									isLicensed = true;
+								}
+								else
+								{
+									// Server rejected the key OR someone copied license.dat to a different machine
+									Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
+									ClearInvalidLocalLicense();
+									isLicensed = false;
+								}
+							}
+							catch (Exception networkEx)
+							{
+								// Offline Fallback: If offline, validate locally (which also verifies hardware ID & expiry)
+								Debug.WriteLine($"No internet connection ({networkEx.Message}). Checking local offline validity.");
+								var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
+								isLicensed = isValidOffline;
+							}
 						}
 					}
-					catch (Exception networkEx)
+					catch (Exception ex)
 					{
-						// Offline Fallback: If offline, validate locally (which also verifies hardware ID & expiry)
-						Debug.WriteLine($"No internet connection ({networkEx.Message}). Checking local offline validity.");
-						var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
-						isLicensed = isValidOffline;
+						Debug.WriteLine($"License check error: {ex.Message}");
+						isLicensed = false;
 					}
-				}
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"License check error: {ex.Message}");
-				isLicensed = false;
-			}
 
-			// Dispatch window creation back to Avalonia's UI Thread
-			await Dispatcher.UIThread.InvokeAsync(() =>
-			{
-				if (isLicensed)
-				{
-					WindowService.OpenWindow<LaunchViewModel>();
-				}
-				else
-				{
-					WindowService.OpenWindow<LicenseScreenViewModel>();
-				}
+					// Dispatch window creation back to Avalonia's UI Thread
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						if (isLicensed)
+						{
+							WindowService.OpenWindow<LaunchViewModel>();
+						}
+						else
+						{
+							WindowService.OpenWindow<LicenseScreenViewModel>();
+						}
 
-				if (initialSettings != null && desktop.MainWindow != null)
-				{
-					SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
+						if (initialSettings != null && desktop.MainWindow != null)
+						{
+							SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
+						}
+					});
 				}
-			});
-		}
 
 		private void ClearInvalidLocalLicense()
 		{
 			try
 			{
-				string filePath = Path.Combine(
-					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-					"TeacherMate",
-					"license.dat"
-				);
-				if (File.Exists(filePath))
+				if (File.Exists(PathService.LicenseFilePath))
 				{
-					File.Delete(filePath);
+					File.Delete(PathService.LicenseFilePath);
 				}
 			}
 			catch (Exception ex)

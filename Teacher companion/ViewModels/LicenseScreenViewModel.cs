@@ -44,11 +44,8 @@ namespace Teacher_companion.ViewModels
 
 	public static class LicenseStorageService
 	{
-		private static readonly string FolderPath = Path.Combine(
-			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-			"TeacherMate"
-		);
-		private static readonly string FilePath = Path.Combine(FolderPath, "license.dat"); // Changed extension to .dat for binary encrypted data
+		// Dynamically resolves to App.PathService.LicenseFilePath (%LocalApplicationData%/TeacherMate/Data/license.dat)
+		private static string FilePath => App.PathService.LicenseFilePath;
 
 		public static void SaveLicense(
 			string key,
@@ -63,9 +60,10 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				if (!Directory.Exists(FolderPath))
+				string? folderPath = Path.GetDirectoryName(FilePath);
+				if (!string.IsNullOrEmpty(folderPath) && !Directory.Exists(folderPath))
 				{
-					Directory.CreateDirectory(FolderPath);
+					Directory.CreateDirectory(folderPath);
 				}
 
 				var data = new LocalLicenseData
