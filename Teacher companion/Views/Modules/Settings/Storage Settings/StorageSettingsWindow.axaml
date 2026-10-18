@@ -115,35 +115,21 @@
             <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="25" VerticalAlignment="Top" Margin="0,0,10,0" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="25">
                     
-                    <!-- 1. Universal PDF Export Directory -->
+                    <!-- 1. Main Export & Documents Directory -->
                     <Grid ColumnDefinitions="*,380">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="PDF Export Directory" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
-                            <TextBlock Text="Primary folder location where all generated worksheets, schoolbooks, and exported PDFs are saved" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            <TextBlock Text="Main Export &amp; Documents Directory" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Primary root folder where all exported exams, worksheets, teaching cards, media, reports, and backups are saved" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <TextBox Grid.Column="0" Text="{Binding PdfOutputDirectory}" IsReadOnly="True"/>
-                            <Button Grid.Column="1" Classes="BrowseBtn" Content="Browse" Command="{Binding BrowsePdfOutputDirectoryCommand}"/>
+                            <TextBox Grid.Column="0" Text="{Binding MainExportDirectory}" IsReadOnly="True"/>
+                            <Button Grid.Column="1" Classes="BrowseBtn" Content="Browse" Command="{Binding BrowseMainExportDirectoryCommand}"/>
                         </Grid>
                     </Grid>
 
                     <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
-                    <!-- 2. Database Backup Directory -->
-                    <Grid ColumnDefinitions="*,380">
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="Database Backup Directory" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
-                            <TextBlock Text="Folder location where local database archives and system snapshots are stored" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <TextBox Grid.Column="0" Text="{Binding DatabaseBackupDirectory}" IsReadOnly="True"/>
-                            <Button Grid.Column="1" Classes="BrowseBtn" Content="Browse" Command="{Binding BrowseDatabaseBackupDirectoryCommand}"/>
-                        </Grid>
-                    </Grid>
-
-                    <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
-
-                    <!-- 3. Auto Backup Schedule -->
+                    <!-- 2. Auto Backup Schedule -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                             <TextBlock Text="Automatic Backup Frequency" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
@@ -159,7 +145,7 @@
 
                     <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
-                    <!-- 4. Manual Backup Action -->
+                    <!-- 3. Manual Backup Action -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                             <TextBlock Text="Create Manual Backup" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
@@ -170,7 +156,7 @@
 
                     <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
 
-                    <!-- 5. Manual Restore Action -->
+                    <!-- 4. Manual Restore Action -->
                     <Grid ColumnDefinitions="*,250">
                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                             <TextBlock Text="Restore Data" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
@@ -197,7 +183,6 @@
                 </Viewbox>
             </Button>
         </Grid>
-        
 
     </Grid>
 </Window>
