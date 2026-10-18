@@ -12,7 +12,8 @@ namespace Teacher_companion.Services
 		TeachingCard,
 		Media,
 		Report,
-		Backup
+		Backup,
+		Book // Added Book to ExportCategory
 	}
 
 	public enum AssetCategory
@@ -48,6 +49,7 @@ namespace Teacher_companion.Services
 		string MediaExportDir { get; }
 		string ReportsExportDir { get; }
 		string ManualBackupsDir { get; }
+		string BooksExportDir { get; } // Added Books Export Directory property
 
 		// --- Core Methods ---
 		void InitializeStorage();
@@ -86,6 +88,7 @@ namespace Teacher_companion.Services
 		public string MediaExportDir => Path.Combine(UserDocumentsRoot, "Media");
 		public string ReportsExportDir => Path.Combine(UserDocumentsRoot, "Reports");
 		public string ManualBackupsDir => Path.Combine(UserDocumentsRoot, "Backups");
+		public string BooksExportDir => Path.Combine(UserDocumentsRoot, "Books"); // Added Books Export Directory mapping
 
 		public void InitializeStorage()
 		{
@@ -106,6 +109,7 @@ namespace Teacher_companion.Services
 			Directory.CreateDirectory(MediaExportDir);
 			Directory.CreateDirectory(ReportsExportDir);
 			Directory.CreateDirectory(ManualBackupsDir);
+			Directory.CreateDirectory(BooksExportDir); // Ensured Books export directory creation
 		}
 
 		public string GetTempFilePath(string extension)
@@ -124,6 +128,7 @@ namespace Teacher_companion.Services
 				ExportCategory.Media => MediaExportDir,
 				ExportCategory.Report => ReportsExportDir,
 				ExportCategory.Backup => ManualBackupsDir,
+				ExportCategory.Book => BooksExportDir, // Added mapping for Book export category
 				_ => UserDocumentsRoot
 			};
 

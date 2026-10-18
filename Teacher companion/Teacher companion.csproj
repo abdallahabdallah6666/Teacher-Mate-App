@@ -27,14 +27,20 @@
 		<Content Include="Assets\Editors\WorksheetEditor.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\Editors\TeachingCardEditor.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\ImportedBooks\**" CopyToOutputDirectory="PreserveNewest" />
-		<Content Include="Assets\PDFs\**" CopyToOutputDirectory="PreserveNewest" />
-		<Content Include="Assets\Books\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
 		<AvaloniaResource Include="Assets\Avatars\*" />
 		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
+		<AvaloniaXaml Remove="Assets\Books\**" />
+		<AvaloniaXaml Remove="Assets\PDFs\**" />
+		<None Remove="Assets\Books\**" />
 		<None Remove="Assets\Models\**" />
+		<None Remove="Assets\PDFs\**" />
+		<Compile Remove="Assets\Books\**" />
 		<Compile Remove="Assets\Models\**" />
+		<Compile Remove="Assets\PDFs\**" />
+		<EmbeddedResource Remove="Assets\Books\**" />
 		<EmbeddedResource Remove="Assets\Models\**" />
+		<EmbeddedResource Remove="Assets\PDFs\**" />
 		<Compile Remove="Data\**;Migrations\**;Views\Modules\Extras\**" />
 	</ItemGroup>
 	<ItemGroup>
