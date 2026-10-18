@@ -360,26 +360,25 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				// User-imported media target folder inside AppData
-				string appDataMediaDir = Path.Combine(
-					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-					"TeacherMate",
-					"Media"
+				// Resolve unique full path using centralized App.PathService
+				string destinationFullPath = App.PathService.GetInternalAssetPath(
+					AssetCategory.Resource,
+					Path.GetFileName(sourceFilePath)
 				);
 
-				if (!Directory.Exists(appDataMediaDir))
+				string? destinationDir = Path.GetDirectoryName(destinationFullPath);
+				if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
 				{
-					Directory.CreateDirectory(appDataMediaDir);
+					Directory.CreateDirectory(destinationDir);
 				}
-
-				string fileName = $"{Guid.NewGuid()}_{Path.GetFileName(sourceFilePath)}";
-				string destinationFullPath = Path.Combine(appDataMediaDir, fileName);
-				string relativePath = Path.Combine("Media", fileName);
 
 				if (File.Exists(sourceFilePath))
 				{
 					File.Copy(sourceFilePath, destinationFullPath, true);
 				}
+
+				// Compute relative path from AppDataDir for database storage consistency
+				string relativePath = Path.GetRelativePath(App.PathService.AppDataDir, destinationFullPath);
 
 				var newResource = new LessonResource
 				{
