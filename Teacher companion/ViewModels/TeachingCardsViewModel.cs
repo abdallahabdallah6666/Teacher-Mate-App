@@ -938,50 +938,81 @@ Never include conversational text outside the JSON object.
             return htmlContent;
         }
 
-        public void DebounceAutoSaveActiveCard(string newHtml)
-        {
-            if (ActiveCard == null) return;
+		// Define this delegate in your ViewModel
+		public Func<TeachingCardModel, Task<string?>>? RequestSilentPdfExportAsync { get; set; }
 
-            // 1. Update in-memory property
-            ActiveCard.HtmlContent = newHtml;
+		public void DebounceAutoSaveActiveCard(string newHtml)
+		{
+			if (ActiveCard == null) return;
 
-            // 2. Cancel previous timer if user is still typing
-            _autoSaveCts?.Cancel();
-            _autoSaveCts = new CancellationTokenSource();
-            var token = _autoSaveCts.Token;
+			// 1. Update in-memory property
+			ActiveCard.HtmlContent = newHtml;
 
-            // 3. Wait 1 second after last keystroke before persisting to SQLite
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(1000, token);
-                    if (token.IsCancellationRequested) return;
+			// 2. Cancel previous timer if user is still typing
+			_autoSaveCts?.Cancel();
+			_autoSaveCts = new CancellationTokenSource();
+			var token = _autoSaveCts.Token;
 
-                    await SaveActiveCardContentAsync(ActiveCard.Id, newHtml);
-                }
-                catch (TaskCanceledException)
-                {
-                    // Expected when user continues typing
-                }
-            }, token);
-        }
+			// 3. Wait 1 second after last keystroke before persisting
+			_ = Task.Run(async () =>
+			{
+				try
+				{
+					await Task.Delay(1000, token);
+					if (token.IsCancellationRequested) return;
 
-        public async Task SaveActiveCardContentAsync(int cardId, string htmlContent)
-        {
-            if (cardId <= 0) return;
+					await SaveActiveCardContentAsync(ActiveCard.Id, newHtml);
+				}
+				catch (TaskCanceledException)
+				{
+					// Expected when user continues typing
+				}
+			}, token);
+		}
 
-            await RunDbAsync(async db =>
-            {
-                var card = await db.Set<TeachingCardModel>().FindAsync(cardId);
-                if (card != null)
-                {
-                    card.HtmlContent = htmlContent;
-                    await db.SaveChangesAsync();
-                }
-            });
-        }
+		public async Task SaveActiveCardContentAsync(int cardId, string htmlContent)
+		{
+			if (cardId <= 0) return;
 
-        #endregion
-    }
+			TeachingCardModel? currentCard = null;
+
+			await RunDbAsync(async db =>
+			{
+				currentCard = await db.Set<TeachingCardModel>().FindAsync(cardId);
+				if (currentCard != null)
+				{
+					currentCard.HtmlContent = htmlContent;
+					await db.SaveChangesAsync();
+				}
+			});
+
+			// Once text is saved, trigger the silent PDF generation callback on the UI thread
+			if (currentCard != null && RequestSilentPdfExportAsync != null)
+			{
+				await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+				{
+					string? savedPdfPath = await RequestSilentPdfExportAsync(currentCard);
+
+					if (!string.IsNullOrEmpty(savedPdfPath))
+					{
+						// Save the generated PDF path directly into the TeachingCardModel Path column
+						await RunDbAsync(async db =>
+						{
+							var cardToUpdate = await db.Set<TeachingCardModel>().FindAsync(cardId);
+							if (cardToUpdate != null)
+							{
+								cardToUpdate.Path = savedPdfPath;
+								currentCard.Path = savedPdfPath; // Keep in-memory model in sync
+								await db.SaveChangesAsync();
+							}
+						});
+
+						System.Diagnostics.Debug.WriteLine($"[AutoSave] Silent PDF cached and path stored at: {savedPdfPath}");
+					}
+				});
+			}
+		}
+
+		#endregion
+	}
 }

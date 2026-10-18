@@ -1,325 +1,375 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Avalonia.Input;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
-using TeacherCompanion.Models;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion
 {
-    public partial class WorksheetStudioView : Window
-    {
-        #region Private Fields
+	public partial class WorksheetStudioView : Window
+	{
+		#region Private Fields
 
-        private string _editorContent = string.Empty;
-        private bool _isEditorLoaded = false;
-        private bool _isWindowLoaded = false;
-        private bool _isUpdatingFromWebView = false;
-        private WorksheetModel? _subscribedWorksheet;
+		private string _editorContent = string.Empty;
+		private bool _isEditorLoaded = false;
+		private bool _isWindowLoaded = false;
+		private bool _isUpdatingFromWebView = false;
+		private WorksheetModel? _subscribedWorksheet;
 
-        #endregion
+		#endregion
 
-        #region Properties & Helpers
+		#region Properties & Helpers
 
-        private WorksheetStudioViewModel? ViewModel => DataContext as WorksheetStudioViewModel;
+		private WorksheetStudioViewModel? ViewModel => DataContext as WorksheetStudioViewModel;
 
-        #endregion
+		#endregion
 
-        #region Constructor & Lifecycle
+		#region Constructor & Lifecycle
 
-        public WorksheetStudioView()
-        {
-            InitializeComponent();
+		public WorksheetStudioView()
+		{
+			InitializeComponent();
 
-            // Defer loading the editor until the View is fully attached to the visual tree.
-            Loaded += WorksheetStudioView_Loaded;
-            Unloaded += WorksheetStudioView_Unloaded;
-        }
+			// Defer loading the editor until the View is fully attached to the visual tree.
+			Loaded += WorksheetStudioView_Loaded;
+			Unloaded += WorksheetStudioView_Unloaded;
+		}
 
-        private void WorksheetStudioView_Loaded(object? sender, RoutedEventArgs e)
-        {
-            Loaded -= WorksheetStudioView_Loaded;
+		private void WorksheetStudioView_Loaded(object? sender, RoutedEventArgs e)
+		{
+			Loaded -= WorksheetStudioView_Loaded;
 
-            _isWindowLoaded = true;
-            LoadEditor();
-        }
+			_isWindowLoaded = true;
+			LoadEditor();
+			RegisterSilentPdfExportCallback();
+		}
 
-        private void WorksheetStudioView_Unloaded(object? sender, RoutedEventArgs e)
-        {
-            Unloaded -= WorksheetStudioView_Unloaded;
+		private void WorksheetStudioView_Unloaded(object? sender, RoutedEventArgs e)
+		{
+			Unloaded -= WorksheetStudioView_Unloaded;
 
-            // Unsubscribe from active worksheet events
-            if (_subscribedWorksheet != null)
-            {
-                _subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
-                _subscribedWorksheet = null;
-            }
+			// Unsubscribe from active worksheet events
+			if (_subscribedWorksheet != null)
+			{
+				_subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
+				_subscribedWorksheet = null;
+			}
 
-            // Unsubscribe from ViewModel events
-            if (DataContext is WorksheetStudioViewModel vm)
-            {
-                vm.PropertyChanged -= ViewModel_PropertyChanged;
-            }
-        }
+			// Unsubscribe from ViewModel events
+			if (DataContext is WorksheetStudioViewModel vm)
+			{
+				vm.PropertyChanged -= ViewModel_PropertyChanged;
+				vm.RequestSilentPdfExportAsync = null;
+			}
+		}
 
-        protected override void OnDataContextChanged(EventArgs e)
-        {
-            base.OnDataContextChanged(e);
+		protected override void OnDataContextChanged(EventArgs e)
+		{
+			base.OnDataContextChanged(e);
 
-            // Clean up old DataContext & ActiveCard listeners if present
-            if (_subscribedWorksheet != null)
-            {
-                _subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
-                _subscribedWorksheet = null;
-            }
+			// Clean up old DataContext & ActiveCard listeners if present
+			if (_subscribedWorksheet != null)
+			{
+				_subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
+				_subscribedWorksheet = null;
+			}
 
-            if (DataContext is WorksheetStudioViewModel oldVm)
-            {
-                oldVm.PropertyChanged -= ViewModel_PropertyChanged;
-            }
+			if (DataContext is WorksheetStudioViewModel oldVm)
+			{
+				oldVm.PropertyChanged -= ViewModel_PropertyChanged;
+				oldVm.RequestSilentPdfExportAsync = null;
+			}
 
-            // Attach to new DataContext
-            if (DataContext is WorksheetStudioViewModel newVm)
-            {
-                newVm.PropertyChanged += ViewModel_PropertyChanged;
+			// Attach to new DataContext
+			if (DataContext is WorksheetStudioViewModel newVm)
+			{
+				newVm.PropertyChanged += ViewModel_PropertyChanged;
 
-                // Bind to active worksheet if already set
-                SubscribeToActiveCard(newVm.ActiveCard);
+				// Register silent PDF export callback
+				RegisterSilentPdfExportCallback();
 
-                if (_isWindowLoaded)
-                {
-                    _ = RefreshEditorContentAsync();
-                }
-            }
-        }
+				// Bind to active worksheet if already set
+				SubscribeToActiveCard(newVm.ActiveCard);
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
+				if (_isWindowLoaded)
+				{
+					_ = RefreshEditorContentAsync();
+				}
+			}
+		}
 
-            if (change.Property == IsVisibleProperty)
-            {
-                bool isVisible = change.GetNewValue<bool>();
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+		{
+			base.OnPropertyChanged(change);
 
-                if (EditorWebView != null)
-                {
-                    EditorWebView.IsVisible = isVisible;
-                    EditorWebView.IsHitTestVisible = isVisible;
-                }
+			if (change.Property == IsVisibleProperty)
+			{
+				bool isVisible = change.GetNewValue<bool>();
 
-                if (isVisible && _isWindowLoaded)
-                {
-                    _ = RefreshEditorContentAsync();
-                }
-            }
-        }
+				if (EditorWebView != null)
+				{
+					EditorWebView.IsVisible = isVisible;
+					EditorWebView.IsHitTestVisible = isVisible;
+				}
 
-        #endregion
+				if (isVisible && _isWindowLoaded)
+				{
+					_ = RefreshEditorContentAsync();
+				}
+			}
+		}
 
-        #region ViewModel & Model Subscriptions
+		#endregion
 
-        private async void ViewModel_PropertyChanged(
-            object? sender,
-            PropertyChangedEventArgs e)
-        {
-            if (_isUpdatingFromWebView)
-                return;
+		#region ViewModel & Model Subscriptions
 
-            if (e.PropertyName == nameof(WorksheetStudioViewModel.ActiveCard))
-            {
-                SubscribeToActiveCard(ViewModel?.ActiveCard);
-                await RefreshEditorContentAsync();
-            }
-        }
+		private void RegisterSilentPdfExportCallback()
+		{
+			if (ViewModel == null) return;
 
-        private void SubscribeToActiveCard(WorksheetModel? newWorksheet)
-        {
-            if (_subscribedWorksheet != null)
-            {
-                _subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
-            }
+			// Wire up the silent background PDF export callback for auto-saves
+			ViewModel.RequestSilentPdfExportAsync = async (worksheet) =>
+			{
+				if (EditorWebView == null || !_isEditorLoaded) return null;
 
-            _subscribedWorksheet = newWorksheet;
+				try
+				{
+					// 1. Stream the PDF from the WebView silently without opening a viewer
+					await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
 
-            if (_subscribedWorksheet != null)
-            {
-                _subscribedWorksheet.PropertyChanged += ActiveCard_PropertyChanged;
-            }
-        }
+					// 2. Get the secure internal cache path directly from PathService
+					string pdfPath = App.PathService.CacheWorksheet(worksheet.Id, worksheet.WorksheetTitle ?? "Worksheet", "pdf");
 
-        private async void ActiveCard_PropertyChanged(
-            object? sender,
-            PropertyChangedEventArgs e)
-        {
-            // Ignore updates initiated by user typing inside WebView
-            if (_isUpdatingFromWebView)
-                return;
+					// 3. Ensure the target cache directory exists
+					string? directoryPath = Path.GetDirectoryName(pdfPath);
+					if (!string.IsNullOrEmpty(directoryPath))
+					{
+						Directory.CreateDirectory(directoryPath);
+					}
 
-            // Trigger JS update when C# code modifies HtmlContent directly
-            if (e.PropertyName == nameof(WorksheetModel.HtmlContent))
-            {
-                await RefreshEditorContentAsync();
-            }
-        }
+					// 4. Save PDF stream silently to disk
+					await using FileStream fileStream = File.Create(pdfPath);
+					await pdfStream.CopyToAsync(fileStream);
 
-        #endregion
+					return pdfPath;
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"Silent PDF export failed: {ex.Message}");
+					return null;
+				}
+			};
+		}
 
-        #region WebView Initialization & Synchronization
+		private async void ViewModel_PropertyChanged(
+			object? sender,
+			PropertyChangedEventArgs e)
+		{
+			if (_isUpdatingFromWebView)
+				return;
 
-        private void LoadEditor()
-        {
-            if (ViewModel != null)
-            {
-                ViewModel.IsEditorLoading = true;
-            }
+			if (e.PropertyName == nameof(WorksheetStudioViewModel.ActiveCard))
+			{
+				SubscribeToActiveCard(ViewModel?.ActiveCard);
+				await RefreshEditorContentAsync();
+			}
+		}
 
-            string editorPath = Path.Combine(
-                AppContext.BaseDirectory,
-                "Assets",
-                "Editors",
-                "WorksheetEditor.html");
+		private void SubscribeToActiveCard(WorksheetModel? newWorksheet)
+		{
+			if (_subscribedWorksheet != null)
+			{
+				_subscribedWorksheet.PropertyChanged -= ActiveCard_PropertyChanged;
+			}
 
-            if (File.Exists(editorPath))
-            {
-                EditorWebView.Source = new Uri(editorPath);
-            }
-            else if (ViewModel != null)
-            {
-                ViewModel.IsEditorLoading = false;
-            }
-        }
+			_subscribedWorksheet = newWorksheet;
 
-        private async void EditorWebView_NavigationCompleted(
-            object? sender,
-            WebViewNavigationCompletedEventArgs e)
-        {
-            try
-            {
-                if (!e.IsSuccess)
-                    return;
+			if (_subscribedWorksheet != null)
+			{
+				_subscribedWorksheet.PropertyChanged += ActiveCard_PropertyChanged;
+			}
+		}
 
-                _isEditorLoaded = true;
+		private async void ActiveCard_PropertyChanged(
+			object? sender,
+			PropertyChangedEventArgs e)
+		{
+			// Ignore updates initiated by user typing inside WebView
+			if (_isUpdatingFromWebView)
+				return;
 
-                await Dispatcher.UIThread.InvokeAsync(async () =>
-                {
-                    await RefreshEditorContentAsync();
-                });
-            }
-            finally
-            {
-                if (ViewModel != null)
-                {
-                    ViewModel.IsEditorLoading = false;
-                }
-            }
-        }
+			// Trigger JS update when C# code modifies HtmlContent directly
+			if (e.PropertyName == nameof(WorksheetModel.HtmlContent))
+			{
+				await RefreshEditorContentAsync();
+			}
+		}
 
-        private void EditorWebView_WebMessageReceived(
-            object? sender,
-            WebMessageReceivedEventArgs e)
-        {
-            if (ViewModel?.ActiveCard == null)
-                return;
+		#endregion
 
-            _editorContent = e.Body ?? string.Empty;
+		#region WebView Initialization & Synchronization
 
-            try
-            {
-                // Flag prevents cyclic re-push back to JS when typing triggers INotifyPropertyChanged
-                _isUpdatingFromWebView = true;
-                ViewModel.DebounceAutoSaveActiveCard(_editorContent);
-            }
-            finally
-            {
-                _isUpdatingFromWebView = false;
-            }
-        }
+		private void LoadEditor()
+		{
+			if (ViewModel != null)
+			{
+				ViewModel.IsEditorLoading = true;
+			}
 
-        private async Task RefreshEditorContentAsync()
-        {
-            if (!IsVisible ||
-                !_isEditorLoaded ||
-                !_isWindowLoaded ||
-                EditorWebView == null ||
-                ViewModel?.ActiveCard == null)
-            {
-                return;
-            }
+			string editorPath = Path.Combine(
+				AppContext.BaseDirectory,
+				"Assets",
+				"Editors",
+				"WorksheetEditor.html");
 
-            string htmlContent = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
-            await SetEditorContentAsync(htmlContent);
-        }
+			if (File.Exists(editorPath))
+			{
+				EditorWebView.Source = new Uri(editorPath);
+			}
+			else if (ViewModel != null)
+			{
+				ViewModel.IsEditorLoading = false;
+			}
+		}
 
-        private async Task SetEditorContentAsync(string html)
-        {
-            if (!IsVisible ||
-                !_isEditorLoaded ||
-                !_isWindowLoaded ||
-                EditorWebView == null)
-            {
-                return;
-            }
+		private async void EditorWebView_NavigationCompleted(
+			object? sender,
+			WebViewNavigationCompletedEventArgs e)
+		{
+			try
+			{
+				if (!e.IsSuccess)
+					return;
 
-            string json = JsonSerializer.Serialize(html);
+				_isEditorLoaded = true;
 
-            await EditorWebView.InvokeScript($"setContent({json});");
-        }
+				await Dispatcher.UIThread.InvokeAsync(async () =>
+				{
+					await RefreshEditorContentAsync();
+				});
+			}
+			finally
+			{
+				if (ViewModel != null)
+				{
+					ViewModel.IsEditorLoading = false;
+				}
+			}
+		}
 
-        #endregion
+		private void EditorWebView_WebMessageReceived(
+			object? sender,
+			WebMessageReceivedEventArgs e)
+		{
+			if (ViewModel?.ActiveCard == null)
+				return;
 
-        #region PDF Export
+			_editorContent = e.Body ?? string.Empty;
 
-        private async Task ExportEditorToPdfAsync()
-        {
-            if (ViewModel?.ActiveCard == null ||
-                string.IsNullOrWhiteSpace(ViewModel.ActiveCard.HtmlContent))
-            {
-                return;
-            }
+			try
+			{
+				// Flag prevents cyclic re-push back to JS when typing triggers INotifyPropertyChanged
+				_isUpdatingFromWebView = true;
+				ViewModel.DebounceAutoSaveActiveCard(_editorContent);
+			}
+			finally
+			{
+				_isUpdatingFromWebView = false;
+			}
+		}
 
-            if (!_isEditorLoaded || EditorWebView == null)
-                return;
+		private async Task RefreshEditorContentAsync()
+		{
+			if (!IsVisible ||
+				!_isEditorLoaded ||
+				!_isWindowLoaded ||
+				EditorWebView == null ||
+				ViewModel?.ActiveCard == null)
+			{
+				return;
+			}
 
-            try
-            {
-                await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
+			string htmlContent = ViewModel.ActiveCard.HtmlContent ?? string.Empty;
+			await SetEditorContentAsync(htmlContent);
+		}
 
-                string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                string title = ViewModel.ActiveCard.WorksheetTitle ?? "Worksheet";
+		private async Task SetEditorContentAsync(string html)
+		{
+			if (!IsVisible ||
+				!_isEditorLoaded ||
+				!_isWindowLoaded ||
+				EditorWebView == null)
+			{
+				return;
+			}
 
-                foreach (char invalidChar in Path.GetInvalidFileNameChars())
-                {
-                    title = title.Replace(invalidChar, '_');
-                }
+			string json = JsonSerializer.Serialize(html);
 
-                string pdfPath = Path.Combine(desktopPath, $"{title}.pdf");
+			await EditorWebView.InvokeScript($"setContent({json});");
+		}
 
-                await using FileStream fileStream = File.Create(pdfPath);
-                await pdfStream.CopyToAsync(fileStream);
+		#endregion
 
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = pdfPath,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"PDF export failed: {ex}");
-            }
-        }
+		#region PDF Export (Explicit Manual Export)
 
-        private async void ExportPdfButton_Click(object? sender, RoutedEventArgs e)
-        {
-            await ExportEditorToPdfAsync();
-        }
+		private async Task ExportEditorToPdfAsync()
+		{
+			if (ViewModel?.ActiveCard == null ||
+				string.IsNullOrWhiteSpace(ViewModel.ActiveCard.HtmlContent))
+			{
+				return;
+			}
+
+			if (!_isEditorLoaded || EditorWebView == null)
+				return;
+
+			try
+			{
+				await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
+
+				string title = ViewModel.ActiveCard.WorksheetTitle ?? "Worksheet";
+
+				foreach (char invalidChar in Path.GetInvalidFileNameChars())
+				{
+					title = title.Replace(invalidChar, '_');
+				}
+
+				// Route manual exports through centralized App.PathService using ExportCategory.Worksheet
+				string pdfPath = App.PathService.GetUserExportPath(ExportCategory.Worksheet, title, "pdf");
+				string? directoryPath = Path.GetDirectoryName(pdfPath);
+				if (!string.IsNullOrEmpty(directoryPath))
+				{
+					Directory.CreateDirectory(directoryPath);
+				}
+
+				await using FileStream fileStream = File.Create(pdfPath);
+				await pdfStream.CopyToAsync(fileStream);
+
+				Process.Start(new ProcessStartInfo
+				{
+					FileName = pdfPath,
+					UseShellExecute = true
+				});
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"PDF export failed: {ex}");
+			}
+		}
+
+		private async void ExportPdfButton_Click(object? sender, RoutedEventArgs e)
+		{
+			await ExportEditorToPdfAsync();
+		}
 
 		#endregion
 

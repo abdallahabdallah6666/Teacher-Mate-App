@@ -4485,9 +4485,12 @@ namespace Teacher_companion.ViewModels
 				}
 			}
 
-			#endregion
+		#endregion
 
 			#region Saving logic
+
+			// Define this delegate in your ViewModel
+			public Func<WorksheetModel, Task<string?>>? RequestSilentPdfExportAsync { get; set; }
 
 			public void DebounceAutoSaveActiveCard(string newHtml)
 			{
@@ -4519,15 +4522,44 @@ namespace Teacher_companion.ViewModels
 			{
 				if (cardId <= 0) return;
 
+				WorksheetModel? currentCard = null;
+
+				// 1. Persist HTML content to SQLite first
 				await RunDbAsync(async db =>
 				{
-					var card = await db.Set<WorksheetModel>().FindAsync(cardId);
-					if (card != null)
+					currentCard = await db.Set<WorksheetModel>().FindAsync(cardId);
+					if (currentCard != null)
 					{
-						card.HtmlContent = htmlContent;
+						currentCard.HtmlContent = htmlContent;
 						await db.SaveChangesAsync();
 					}
 				});
+
+				// 2. Trigger the silent PDF generation callback on the UI thread
+				if (currentCard != null && RequestSilentPdfExportAsync != null)
+				{
+					await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+					{
+						string? savedPdfPath = await RequestSilentPdfExportAsync(currentCard);
+
+						if (!string.IsNullOrEmpty(savedPdfPath))
+						{
+							// 3. Save the generated PDF path directly into the WorksheetModel Path column
+							await RunDbAsync(async db =>
+							{
+								var cardToUpdate = await db.Set<WorksheetModel>().FindAsync(cardId);
+								if (cardToUpdate != null)
+								{
+									cardToUpdate.Path = savedPdfPath;
+									currentCard.Path = savedPdfPath; // Keep in-memory model in sync
+									await db.SaveChangesAsync();
+								}
+							});
+
+							System.Diagnostics.Debug.WriteLine($"[AutoSave] Worksheet silent PDF cached and path stored at: {savedPdfPath}");
+						}
+					});
+				}
 			}
 
 			#endregion
@@ -4535,257 +4567,257 @@ namespace Teacher_companion.ViewModels
 			#region Tasks Classes
 
 			public partial class MatchPairItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
-			{
-				[ObservableProperty]
-				private string _uniqueId = string.Empty;
-
-				[ObservableProperty]
-				private string _leftText = string.Empty;
-
-				[ObservableProperty]
-				private string _leftImagePath = string.Empty;
-
-				[ObservableProperty]
-				private string _rightText = string.Empty;
-
-				[ObservableProperty]
-				private string _rightImagePath = string.Empty;
-
-				[ObservableProperty]
-				private bool _isImageLocked = false;
-
-				[ObservableProperty]
-				private bool _isRightImageLocked = false;
-			}
-
-			public partial class FillInTheBlanksItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
-			{
-				[ObservableProperty]
-				private string _uniqueId = string.Empty;
-
-				[ObservableProperty]
-				private string _fullSentence = string.Empty;
-
-				[ObservableProperty]
-				private string _wordsToHide = string.Empty;
-			}
-
-			public partial class CategoryGroupItemViewModel : ObservableObject
-			{
-				[ObservableProperty]
-				private string _categoryName = string.Empty;
-
-				[ObservableProperty]
-				private string _colorOrCode = string.Empty;
-
-				[ObservableProperty]
-				private string _categoryItemsRawText = string.Empty;
-			}
-
-			public partial class OddOneOutGroupItemViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
-			{
-				[ObservableProperty]
-				private string _wordsRawText = string.Empty;
-
-				[ObservableProperty]
-				private string _oddWord = string.Empty;
-
-				public OddOneOutGroupItemViewModel() { }
-			}
-
-			public partial class HandwritingLineItem : ObservableObject
-			{
-				[ObservableProperty]
-				private string _uniqueId = Guid.NewGuid().ToString("N");
-
-				[ObservableProperty]
-				private int _lineNumber = 1;
-
-				[ObservableProperty]
-				private string _text = string.Empty;
-			}
-
-			public partial class PictureOrderingItem : ObservableObject
-			{
-				[ObservableProperty]
-				private string _uniqueId = System.Guid.NewGuid().ToString();
-
-				[ObservableProperty]
-				private int _stepNumber;
-
-				[ObservableProperty]
-				private string _imagePath = string.Empty;
-
-				[ObservableProperty]
-				private string _imageFileName = string.Empty;
-
-				[ObservableProperty]
-				private bool _hasImage = false;
-			}
-
-			public partial class DiagramLabelItem : ObservableObject
-			{
-				[ObservableProperty]
-				private string _uniqueId = System.Guid.NewGuid().ToString();
-
-				[ObservableProperty]
-				private int _number;
-
-				[ObservableProperty]
-				private string _correctAnswer = string.Empty;
-
-				// Stored as normalized ratios (0.0 to 1.0) relative to image dimensions
-				// to ensure accuracy when rendered in Avalonia or printed via QuestPDF
-				[ObservableProperty]
-				private double _xRatio;
-
-				[ObservableProperty]
-				private double _yRatio;
-
-				// Pixel coordinates bound directly to Canvas.Left and Canvas.Top in the overlay UI
-				[ObservableProperty]
-				private double _pixelX;
-
-				[ObservableProperty]
-				private double _pixelY;
-			}
-
-			public partial class WordUnscrambleItemViewModel : ObservableObject
-			{
-				[ObservableProperty]
-				private string _originalWord = string.Empty;
-
-				[ObservableProperty]
-				private string _scrambledWord = string.Empty;
-
-				public WordUnscrambleItemViewModel() { }
-
-				public WordUnscrambleItemViewModel(string originalWord, string scrambledWord = "")
 				{
-					OriginalWord = originalWord;
-					ScrambledWord = string.IsNullOrWhiteSpace(scrambledWord) ? ScrambleText(originalWord) : scrambledWord;
+					[ObservableProperty]
+					private string _uniqueId = string.Empty;
+
+					[ObservableProperty]
+					private string _leftText = string.Empty;
+
+					[ObservableProperty]
+					private string _leftImagePath = string.Empty;
+
+					[ObservableProperty]
+					private string _rightText = string.Empty;
+
+					[ObservableProperty]
+					private string _rightImagePath = string.Empty;
+
+					[ObservableProperty]
+					private bool _isImageLocked = false;
+
+					[ObservableProperty]
+					private bool _isRightImageLocked = false;
 				}
 
-				partial void OnOriginalWordChanged(string value)
+				public partial class FillInTheBlanksItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 				{
-					ScrambledWord = ScrambleText(value);
+					[ObservableProperty]
+					private string _uniqueId = string.Empty;
+
+					[ObservableProperty]
+					private string _fullSentence = string.Empty;
+
+					[ObservableProperty]
+					private string _wordsToHide = string.Empty;
 				}
 
-				[RelayCommand]
-				private void GenerateScramble()
+				public partial class CategoryGroupItemViewModel : ObservableObject
 				{
-					ScrambledWord = ScrambleText(OriginalWord);
+					[ObservableProperty]
+					private string _categoryName = string.Empty;
+
+					[ObservableProperty]
+					private string _colorOrCode = string.Empty;
+
+					[ObservableProperty]
+					private string _categoryItemsRawText = string.Empty;
 				}
 
-				private static string ScrambleText(string input)
+				public partial class OddOneOutGroupItemViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 				{
-					if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+					[ObservableProperty]
+					private string _wordsRawText = string.Empty;
 
-					var cleanInput = input.Replace(" ", "").Replace("-", "").ToUpper();
-					if (cleanInput.Length <= 1) return cleanInput;
+					[ObservableProperty]
+					private string _oddWord = string.Empty;
 
-					var chars = cleanInput.ToCharArray();
-					var rng = System.Random.Shared;
+					public OddOneOutGroupItemViewModel() { }
+				}
 
-					// Shuffle until guaranteed different from the original word (for length > 1)
-					do
+				public partial class HandwritingLineItem : ObservableObject
+				{
+					[ObservableProperty]
+					private string _uniqueId = Guid.NewGuid().ToString("N");
+
+					[ObservableProperty]
+					private int _lineNumber = 1;
+
+					[ObservableProperty]
+					private string _text = string.Empty;
+				}
+
+				public partial class PictureOrderingItem : ObservableObject
+				{
+					[ObservableProperty]
+					private string _uniqueId = System.Guid.NewGuid().ToString();
+
+					[ObservableProperty]
+					private int _stepNumber;
+
+					[ObservableProperty]
+					private string _imagePath = string.Empty;
+
+					[ObservableProperty]
+					private string _imageFileName = string.Empty;
+
+					[ObservableProperty]
+					private bool _hasImage = false;
+				}
+
+				public partial class DiagramLabelItem : ObservableObject
+				{
+					[ObservableProperty]
+					private string _uniqueId = System.Guid.NewGuid().ToString();
+
+					[ObservableProperty]
+					private int _number;
+
+					[ObservableProperty]
+					private string _correctAnswer = string.Empty;
+
+					// Stored as normalized ratios (0.0 to 1.0) relative to image dimensions
+					// to ensure accuracy when rendered in Avalonia or printed via QuestPDF
+					[ObservableProperty]
+					private double _xRatio;
+
+					[ObservableProperty]
+					private double _yRatio;
+
+					// Pixel coordinates bound directly to Canvas.Left and Canvas.Top in the overlay UI
+					[ObservableProperty]
+					private double _pixelX;
+
+					[ObservableProperty]
+					private double _pixelY;
+				}
+
+				public partial class WordUnscrambleItemViewModel : ObservableObject
+				{
+					[ObservableProperty]
+					private string _originalWord = string.Empty;
+
+					[ObservableProperty]
+					private string _scrambledWord = string.Empty;
+
+					public WordUnscrambleItemViewModel() { }
+
+					public WordUnscrambleItemViewModel(string originalWord, string scrambledWord = "")
 					{
-						for (int i = chars.Length - 1; i > 0; i--)
-						{
-							int k = rng.Next(i + 1);
-							(chars[i], chars[k]) = (chars[k], chars[i]);
-						}
-					} while (new string(chars) == cleanInput && cleanInput.Distinct().Count() > 1);
+						OriginalWord = originalWord;
+						ScrambledWord = string.IsNullOrWhiteSpace(scrambledWord) ? ScrambleText(originalWord) : scrambledWord;
+					}
 
-					// Joins with hyphens (e.g., "P-P-L-E-A")
-					return string.Join("-", chars);
-				}
-			}
-
-			public partial class SentenceScrambleItemViewModel : ObservableObject
-			{
-				[ObservableProperty]
-				private string _originalSentence = string.Empty;
-
-				[ObservableProperty]
-				private string _scrambledSentence = string.Empty;
-
-				public SentenceScrambleItemViewModel() { }
-
-				public SentenceScrambleItemViewModel(string originalSentence, string scrambledSentence = "")
-				{
-					OriginalSentence = originalSentence;
-					ScrambledSentence = string.IsNullOrWhiteSpace(scrambledSentence)
-						? ScrambleSentenceWords(originalSentence)
-						: scrambledSentence;
-				}
-
-				partial void OnOriginalSentenceChanged(string value)
-				{
-					ScrambledSentence = ScrambleSentenceWords(value);
-				}
-
-				[RelayCommand]
-				private void GenerateScramble()
-				{
-					ScrambledSentence = ScrambleSentenceWords(OriginalSentence);
-				}
-
-				private static string ScrambleSentenceWords(string input)
-				{
-					if (string.IsNullOrWhiteSpace(input)) return string.Empty;
-
-					// Extracts words and punctuation marks (e.g., '.', '?', '!', ',', ';') as separate tokens
-					var tokens = Regex.Matches(input, @"\w+|[^\w\s]")
-									  .Cast<Match>()
-									  .Select(m => m.Value)
-									  .ToArray();
-
-					if (tokens.Length <= 1) return input;
-
-					var rng = Random.Shared;
-					var shuffled = tokens.ToArray();
-
-					// Reshuffle tokens until they differ from the original order
-					do
+					partial void OnOriginalWordChanged(string value)
 					{
-						for (int i = shuffled.Length - 1; i > 0; i--)
+						ScrambledWord = ScrambleText(value);
+					}
+
+					[RelayCommand]
+					private void GenerateScramble()
+					{
+						ScrambledWord = ScrambleText(OriginalWord);
+					}
+
+					private static string ScrambleText(string input)
+					{
+						if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+
+						var cleanInput = input.Replace(" ", "").Replace("-", "").ToUpper();
+						if (cleanInput.Length <= 1) return cleanInput;
+
+						var chars = cleanInput.ToCharArray();
+						var rng = System.Random.Shared;
+
+						// Shuffle until guaranteed different from the original word (for length > 1)
+						do
 						{
-							int k = rng.Next(i + 1);
-							(shuffled[i], shuffled[k]) = (shuffled[k], shuffled[i]);
-						}
-					} while (shuffled.SequenceEqual(tokens) && tokens.Distinct().Count() > 1);
+							for (int i = chars.Length - 1; i > 0; i--)
+							{
+								int k = rng.Next(i + 1);
+								(chars[i], chars[k]) = (chars[k], chars[i]);
+							}
+						} while (new string(chars) == cleanInput && cleanInput.Distinct().Count() > 1);
 
-					// Format separated by slashes (e.g., "cat / . / sleeping / is / on / the / mat / The")
-					return string.Join(" / ", shuffled);
+						// Joins with hyphens (e.g., "P-P-L-E-A")
+						return string.Join("-", chars);
+					}
 				}
-			}
 
-			public partial class ImageWordMatchItemViewModel : ObservableObject
-			{
-				[ObservableProperty]
-				private string _imagePath = string.Empty;
-
-				[ObservableProperty]
-				private string _imageName = string.Empty;
-
-				[ObservableProperty]
-				private string _correctWord = string.Empty;
-
-				[ObservableProperty]
-				private string _optionsText = string.Empty;
-
-				public ImageWordMatchItemViewModel() { }
-
-				public ImageWordMatchItemViewModel(string imagePath, string correctWord = "", string optionsText = "")
+				public partial class SentenceScrambleItemViewModel : ObservableObject
 				{
-					ImagePath = imagePath;
-					CorrectWord = correctWord;
-					OptionsText = optionsText;
-				}
-			}
+					[ObservableProperty]
+					private string _originalSentence = string.Empty;
 
-			#endregion
+					[ObservableProperty]
+					private string _scrambledSentence = string.Empty;
+
+					public SentenceScrambleItemViewModel() { }
+
+					public SentenceScrambleItemViewModel(string originalSentence, string scrambledSentence = "")
+					{
+						OriginalSentence = originalSentence;
+						ScrambledSentence = string.IsNullOrWhiteSpace(scrambledSentence)
+							? ScrambleSentenceWords(originalSentence)
+							: scrambledSentence;
+					}
+
+					partial void OnOriginalSentenceChanged(string value)
+					{
+						ScrambledSentence = ScrambleSentenceWords(value);
+					}
+
+					[RelayCommand]
+					private void GenerateScramble()
+					{
+						ScrambledSentence = ScrambleSentenceWords(OriginalSentence);
+					}
+
+					private static string ScrambleSentenceWords(string input)
+					{
+						if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+
+						// Extracts words and punctuation marks (e.g., '.', '?', '!', ',', ';') as separate tokens
+						var tokens = Regex.Matches(input, @"\w+|[^\w\s]")
+										  .Cast<Match>()
+										  .Select(m => m.Value)
+										  .ToArray();
+
+						if (tokens.Length <= 1) return input;
+
+						var rng = Random.Shared;
+						var shuffled = tokens.ToArray();
+
+						// Reshuffle tokens until they differ from the original order
+						do
+						{
+							for (int i = shuffled.Length - 1; i > 0; i--)
+							{
+								int k = rng.Next(i + 1);
+								(shuffled[i], shuffled[k]) = (shuffled[k], shuffled[i]);
+							}
+						} while (shuffled.SequenceEqual(tokens) && tokens.Distinct().Count() > 1);
+
+						// Format separated by slashes (e.g., "cat / . / sleeping / is / on / the / mat / The")
+						return string.Join(" / ", shuffled);
+					}
+				}
+
+				public partial class ImageWordMatchItemViewModel : ObservableObject
+				{
+					[ObservableProperty]
+					private string _imagePath = string.Empty;
+
+					[ObservableProperty]
+					private string _imageName = string.Empty;
+
+					[ObservableProperty]
+					private string _correctWord = string.Empty;
+
+					[ObservableProperty]
+					private string _optionsText = string.Empty;
+
+					public ImageWordMatchItemViewModel() { }
+
+					public ImageWordMatchItemViewModel(string imagePath, string correctWord = "", string optionsText = "")
+					{
+						ImagePath = imagePath;
+						CorrectWord = correctWord;
+						OptionsText = optionsText;
+					}
+				}
+
+				#endregion
 
 			#region Automatic Instruction Formatting Engine
 

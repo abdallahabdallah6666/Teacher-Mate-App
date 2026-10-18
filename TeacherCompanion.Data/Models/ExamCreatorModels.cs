@@ -24,5 +24,9 @@ namespace TeacherCompanion.Models
 
 		[ObservableProperty]
 		private string _htmlContent = string.Empty;
+
+		// Cached silent PDF file path (nullable)
+		[ObservableProperty]
+		private string? _path;
 	}
 }

@@ -6950,6 +6950,9 @@ Return ONLY a valid JSON object.
 
 		#region Saving logic
 
+		// Define this delegate in your ViewModel
+		public Func<ExamModel, Task<string?>>? RequestSilentPdfExportAsync { get; set; }
+
 		public void DebounceAutoSaveActiveCard(string newHtml)
 		{
 			if (ActiveCard == null) return;
@@ -6980,15 +6983,44 @@ Return ONLY a valid JSON object.
 		{
 			if (cardId <= 0) return;
 
+			ExamModel? currentCard = null;
+
+			// 1. Persist HTML content to SQLite first
 			await RunDbAsync(async db =>
 			{
-				var card = await db.Set<ExamModel>().FindAsync(cardId);
-				if (card != null)
+				currentCard = await db.Set<ExamModel>().FindAsync(cardId);
+				if (currentCard != null)
 				{
-					card.HtmlContent = htmlContent;
+					currentCard.HtmlContent = htmlContent;
 					await db.SaveChangesAsync();
 				}
 			});
+
+			// 2. Trigger the silent PDF generation callback on the UI thread
+			if (currentCard != null && RequestSilentPdfExportAsync != null)
+			{
+				await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+				{
+					string? savedPdfPath = await RequestSilentPdfExportAsync(currentCard);
+
+					if (!string.IsNullOrEmpty(savedPdfPath))
+					{
+						// 3. Save the generated PDF path directly into the ExamModel Path column
+						await RunDbAsync(async db =>
+						{
+							var cardToUpdate = await db.Set<ExamModel>().FindAsync(cardId);
+							if (cardToUpdate != null)
+							{
+								cardToUpdate.Path = savedPdfPath;
+								currentCard.Path = savedPdfPath; // Keep in-memory model in sync
+								await db.SaveChangesAsync();
+							}
+						});
+
+						System.Diagnostics.Debug.WriteLine($"[AutoSave] Exam silent PDF cached and path stored at: {savedPdfPath}");
+					}
+				});
+			}
 		}
 
 		#endregion

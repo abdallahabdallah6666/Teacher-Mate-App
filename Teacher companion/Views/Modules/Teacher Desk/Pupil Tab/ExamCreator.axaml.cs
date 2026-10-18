@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 using TeacherCompanion.Models;
 
@@ -49,6 +50,7 @@ namespace Teacher_companion
 
 			_isWindowLoaded = true;
 			LoadEditor();
+			RegisterSilentPdfExportCallback();
 		}
 
 		private void ExamCreatorView_Unloaded(object? sender, RoutedEventArgs e)
@@ -66,6 +68,7 @@ namespace Teacher_companion
 			if (DataContext is ExamCreatorViewModel vm)
 			{
 				vm.PropertyChanged -= ViewModel_PropertyChanged;
+				vm.RequestSilentPdfExportAsync = null;
 			}
 		}
 
@@ -83,12 +86,16 @@ namespace Teacher_companion
 			if (DataContext is ExamCreatorViewModel oldVm)
 			{
 				oldVm.PropertyChanged -= ViewModel_PropertyChanged;
+				oldVm.RequestSilentPdfExportAsync = null;
 			}
 
 			// Attach to new DataContext
 			if (DataContext is ExamCreatorViewModel newVm)
 			{
 				newVm.PropertyChanged += ViewModel_PropertyChanged;
+
+				// Register silent PDF export callback
+				RegisterSilentPdfExportCallback();
 
 				// Bind to active exam if already set
 				SubscribeToActiveCard(newVm.ActiveCard);
@@ -124,6 +131,44 @@ namespace Teacher_companion
 		#endregion
 
 		#region ViewModel & Model Subscriptions
+
+		private void RegisterSilentPdfExportCallback()
+		{
+			if (ViewModel == null) return;
+
+			// Wire up the silent background PDF export callback for auto-saves
+			ViewModel.RequestSilentPdfExportAsync = async (exam) =>
+			{
+				if (EditorWebView == null || !_isEditorLoaded) return null;
+
+				try
+				{
+					// 1. Stream the PDF from the WebView silently without opening a viewer
+					await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
+
+					// 2. Get the secure internal cache path directly from PathService
+					string pdfPath = App.PathService.CacheExam(exam.Id, exam.ExamTitle ?? "Exam", "pdf");
+
+					// 3. Ensure the target cache directory exists
+					string? directoryPath = Path.GetDirectoryName(pdfPath);
+					if (!string.IsNullOrEmpty(directoryPath))
+					{
+						Directory.CreateDirectory(directoryPath);
+					}
+
+					// 4. Save PDF stream silently to disk
+					await using FileStream fileStream = File.Create(pdfPath);
+					await pdfStream.CopyToAsync(fileStream);
+
+					return pdfPath;
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"Silent PDF export failed: {ex.Message}");
+					return null;
+				}
+			};
+		}
 
 		private async void ViewModel_PropertyChanged(
 			object? sender,
@@ -274,7 +319,7 @@ namespace Teacher_companion
 
 		#endregion
 
-		#region PDF Export
+		#region PDF Export (Explicit Manual Export)
 
 		private async Task ExportEditorToPdfAsync()
 		{
@@ -291,7 +336,6 @@ namespace Teacher_companion
 			{
 				await using Stream pdfStream = await EditorWebView.PrintToPdfStreamAsync();
 
-				string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
 				string title = ViewModel.ActiveCard.ExamTitle ?? "Exam";
 
 				foreach (char invalidChar in Path.GetInvalidFileNameChars())
@@ -299,7 +343,13 @@ namespace Teacher_companion
 					title = title.Replace(invalidChar, '_');
 				}
 
-				string pdfPath = Path.Combine(desktopPath, $"{title}.pdf");
+				// Route manual exports through centralized App.PathService using ExportCategory.Exam
+				string pdfPath = App.PathService.GetUserExportPath(ExportCategory.Exam, title, "pdf");
+				string? directoryPath = Path.GetDirectoryName(pdfPath);
+				if (!string.IsNullOrEmpty(directoryPath))
+				{
+					Directory.CreateDirectory(directoryPath);
+				}
 
 				await using FileStream fileStream = File.Create(pdfPath);
 				await pdfStream.CopyToAsync(fileStream);

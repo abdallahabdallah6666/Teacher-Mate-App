@@ -818,6 +818,9 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<bool>("IsActiveExam")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Path")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClassroomId");
@@ -1063,7 +1066,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 10, 10, 0, 58, 29, 747, DateTimeKind.Utc).AddTicks(1844),
+                            DateAdded = new DateTime(2026, 10, 18, 20, 3, 0, 345, DateTimeKind.Utc).AddTicks(9701),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1073,7 +1076,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 10, 10, 0, 58, 29, 747, DateTimeKind.Utc).AddTicks(1848),
+                            DateAdded = new DateTime(2026, 10, 18, 20, 3, 0, 345, DateTimeKind.Utc).AddTicks(9707),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1083,7 +1086,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 10, 10, 0, 58, 29, 747, DateTimeKind.Utc).AddTicks(1850),
+                            DateAdded = new DateTime(2026, 10, 18, 20, 3, 0, 345, DateTimeKind.Utc).AddTicks(9709),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1297,6 +1300,9 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<bool>("IsActiveCard")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Path")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("SessionModelId")
                         .HasColumnType("INTEGER");
 
@@ -1348,6 +1354,9 @@ namespace TeacherCompanion.Data.Migrations
 
                     b.Property<int>("LayoutMode")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Path")
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("SessionModelId")
                         .HasColumnType("INTEGER");

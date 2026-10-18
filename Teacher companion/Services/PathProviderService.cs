@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using System;
 using System.IO;
 using System.Linq;
 
@@ -18,7 +19,10 @@ namespace Teacher_companion.Services
 	{
 		Resource,
 		Gallery,
-		Book
+		Book,
+		Exam,
+		Worksheet,
+		TeachingCard
 	}
 
 	public interface IPathService
@@ -32,6 +36,9 @@ namespace Teacher_companion.Services
 		string GalleryDir { get; }
 		string BooksDir { get; }
 		string AutoBackupDir { get; }
+		string TeachingCardsCacheDir { get; }
+		string ExamsCacheDir { get; }
+		string WorksheetsCacheDir { get; }
 
 		// --- User-Facing Folders (%Documents%) ---
 		string UserDocumentsRoot { get; }
@@ -47,6 +54,11 @@ namespace Teacher_companion.Services
 		string GetTempFilePath(string extension);
 		string GetUserExportPath(ExportCategory category, string fileName, string extension);
 		string GetInternalAssetPath(AssetCategory category, string originalFileName);
+
+		// --- Caching Methods for Silent Background Exports ---
+		string CacheTeachingCard(int id, string title, string extension);
+		string CacheExam(int id, string title, string extension);
+		string CacheWorksheet(int id, string title, string extension);
 	}
 
 	public class PathService : IPathService
@@ -61,6 +73,11 @@ namespace Teacher_companion.Services
 		public string GalleryDir => Path.Combine(AppDataDir, "Gallery");
 		public string BooksDir => Path.Combine(AppDataDir, "Books");
 		public string AutoBackupDir => Path.Combine(AppDataDir, "Backups", "Auto");
+
+		// --- Internal Cache Directories ---
+		public string TeachingCardsCacheDir => Path.Combine(AppDataDir, "Cache", "TeachingCards");
+		public string ExamsCacheDir => Path.Combine(AppDataDir, "Cache", "Exams");
+		public string WorksheetsCacheDir => Path.Combine(AppDataDir, "Cache", "Worksheets");
 
 		public string UserDocumentsRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), AppName);
 		public string ExamsExportDir => Path.Combine(UserDocumentsRoot, "Exams");
@@ -78,6 +95,10 @@ namespace Teacher_companion.Services
 			Directory.CreateDirectory(GalleryDir);
 			Directory.CreateDirectory(BooksDir);
 			Directory.CreateDirectory(AutoBackupDir);
+
+			Directory.CreateDirectory(TeachingCardsCacheDir);
+			Directory.CreateDirectory(ExamsCacheDir);
+			Directory.CreateDirectory(WorksheetsCacheDir);
 
 			Directory.CreateDirectory(ExamsExportDir);
 			Directory.CreateDirectory(WorksheetsExportDir);
@@ -118,11 +139,35 @@ namespace Teacher_companion.Services
 				AssetCategory.Resource => ResourcesDir,
 				AssetCategory.Gallery => GalleryDir,
 				AssetCategory.Book => BooksDir,
+				AssetCategory.Exam => ExamsCacheDir,
+				AssetCategory.Worksheet => WorksheetsCacheDir,
+				AssetCategory.TeachingCard => TeachingCardsCacheDir,
 				_ => AppDataDir
 			};
 
 			string uniqueName = $"{Guid.NewGuid():N}_{Path.GetFileName(originalFileName)}";
 			return Path.Combine(baseDir, uniqueName);
+		}
+
+		public string CacheTeachingCard(int id, string title, string extension)
+		{
+			string safeName = SanitizeFileName(title);
+			string cleanExt = extension.TrimStart('.');
+			return Path.Combine(TeachingCardsCacheDir, $"TeachingCard_{safeName}_{id}.{cleanExt}");
+		}
+
+		public string CacheExam(int id, string title, string extension)
+		{
+			string safeName = SanitizeFileName(title);
+			string cleanExt = extension.TrimStart('.');
+			return Path.Combine(ExamsCacheDir, $"Exam_{safeName}_{id}.{cleanExt}");
+		}
+
+		public string CacheWorksheet(int id, string title, string extension)
+		{
+			string safeName = SanitizeFileName(title);
+			string cleanExt = extension.TrimStart('.');
+			return Path.Combine(WorksheetsCacheDir, $"Worksheet_{safeName}_{id}.{cleanExt}");
 		}
 
 		private static string SanitizeFileName(string name)
