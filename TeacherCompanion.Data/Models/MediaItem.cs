@@ -2,6 +2,7 @@
 using System.IO;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Teacher_companion.Models
 {
@@ -30,13 +31,16 @@ namespace Teacher_companion.Models
 	public partial class MediaItem : ObservableObject
 	{
 		[ObservableProperty]
-		private string _id = Guid.NewGuid().ToString();
+		private int _id; // Database primary key (Auto-increment)
 
 		[ObservableProperty]
 		private string _title = string.Empty;
 
 		[ObservableProperty]
-		private string _filePath = string.Empty;
+		private string _fileName = string.Empty; // Stored filename for path portability
+
+		[ObservableProperty]
+		private bool _isImported; // True if it's an intruder file residing in the Gallery folder
 
 		[ObservableProperty]
 		private long _fileSizeBytes;
@@ -60,6 +64,7 @@ namespace Teacher_companion.Models
 
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(HasThumbnail))]
+		[property: NotMapped]
 		private Bitmap? _thumbnail;
 
 		// --- INTERACTIVE & SELECTION STATES FOR XAML ---
@@ -89,34 +94,12 @@ namespace Teacher_companion.Models
 
 		// Dynamic star icon for quick toggling
 		public string FavoriteIcon => IsFavorite ? "★" : "☆";
- 
+
 		// User-friendly display string for ContentType in UI
 		public string ContentTypeDisplay => FormatContentType(ContentType);
 
 		// Formatted details string for card UI (e.g., "12.4 MB • Grade 3")
 		public string DetailsText => $"{FormatFileSize(FileSizeBytes)} • {Grade}";
-
-		/// <summary>
-		/// Factory constructor to initialize a MediaItem from a local file path.
-		/// </summary>
-		public static MediaItem FromFile(string filePath, string grade = "All", ContentType contentType = ContentType.Other)
-		{
-			var fileInfo = new FileInfo(filePath);
-			var type = DetectMediaType(fileInfo.Extension);
-
-			var item = new MediaItem
-			{
-				Title = Path.GetFileNameWithoutExtension(fileInfo.Name),
-				FilePath = filePath,
-				FileSizeBytes = fileInfo.Exists ? fileInfo.Length : 0,
-				CreatedDate = fileInfo.Exists ? fileInfo.CreationTime : DateTime.Now,
-				Grade = grade,
-				ContentType = contentType,
-				MediaType = type
-			};
-
-			return item;
-		}
 
 		private static MediaType DetectMediaType(string extension)
 		{

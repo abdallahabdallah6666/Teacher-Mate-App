@@ -48,7 +48,7 @@ namespace Teacher_companion.Data
 		public DbSet<PupilAbsence> PupilAbsences { get; set; }
 		public DbSet<StudentMarks> StudentMarks { get; set; }
 		public DbSet<SeatingAssignment> SeatingAssignments { get; set; }
-		public DbSet<MediaItem> MediaItems => Set<MediaItem>();
+		public DbSet<MediaItem> MediaItems { get; set; } = null!;
 
 		#endregion
 
@@ -121,14 +121,16 @@ namespace Teacher_companion.Data
 
 			modelBuilder.Entity<MediaItem>(entity =>
 			{
-				// Primary Key setup
+				// Primary Key setup (Auto-incrementing integer)
 				entity.HasKey(m => m.Id);
+				entity.Property(m => m.Id)
+					  .ValueGeneratedOnAdd();
 
 				// --- IGNORE UI-ONLY & COMPUTED PROPERTIES ---
 				// Avalonia Image Object (Cannot be directly stored in DB)
 				entity.Ignore(m => m.Thumbnail);
 
-				// Computed Boolean Flags
+				// Computed Boolean Flags & Getters
 				entity.Ignore(m => m.IsImage);
 				entity.Ignore(m => m.IsVideo);
 				entity.Ignore(m => m.IsDocument);
@@ -136,15 +138,15 @@ namespace Teacher_companion.Data
 				entity.Ignore(m => m.HasThumbnail);
 				entity.Ignore(m => m.HasDuration);
 
-				// UI Display Strings
+				// UI Display Strings & Icons
 				entity.Ignore(m => m.FavoriteIcon);
 				entity.Ignore(m => m.ContentTypeDisplay);
 				entity.Ignore(m => m.DetailsText);
 
-				// UI Interactive States (Ignore unless you want to persist selections across app restarts)
+				// UI Interactive States (Not persisted)
 				entity.Ignore(m => m.IsSelected);
 
-				// --- CONVERT ENUMS TO STRINGS (RECOMMENDED FOR READABILITY) ---
+				// --- CONVERT ENUMS TO STRINGS ---
 				entity.Property(m => m.ContentType)
 					  .HasConversion<string>();
 

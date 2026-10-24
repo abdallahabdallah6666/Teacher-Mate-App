@@ -38,26 +38,11 @@ namespace Teacher_companion.ViewModels
 		private readonly IWindowService _windowService;
 		private readonly List<MediaItem> _allMediaItems = new();
 		private MediaItem? _editingItem;
+		private bool _isUpdatingSelection;
 
 		#endregion
 
 		#region Observable Properties
-
-		// --- ITEM PREVIEW MODAL PROPERTIES ---
-		[ObservableProperty]
-		private bool _isModalVisible;
-
-		[ObservableProperty]
-		private string _selectedHtmlContent = string.Empty;
-
-		[ObservableProperty]
-		private string _selectedItemTitle = string.Empty;
-
-		[ObservableProperty]
-		private string _selectedItemFilePath = string.Empty;
-
-		[ObservableProperty]
-		private bool _isSelectedItemFavorite;
 
 		// --- MEDIA COLLECTION PROPERTIES ---
 		[ObservableProperty]
@@ -65,6 +50,13 @@ namespace Teacher_companion.ViewModels
 
 		[ObservableProperty]
 		private MediaItem? _selectedMediaItem;
+
+		// --- SELECTION PROPERTIES ---
+		[ObservableProperty]
+		private bool _isAllSelected;
+
+		[ObservableProperty]
+		private string _selectionCounterText = "0 selected";
 
 		// --- SEARCH & STATE PROPERTIES ---
 		[ObservableProperty]
@@ -77,6 +69,9 @@ namespace Teacher_companion.ViewModels
 		private string _filteredItemCountText = "0 Items";
 
 		// --- SELECTED FILTER STATES ---
+		[ObservableProperty]
+		private string _selectedFavoriteFilter = "All";
+
 		[ObservableProperty]
 		private string _selectedGrade = "All";
 
@@ -130,6 +125,7 @@ namespace Teacher_companion.ViewModels
 		#region Public Properties
 
 		// --- FILTER OPTIONS LISTS ---
+		public List<string> FavoriteFilterList { get; } = new() { "All", "Favorites Only", "Non-Favorites" };
 		public List<string> GradesList { get; } = new() { "All", "Grade 3", "Grade 4", "Grade 5" };
 		public List<string> MediaTypesList { get; } = new() { "All", "Image", "Video", "Document", "Audio" };
 		public List<string> ContentTypesList { get; } = new()
@@ -160,6 +156,7 @@ namespace Teacher_companion.ViewModels
 		#region Property Changed Handlers
 
 		partial void OnSearchQueryChanged(string value) => ApplyFilterAndSort();
+		partial void OnSelectedFavoriteFilterChanged(string value) => ApplyFilterAndSort();
 		partial void OnSelectedGradeChanged(string value) => ApplyFilterAndSort();
 		partial void OnSelectedMediaTypeChanged(string value) => ApplyFilterAndSort();
 		partial void OnSelectedContentTypeChanged(string value) => ApplyFilterAndSort();
@@ -170,85 +167,111 @@ namespace Teacher_companion.ViewModels
 			ApplyFilterAndSort();
 		}
 
+		partial void OnIsAllSelectedChanged(bool value)
+		{
+			if (_isUpdatingSelection) return;
+
+			foreach (var item in MediaItems)
+			{
+				item.IsSelected = value;
+			}
+			UpdateSelectionCounter();
+		}
+
 		#endregion
 
-		#region Commands - Card Click & Preview Modal Control
+		#region Commands - Card Interaction & Multi-Selection
 
 		[RelayCommand]
 		private void SelectMediaItem(MediaItem? item)
 		{
 			if (item == null) return;
-
 			SelectedMediaItem = item;
-			SelectedItemTitle = item.Title;
-			SelectedItemFilePath = item.FilePath;
-			IsSelectedItemFavorite = item.IsFavorite;
-
-			// Construct content preview HTML for NativeWebView
-			SelectedHtmlContent = BuildHtmlPreviewPayload(item);
-
-			// Show preview modal
-			IsModalVisible = true;
+			// Ready to invoke user controls per file type here
 		}
 
 		[RelayCommand]
-		private void CloseModal()
+		private async Task ToggleFavoriteAsync(MediaItem? item)
 		{
-			IsModalVisible = false;
-			SelectedHtmlContent = string.Empty;
-			SelectedItemTitle = string.Empty;
-			SelectedItemFilePath = string.Empty;
-			SelectedMediaItem = null;
-		}
+			if (item == null) return;
 
-		[RelayCommand]
-		private async Task ToggleFavoriteForSelectedAsync()
-		{
-			if (SelectedMediaItem == null) return;
-
-			SelectedMediaItem.IsFavorite = !SelectedMediaItem.IsFavorite;
-			IsSelectedItemFavorite = SelectedMediaItem.IsFavorite;
+			item.IsFavorite = !item.IsFavorite;
 
 			await RunDbAsync(async db =>
 			{
-				db.MediaItems.Update(SelectedMediaItem);
+				db.MediaItems.Update(item);
 				await db.SaveChangesAsync();
 			});
-		}
-
-		[RelayCommand]
-		private async Task DeleteSelectedItemAsync()
-		{
-			if (SelectedMediaItem == null) return;
-
-			var itemToDelete = SelectedMediaItem;
-
-			// Close modal first
-			CloseModal();
-
-			// Remove from DB
-			await RunDbAsync(async db =>
-			{
-				db.MediaItems.Remove(itemToDelete);
-				await db.SaveChangesAsync();
-			});
-
-			// Remove from in-memory collection
-			_allMediaItems.Remove(itemToDelete);
 
 			ApplyFilterAndSort();
 		}
 
 		[RelayCommand]
-		private void ExportSelectedItem()
+		private async Task DeleteMediaAsync(MediaItem? item)
 		{
-			if (SelectedMediaItem == null) return;
-			// File export logic for the currently opened modal item
+			if (item == null) return;
+
+			// Optionally delete physical file if it's an imported intruder asset
+			TryDeletePhysicalFile(item);
+
+			await RunDbAsync(async db =>
+			{
+				db.MediaItems.Remove(item);
+				await db.SaveChangesAsync();
+			});
+
+			_allMediaItems.Remove(item);
+			ApplyFilterAndSort();
 		}
 
-		#endregion
+		[RelayCommand]
+		private async Task DeleteSelectionAsync()
+		{
+			var itemsToDelete = MediaItems.Where(x => x.IsSelected).ToList();
+			if (!itemsToDelete.Any()) return;
 
-		#region Commands - Navigation & State Operations
+			foreach (var item in itemsToDelete)
+			{
+				TryDeletePhysicalFile(item);
+			}
+
+			await RunDbAsync(async db =>
+			{
+				db.MediaItems.RemoveRange(itemsToDelete);
+				await db.SaveChangesAsync();
+			});
+
+			foreach (var item in itemsToDelete)
+			{
+				_allMediaItems.Remove(item);
+			}
+
+			ApplyFilterAndSort();
+		}
+
+		public void NotifyItemSelectionChanged()
+		{
+			UpdateSelectionCounter();
+		}
+
+		private void UpdateSelectionCounter()
+		{
+			_isUpdatingSelection = true;
+			int selectedCount = MediaItems.Count(x => x.IsSelected);
+			int totalCount = MediaItems.Count;
+
+			SelectionCounterText = $"{selectedCount} selected";
+
+			if (totalCount > 0 && selectedCount == totalCount)
+			{
+				IsAllSelected = true;
+			}
+			else if (selectedCount == 0)
+			{
+				IsAllSelected = false;
+			}
+			_isUpdatingSelection = false;
+		}
 
 		[RelayCommand]
 		private void ToggleSortDirection()
@@ -260,57 +283,12 @@ namespace Teacher_companion.ViewModels
 		private void ResetFilters()
 		{
 			SearchQuery = string.Empty;
+			SelectedFavoriteFilter = "All";
 			SelectedGrade = "All";
 			SelectedMediaType = "All";
 			SelectedContentType = "All";
 			SelectedSortOption = "Name";
 			IsAscending = true;
-		}
-
-		[RelayCommand]
-		private async Task ToggleFavoriteAsync(MediaItem? item)
-		{
-			if (item == null) return;
-
-			item.IsFavorite = !item.IsFavorite;
-
-			if (SelectedMediaItem == item)
-			{
-				IsSelectedItemFavorite = item.IsFavorite;
-			}
-
-			await RunDbAsync(async db =>
-			{
-				db.MediaItems.Update(item);
-				await db.SaveChangesAsync();
-			});
-		}
-
-		[RelayCommand]
-		private async Task DeleteMediaAsync(MediaItem? item)
-		{
-			if (item == null) return;
-
-			await RunDbAsync(async db =>
-			{
-				db.MediaItems.Remove(item);
-				await db.SaveChangesAsync();
-			});
-
-			_allMediaItems.Remove(item);
-
-			if (SelectedMediaItem == item)
-			{
-				CloseModal();
-			}
-
-			ApplyFilterAndSort();
-		}
-
-		[RelayCommand]
-		private void ExportMedia(MediaItem? item)
-		{
-			// Single file export logic
 		}
 
 		[RelayCommand]
@@ -425,30 +403,46 @@ namespace Teacher_companion.ViewModels
 				ImportTitle = Path.GetFileNameWithoutExtension(ImportFilePath);
 			}
 
-			long fileSizeBytes = new FileInfo(ImportFilePath).Length;
-			MediaType mediaType = DetermineMediaTypeFromPath(ImportFilePath);
-
-			var newItem = new MediaItem
+			try
 			{
-				Title = ImportTitle.Trim(),
-				FilePath = ImportFilePath,
-				MediaType = mediaType,
-				ContentType = ParseContentType(ImportSelectedContentType),
-				Grade = ImportSelectedGrade,
-				FileSizeBytes = fileSizeBytes,
-				CreatedDate = DateTime.Now
-			};
+				// 1. Generate managed internal path using App.PathService for intruder gallery imports
+				string originalFileName = Path.GetFileName(ImportFilePath);
+				string destinationPath = App.PathService.GetInternalAssetPath(AssetCategory.Gallery, originalFileName);
 
-			await RunDbAsync(async db =>
+				// 2. Copy file physically to the Gallery directory
+				File.Copy(ImportFilePath, destinationPath, overwrite: true);
+
+				string savedFileName = Path.GetFileName(destinationPath);
+				long fileSizeBytes = new FileInfo(destinationPath).Length;
+				MediaType mediaType = DetermineMediaTypeFromPath(destinationPath);
+
+				var newItem = new MediaItem
+				{
+					Title = ImportTitle.Trim(),
+					FileName = savedFileName,
+					IsImported = true, // External intruder file stored in Gallery folder
+					MediaType = mediaType,
+					ContentType = ParseContentType(ImportSelectedContentType),
+					Grade = ImportSelectedGrade,
+					FileSizeBytes = fileSizeBytes,
+					CreatedDate = DateTime.Now
+				};
+
+				await RunDbAsync(async db =>
+				{
+					await db.MediaItems.AddAsync(newItem);
+					await db.SaveChangesAsync();
+				});
+
+				_allMediaItems.Add(newItem);
+				ApplyFilterAndSort();
+
+				IsImportModalOpen = false;
+			}
+			catch (Exception ex)
 			{
-				await db.MediaItems.AddAsync(newItem);
-				await db.SaveChangesAsync();
-			});
-
-			_allMediaItems.Add(newItem);
-			ApplyFilterAndSort();
-
-			IsImportModalOpen = false;
+				ImportErrorMessage = $"Failed to import file: {ex.Message}";
+			}
 		}
 
 		#endregion
@@ -531,25 +525,35 @@ namespace Teacher_companion.ViewModels
 				query = query.Where(x => x.Title.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase));
 			}
 
-			// 2. Grade Filter
+			// 2. Favorite Filter
+			if (SelectedFavoriteFilter == "Favorites Only")
+			{
+				query = query.Where(x => x.IsFavorite);
+			}
+			else if (SelectedFavoriteFilter == "Non-Favorites")
+			{
+				query = query.Where(x => !x.IsFavorite);
+			}
+
+			// 3. Grade Filter
 			if (SelectedGrade != "All")
 			{
 				query = query.Where(x => x.Grade.Equals(SelectedGrade, StringComparison.OrdinalIgnoreCase));
 			}
 
-			// 3. Media Type Filter
+			// 4. Media Type Filter
 			if (SelectedMediaType != "All")
 			{
 				query = query.Where(x => x.MediaType.ToString().Equals(SelectedMediaType, StringComparison.OrdinalIgnoreCase));
 			}
 
-			// 4. Content Type Filter
+			// 5. Content Type Filter
 			if (SelectedContentType != "All")
 			{
 				query = query.Where(x => x.ContentTypeDisplay.Equals(SelectedContentType, StringComparison.OrdinalIgnoreCase));
 			}
 
-			// 5. Sorting
+			// 6. Sorting
 			query = SelectedSortOption switch
 			{
 				"Date" => IsAscending ? query.OrderBy(x => x.CreatedDate) : query.OrderByDescending(x => x.CreatedDate),
@@ -561,44 +565,26 @@ namespace Teacher_companion.ViewModels
 			MediaItems = new ObservableCollection<MediaItem>(query.ToList());
 			IsEmpty = !MediaItems.Any();
 			FilteredItemCountText = $"{MediaItems.Count} Item{(MediaItems.Count == 1 ? "" : "s")}";
+			UpdateSelectionCounter();
 		}
 
-		private static string BuildHtmlPreviewPayload(MediaItem item)
+		private void TryDeletePhysicalFile(MediaItem item)
 		{
-			if (string.IsNullOrWhiteSpace(item.FilePath) || !File.Exists(item.FilePath))
+			try
 			{
-				return "<html><body style='display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;'><h3>File not found or missing path.</h3></body></html>";
+				if (item.IsImported && !string.IsNullOrWhiteSpace(item.FileName))
+				{
+					string fullPath = Path.Combine(App.PathService.GalleryDir, item.FileName);
+					if (File.Exists(fullPath))
+					{
+						File.Delete(fullPath);
+					}
+				}
 			}
-
-			string fileUri = new Uri(item.FilePath).AbsoluteUri;
-
-			return item.MediaType switch
+			catch (Exception ex)
 			{
-				MediaType.Image => $@"
-					<html><body style='margin:0;background:#111;display:flex;justify-content:center;align-items:center;height:100vh;'>
-						<img src='{fileUri}' style='max-width:100%;max-height:100%;object-fit:contain;' />
-					</body></html>",
-
-				MediaType.Video => $@"
-					<html><body style='margin:0;background:#000;display:flex;justify-content:center;align-items:center;height:100vh;'>
-						<video controls autoplay style='max-width:100%;max-height:100%;'>
-							<source src='{fileUri}' />
-						</video>
-					</body></html>",
-
-				MediaType.Audio => $@"
-					<html><body style='margin:0;background:#f5f5f5;display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;'>
-						<h2>{item.Title}</h2>
-						<audio controls style='width:80%;'>
-							<source src='{fileUri}' />
-						</audio>
-					</body></html>",
-
-				_ => $@"
-					<html><body style='margin:0;height:100vh;'>
-						<iframe src='{fileUri}' style='width:100%;height:100%;border:none;'></iframe>
-					</body></html>"
-			};
+				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Failed to delete physical file: {ex.Message}");
+			}
 		}
 
 		private static MediaType DetermineMediaTypeFromPath(string path)

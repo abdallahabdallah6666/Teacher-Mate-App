@@ -1066,7 +1066,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 10, 18, 20, 3, 0, 345, DateTimeKind.Utc).AddTicks(9701),
+                            DateAdded = new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4120),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1076,7 +1076,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 10, 18, 20, 3, 0, 345, DateTimeKind.Utc).AddTicks(9707),
+                            DateAdded = new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4124),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1086,7 +1086,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 10, 18, 20, 3, 0, 345, DateTimeKind.Utc).AddTicks(9709),
+                            DateAdded = new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4126),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1374,8 +1374,9 @@ namespace TeacherCompanion.Data.Migrations
 
             modelBuilder.Entity("Teacher_companion.Models.MediaItem", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ContentType")
                         .IsRequired()
@@ -1387,7 +1388,7 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<string>("DurationText")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("FilePath")
+                    b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -1399,6 +1400,9 @@ namespace TeacherCompanion.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsFavorite")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsImported")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("MediaType")

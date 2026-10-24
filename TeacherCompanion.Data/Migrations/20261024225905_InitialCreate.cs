@@ -38,8 +38,7 @@ namespace TeacherCompanion.Data.Migrations
                     FirstName = table.Column<string>(type: "TEXT", nullable: false),
                     LastName = table.Column<string>(type: "TEXT", nullable: false),
                     Wilaya = table.Column<string>(type: "TEXT", nullable: false),
-                    SelectedGrade = table.Column<string>(type: "TEXT", nullable: false),
-                    EncryptedApiToken = table.Column<string>(type: "TEXT", nullable: false),
+                    LicenseKey = table.Column<string>(type: "TEXT", nullable: false),
                     SchoolsJson = table.Column<string>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -55,10 +54,14 @@ namespace TeacherCompanion.Data.Migrations
                         .Annotation("Sqlite:Autoincrement", true),
                     Title = table.Column<string>(type: "TEXT", nullable: false),
                     Description = table.Column<string>(type: "TEXT", nullable: false),
+                    MaterialsNeeded = table.Column<string>(type: "TEXT", nullable: false),
+                    FullExplanation = table.Column<string>(type: "TEXT", nullable: false),
+                    SvgIcon = table.Column<string>(type: "TEXT", nullable: true),
                     Timing = table.Column<string>(type: "TEXT", nullable: false),
                     TaskType = table.Column<string>(type: "TEXT", nullable: false),
                     GradeLevel = table.Column<int>(type: "INTEGER", nullable: false),
-                    ModalType = table.Column<string>(type: "TEXT", nullable: false)
+                    Competencies = table.Column<int>(type: "INTEGER", nullable: false),
+                    IsGroupGame = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -77,37 +80,6 @@ namespace TeacherCompanion.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Classrooms", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Competencies",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    Name = table.Column<string>(type: "TEXT", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Competencies", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ExamDrafts",
-                columns: table => new
-                {
-                    Id = table.Column<string>(type: "TEXT", nullable: false),
-                    SelectedClassroomId = table.Column<int>(type: "INTEGER", nullable: false),
-                    Grade = table.Column<string>(type: "TEXT", nullable: false),
-                    Trimester = table.Column<string>(type: "TEXT", nullable: false),
-                    Title = table.Column<string>(type: "TEXT", nullable: false),
-                    IsDefault = table.Column<bool>(type: "INTEGER", nullable: false),
-                    LastModified = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    DraftJsonData = table.Column<string>(type: "TEXT", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ExamDrafts", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -143,13 +115,36 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "MediaItems",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    Title = table.Column<string>(type: "TEXT", nullable: false),
+                    FileName = table.Column<string>(type: "TEXT", nullable: false),
+                    IsImported = table.Column<bool>(type: "INTEGER", nullable: false),
+                    FileSizeBytes = table.Column<long>(type: "INTEGER", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    Grade = table.Column<string>(type: "TEXT", nullable: false),
+                    ContentType = table.Column<string>(type: "TEXT", nullable: false),
+                    MediaType = table.Column<string>(type: "TEXT", nullable: false),
+                    IsFavorite = table.Column<bool>(type: "INTEGER", nullable: false),
+                    DurationText = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MediaItems", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Notes",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
                     NoteTitle = table.Column<string>(type: "TEXT", nullable: false),
-                    NoteContent = table.Column<string>(type: "TEXT", nullable: false)
+                    NoteContent = table.Column<string>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -196,7 +191,8 @@ namespace TeacherCompanion.Data.Migrations
                         .Annotation("Sqlite:Autoincrement", true),
                     Level = table.Column<string>(type: "TEXT", nullable: false),
                     SequenceIndex = table.Column<int>(type: "INTEGER", nullable: false),
-                    SequenceTitle = table.Column<string>(type: "TEXT", nullable: false)
+                    SequenceTitle = table.Column<string>(type: "TEXT", nullable: false),
+                    IsExpanded = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -220,28 +216,6 @@ namespace TeacherCompanion.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_StorageSettings", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Worksheets",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    SessionModelId = table.Column<int>(type: "INTEGER", nullable: false),
-                    WorksheetTitle = table.Column<string>(type: "TEXT", nullable: false),
-                    TargetGrade = table.Column<string>(type: "TEXT", nullable: false),
-                    IsActiveWorksheet = table.Column<bool>(type: "INTEGER", nullable: false),
-                    LayoutMode = table.Column<int>(type: "INTEGER", nullable: false),
-                    ShowPupilNameField = table.Column<bool>(type: "INTEGER", nullable: false),
-                    ShowDateField = table.Column<bool>(type: "INTEGER", nullable: false),
-                    ShowMarkField = table.Column<bool>(type: "INTEGER", nullable: false),
-                    TotalMarkScore = table.Column<int>(type: "INTEGER", nullable: false),
-                    RawTasksJson = table.Column<string>(type: "TEXT", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Worksheets", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -289,6 +263,30 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ExamModel",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    ClassroomId = table.Column<int>(type: "INTEGER", nullable: false),
+                    ExamTerm = table.Column<string>(type: "TEXT", nullable: false),
+                    ExamTitle = table.Column<string>(type: "TEXT", nullable: false),
+                    IsActiveExam = table.Column<bool>(type: "INTEGER", nullable: false),
+                    HtmlContent = table.Column<string>(type: "TEXT", nullable: false),
+                    Path = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ExamModel", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ExamModel_Classrooms_ClassroomId",
+                        column: x => x.ClassroomId,
+                        principalTable: "Classrooms",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Pupils",
                 columns: table => new
                 {
@@ -296,6 +294,8 @@ namespace TeacherCompanion.Data.Migrations
                         .Annotation("Sqlite:Autoincrement", true),
                     FirstName = table.Column<string>(type: "TEXT", nullable: false),
                     LastName = table.Column<string>(type: "TEXT", nullable: false),
+                    ArabicFirstName = table.Column<string>(type: "TEXT", nullable: false),
+                    ArabicLastName = table.Column<string>(type: "TEXT", nullable: false),
                     Gender = table.Column<string>(type: "TEXT", nullable: false),
                     BirthDate = table.Column<DateTime>(type: "TEXT", nullable: false),
                     ClassId = table.Column<int>(type: "INTEGER", nullable: false),
@@ -334,30 +334,6 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ActivityCompetencies",
-                columns: table => new
-                {
-                    ActivityId = table.Column<int>(type: "INTEGER", nullable: false),
-                    CompetencyId = table.Column<int>(type: "INTEGER", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ActivityCompetencies", x => new { x.ActivityId, x.CompetencyId });
-                    table.ForeignKey(
-                        name: "FK_ActivityCompetencies_Activities_ActivityId",
-                        column: x => x.ActivityId,
-                        principalTable: "Activities",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ActivityCompetencies_Competencies_CompetencyId",
-                        column: x => x.CompetencyId,
-                        principalTable: "Competencies",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "CompetencyCriteria",
                 columns: table => new
                 {
@@ -386,7 +362,8 @@ namespace TeacherCompanion.Data.Migrations
                         .Annotation("Sqlite:Autoincrement", true),
                     SectionTitle = table.Column<string>(type: "TEXT", nullable: false),
                     SequenceModelId = table.Column<int>(type: "INTEGER", nullable: false),
-                    SequenceId = table.Column<int>(type: "INTEGER", nullable: true)
+                    SequenceId = table.Column<int>(type: "INTEGER", nullable: true),
+                    IsExpanded = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -457,17 +434,12 @@ namespace TeacherCompanion.Data.Migrations
                 {
                     PupilID = table.Column<int>(type: "INTEGER", nullable: false),
                     Semester = table.Column<int>(type: "INTEGER", nullable: false),
-                    AcademicYear = table.Column<string>(type: "varchar(20)", nullable: false),
+                    AcademicYear = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false),
                     ReadingAndSongsMark = table.Column<double>(type: "REAL", nullable: true),
                     WrittenExpressionMark = table.Column<double>(type: "REAL", nullable: true),
                     OralInteractionMark = table.Column<double>(type: "REAL", nullable: true),
                     ExamMark = table.Column<double>(type: "REAL", nullable: true),
-                    SelectedParticipationGrade = table.Column<string>(type: "char(1)", nullable: false),
-                    SelectedAttendanceGrade = table.Column<string>(type: "char(1)", nullable: false),
-                    SelectedEffortGrade = table.Column<string>(type: "char(1)", nullable: false),
-                    SelectedHomeworkGrade = table.Column<string>(type: "char(1)", nullable: false),
-                    SelectedBehaviorGrade = table.Column<string>(type: "char(1)", nullable: false),
-                    SelectedRespectGrade = table.Column<string>(type: "char(1)", nullable: false)
+                    SelectedObservation = table.Column<string>(type: "TEXT", maxLength: 255, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -510,29 +482,6 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MediaSupports",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    FilePath = table.Column<string>(type: "TEXT", nullable: false),
-                    Type = table.Column<int>(type: "INTEGER", nullable: false),
-                    TargetWord = table.Column<string>(type: "TEXT", nullable: false),
-                    TargetLetterOrSound = table.Column<string>(type: "TEXT", nullable: false),
-                    SectionModelId = table.Column<int>(type: "INTEGER", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MediaSupports", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_MediaSupports_Sections_SectionModelId",
-                        column: x => x.SectionModelId,
-                        principalTable: "Sections",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Sessions",
                 columns: table => new
                 {
@@ -560,28 +509,6 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "WordDictionaries",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    Word = table.Column<string>(type: "TEXT", nullable: false),
-                    Category = table.Column<string>(type: "TEXT", nullable: false),
-                    PhonicSound = table.Column<string>(type: "TEXT", nullable: false),
-                    Level = table.Column<string>(type: "TEXT", nullable: false),
-                    SectionModelId = table.Column<int>(type: "INTEGER", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_WordDictionaries", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_WordDictionaries_Sections_SectionModelId",
-                        column: x => x.SectionModelId,
-                        principalTable: "Sections",
-                        principalColumn: "Id");
-                });
-
-            migrationBuilder.CreateTable(
                 name: "LessonResources",
                 columns: table => new
                 {
@@ -590,6 +517,7 @@ namespace TeacherCompanion.Data.Migrations
                     Type = table.Column<int>(type: "INTEGER", nullable: false),
                     ResourcePath = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
                     Title = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    IsBuiltIn = table.Column<bool>(type: "INTEGER", nullable: true),
                     SessionModelId = table.Column<int>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
@@ -612,26 +540,8 @@ namespace TeacherCompanion.Data.Migrations
                     SessionModelId = table.Column<int>(type: "INTEGER", nullable: false),
                     CardTitle = table.Column<string>(type: "TEXT", nullable: false),
                     IsActiveCard = table.Column<bool>(type: "INTEGER", nullable: false),
-                    Domains = table.Column<string>(type: "TEXT", nullable: false),
-                    TargetCompetence = table.Column<string>(type: "TEXT", nullable: false),
-                    SessionObjective = table.Column<string>(type: "TEXT", nullable: false),
-                    SubsidiaryObjective = table.Column<string>(type: "TEXT", nullable: false),
-                    AnticipatedProblems = table.Column<string>(type: "TEXT", nullable: false),
-                    Solutions = table.Column<string>(type: "TEXT", nullable: false),
-                    Materials = table.Column<string>(type: "TEXT", nullable: false),
-                    IntellectualCompetency = table.Column<string>(type: "TEXT", nullable: false),
-                    MethodologicalCompetency = table.Column<string>(type: "TEXT", nullable: false),
-                    CommunicativeCompetency = table.Column<string>(type: "TEXT", nullable: false),
-                    PersonalSocialCompetency = table.Column<string>(type: "TEXT", nullable: false),
-                    WarmerTiming = table.Column<string>(type: "TEXT", nullable: false),
-                    WarmerActivities = table.Column<string>(type: "TEXT", nullable: false),
-                    WarmerInteraction = table.Column<string>(type: "TEXT", nullable: false),
-                    InstallTiming = table.Column<string>(type: "TEXT", nullable: false),
-                    InstallActivities = table.Column<string>(type: "TEXT", nullable: false),
-                    InstallInteraction = table.Column<string>(type: "TEXT", nullable: false),
-                    AssessmentTiming = table.Column<string>(type: "TEXT", nullable: false),
-                    AssessmentActivities = table.Column<string>(type: "TEXT", nullable: false),
-                    AssessmentInteraction = table.Column<string>(type: "TEXT", nullable: false)
+                    HtmlContent = table.Column<string>(type: "TEXT", nullable: false),
+                    Path = table.Column<string>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -644,41 +554,65 @@ namespace TeacherCompanion.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "Worksheets",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    SessionModelId = table.Column<int>(type: "INTEGER", nullable: false),
+                    WorksheetTitle = table.Column<string>(type: "TEXT", nullable: false),
+                    IsActiveWorksheet = table.Column<bool>(type: "INTEGER", nullable: false),
+                    LayoutMode = table.Column<int>(type: "INTEGER", nullable: false),
+                    HtmlContent = table.Column<string>(type: "TEXT", nullable: false),
+                    Path = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Worksheets", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Worksheets_Sessions_SessionModelId",
+                        column: x => x.SessionModelId,
+                        principalTable: "Sessions",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.InsertData(
                 table: "Activities",
-                columns: new[] { "Id", "Description", "GradeLevel", "ModalType", "TaskType", "Timing", "Title" },
+                columns: new[] { "Id", "Competencies", "Description", "FullExplanation", "GradeLevel", "IsGroupGame", "MaterialsNeeded", "SvgIcon", "TaskType", "Timing", "Title" },
                 values: new object[,]
                 {
-                    { 1, "Teacher plays audio or makes a sound from a corner. Pupils listen and identify or point to the origin location.", 3, "WhereIsTheSoundModal", "Individual", "Warm-up", "أين الصوت؟ (Where is the Sound?)" },
-                    { 2, "Teacher says a phonics sound or word at varying pitches/volumes; pupils echo back matching the volume and tone.", 3, "SoundEchoModal", "Collaborative", "Warm-up", "صدى الأصوات (Sound Echo)" },
-                    { 3, "Teacher calls out a phonics sound; pupils quickly write the matching letter on their slate and show it.", 3, "LetterSoundDictationModal", "Individual", "Warm-up", "إملاء صوت الحرف على اللوح (Letter Sound Slate Dictation)" },
-                    { 4, "Interactive visual matching game where students link written target words to corresponding images.", 3, "ReadCutMatchModal", "Individual", "Warm-up", "اقرأ، قص، وطابق (Read, Cut, Match)" },
-                    { 5, "A vocabulary picture is revealed tile by tile; pupils guess the English word before it fully uncovers.", 4, "GuessHiddenPictureModal", "Individual", "Warm-up", "خمن الصورة المخبأة (Guess the Hidden Picture)" },
-                    { 6, "Roll digital or physical letter/word cubes to form target unit vocabulary or simple phrases.", 3, "WordCubesModal", "Individual", "Warm-up", "مكعبات الكلمات (Word Cubes)" },
-                    { 7, "Spin the interactive alphabet wheel; pupils name an object or sound starting with the selected letter.", 4, "AlphabetWheelModal", "Individual", "Warm-up", "عجلة الحروف الأبجدية (Alphabet Wheel)" },
-                    { 8, "Quick gesture and action routine where pupils respond physically to target action verbs or commands.", 3, "SpeedGestureQuizModal", "Collaborative", "Warm-up", "اختبار السرعة والإيماءات (Speed & Gesture Quiz)" },
-                    { 9, "Pupils catch floating or called-out letters to complete a target word before time runs out.", 4, "LetterCatchModal", "Collaborative", "Warm-up", "صيد الحروف (Letter Catch)" },
-                    { 10, "Build a vocabulary tree by adding sub-words, phonics patterns, or category items onto branches.", 4, "WordGrowthTreeModal", "Collaborative", "Warm-up", "شجرة نمو الكلمات (Word Growth Tree)" },
-                    { 11, "Two team representatives race to tap the correct target flashcard on the board called out by the teacher.", 4, "GuessHiddenPictureModal", "Collaborative", "Mid-session", "صائد الكلمات على السبورة (Fly Swatter / Board Race)" },
-                    { 12, "Displays 5 vocabulary cards. Pupils close eyes, teacher removes one card, and pupils identify the missing word.", 3, "GuessHiddenPictureModal", "Individual", "Mid-session", "ما هو الشيء المفقود؟ (What's Missing? - Kim's Game)" },
-                    { 13, "Covers a vocabulary image behind a numbered tile grid. Correct student answers unlock tiles to reveal the hidden image.", 3, "GuessHiddenPictureModal", "Collaborative", "Mid-session", "كشف الصورة المخبأة (3x3 Picture Unmask)" },
-                    { 14, "Displays digital cards that flip when clicked to reveal picture/text pairs alongside TTS pronunciation.", 3, "ReadCutMatchModal", "Individual", "Mid-session", "بطاقات المفردات تفاعلية (Interactive Visual Flashcards)" },
-                    { 15, "A digital card grid where students choose numbers to flip and match audio/images with written words.", 4, "ReadCutMatchModal", "Collaborative", "Mid-session", "شريحة الذاكرة التفاعلية (Digital Memory Match Grid)" },
-                    { 16, "A student acts out an action verb (swimming, writing, eating) without speaking while the class guesses in English.", 4, "SpeedGestureQuizModal", "Collaborative", "Mid-session", "مثل وخمن الحركة (Act & Guess - Charades)" },
-                    { 17, "Displays scrambled letter badges. Students reorder them using word cubes to spell target vocabulary.", 5, "WordCubesModal", "Individual", "Mid-session", "إعادة ترتيب الحروف (Letter / Word Unscramble)" },
-                    { 18, "Displays 4 items (three animals and one school item). Students spot the odd item and explain why in English.", 5, "SpeedGestureQuizModal", "Individual", "Mid-session", "العنصر الدخيل (Odd One Out)" },
-                    { 19, "Pupils use a pencil and pencil-case to act out prepositions following teacher commands ('Put pencil ON box').", 3, "SpeedGestureQuizModal", "Individual", "Mid-session", "تطبيق حروف الجر (Preposition Freeze - TPR)" },
-                    { 20, "Digital view displaying images and word labels; teacher matches target pairs based on student answers.", 4, "ReadCutMatchModal", "Individual", "Mid-session", "طابق الكلمة بالصورة (Word-Picture Drag & Match)" },
-                    { 21, "Teacher reads a short story; students stand up or raise hands whenever they hear a specific target phonics sound.", 4, "WhereIsTheSoundModal", "Individual", "Mid-session", "مكافحة الصوت المستهدف (Phonics Sound Detectives)" },
-                    { 22, "Half the class receives picture cards, half receive word cards. They ask questions ('Do you have...?') to find their partner.", 5, "ReadCutMatchModal", "Collaborative", "Mid-session", "ابحث عن الشريك (Find Your Partner - Info Gap)" },
-                    { 23, "Teacher says a word or sound; every student writes it on their personal mini slate and raises it simultaneously.", 3, "LetterSoundDictationModal", "Individual", "Conclusion", "إملاء الألواح السريع (Show-Me Slate Drill)" },
-                    { 24, "Before leaving, each pupil must state 1 new English word or sound learned during today's lesson.", 3, "WordGrowthTreeModal", "Individual", "Conclusion", "تذكرة الخروج (Exit Ticket - Pass Word)" },
-                    { 25, "Students pair up to build short vocabulary branches before presenting summarized answers to the class.", 5, "WordGrowthTreeModal", "Collaborative", "Conclusion", "فكر وناقش ثم شارك (Think-Pair-Share Tree)" },
-                    { 26, "Teacher displays 3 short sentences based on the lesson; students spot which sentence contains false vocabulary/grammar.", 5, "SpeedGestureQuizModal", "Individual", "Conclusion", "حقيقتان وكذبة (Two Truths & One Lie)" },
-                    { 27, "Quick activity sheet where students match and color objects based on a short written prompt.", 3, "ReadCutMatchModal", "Individual", "Conclusion", "اقرأ ولون (Read & Color Check)" },
-                    { 28, "Display simple sentences missing key target letters; students catch missing letters to complete the words.", 4, "LetterCatchModal", "Individual", "Conclusion", "أكمل الفراغ السريع (Fill-in-the-Blank Speed Check)" },
-                    { 29, "Music plays while pupils pass a paper snowball; when it stops, the holder echoes back a phonics question to answer.", 4, "SoundEchoModal", "Collaborative", "Conclusion", "كرة الثلج للمراجعة (Snowball Toss Sound Echo)" },
-                    { 30, "Rotates flashcard review prompts on screen every 60 seconds with a chime signaling pupils to swap and quiz.", 5, "ReadCutMatchModal", "Collaborative", "Conclusion", "تبادل البطاقات التفاعلي (Digital Quiz-Quiz-Trade)" }
+                    { 1, 3, "Teacher plays audio or makes a sound from a corner. Pupils listen and identify or point to the origin location.", "1. Have students close their eyes.\n2. Move to a corner of the classroom and produce a target sound or phonics word.\n3. Ask students to point to where the sound came from and repeat the sound in English.", 3, false, "Audio player, bell, or sound producer.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\" fill=\"#3B82F6\" stroke=\"#1D4ED8\" /><path d=\"M15.54 8.46a5 5 0 0 1 0 7.07\" stroke=\"#60A5FA\" /><path d=\"M19.07 4.93a10 10 0 0 1 0 14.14\" stroke=\"#93C5FD\" /><circle cx=\"18\" cy=\"12\" r=\"2\" fill=\"#EF4444\" stroke=\"#B91C1C\" /></svg>", "Individual", "Warm-up", "Where is the Sound?" },
+                    { 2, 6, "Two team representatives race to tap the correct target flashcard on the board called out by the teacher.", "1. Place flashcards spread out on the board.\n2. Split class into Team A and Team B.\n3. Call out a word or sentence. First player to swat the matching card scores a point.", 4, true, "2 Fly swatters, vocabulary flashcards, magnet pins.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"10\" height=\"12\" rx=\"1.5\" fill=\"#FEF08A\" stroke=\"#CA8A04\" /><line x1=\"6\" y1=\"7\" x2=\"10\" y2=\"7\" stroke=\"#854D0E\" /><line x1=\"6\" y1=\"10\" x2=\"8\" y2=\"10\" stroke=\"#854D0E\" /><rect x=\"14\" y=\"4\" width=\"7\" height=\"8\" rx=\"1\" fill=\"#FCA5A5\" stroke=\"#DC2626\" stroke-dasharray=\"2 2\" /><path d=\"M17.5 12v9\" stroke=\"#DC2626\" stroke-width=\"2.5\" /><path d=\"M15.5 21h4\" stroke=\"#DC2626\" /></svg>", "Collaborative", "Mid-session", "Fly Swatter Board Race" },
+                    { 3, 2, "Physical response game listening for specific letter sounds or action verbs.", "1. Give commands starting with 'Simon says' (e.g., 'Simon says jump on /p/').\n2. If 'Simon says' is omitted, students must stay still.\n3. Eliminates or points for correct physical action.", 3, true, "None.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"7\" r=\"4\" fill=\"#A7F3D0\" stroke=\"#059669\" /><path d=\"M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2\" stroke=\"#059669\" /><path d=\"M18 8l3-2m-3 5l3 1\" stroke=\"#10B981\" /></svg>", "Whole Class", "Warm-up", "Simon Says Phonics" },
+                    { 4, 3, "Pass a sentence or sound sequence silently down a row to test auditory memory.", "1. Line students up in rows.\n2. Whisper a sentence to the first student.\n3. Students whisper down the chain. The last student writes or speaks it aloud.", 3, true, "Sentence cards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\" fill=\"#E0E7FF\" stroke=\"#4F46E5\" /><path d=\"M8 10h.01M12 10h.01M16 10h.01\" stroke=\"#4338CA\" stroke-width=\"3\" /></svg>", "Collaborative", "Mid-session", "Whisper Chains" },
+                    { 5, 6, "Classic card grid marking game targeting vocabulary recognition.", "1. Hand out 3x3 or 4x4 word grids.\n2. Call out target words randomly.\n3. Students cover called words. First to get a row/column shouts 'Bingo!'.", 3, false, "Bingo grids, markers or chips.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" fill=\"#FCE7F3\" stroke=\"#DB2777\" /><path d=\"M3 9h18M3 15h18M9 3v18M15 3v18\" stroke=\"#F472B6\" /><circle cx=\"6\" cy=\"6\" r=\"1.5\" fill=\"#DB2777\" /></svg>", "Individual", "Wrap-up", "Word Bingo" },
+                    { 6, 5, "Drawing target vocabulary on the board for teammates to guess in English.", "1. Student picks a secret word card.\n2. Student draws it on the board without speaking or spelling letters.\n3. Team members call out guesses.", 4, true, "Whiteboard markers, word cards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19l7-7 3 3-7 7-3-3z\" fill=\"#DDD6FE\" stroke=\"#7C3AED\" /><path d=\"M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z\" fill=\"#C4B5FD\" stroke=\"#6D28D9\" /></svg>", "Collaborative", "Mid-session", "Pictionary Blitz" },
+                    { 7, 3, "One student guesses the word on the board behind them using team clues.", "1. Place chair facing away from board.\n2. Write target word behind the student.\n3. Class gives English descriptions/synonyms until hot seat student guesses word.", 5, true, "Chair facing class, whiteboard.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 19v2M18 19v2M6 12h12v4H6z\" stroke=\"#D97706\" /><path d=\"M8 12V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v8\" fill=\"#FDE68A\" stroke=\"#D97706\" /><path d=\"M12 14v3\" stroke=\"#EF4444\" stroke-width=\"2\" /></svg>", "Whole Class", "Mid-session", "Hot Seat" },
+                    { 8, 12, "Pair activity combining physical running, reading, memorizing, and writing.", "1. Post short texts outside or around classroom.\n2. Runner visits text, memorizes a sentence, runs back and dictates to Writer.\n3. First pair with accurate text wins.", 5, true, "Text slips, paper, pencils.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 4A2 2 0 1 0 13 0a2 2 0 0 0 0 4z\" fill=\"#10B981\" /><path d=\"M6 14l3-3 4 2 3-5M9 22l2-5 3 1 1 4\" stroke=\"#059669\" /><path d=\"M17 14h5v7h-5z\" fill=\"#A7F3D0\" stroke=\"#047857\" /></svg>", "Pair Work", "Mid-session", "Running Dictation" },
+                    { 9, 3, "Students move to physical corners labeled with choices based on teacher prompts.", "1. Label 4 corners of room.\n2. Ask question or play audio sound.\n3. Students run to corresponding corner and explain choice in English.", 3, true, "4 Corner signs (A, B, C, D or Vocab categories).", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"1\" stroke=\"#475569\" /><path d=\"M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6\" stroke=\"#0EA5E9\" /><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"#38BDF8\" /></svg>", "Whole Class", "Warm-up", "Four Corners" },
+                    { 10, 5, "Physical grid jumping game where students read sounds/words as they land.", "1. Draw hopscotch with letters/phonemes in squares.\n2. Toss beanbag onto square.\n3. Hop to end while pronouncing sounds landed on.", 3, false, "Chalk or floor tape grid, beanbag.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"2\" width=\"8\" height=\"5\" fill=\"#FED7AA\" stroke=\"#EA580C\" /><rect x=\"4\" y=\"7\" width=\"7\" height=\"5\" fill=\"#FFEDD5\" stroke=\"#EA580C\" /><rect x=\"13\" y=\"7\" width=\"7\" height=\"5\" fill=\"#FFEDD5\" stroke=\"#EA580C\" /><rect x=\"8\" y=\"12\" width=\"8\" height=\"5\" fill=\"#FED7AA\" stroke=\"#EA580C\" /></svg>", "Individual", "Mid-session", "Phonics Hopscotch" },
+                    { 11, 12, "Unscramble physical word blocks or cards to build correct sentence syntax.", "1. Give pairs an envelope with mixed words.\n2. Groups arrange words into grammatically correct sentence.\n3. Read completed sentence aloud.", 4, true, "Envelopes with cut-out word cards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"6\" width=\"6\" height=\"4\" rx=\"1\" fill=\"#E2E8F0\" stroke=\"#475569\" /><rect x=\"10\" y=\"6\" width=\"12\" height=\"4\" rx=\"1\" fill=\"#CBD5E1\" stroke=\"#334155\" /><path d=\"M4 14l4 4 12-12\" stroke=\"#16A34A\" stroke-width=\"2.5\" /></svg>", "Pair Work", "Mid-session", "Sentence Scramble" },
+                    { 12, 3, "Dance to music and freeze when music stops to name shown flashcard.", "1. Play background music while students move around.\n2. Stop music and hold up card.\n3. Frozen students shout target word together.", 3, true, "Audio player, vocabulary flashcards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18V5l12-2v13\" stroke=\"#8B5CF6\" /><circle cx=\"6\" cy=\"18\" r=\"3\" fill=\"#DDD6FE\" stroke=\"#7C3AED\" /><circle cx=\"18\" cy=\"16\" r=\"3\" fill=\"#DDD6FE\" stroke=\"#7C3AED\" /></svg>", "Whole Class", "Warm-up", "Flashcard Freeze" },
+                    { 13, 3, "Tactile guessing game pulling unseen items from a mystery bag.", "1. Place objects inside bag.\n2. Student feels object without looking.\n3. Describe texture/shape in English before pulling out and naming.", 3, false, "Opaque cloth bag, realia objects.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9l2-5h8l2 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9z\" fill=\"#FDE68A\" stroke=\"#D97706\" /><path d=\"M12 12v4M10 14h4\" stroke=\"#B45309\" stroke-width=\"2\" /></svg>", "Individual", "Warm-up", "Magic Bag Mystery" },
+                    { 14, 5, "Team-based board grid points game with surprise event cards.", "1. Teams choose box numbers.\n2. Answer grammar/vocab question behind box.\n3. Win points or trigger special power cards (swap points, lose points).", 5, true, "Projector/Board grid with numbered boxes.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\" fill=\"#FDE047\" stroke=\"#EAB308\" /></svg>", "Collaborative", "Wrap-up", "Bamboozle Quiz" },
+                    { 15, 3, "Classroom mingling activity interviewing peers to complete a survey grid.", "1. Hand out grid with questions ('Find someone who likes cats').\n2. Students walk around asking peers target questions in English.\n3. Write peer name upon affirmative answer.", 5, true, "Printed survey worksheets, pens.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\" stroke=\"#2563EB\" /><circle cx=\"9\" cy=\"7\" r=\"4\" fill=\"#BFDBFE\" stroke=\"#2563EB\" /><path d=\"M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75\" stroke=\"#3B82F6\" /></svg>", "Collaborative", "Mid-session", "Find Someone Who..." },
+                    { 16, 1, "Simulated buying and selling interaction practicing target transaction dialogue.", "1. Assign shopkeeper and customer roles.\n2. Use target structure ('How much is this?', 'It is...').\n3. Swap roles after transactions.", 4, true, "Play money, toy items/flashcards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z\" fill=\"#BBF7D0\" stroke=\"#16A34A\" /><line x1=\"3\" y1=\"6\" x2=\"21\" y2=\"6\" stroke=\"#15803D\" /><path d=\"M16 10a4 4 0 0 1-8 0\" stroke=\"#15803D\" /></svg>", "Pair Work", "Mid-session", "Roleplay Market" },
+                    { 17, 5, "Shooting paper balls into a basket after correctly reading target sound cards.", "1. Student reads flashcard correctly.\n2. If correct, student gets 1 attempt to throw paper ball into basket.\n3. Score points for team.", 3, true, "Wastebasket, paper balls, flashcards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#FFEDD5\" stroke=\"#C2410C\" /><path d=\"M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4M12 3v18M3 12h18\" stroke=\"#EA580C\" /></svg>", "Collaborative", "Wrap-up", "Phonics Basketball" },
+                    { 18, 5, "Analyzing sets of 4 words/images to identify and justify the non-matching item.", "1. Display 4 words (e.g., Apple, Banana, Dog, Orange).\n2. Students identify non-matching item.\n3. Explain reason in full sentence ('Dog because it is an animal').", 4, false, "Worksheets or slide deck.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"6\" r=\"3\" fill=\"#93C5FD\" stroke=\"#1D4ED8\" /><circle cx=\"18\" cy=\"6\" r=\"3\" fill=\"#93C5FD\" stroke=\"#1D4ED8\" /><circle cx=\"6\" cy=\"18\" r=\"3\" fill=\"#93C5FD\" stroke=\"#1D4ED8\" /><rect x=\"15\" y=\"15\" width=\"6\" height=\"6\" fill=\"#FCA5A5\" stroke=\"#DC2626\" /></svg>", "Individual", "Warm-up", "Odd One Out" },
+                    { 19, 5, "Arranging scrambled picture cards chronologically and narrating the event sequence.", "1. Hand out mixed picture sets to groups.\n2. Order cards logically.\n3. Present story using transition words (First, Next, Then, Finally).", 5, true, "Sets of 4-6 narrative illustration cards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"4\" width=\"5\" height=\"7\" rx=\"1\" fill=\"#E2E8F0\" stroke=\"#475569\" /><rect x=\"9.5\" y=\"4\" width=\"5\" height=\"7\" rx=\"1\" fill=\"#CBD5E1\" stroke=\"#334155\" /><rect x=\"17\" y=\"4\" width=\"5\" height=\"7\" rx=\"1\" fill=\"#94A3B8\" stroke=\"#1E293B\" /><path d=\"M4 16h16M16 12l4 4-4 4\" stroke=\"#0284C7\" stroke-width=\"2\" /></svg>", "Collaborative", "Mid-session", "Story Sequencing Cards" },
+                    { 20, 10, "Team writing challenge listening to spoken phrases passed along team lines.", "1. Line up teams facing board.\n2. Teacher whispers phrase to back student.\n3. Whisper forward; front student writes sentence on board.", 4, true, "Whiteboards and markers for team leaders.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z\" fill=\"#C7D2FE\" stroke=\"#4338CA\" /></svg>", "Collaborative", "Wrap-up", "Dictation Relay" },
+                    { 21, 3, "Deductive yes/no questioning game to identify a hidden flashcard or object.", "1. Select mystery item/card.\n2. Class asks up to 20 Yes/No questions ('Is it big?', 'Can it fly?').\n3. Guess item before running out of attempts.", 4, true, "Secret card or item in box.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#FEF08A\" stroke=\"#CA8A04\" /><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01\" stroke=\"#854D0E\" stroke-width=\"2.5\" /></svg>", "Whole Class", "Warm-up", "20 Questions" },
+                    { 22, 5, "Spelling continuity game starting new words with the previous word's ending letter.", "1. First student says word (e.g., 'Ca**t**').\n2. Next student creates word starting with 'T' ('**T**rage**d**y').\n3. Continue chain around class without repeating.", 5, true, "Whiteboard or paper.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" stroke=\"#0284C7\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" stroke=\"#0369A1\" /></svg>", "Whole Class", "Wrap-up", "Word Chain / Last Letter" },
+                    { 23, 3, "Guiding a blindfolded classmate through physical markers using directional English.", "1. Blindfold one student in pair.\n2. Partner gives instructions ('Take 2 steps forward', 'Turn left').\n3. Navigate safely to finish line.", 5, true, "Blindfold, cones or soft obstacles.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z\" fill=\"#FECACA\" stroke=\"#DC2626\" /><line x1=\"2\" y1=\"2\" x2=\"22\" y2=\"22\" stroke=\"#991B1B\" stroke-width=\"2.5\" /></svg>", "Pair Work", "Mid-session", "Blindfold Obstacle Course" },
+                    { 24, 4, "Sorting flashcards rapidly into semantic category headers under timer pressure.", "1. Place headers on table (Animals, Food, Jobs).\n2. Pairs race against 60-second clock to sort mixed cards correctly.\n3. Read out sorted sets.", 4, true, "Category headers, flashcard sets, timer.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"1\" fill=\"#A5F3FC\" stroke=\"#0891B2\" /><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"1\" fill=\"#FDE68A\" stroke=\"#D97706\" /><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"1\" fill=\"#BBF7D0\" stroke=\"#16A34A\" /><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"1\" fill=\"#FBCFE8\" stroke=\"#DB2777\" /></svg>", "Pair Work", "Mid-session", "Categories Speed Matching" },
+                    { 25, 5, "Grid reading game where claimed squares require accurate phoneme pronunciation.", "1. Players take turns selecting a square.\n2. Must pronounce phoneme or read word in square correctly to place X or O.\n3. Connect 3 in a row to win.", 3, true, "Laminated 3x3 phonics grids, dry-erase markers.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 3v18M15 3v18M3 9h18M3 15h18\" stroke=\"#64748B\" stroke-width=\"2\" /><path d=\"M4 5l4 4M8 5l-4 4\" stroke=\"#EF4444\" stroke-width=\"2\" /><circle cx=\"19\" cy=\"19\" r=\"2\" stroke=\"#3B82F6\" stroke-width=\"2\" /></svg>", "Pair Work", "Warm-up", "Phonics Tic-Tac-Toe" },
+                    { 26, 12, "Stacking plastic bricks with printed words to construct valid sentence structures.", "1. Distribute colored bricks labeled with Nouns, Verbs, Adjectives.\n2. Connect bricks physically in correct syntactic order.\n3. Write resulting sentence in notebook.", 4, false, "Interlocking bricks with word stickers attached.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"14\" width=\"20\" height=\"7\" rx=\"1\" fill=\"#60A5FA\" stroke=\"#2563EB\" /><rect x=\"5\" y=\"7\" width=\"14\" height=\"7\" rx=\"1\" fill=\"#F87171\" stroke=\"#DC2626\" /><rect x=\"8\" y=\"2\" width=\"8\" height=\"5\" rx=\"1\" fill=\"#34D399\" stroke=\"#059669\" /></svg>", "Pair Work", "Mid-session", "Sentence Building Blocks" },
+                    { 27, 3, "Silent speech recognition focusing on mouth shapes and phoneme articulation.", "1. Teacher or student silently mouths a target word without voice.\n2. Class observes lip movements.\n3. First to identify and shout word aloud with correct pronunciation wins.", 3, true, "Vocabulary target list.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s4.5 4 10 4 10-4 10-4-4.5-4-10-4-10 4-10 4z\" fill=\"#FCA5A5\" stroke=\"#E11D48\" /><path d=\"M6 12c2 1 4 1.5 6 1.5s4-.5 6-1.5\" stroke=\"#9F1239\" /></svg>", "Whole Class", "Warm-up", "Lip Reading Challenge" },
+                    { 28, 3, "Headband card guessing game asking classmates yes/no identity questions.", "1. Attach unknown character/animal card to student's forehead.\n2. Student asks peers questions ('Am I a mammal?', 'Do I live in water?').\n3. Deduce identity.", 5, false, "Elastic headbands, sticky note character cards.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"14\" r=\"6\" fill=\"#FED7AA\" stroke=\"#EA580C\" /><rect x=\"8\" y=\"2\" width=\"8\" height=\"6\" rx=\"1\" fill=\"#FEF08A\" stroke=\"#CA8A04\" /><text x=\"12\" y=\"6.5\" font-size=\"5\" text-anchor=\"middle\" fill=\"#854D0E\">?</text></svg>", "Individual", "Mid-session", "Who Am I?" },
+                    { 29, 4, "Timed visual puzzle scanning to identify target spelling words in a grid.", "1. Hand out word search grids face down.\n2. Start timer; students find and highlight vocabulary words.\n3. First to find all target words accurately wins.", 4, false, "Printed word search puzzles, highlighters.", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"#E0F2FE\" stroke=\"#0284C7\" /><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\" stroke=\"#0369A1\" stroke-width=\"2.5\" /></svg>", "Individual", "Wrap-up", "Word Search Race" },
+                    { 30, 5, "Bidding game buying correct sentences while avoiding intentional grammatical errors.", "1. Give student groups $100 play money.\n2. Display sentences one by one.\n3. Groups bid on sentences they believe are grammatically correct. Group with most correct sentences wins.", 5, true, "Fake currency, list of 10 sentences (some correct, some incorrect).", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 13l5 5M16 11l4-4M6 13l8-8 3 3-8 8z\" fill=\"#FEF08A\" stroke=\"#CA8A04\" /><rect x=\"3\" y=\"18\" width=\"8\" height=\"4\" rx=\"1\" fill=\"#E2E8F0\" stroke=\"#475569\" /></svg>", "Collaborative", "Wrap-up", "Grammar Auction" }
                 });
 
             migrationBuilder.InsertData(
@@ -692,17 +626,6 @@ namespace TeacherCompanion.Data.Migrations
                     { 4, 4, "B" },
                     { 5, 5, "A" },
                     { 6, 5, "B" }
-                });
-
-            migrationBuilder.InsertData(
-                table: "Competencies",
-                columns: new[] { "Id", "Name" },
-                values: new object[,]
-                {
-                    { 1, "Oral Production / Interaction" },
-                    { 2, "Listening Comprehension" },
-                    { 3, "Reading Comprehension" },
-                    { 4, "Written Production" }
                 });
 
             migrationBuilder.InsertData(
@@ -729,78 +652,19 @@ namespace TeacherCompanion.Data.Migrations
                 });
 
             migrationBuilder.InsertData(
+                table: "GeneralSettings",
+                columns: new[] { "Id", "ColorStyle", "Language", "MasterAudioVolume", "Resolution", "Theme" },
+                values: new object[] { 1, 0, 0, 80, 3, 0 });
+
+            migrationBuilder.InsertData(
                 table: "SchoolBooks",
                 columns: new[] { "Id", "DateAdded", "FilePath", "GradeLevel", "IsBundled", "LastPageRead", "Title" },
                 values: new object[,]
                 {
-                    { 1, new DateTime(2026, 8, 17, 3, 12, 5, 249, DateTimeKind.Utc).AddTicks(5752), "assets\\books\\3ap.pdf", "3AP", true, 1, "English 3AP Textbook" },
-                    { 2, new DateTime(2026, 8, 17, 3, 12, 5, 249, DateTimeKind.Utc).AddTicks(5755), "assets\\books\\4ap.pdf", "4AP", true, 1, "English 4AP Textbook" },
-                    { 3, new DateTime(2026, 8, 17, 3, 12, 5, 249, DateTimeKind.Utc).AddTicks(5757), "assets\\books\\5ap.pdf", "5AP", true, 1, "English 5AP Textbook" }
+                    { 1, new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4120), "assets\\books\\3ap.pdf", "3AP", true, 1, "English 3AP Textbook" },
+                    { 2, new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4124), "assets\\books\\4ap.pdf", "4AP", true, 1, "English 4AP Textbook" },
+                    { 3, new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4126), "assets\\books\\5ap.pdf", "5AP", true, 1, "English 5AP Textbook" }
                 });
-
-            migrationBuilder.InsertData(
-                table: "ActivityCompetencies",
-                columns: new[] { "ActivityId", "CompetencyId" },
-                values: new object[,]
-                {
-                    { 1, 1 },
-                    { 1, 2 },
-                    { 2, 1 },
-                    { 2, 2 },
-                    { 3, 2 },
-                    { 3, 4 },
-                    { 4, 3 },
-                    { 4, 4 },
-                    { 5, 1 },
-                    { 5, 3 },
-                    { 6, 3 },
-                    { 6, 4 },
-                    { 7, 1 },
-                    { 7, 2 },
-                    { 8, 1 },
-                    { 8, 2 },
-                    { 9, 3 },
-                    { 9, 4 },
-                    { 10, 1 },
-                    { 10, 4 },
-                    { 11, 2 },
-                    { 11, 3 },
-                    { 12, 1 },
-                    { 12, 3 },
-                    { 13, 1 },
-                    { 13, 3 },
-                    { 14, 2 },
-                    { 14, 3 },
-                    { 15, 2 },
-                    { 15, 3 },
-                    { 16, 1 },
-                    { 17, 3 },
-                    { 17, 4 },
-                    { 18, 1 },
-                    { 18, 3 },
-                    { 19, 2 },
-                    { 20, 3 },
-                    { 21, 2 },
-                    { 22, 1 },
-                    { 23, 2 },
-                    { 23, 4 },
-                    { 24, 1 },
-                    { 25, 1 },
-                    { 26, 3 },
-                    { 27, 3 },
-                    { 27, 4 },
-                    { 28, 3 },
-                    { 28, 4 },
-                    { 29, 1 },
-                    { 29, 2 },
-                    { 30, 1 },
-                    { 30, 3 }
-                });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ActivityCompetencies_CompetencyId",
-                table: "ActivityCompetencies",
-                column: "CompetencyId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ClassroomDesks_ClassroomId_RowIndex_ColumnIndex_TableSide",
@@ -824,19 +688,14 @@ namespace TeacherCompanion.Data.Migrations
                 column: "PupilId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ExamDrafts_SelectedClassroomId_Grade_Trimester",
-                table: "ExamDrafts",
-                columns: new[] { "SelectedClassroomId", "Grade", "Trimester" });
+                name: "IX_ExamModel_ClassroomId",
+                table: "ExamModel",
+                column: "ClassroomId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_LessonResources_SessionModelId",
                 table: "LessonResources",
                 column: "SessionModelId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MediaSupports_SectionModelId",
-                table: "MediaSupports",
-                column: "SectionModelId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_PupilAbsences_PupilId_AbsenceDate",
@@ -890,14 +749,9 @@ namespace TeacherCompanion.Data.Migrations
                 column: "AcademicYearSettingId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_WordDictionaries_Level",
-                table: "WordDictionaries",
-                column: "Level");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WordDictionaries_SectionModelId",
-                table: "WordDictionaries",
-                column: "SectionModelId");
+                name: "IX_Worksheets_SessionModelId",
+                table: "Worksheets",
+                column: "SessionModelId");
         }
 
         /// <inheritdoc />
@@ -907,13 +761,13 @@ namespace TeacherCompanion.Data.Migrations
                 name: "AccountSettings");
 
             migrationBuilder.DropTable(
-                name: "ActivityCompetencies");
+                name: "Activities");
 
             migrationBuilder.DropTable(
                 name: "DailyCompetencyTracking");
 
             migrationBuilder.DropTable(
-                name: "ExamDrafts");
+                name: "ExamModel");
 
             migrationBuilder.DropTable(
                 name: "GeneralSettings");
@@ -922,7 +776,7 @@ namespace TeacherCompanion.Data.Migrations
                 name: "LessonResources");
 
             migrationBuilder.DropTable(
-                name: "MediaSupports");
+                name: "MediaItems");
 
             migrationBuilder.DropTable(
                 name: "Notes");
@@ -955,16 +809,7 @@ namespace TeacherCompanion.Data.Migrations
                 name: "VacationPeriods");
 
             migrationBuilder.DropTable(
-                name: "WordDictionaries");
-
-            migrationBuilder.DropTable(
                 name: "Worksheets");
-
-            migrationBuilder.DropTable(
-                name: "Activities");
-
-            migrationBuilder.DropTable(
-                name: "Competencies");
 
             migrationBuilder.DropTable(
                 name: "CompetencyCriteria");
@@ -976,10 +821,10 @@ namespace TeacherCompanion.Data.Migrations
                 name: "Pupils");
 
             migrationBuilder.DropTable(
-                name: "Sessions");
+                name: "AcademicYearSettings");
 
             migrationBuilder.DropTable(
-                name: "AcademicYearSettings");
+                name: "Sessions");
 
             migrationBuilder.DropTable(
                 name: "lessonPlans");
