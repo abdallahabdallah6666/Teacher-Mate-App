@@ -1066,7 +1066,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4120),
+                            DateAdded = new DateTime(2026, 10, 25, 1, 39, 33, 506, DateTimeKind.Utc).AddTicks(9670),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1076,7 +1076,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4124),
+                            DateAdded = new DateTime(2026, 10, 25, 1, 39, 33, 506, DateTimeKind.Utc).AddTicks(9676),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1086,7 +1086,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 10, 24, 22, 59, 4, 634, DateTimeKind.Utc).AddTicks(4126),
+                            DateAdded = new DateTime(2026, 10, 25, 1, 39, 33, 506, DateTimeKind.Utc).AddTicks(9679),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,
@@ -1385,10 +1385,11 @@ namespace TeacherCompanion.Data.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("DurationText")
+                    b.Property<string>("FileName")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("FileName")
+                    b.Property<string>("FilePath")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

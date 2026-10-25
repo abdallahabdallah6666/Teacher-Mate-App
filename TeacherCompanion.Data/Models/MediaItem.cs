@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -40,7 +39,10 @@ namespace Teacher_companion.Models
 		private string _fileName = string.Empty; // Stored filename for path portability
 
 		[ObservableProperty]
-		private bool _isImported; // True if it's an intruder file residing in the Gallery folder
+		private string _filePath = string.Empty; // Persistent file path stored in database
+
+		[ObservableProperty]
+		private bool _isImported; // True if it's an imported file residing in the Gallery folder
 
 		[ObservableProperty]
 		private long _fileSizeBytes;
@@ -62,11 +64,6 @@ namespace Teacher_companion.Models
 		[NotifyPropertyChangedFor(nameof(IsAudio))]
 		private MediaType _mediaType = MediaType.Unknown;
 
-		[ObservableProperty]
-		[NotifyPropertyChangedFor(nameof(HasThumbnail))]
-		[property: NotMapped]
-		private Bitmap? _thumbnail;
-
 		// --- INTERACTIVE & SELECTION STATES FOR XAML ---
 
 		[ObservableProperty]
@@ -76,21 +73,11 @@ namespace Teacher_companion.Models
 		[NotifyPropertyChangedFor(nameof(FavoriteIcon))]
 		private bool _isFavorite;
 
-		[ObservableProperty]
-		[NotifyPropertyChangedFor(nameof(HasDuration))]
-		private string? _durationText;
-
 		// --- TYPE INDICATOR FLAGS FOR XAML BINDING ---
 		public bool IsImage => MediaType == MediaType.Image;
 		public bool IsVideo => MediaType == MediaType.Video;
 		public bool IsDocument => MediaType == MediaType.Document;
 		public bool IsAudio => MediaType == MediaType.Audio;
-
-		// Checks if a thumbnail image is loaded and ready
-		public bool HasThumbnail => Thumbnail != null;
-
-		// Checks if duration string exists (for Video / Audio overlays)
-		public bool HasDuration => !string.IsNullOrEmpty(DurationText);
 
 		// Dynamic star icon for quick toggling
 		public string FavoriteIcon => IsFavorite ? "★" : "☆";

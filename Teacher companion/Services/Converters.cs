@@ -199,4 +199,27 @@ namespace Teacher_companion
 			throw new NotImplementedException();
 		}
 	}
+
+	public class PlayPauseIconConverter : IValueConverter
+	{
+		// Play triangle path
+		private const string PlayPath = "M8 5v14l11-7z";
+
+		// Pause dual bars path
+		private const string PausePath = "M6 5h4v14H6zm8 0h4v14h-4z";
+
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			if (value is bool isPlaying && isPlaying)
+			{
+				return PausePath;
+			}
+			return PlayPath;
+		}
+
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+		{
+			throw new NotImplementedException();
+		}
+	}
 }

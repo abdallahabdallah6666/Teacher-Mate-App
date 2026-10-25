@@ -1,7 +1,9 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -120,6 +122,13 @@ namespace Teacher_companion.ViewModels
 		[ObservableProperty]
 		private string _editSelectedContentType = "Worksheet";
 
+		// --- PREVIEW MODAL PROPERTIES ---
+		[ObservableProperty]
+		private bool _isPreviewModalOpen;
+
+		[ObservableProperty]
+		private MediaPreviewViewModel? _previewViewModel;
+
 		#endregion
 
 		#region Public Properties
@@ -187,7 +196,26 @@ namespace Teacher_companion.ViewModels
 		{
 			if (item == null) return;
 			SelectedMediaItem = item;
-			// Ready to invoke user controls per file type here
+
+			// Hook into the unified MediaPreviewViewModel and open preview modal
+			PreviewViewModel = new MediaPreviewViewModel(item);
+			IsPreviewModalOpen = true;
+		}
+
+		[RelayCommand]
+		private void ClosePreviewModal()
+		{
+			// 1. Hide the modal first so Avalonia unloads the VideoView control 
+			// and detaches its native hooks from the media player.
+			IsPreviewModalOpen = false;
+
+			// 2. Dispose the media player safely on the background priority 
+			// after the UI control has completely unloaded.
+			Dispatcher.UIThread.Post(() =>
+			{
+				PreviewViewModel?.Dispose();
+				PreviewViewModel = null;
+			}, DispatcherPriority.Background);
 		}
 
 		[RelayCommand]
@@ -211,8 +239,8 @@ namespace Teacher_companion.ViewModels
 		{
 			if (item == null) return;
 
-			// Optionally delete physical file if it's an imported intruder asset
 			TryDeletePhysicalFile(item);
+			UnhookItem(item);
 
 			await RunDbAsync(async db =>
 			{
@@ -233,6 +261,7 @@ namespace Teacher_companion.ViewModels
 			foreach (var item in itemsToDelete)
 			{
 				TryDeletePhysicalFile(item);
+				UnhookItem(item);
 			}
 
 			await RunDbAsync(async db =>
@@ -405,11 +434,9 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				// 1. Generate managed internal path using App.PathService for intruder gallery imports
 				string originalFileName = Path.GetFileName(ImportFilePath);
 				string destinationPath = App.PathService.GetInternalAssetPath(AssetCategory.Gallery, originalFileName);
 
-				// 2. Copy file physically to the Gallery directory
 				File.Copy(ImportFilePath, destinationPath, overwrite: true);
 
 				string savedFileName = Path.GetFileName(destinationPath);
@@ -420,13 +447,16 @@ namespace Teacher_companion.ViewModels
 				{
 					Title = ImportTitle.Trim(),
 					FileName = savedFileName,
-					IsImported = true, // External intruder file stored in Gallery folder
+					FilePath = destinationPath,
+					IsImported = true,
 					MediaType = mediaType,
 					ContentType = ParseContentType(ImportSelectedContentType),
 					Grade = ImportSelectedGrade,
 					FileSizeBytes = fileSizeBytes,
 					CreatedDate = DateTime.Now
 				};
+
+				HookItem(newItem);
 
 				await RunDbAsync(async db =>
 				{
@@ -504,14 +534,38 @@ namespace Teacher_companion.ViewModels
 					return await db.MediaItems.AsNoTracking().ToListAsync();
 				});
 
+				foreach (var oldItem in _allMediaItems) UnhookItem(oldItem);
 				_allMediaItems.Clear();
-				_allMediaItems.AddRange(items);
+
+				foreach (var item in items)
+				{
+					HookItem(item);
+					_allMediaItems.Add(item);
+				}
 
 				ApplyFilterAndSort();
 			}
 			catch (Exception ex)
 			{
 				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Error loading media items: {ex.Message}");
+			}
+		}
+
+		private void HookItem(MediaItem item)
+		{
+			item.PropertyChanged += MediaItem_PropertyChanged;
+		}
+
+		private void UnhookItem(MediaItem item)
+		{
+			item.PropertyChanged -= MediaItem_PropertyChanged;
+		}
+
+		private void MediaItem_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName == nameof(MediaItem.IsSelected))
+			{
+				UpdateSelectionCounter();
 			}
 		}
 
@@ -574,7 +628,10 @@ namespace Teacher_companion.ViewModels
 			{
 				if (item.IsImported && !string.IsNullOrWhiteSpace(item.FileName))
 				{
-					string fullPath = Path.Combine(App.PathService.GalleryDir, item.FileName);
+					string fullPath = !string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath)
+						? item.FilePath
+						: Path.Combine(App.PathService.GalleryDir, item.FileName);
+
 					if (File.Exists(fullPath))
 					{
 						File.Delete(fullPath);
@@ -604,7 +661,7 @@ namespace Teacher_companion.ViewModels
 		{
 			return displayValue switch
 			{
-				"Teaching Card" => ContentType.TeachingCard,
+				"TeachingCard" or "Teaching Card" => ContentType.TeachingCard,
 				"Worksheet" => ContentType.Worksheet,
 				"Exam" => ContentType.Exam,
 				"Flashcard" => ContentType.Flashcard,

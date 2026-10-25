@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="Teacher_companion.Controls.ImagePreviewView">
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="16" RowSpacing="12">
+        
+        <!-- Top Title Bar -->
+        <TextBlock Grid.Row="0" 
+                   Text="{Binding MediaItem.Title}" 
+                   FontSize="18" 
+                   FontWeight="SemiBold" 
+                   HorizontalAlignment="Center"/>
+
+        <!-- Center Image Viewport -->
+        <Border Grid.Row="1" Background="#111111" CornerRadius="12" ClipToBounds="True" Padding="8">
+            <Viewbox Stretch="Uniform">
+                <!-- Binds to the image thumbnail or full preview bitmap -->
+                <Image Source="{Binding MediaItem.Thumbnail}"/>
+            </Viewbox>
+        </Border>
+
+        <!-- Bottom Action Bar: Export Button on Left, File Info on Right -->
+        <Grid Grid.Row="2" ColumnDefinitions="Auto, *, Auto">
+            <!-- Shared Export Button (Blue Accent Style) -->
+            <Button Grid.Column="0" 
+                    Content="Export File" 
+                    Command="{Binding ExportCommand}"
+                    Classes="PrimaryBtn"
+                    Width="120"
+                    Height="36"
+                    VerticalAlignment="Center"/>
+
+            <!-- File info or dimensions -->
+            <TextBlock Grid.Column="2" 
+                       Text="{Binding MediaItem.FileName}" 
+                       VerticalAlignment="Center" 
+                       Opacity="0.6" 
+                       FontSize="13"/>
+        </Grid>
+        
+    </Grid>
+</UserControl>

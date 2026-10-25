@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="750"
         xmlns:converters="clr-namespace:Teacher_companion"
         x:Class="Teacher_companion.GalleryWindow"
@@ -434,6 +435,45 @@
                         <Button Grid.Column="1" Content="Save Changes" Command="{Binding ConfirmEditCommand}" Classes="PrimaryBtn" HorizontalAlignment="Stretch" Margin="6,0,0,0" Height="38"/>
                     </Grid>
                 </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 3. PREVIEW MEDIA MODAL -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsPreviewModalOpen}" Background="#80000000" ZIndex="100">
+            <Border Width="1100" Height="700"
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center" 
+                    Background="{DynamicResource SurfaceBackgroundBrush}" 
+                    BorderBrush="{DynamicResource ControlBorderBrush}" 
+                    BorderThickness="1" 
+                    CornerRadius="12" 
+                    Padding="16"
+                    DataContext="{Binding PreviewViewModel}">
+                <Grid>
+                    <!-- Dynamic Preview Content Switcher -->
+                    <Panel>
+                        <controls:ImagePreviewView IsVisible="{Binding IsImage}"/>
+                        <controls:VideoPreviewView IsVisible="{Binding IsVideo}"/>
+                        <controls:AudioPreviewView IsVisible="{Binding IsAudio}"/>
+                        <controls:DocumentPreviewView IsVisible="{Binding IsDocument}"/>
+                    </Panel>
+
+                    <!-- Top-Right Red Close (X) Button -->
+                    <Button Command="{Binding $parent[Window].DataContext.ClosePreviewModalCommand}" 
+                            HorizontalAlignment="Right" 
+                            VerticalAlignment="Top" 
+                            Margin="4"
+                            Width="32" Height="32"
+                            CornerRadius="16"
+                            Background="#EF4444"
+                            Foreground="White"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            ZIndex="10"
+                            ToolTip.Tip="Close Preview">
+                        <TextBlock Text="✕" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                </Grid>
             </Border>
         </Grid>
 

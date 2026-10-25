@@ -1,0 +1,112 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="using:Teacher_companion"
+             xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="Teacher_companion.Controls.VideoPreviewView">
+
+    <UserControl.Resources>
+        <converters:PlayPauseIconConverter x:Key="PlayPauseIconConverter"/>
+    </UserControl.Resources>
+
+    <!-- Added a top margin of 32 to lower the view and prevent overlap with the close button -->
+    <Grid RowDefinitions="*, Auto" Margin="16,32,16,16" RowSpacing="12">
+        
+        <!-- Video Display Surface -->
+        <Border Grid.Row="0" Background="#111111" CornerRadius="12" ClipToBounds="True">
+            <Grid>
+                <!-- LibVLC Video Surface Control -->
+                <vlc:VideoView MediaPlayer="{Binding MediaPlayer}"/>
+                
+                <!-- Title Overlay on Top Left -->
+                <TextBlock Text="{Binding MediaItem.Title}" 
+                           VerticalAlignment="Top" HorizontalAlignment="Left" 
+                           Margin="16" FontSize="16" FontWeight="SemiBold" Foreground="White"
+                           ZIndex="5"/>
+            </Grid>
+        </Border>
+
+        <!-- Bottom Controls & Export Area -->
+        <Grid Grid.Row="1" RowDefinitions="Auto, Auto" RowSpacing="8">
+            
+            <!-- Timeline Slider & Time Labels -->
+            <StackPanel Grid.Row="0" Spacing="2">
+                <Slider Minimum="0" Maximum="1" 
+                        Value="{Binding PlaybackPosition, Mode=TwoWay}"/>
+                <Grid ColumnDefinitions="Auto, *, Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding CurrentTimeText}" FontSize="12" Opacity="0.6"/>
+                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="12" Opacity="0.6"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- Player Transport Controls & Export Action -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto, *, Auto">
+                
+                <!-- Shared Export Button (Bottom Left, Blue Accent) -->
+                <Button Grid.Column="0" 
+                        Content="Export File" 
+                        Command="{Binding ExportCommand}"
+                        Classes="PrimaryBtn"
+                        Width="120"
+                        Height="36"
+                        VerticalAlignment="Center"/>
+
+                <!-- Center Controls: Skip -10s, Play/Pause, Skip +10s -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+                    <!-- Skip Backward 10s Button -->
+                    <Button Width="36" Height="36" 
+                            Command="{Binding SkipBackwardCommand}" 
+                            Classes="BackBtn" 
+                            ToolTip.Tip="Rewind 10 seconds"
+                            VerticalContentAlignment="Center" HorizontalContentAlignment="Center">
+                        <TextBlock Text="-10s" FontSize="10" FontWeight="SemiBold"/>
+                    </Button>
+
+                    <!-- Play / Pause Button (Accent - Bound to TogglePlayPauseCommand) -->
+                    <Button Width="44" Height="44" 
+                            Classes="PrimaryBtn" 
+                            Command="{Binding TogglePlayPauseCommand}"
+                            VerticalContentAlignment="Center" 
+                            HorizontalContentAlignment="Center">
+                        <Viewbox Width="16" Height="16">
+                            <!-- Switches between Play and Pause icon based on IsPlaying state -->
+                            <Path Data="{Binding IsPlaying, Converter={StaticResource PlayPauseIconConverter}}" Fill="White"/>
+                        </Viewbox>
+                    </Button>
+
+                    <!-- Skip Forward 10s Button -->
+                    <Button Width="36" Height="36" 
+                            Command="{Binding SkipForwardCommand}" 
+                            Classes="BackBtn" 
+                            ToolTip.Tip="Forward 10 seconds"
+                            VerticalContentAlignment="Center" HorizontalContentAlignment="Center">
+                        <TextBlock Text="+10s" FontSize="10" FontWeight="SemiBold"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- Right Side: Volume Mute & Slider -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button Width="36" Height="36" 
+                            Command="{Binding ToggleMuteCommand}" 
+                            Classes="BackBtn" 
+                            ToolTip.Tip="Mute / Unmute"
+                            VerticalContentAlignment="Center" HorizontalContentAlignment="Center">
+                        <Viewbox Width="14" Height="14">
+                            <!-- Speaker Icon Path -->
+                            <Path Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" Fill="{DynamicResource AppTextBrush}"/>
+                        </Viewbox>
+                    </Button>
+                    <Slider Width="90" 
+                            Minimum="0" Maximum="100" 
+                            Value="{Binding VolumeLevel, Mode=TwoWay}" 
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+
+            </Grid>
+            
+        </Grid>
+        
+    </Grid>
+</UserControl>

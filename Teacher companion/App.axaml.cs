@@ -33,6 +33,9 @@ namespace Teacher_companion
 		public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
 		public static IPathService PathService { get; private set; } = null!;
 
+		// Shared long-lived LibVLC instance to prevent native memory corruption / AccessViolationException
+		public static LibVLCSharp.Shared.LibVLC? SharedLibVLC { get; private set; }
+
 		#endregion
 
 		#region Initialization
@@ -124,6 +127,15 @@ namespace Teacher_companion
 				{
 					try
 					{
+						SharedLibVLC?.Dispose();
+					}
+					catch (Exception ex)
+					{
+						Debug.WriteLine($"LibVLC disposal failed: {ex.Message}");
+					}
+
+					try
+					{
 						LicenseSeat.LicenseSeat.Shutdown();
 					}
 					catch (Exception ex)
@@ -165,73 +177,73 @@ namespace Teacher_companion
 		private async Task InitializeInitialWindowAsync(
 			IClassicDesktopStyleApplicationLifetime desktop,
 			GeneralSettingsModel? initialSettings)
-				{
-					bool isLicensed = false;
+		{
+			bool isLicensed = false;
 
+			try
+			{
+				var localLicense = LicenseStorageService.LoadLicense();
+
+				// Case 1: File doesn't exist -> Show licensing screen
+				if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
+				{
+					isLicensed = false;
+				}
+				else
+				{
+					// Case 2: File exists -> Verify online with Validate and enforce device binding
 					try
 					{
-						var localLicense = LicenseStorageService.LoadLicense();
+						var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
 
-						// Case 1: File doesn't exist -> Show licensing screen
-						if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
+						bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
+
+						if (validationResult != null && validationResult.Valid && IsLicenseBound)
 						{
+							// Server confirmed the key is valid AND it's bound to this exact device!
+							isLicensed = true;
+						}
+						else
+						{
+							// Server rejected the key OR someone copied license.dat to a different machine
+							Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
+							ClearInvalidLocalLicense();
 							isLicensed = false;
 						}
-						else
-						{
-							// Case 2: File exists -> Verify online with Validate and enforce device binding
-							try
-							{
-								var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
-
-								bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
-
-								if (validationResult != null && validationResult.Valid && IsLicenseBound)
-								{
-									// Server confirmed the key is valid AND it's bound to this exact device!
-									isLicensed = true;
-								}
-								else
-								{
-									// Server rejected the key OR someone copied license.dat to a different machine
-									Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
-									ClearInvalidLocalLicense();
-									isLicensed = false;
-								}
-							}
-							catch (Exception networkEx)
-							{
-								// Offline Fallback: If offline, validate locally (which also verifies hardware ID & expiry)
-								Debug.WriteLine($"No internet connection ({networkEx.Message}). Checking local offline validity.");
-								var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
-								isLicensed = isValidOffline;
-							}
-						}
 					}
-					catch (Exception ex)
+					catch (Exception networkEx)
 					{
-						Debug.WriteLine($"License check error: {ex.Message}");
-						isLicensed = false;
+						// Offline Fallback: If offline, validate locally (which also verifies hardware ID & expiry)
+						Debug.WriteLine($"No internet connection ({networkEx.Message}). Checking local offline validity.");
+						var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
+						isLicensed = isValidOffline;
 					}
-
-					// Dispatch window creation back to Avalonia's UI Thread
-					await Dispatcher.UIThread.InvokeAsync(() =>
-					{
-						if (isLicensed)
-						{
-							WindowService.OpenWindow<LaunchViewModel>();
-						}
-						else
-						{
-							WindowService.OpenWindow<LicenseScreenViewModel>();
-						}
-
-						if (initialSettings != null && desktop.MainWindow != null)
-						{
-							SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
-						}
-					});
 				}
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"License check error: {ex.Message}");
+				isLicensed = false;
+			}
+
+			// Dispatch window creation back to Avalonia's UI Thread
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				if (isLicensed)
+				{
+					WindowService.OpenWindow<LaunchViewModel>();
+				}
+				else
+				{
+					WindowService.OpenWindow<LicenseScreenViewModel>();
+				}
+
+				if (initialSettings != null && desktop.MainWindow != null)
+				{
+					SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
+				}
+			});
+		}
 
 		private void ClearInvalidLocalLicense()
 		{
@@ -308,8 +320,8 @@ namespace Teacher_companion
 			try
 			{
 				LibVLCSharp.Shared.Core.Initialize();
-				using var dummyVlc = new LibVLCSharp.Shared.LibVLC();
-				Debug.WriteLine("LibVLC pre-heating complete.");
+				SharedLibVLC = new LibVLCSharp.Shared.LibVLC();
+				Debug.WriteLine("LibVLC pre-heating complete and shared instance created.");
 			}
 			catch (Exception ex)
 			{

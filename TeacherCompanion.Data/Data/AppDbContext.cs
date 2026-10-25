@@ -126,24 +126,8 @@ namespace Teacher_companion.Data
 				entity.Property(m => m.Id)
 					  .ValueGeneratedOnAdd();
 
-				// --- IGNORE UI-ONLY & COMPUTED PROPERTIES ---
-				// Avalonia Image Object (Cannot be directly stored in DB)
-				entity.Ignore(m => m.Thumbnail);
-
-				// Computed Boolean Flags & Getters
-				entity.Ignore(m => m.IsImage);
-				entity.Ignore(m => m.IsVideo);
-				entity.Ignore(m => m.IsDocument);
-				entity.Ignore(m => m.IsAudio);
-				entity.Ignore(m => m.HasThumbnail);
-				entity.Ignore(m => m.HasDuration);
-
-				// UI Display Strings & Icons
-				entity.Ignore(m => m.FavoriteIcon);
-				entity.Ignore(m => m.ContentTypeDisplay);
-				entity.Ignore(m => m.DetailsText);
-
-				// UI Interactive States (Not persisted)
+				// --- IGNORE UI-ONLY & RUNTIME STATES ---
+				// UI Interactive States (Not persisted to database)
 				entity.Ignore(m => m.IsSelected);
 
 				// --- CONVERT ENUMS TO STRINGS ---
