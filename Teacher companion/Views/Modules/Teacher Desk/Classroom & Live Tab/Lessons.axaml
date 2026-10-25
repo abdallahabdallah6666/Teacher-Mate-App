@@ -546,7 +546,7 @@
                     </TabItem>
                 </TabControl>
 
-                <Button Command="{Binding AppBackgroundBrush}" 
+                <Button Command="{Binding ToggleDrawerCommand }" 
                         Background="{Binding AccentBrush}"
                         CornerRadius="0"
                         Width="50"

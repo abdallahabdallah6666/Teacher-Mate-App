@@ -1,6 +1,5 @@
 ﻿using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -211,23 +210,6 @@ namespace Teacher_companion.ViewModels
 				var file = files[0];
 				string path = file.Path.LocalPath;
 
-				// Validation: Check Image Resolution (At least 800x800px) safely using stream
-				try
-				{
-					using var stream = File.OpenRead(path);
-					using var bitmap = new Bitmap(stream);
-					if (bitmap.PixelSize.Width < 800 || bitmap.PixelSize.Height < 800)
-					{
-						StatusMessage = $"Validation Failed: Image resolution must be at least 800x800px. (Current: {bitmap.PixelSize.Width}x{bitmap.PixelSize.Height})";
-						return;
-					}
-				}
-				catch
-				{
-					StatusMessage = "Invalid image file format or corrupted file.";
-					return;
-				}
-
 				await SaveAndLinkResourceAsync(path, ResourceType.Image);
 			}
 		}
@@ -265,14 +247,6 @@ namespace Teacher_companion.ViewModels
 			{
 				var file = files[0];
 				string path = file.Path.LocalPath;
-
-				// Validation: Check audio file size limit (Rough ceiling check <= 50MB)
-				bool isValidDuration = CheckAudioFileSizeUnderLimit(path);
-				if (!isValidDuration)
-				{
-					StatusMessage = "Validation Failed: Audio track is too large or exceeds the 50MB size limit.";
-					return;
-				}
 
 				await SaveAndLinkResourceAsync(path, ResourceType.Audio);
 			}
@@ -343,19 +317,6 @@ namespace Teacher_companion.ViewModels
 			return null;
 		}
 
-		private bool CheckAudioFileSizeUnderLimit(string filePath)
-		{
-			try
-			{
-				var fileInfo = new FileInfo(filePath);
-				return fileInfo.Length <= 50 * 1024 * 1024; // Max ~50MB limit
-			}
-			catch
-			{
-				return false;
-			}
-		}
-
 		private async Task SaveAndLinkResourceAsync(string sourceFilePath, ResourceType type)
 		{
 			try
@@ -397,7 +358,7 @@ namespace Teacher_companion.ViewModels
 				else
 					PictureResources.Add(newResource);
 
-				StatusMessage = "Resource uploaded, validated, and linked successfully!";
+				StatusMessage = "Resource uploaded and linked successfully!";
 			}
 			catch (Exception ex)
 			{
