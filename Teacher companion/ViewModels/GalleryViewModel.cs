@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DocumentFormat.OpenXml.InkML;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -158,6 +159,9 @@ namespace Teacher_companion.ViewModels
 
 			// Load media items asynchronously from DB on initialization
 			_ = LoadMediaItemsFromDatabaseAsync();
+
+			// Automatically scan disk folders and sync with DB on startups
+			_ = ScanAndSyncAllAppFoldersAsync();
 		}
 
 		#endregion
@@ -375,7 +379,7 @@ namespace Teacher_companion.ViewModels
 				{
 					new FilePickerFileType("All Media Files")
 					{
-						Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp", "*.gif", "*.mp4", "*.mkv", "*.avi", "*.mov", "*.mp3", "*.wav", "*.ogg", "*.pdf", "*.docx", "*.xlsx" }
+						Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp", "*.gif", "*.mp4", "*.mkv", "*.avi", "*.mov", "*.mp3", "*.wav", "*.ogg", "*.pdf" }
 					},
 					FilePickerFileTypes.ImageAll,
 					new FilePickerFileType("Audio Files")
@@ -456,6 +460,12 @@ namespace Teacher_companion.ViewModels
 					CreatedDate = DateTime.Now
 				};
 
+				// Load thumbnail immediately if it's an image
+				if (newItem.MediaType == MediaType.Image && File.Exists(destinationPath))
+				{
+					newItem.Thumbnail = new Bitmap(destinationPath);
+				}
+
 				HookItem(newItem);
 
 				await RunDbAsync(async db =>
@@ -525,6 +535,90 @@ namespace Teacher_companion.ViewModels
 
 		#region Private Methods
 
+		[RelayCommand]
+		private async Task ScanAndSyncAllAppFoldersAsync()
+		{
+			try
+			{
+				// Define a mapping of directory paths to their respective ContentTypes
+				var folderMappings = new Dictionary<string, ContentType>
+				{
+					{ App.PathService.TeachingCardsCacheDir, ContentType.TeachingCard },
+					{ App.PathService.ExamsCacheDir, ContentType.Exam },
+					{ App.PathService.WorksheetsCacheDir, ContentType.Worksheet },
+					{ App.PathService.ResourcesDir, ContentType.Resource },
+					{ App.PathService.GalleryDir, ContentType.Other }
+				};
+
+				await RunDbAsync(async db =>
+				{
+					// Get all existing file paths currently tracked in the database
+					var existingPaths = await db.MediaItems
+						.Select(m => m.FilePath)
+						.ToListAsync();
+
+					bool changesMade = false;
+
+					foreach (var mapping in folderMappings)
+					{
+						string targetDir = mapping.Key;
+						ContentType defaultContentType = mapping.Value;
+
+						if (Directory.Exists(targetDir))
+						{
+							// Get all matching files inside this specific directory
+							var diskFiles = Directory.GetFiles(targetDir, "*.*", SearchOption.AllDirectories)
+								.Where(file => AllowedExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
+								.ToList();
+
+							foreach (var filePath in diskFiles)
+							{
+								// If the file path isn't registered in the database yet, index it!
+								if (!existingPaths.Contains(filePath, StringComparer.OrdinalIgnoreCase))
+								{
+									string fileName = Path.GetFileName(filePath);
+									string title = Path.GetFileNameWithoutExtension(fileName);
+									long fileSizeBytes = new FileInfo(filePath).Length;
+									MediaType mediaType = DetermineMediaTypeFromPath(filePath);
+
+									var newItem = new MediaItem
+									{
+										Title = title,
+										FileName = fileName,
+										FilePath = filePath, // Save the actual internal disk path directly
+										IsImported = true,
+										MediaType = mediaType,
+										ContentType = defaultContentType, // Automatically assign category based on folder!
+										Grade = "All",
+										FileSizeBytes = fileSizeBytes,
+										CreatedDate = File.GetCreationTime(filePath)
+									};
+
+									await db.MediaItems.AddAsync(newItem);
+
+									// Track it locally in our list so duplicates aren't added in the same loop execution
+									existingPaths.Add(filePath);
+									changesMade = true;
+								}
+							}
+						}
+					}
+
+					if (changesMade)
+					{
+						await db.SaveChangesAsync();
+					}
+				});
+
+				// Reload the refreshed item list into memory
+				await LoadMediaItemsFromDatabaseAsync();
+			}
+			catch (Exception ex)
+			{
+				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Multi-folder Scan & Sync failed: {ex.Message}");
+			}
+		}
+
 		private async Task LoadMediaItemsFromDatabaseAsync()
 		{
 			try
@@ -543,11 +637,37 @@ namespace Teacher_companion.ViewModels
 					_allMediaItems.Add(item);
 				}
 
+				PopulateThumbnails(); // <-- Loads image bitmaps into memory for card thumbnails
 				ApplyFilterAndSort();
 			}
 			catch (Exception ex)
 			{
 				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Error loading media items: {ex.Message}");
+			}
+		}
+
+		private void PopulateThumbnails()
+		{
+			foreach (var item in _allMediaItems)
+			{
+				if (item.MediaType == MediaType.Image)
+				{
+					try
+					{
+						string path = !string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath)
+							? item.FilePath
+							: Path.Combine(App.PathService.GalleryDir, item.FileName);
+
+						if (File.Exists(path))
+						{
+							item.Thumbnail = new Bitmap(path);
+						}
+					}
+					catch (Exception ex)
+					{
+						System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Failed to load thumbnail for {item.Title}: {ex.Message}");
+					}
+				}
 			}
 		}
 

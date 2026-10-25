@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -42,7 +43,7 @@ namespace Teacher_companion.Models
 		private string _filePath = string.Empty; // Persistent file path stored in database
 
 		[ObservableProperty]
-		private bool _isImported; // True if it's an imported file residing in the Gallery folder
+		private bool _isImported; // True if it's an imported file residing in app folders
 
 		[ObservableProperty]
 		private long _fileSizeBytes;
@@ -64,6 +65,12 @@ namespace Teacher_companion.Models
 		[NotifyPropertyChangedFor(nameof(IsAudio))]
 		private MediaType _mediaType = MediaType.Unknown;
 
+		// --- RUNTIME THUMBNAIL (Not stored in database) ---
+		[ObservableProperty]
+		[NotifyPropertyChangedFor(nameof(HasThumbnail))]
+		[property: NotMapped]
+		private Bitmap? _thumbnail;
+
 		// --- INTERACTIVE & SELECTION STATES FOR XAML ---
 
 		[ObservableProperty]
@@ -78,6 +85,9 @@ namespace Teacher_companion.Models
 		public bool IsVideo => MediaType == MediaType.Video;
 		public bool IsDocument => MediaType == MediaType.Document;
 		public bool IsAudio => MediaType == MediaType.Audio;
+
+		// Checks if a thumbnail image is loaded and ready
+		public bool HasThumbnail => Thumbnail != null;
 
 		// Dynamic star icon for quick toggling
 		public string FavoriteIcon => IsFavorite ? "★" : "☆";
