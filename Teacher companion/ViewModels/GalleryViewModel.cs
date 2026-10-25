@@ -540,6 +540,9 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
+				// Yield immediately so window opening has zero latency
+				await Task.Yield();
+
 				// Define a mapping of directory paths to their respective ContentTypes
 				var folderMappings = new Dictionary<string, ContentType>
 				{
@@ -623,6 +626,9 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
+				// Yield immediately so window opening has zero latency
+				await Task.Yield();
+
 				var items = await RunDbAsync(async db =>
 				{
 					return await db.MediaItems.AsNoTracking().ToListAsync();
