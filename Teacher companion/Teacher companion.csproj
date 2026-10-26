@@ -9,13 +9,11 @@
 		<ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
 	</PropertyGroup>
 
-	<!-- Assets & Content Files -->
+	<!-- Assets & Content Files -->	
 	<ItemGroup>
-	  <None Update="Assets\Resources\**\*.*">
-		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </None>
-	</ItemGroup>	
-	<ItemGroup>
+		<Content Include="Assets\Resources\**">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
 		<None Update="Models\smollm2-360m-instruct-q4_0.gguf">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>

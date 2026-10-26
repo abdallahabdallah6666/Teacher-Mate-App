@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -23,22 +25,230 @@ namespace Teacher_companion.Services
 		}
 
 		/// <summary>
-		/// Master seeding runner for all built-in assets (Resources and School Books).
+		/// Master seeding runner for curriculum, resources, school books, and academic calendar.
 		/// </summary>
 		public async Task SeedAllAsync()
 		{
+			await SeedCurriculumAsync();
 			await SeedBuiltInResourcesAsync();
 			await SeedBuiltInBooksAsync();
+			await SeedAcademicYearAsync();
 		}
 
-		public async Task SeedBuiltInResourcesAsync()
+		/// <summary>
+		/// Seeds the 3AP curriculum hierarchy (Sequences -> Sections -> Sessions).
+		/// </summary>
+		public async Task SeedCurriculumAsync()
 		{
-			// 1. Check if built-in resources are already seeded
-			if (await _context.LessonResources.AnyAsync(r => r.IsBuiltIn == true))
+			if (await _context.Set<SequenceModel>().AnyAsync(s => s.Level == "3AP"))
 			{
 				return;
 			}
 
+			// Sequence 1: Family & Freinds (Index 0)
+			var seq1 = new SequenceModel
+			{
+				Level = "3AP",
+				SequenceIndex = 0,
+				SequenceTitle = "Family & Freinds",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Family",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Family" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Family" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Family" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Family" }
+						}
+					},
+					new SectionModel
+					{
+						SectionTitle = "Freinds",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Freinds" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Freinds" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Freinds" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Freinds" }
+						}
+					}
+				}
+			};
+
+			// Sequence 2: School (Index 1)
+			var seq2 = new SequenceModel
+			{
+				Level = "3AP",
+				SequenceIndex = 1,
+				SequenceTitle = "School",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "School objects",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "School objects" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "School objects" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "School objects" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "School objects" }
+						}
+					},
+					new SectionModel
+					{
+						SectionTitle = "School Subjects",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "School Subjects" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "School Subjects" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "School Subjects" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "School Subjects" }
+						}
+					}
+				}
+			};
+
+			// Sequence 3: Home (Index 2)
+			var seq3 = new SequenceModel
+			{
+				Level = "3AP",
+				SequenceIndex = 2,
+				SequenceTitle = "Home",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Describing a house",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Describing a house" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Describing a house" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Describing a house" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Describing a house" }
+						}
+					},
+					new SectionModel
+					{
+						SectionTitle = "Locating rooms in a house",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Locating rooms in a house" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Locating rooms in a house" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Locating rooms in a house" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Locating rooms in a house" }
+						}
+					}
+				}
+			};
+
+			// Sequence 4: Playtime (Index 3)
+			var seq4 = new SequenceModel
+			{
+				Level = "3AP",
+				SequenceIndex = 3,
+				SequenceTitle = "Playtime",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Toys",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Toys" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Toys" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Toys" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Toys" }
+						}
+					},
+					new SectionModel
+					{
+						SectionTitle = "Favourite toys",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Favourite toys" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Favourite toys" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Favourite toys" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Favourite toys" }
+						}
+					}
+				}
+			};
+
+			// Sequence 5: Pets (Index 4)
+			var seq5 = new SequenceModel
+			{
+				Level = "3AP",
+				SequenceIndex = 4,
+				SequenceTitle = "Pets",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Pets",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Pets" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Pets" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Pets" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Pets" }
+						}
+					},
+					new SectionModel
+					{
+						SectionTitle = "Pet's body parts",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Pet's body parts" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Pet's body parts" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Pet's body parts" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Pet's body parts" }
+						}
+					}
+				}
+			};
+
+			// Sequence 6: Birthday (Index 5)
+			var seq6 = new SequenceModel
+			{
+				Level = "3AP",
+				SequenceIndex = 5,
+				SequenceTitle = "Birthday",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "New Section 1",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "New Section 1" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "New Section 1" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "New Section 1" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "New Section 1" }
+						}
+					},
+					new SectionModel
+					{
+						SectionTitle = "New Section 2",
+						Sessions = new ObservableCollection<SessionModel>
+						{
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "New Section 2" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "New Section 2" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "New Section 2" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "New Section 2" }
+						}
+					}
+				}
+			};
+
+			await _context.Set<SequenceModel>().AddRangeAsync(seq1, seq2, seq3, seq4, seq5, seq6);
+			await _context.SaveChangesAsync();
+		}
+
+		public async Task SeedBuiltInResourcesAsync()
+		{
 			string sourceDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Resources");
 			if (!Directory.Exists(sourceDir)) return;
 
@@ -46,27 +256,24 @@ namespace Teacher_companion.Services
 
 			try
 			{
-				var allFiles = Directory.GetFiles(sourceDir, "*.*", SearchOption.AllDirectories);
+				var allFiles = Directory.GetFiles(sourceDir, "*", SearchOption.AllDirectories);
 
 				foreach (var sourceFilePath in allFiles)
 				{
-					// Get path relative to Assets/Resources (e.g., "3AP/Sequence 1/Section/Session/file.mp3")
 					string relativePathFromSource = Path.GetRelativePath(sourceDir, sourceFilePath);
 					var pathParts = relativePathFromSource.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-					// Expected minimum depth: Level / Sequence / Section / Session / FileName (5 parts)
 					if (pathParts.Length < 5) continue;
 
-					string level = pathParts[0];          // e.g., "3AP"
-					string sequenceFolder = pathParts[1]; // e.g., "Sequence 1"
-					string sectionTitle = pathParts[2];   // e.g., "Classroom Interactions"
-					string sessionTypeName = pathParts[3];// e.g., "Listening Comprehension"
+					string level = pathParts[0];
+					string sequenceFolder = pathParts[1];
+					string sectionTitle = pathParts[2];
+					string sessionTypeName = pathParts[3];
 					string fileName = pathParts[4];
+					string resourceTitle = Path.GetFileNameWithoutExtension(fileName);
 
-					// Extract numerical sequence index from folder name (adjusted for 0-based indexing)
 					int sequenceIndex = ExtractSequenceIndex(sequenceFolder) - 1;
 
-					// 2. Query database for the matching SessionModel using the hierarchy
 					var targetSession = await _context.Set<SessionModel>()
 						.Include(s => s.Section)
 							.ThenInclude(sec => sec.Sequence)
@@ -86,24 +293,29 @@ namespace Teacher_companion.Services
 						_ => ResourceType.TeachingCard
 					};
 
-					// 3. Copy physical file to internal app storage via PathService[cite: 2]
+					bool existsInDb = await _context.LessonResources
+						.AnyAsync(r => r.SessionModelId == targetSession.Id && r.Title == resourceTitle && r.Type == resourceType);
+
+					if (existsInDb) continue;
+
 					string uniqueFileName = $"{Guid.NewGuid():N}_{fileName}";
 					string destinationFullPath = Path.Combine(_pathService.ResourcesDir, uniqueFileName);
 
 					Directory.CreateDirectory(_pathService.ResourcesDir);
-					File.Copy(sourceFilePath, destinationFullPath, true);
+					if (!File.Exists(destinationFullPath))
+					{
+						File.Copy(sourceFilePath, destinationFullPath, true);
+					}
 
-					// Compute relative path for database storage consistency[cite: 2]
 					string relativePath = Path.GetRelativePath(_pathService.AppDataDir, destinationFullPath);
 
-					// 4. Create and attach the resource record
 					var lessonResource = new LessonResource
 					{
 						SessionModelId = targetSession.Id,
-						Title = Path.GetFileNameWithoutExtension(fileName),
+						Title = resourceTitle,
 						Type = resourceType,
 						ResourcePath = relativePath,
-						IsBuiltIn = true
+						IsBuiltIn = false
 					};
 
 					await _context.LessonResources.AddAsync(lessonResource);
@@ -121,32 +333,29 @@ namespace Teacher_companion.Services
 
 		public async Task SeedBuiltInBooksAsync()
 		{
-			// 1. Check if bundled books are already seeded using SchoolBookModel and IsBundled
-			if (await _context.Set<SchoolBookModel>().AnyAsync(b => b.IsBundled == true))
-			{
-				return;
-			}
-
 			string sourceDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Books");
 			if (!Directory.Exists(sourceDir)) return;
 
 			try
 			{
-				var allFiles = Directory.GetFiles(sourceDir, "*.*", SearchOption.AllDirectories);
+				var allFiles = Directory.GetFiles(sourceDir, "*", SearchOption.AllDirectories);
 
 				foreach (var sourceFilePath in allFiles)
 				{
-					// Get path relative to Assets/Books (e.g., "3AP/book.pdf")
 					string relativePathFromSource = Path.GetRelativePath(sourceDir, sourceFilePath);
 					var pathParts = relativePathFromSource.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-					// Expected minimum depth: GradeLevel / FileName (2 parts: e.g., "3AP" and "book.pdf")
 					if (pathParts.Length < 2) continue;
 
-					string gradeLevel = pathParts[0];    // e.g., "3AP", "4AP", "5AP"
+					string gradeLevel = pathParts[0];
 					string fileName = pathParts[1];
+					string bookTitle = Path.GetFileNameWithoutExtension(fileName);
 
-					// 2. Use PathService to resolve unique internal destination path under BooksDir[cite: 2]
+					bool bookExists = await _context.Set<SchoolBookModel>()
+						.AnyAsync(b => b.GradeLevel == gradeLevel && b.Title == bookTitle);
+
+					if (bookExists) continue;
+
 					string destinationFullPath = _pathService.GetInternalAssetPath(AssetCategory.Book, fileName);
 					string destinationDir = Path.GetDirectoryName(destinationFullPath);
 
@@ -155,19 +364,19 @@ namespace Teacher_companion.Services
 						Directory.CreateDirectory(destinationDir);
 					}
 
-					// Copy physical book file
-					File.Copy(sourceFilePath, destinationFullPath, true);
+					if (!File.Exists(destinationFullPath))
+					{
+						File.Copy(sourceFilePath, destinationFullPath, true);
+					}
 
-					// Compute relative path for database storage consistency[cite: 2]
 					string relativePath = Path.GetRelativePath(_pathService.AppDataDir, destinationFullPath);
 
-					// 3. Create and attach the school book record using SchoolBookModel
 					var bookRecord = new SchoolBookModel
 					{
 						GradeLevel = gradeLevel,
-						Title = Path.GetFileNameWithoutExtension(fileName),
+						Title = bookTitle,
 						FilePath = relativePath,
-						IsBundled = true,             // Marks it as bundled/official
+						IsBundled = true,
 						LastPageRead = 1,
 						DateAdded = DateTime.UtcNow
 					};
@@ -181,6 +390,45 @@ namespace Teacher_companion.Services
 			{
 				throw;
 			}
+		}
+
+		public async Task SeedAcademicYearAsync()
+		{
+			if (await _context.Set<AcademicYearSetting>().AnyAsync())
+			{
+				return;
+			}
+
+			var academicYear = new AcademicYearSetting
+			{
+				SchoolStartDate = new DateTime(2026, 9, 21),
+				SchoolEndDate = new DateTime(2027, 5, 30),
+				IsActive = true,
+				VacationPeriods = new List<VacationPeriod>
+				{
+					new VacationPeriod
+					{
+						Name = "Autumn Break",
+						StartDate = new DateTime(2026, 10, 29),
+						EndDate = new DateTime(2026, 11, 3)
+					},
+					new VacationPeriod
+					{
+						Name = "Winter Break",
+						StartDate = new DateTime(2026, 12, 17),
+						EndDate = new DateTime(2027, 1, 3)
+					},
+					new VacationPeriod
+					{
+						Name = "Spring Break",
+						StartDate = new DateTime(2027, 3, 25),
+						EndDate = new DateTime(2027, 4, 11)
+					}
+				}
+			};
+
+			await _context.Set<AcademicYearSetting>().AddAsync(academicYear);
+			await _context.SaveChangesAsync();
 		}
 
 		private int ExtractSequenceIndex(string folderName)
