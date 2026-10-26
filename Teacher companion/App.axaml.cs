@@ -32,8 +32,6 @@ namespace Teacher_companion
 		public static ISettingsService SettingsService { get; private set; } = null!;
 		public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
 		public static IPathService PathService { get; private set; } = null!;
-
-		// Shared long-lived LibVLC instance to prevent native memory corruption / AccessViolationException
 		public static LibVLCSharp.Shared.LibVLC? SharedLibVLC { get; private set; }
 
 		#endregion
@@ -116,6 +114,19 @@ namespace Teacher_companion
 
 			PathService = new PathService();
 			PathService.InitializeStorage();
+
+			try
+			{
+				if (DbContext != null && PathService != null)
+				{
+					var seeder = new DatabaseSeeder(DbContext, PathService);
+					_ = seeder.SeedAllAsync(); // Seeds both resources and school books on first run
+				}
+			}
+			catch (Exception ex)
+			{
+				System.Diagnostics.Debug.WriteLine($"Startup seeding failed: {ex.Message}");
+			}
 
 			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 			{

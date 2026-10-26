@@ -11,6 +11,11 @@
 
 	<!-- Assets & Content Files -->
 	<ItemGroup>
+	  <None Update="Assets\Resources\**\*.*">
+		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
+	</ItemGroup>	
+	<ItemGroup>
 		<None Update="Models\smollm2-360m-instruct-q4_0.gguf">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
@@ -30,15 +35,11 @@
 		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
 		<AvaloniaResource Include="Assets\Avatars\*" />
 		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
-		<AvaloniaXaml Remove="Assets\Books\**" />
 		<AvaloniaXaml Remove="Assets\PDFs\**" />
-		<None Remove="Assets\Books\**" />
 		<None Remove="Assets\Models\**" />
 		<None Remove="Assets\PDFs\**" />
-		<Compile Remove="Assets\Books\**" />
 		<Compile Remove="Assets\Models\**" />
 		<Compile Remove="Assets\PDFs\**" />
-		<EmbeddedResource Remove="Assets\Books\**" />
 		<EmbeddedResource Remove="Assets\Models\**" />
 		<EmbeddedResource Remove="Assets\PDFs\**" />
 		<Compile Remove="Data\**;Migrations\**;Views\Modules\Extras\**" />
@@ -128,6 +129,12 @@
 		</Compile>
 	</ItemGroup>
 	<ItemGroup>
+	  <Folder Include="Assets\Books\3AP\" />
+	  <Folder Include="Assets\Books\4AP\" />
+	  <Folder Include="Assets\Books\5AP\" />
+	  <Folder Include="Assets\Resources\3AP\Family &amp; Freinds\Section 2\" />
+	  <Folder Include="Assets\Resources\4AP\" />
+	  <Folder Include="Assets\Resources\5AP\" />
 	  <Folder Include="Assets\tinymce\" />
 	  <Folder Include="Models\" />
 	</ItemGroup>
