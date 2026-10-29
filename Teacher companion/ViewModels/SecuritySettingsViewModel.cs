@@ -1,11 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
+using System.Threading.Tasks;
 
 namespace Teacher_companion.ViewModels;
 
@@ -296,34 +298,41 @@ public partial class SecuritySettingsViewModel : ViewModelBase
         IsWipeWarningOpen = false;
     }
 
-    [RelayCommand]
-    private void ExecuteWipeData()
-    {
-        if (WipeConfirmationInput == "WIPE")
-        {
-            try
-            {
-                // Clear security settings / password if requested during wipe
-                var security = _dbContext.SecuritySettings.FirstOrDefault();
-                if (security != null)
-                {
-                    _dbContext.SecuritySettings.Remove(security);
-                    _dbContext.SaveChanges();
-                }
+	[RelayCommand]
+	private async Task ExecuteWipeDataAsync()
+	{
+		if (WipeConfirmationInput == "WIPE")
+		{
+			try
+			{
+				// 1. Wipe the database schema and all tables completely
+				_dbContext.Database.EnsureDeleted();
+				_dbContext.Database.EnsureCreated();
 
-                WipeConfirmationInput = null;
-                IsWipeWarningOpen = false;
-                LoadSecuritySettings();
-            }
-            catch
-            {
-                // Handle exception if needed
-            }
-        }
-    }
+				// 2. Re-initialize storage and run the database seeder for fresh default data
+				var pathService = new PathService();
+				pathService.InitializeStorage();
 
-    // --- Back Navigation Command ---
-    [RelayCommand]
+				var seeder = new DatabaseSeeder(_dbContext, pathService);
+				await seeder.SeedAllAsync();
+
+				// 3. Reset UI state and reload settings
+				WipeConfirmationInput = null;
+				IsWipeWarningOpen = false;
+				LoadSecuritySettings();
+
+				Debug.WriteLine("Data wipe and hard reset completed successfully.");
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Data wipe failed: {ex.Message}");
+				// Optional: Handle or surface exception message to the user UI
+			}
+		}
+	}
+
+	// --- Back Navigation Command ---
+	[RelayCommand]
     private void GoBackToSettingsHub()
     {
         _windowService.OpenWindow<SettingsHubViewModel>();

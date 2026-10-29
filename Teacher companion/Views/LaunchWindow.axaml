@@ -153,6 +153,7 @@
                             CornerRadius="14" 
                             Background="{DynamicResource ControlBackgroundBrush}" 
                             BorderBrush="{DynamicResource ControlBorderBrush}" 
+                            Command="{Binding OpenWebsiteCommand}"
                             BorderThickness="1">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
                             <PathIcon Data="{StaticResource GlobeIcon}" Width="24" Height="24" Foreground="#38BDF8"/>

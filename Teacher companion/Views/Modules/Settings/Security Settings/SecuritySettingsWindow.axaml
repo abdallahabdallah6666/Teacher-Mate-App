@@ -151,17 +151,6 @@
                             </ComboBox>
                         </Grid>
 
-                        <Separator Background="{DynamicResource ControlBorderBrush}" Height="1"/>
-
-                        <Grid ColumnDefinitions="*,250">
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                                <TextBlock Text="Reset All Data" FontSize="16" FontWeight="SemiBold" Foreground="#EF4444"/>
-                                <TextBlock Text="Permanently wipe all application memory, history and user profiles" FontSize="13" Foreground="{DynamicResource SubTextBrush}" Margin="0,4,0,0"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="ResetBtn" Content="Wipe Data" 
-                                    Command="{Binding OpenWipeWarningCommand}" HorizontalAlignment="Right"/>
-                        </Grid>
-
                     </StackPanel>
                 </Border>
             </ScrollViewer>

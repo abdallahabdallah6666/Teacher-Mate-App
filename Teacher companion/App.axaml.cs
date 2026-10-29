@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using DocumentFormat.OpenXml.Bibliography;
+using LicenseSeat;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
@@ -11,7 +13,6 @@ using Teacher_companion.Data;
 using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 using TeacherCompanion.Models;
-using LicenseSeat;
 
 namespace Teacher_companion
 {
@@ -65,6 +66,7 @@ namespace Teacher_companion
 				options.AutoValidateInterval = TimeSpan.FromHours(1);
 			});
 
+			// 1. Top Priority: Core Database & Path Setup
 			DbContext = new AppDbContext();
 
 			try
@@ -76,9 +78,8 @@ namespace Teacher_companion
 				Debug.WriteLine($"Database initialization failed: {ex.Message}");
 			}
 
-			// Run the markdown guide indexer service
-			var indexer = new GuideIndexerService();
-			indexer.IngestGuides(DbContext);
+			PathService = new PathService();
+			PathService.InitializeStorage();
 
 			SettingsService = new SettingsService(DbContext);
 			SettingsApplierService = new SettingsApplierService();
@@ -100,38 +101,7 @@ namespace Teacher_companion
 				SettingsApplierService.ApplyAudioVolume(initialSettings.MasterAudioVolume);
 			}
 
-			AutoLockService = new AutoLockService();
-			AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
-			AutoLockService.Start();
-
-			_ = RunAutoBackupAsync();
-
-			AccountService = new AccountDataService();
-			AccountService.LoadFromDb();
-
-			NotificationService = new NotificationService();
-			_ = InitializeNotificationServiceAsync();
-
-			timerService = new TimerService(NotificationService);
-			WizardService = new WizardService();
-			ClassData = new GradeClassData();
-
-			PathService = new PathService();
-			PathService.InitializeStorage();
-
-			try
-			{
-				if (DbContext != null && PathService != null)
-				{
-					var seeder = new DatabaseSeeder(DbContext, PathService);
-					_ = seeder.SeedAllAsync(); // Seeds both resources and school books on first run
-				}
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"Startup seeding failed: {ex.Message}");
-			}
-
+			// 2. Top Priority: Window Service & Initial Window Display
 			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 			{
 				WindowService = new WindowService();
@@ -178,8 +148,44 @@ namespace Teacher_companion
 				};
 			}
 
-			_ = CheckForUpdatesAtStartupAsync();
+			// 3. Deferred Non-Mandatory & Heavy Tasks (Pushed to Background synchronously via Task.Run)
+			_ = Task.Run(() =>
+			{
+				try
+				{
+					var indexer = new GuideIndexerService();
+					indexer.IngestGuides(DbContext);
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"Guide indexing failed: {ex.Message}");
+				}
 
+				try
+				{
+					AccountService = new AccountDataService();
+					AccountService.LoadFromDb();
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"Account service load failed: {ex.Message}");
+				}
+			});
+
+			// 4. Background Secondary Services Initialization
+			NotificationService = new NotificationService();
+			_ = InitializeNotificationServiceAsync();
+
+			timerService = new TimerService(NotificationService);
+			WizardService = new WizardService();
+			ClassData = new GradeClassData();
+
+			AutoLockService = new AutoLockService();
+			AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
+			AutoLockService.Start();
+
+			_ = RunAutoBackupAsync();
+			_ = CheckForUpdatesAtStartupAsync();
 			_ = RunPreHeatingAsync();
 
 			base.OnFrameworkInitializationCompleted();
@@ -199,28 +205,26 @@ namespace Teacher_companion
 			{
 				var localLicense = LicenseStorageService.LoadLicense();
 
-				// Case 1: File doesn't exist -> Show licensing screen
 				if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
 				{
 					isLicensed = false;
 				}
 				else
 				{
-					// Case 2: File exists -> Verify online with Validate and enforce device binding
 					try
 					{
+						// Attempt online server validation
 						var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
 
 						bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
 
 						if (validationResult != null && validationResult.Valid && IsLicenseBound)
 						{
-							// Server confirmed the key is valid AND it's bound to this exact device!
 							isLicensed = true;
 						}
 						else
 						{
-							// Server rejected the key OR someone copied license.dat to a different machine
+							// Explicit server rejection or hardware mismatch -> Clear local cache
 							Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
 							ClearInvalidLocalLicense();
 							isLicensed = false;
@@ -228,8 +232,8 @@ namespace Teacher_companion
 					}
 					catch (Exception networkEx)
 					{
-						// Offline Fallback: If offline, validate locally (which also verifies hardware ID & expiry)
-						Debug.WriteLine($"No internet connection ({networkEx.Message}). Checking local offline validity.");
+						// Network-specific or server unreachable exception -> Fallback to local offline validation safely without deleting key
+						Debug.WriteLine($"No internet connection or server unreachable ({networkEx.Message}). Checking local offline validity.");
 						var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
 						isLicensed = isValidOffline;
 					}
@@ -237,6 +241,7 @@ namespace Teacher_companion
 			}
 			catch (Exception ex)
 			{
+				// General unexpected errors (e.g., storage read failure)
 				Debug.WriteLine($"License check error: {ex.Message}");
 				isLicensed = false;
 			}
@@ -247,6 +252,24 @@ namespace Teacher_companion
 				if (isLicensed)
 				{
 					WindowService.OpenWindow<LaunchViewModel>();
+
+					// Database Seeder runs asynchronously in the background ONLY when the user is licensed
+					_ = Task.Run(async () =>
+					{
+						try
+						{
+							if (DbContext != null && PathService != null)
+							{
+								var seeder = new DatabaseSeeder(DbContext, PathService);
+								await seeder.SeedAllAsync();
+								Debug.WriteLine("Authenticated startup seeding completed successfully.");
+							}
+						}
+						catch (Exception ex)
+						{
+							Debug.WriteLine($"Startup seeding failed: {ex.Message}");
+						}
+					});
 				}
 				else
 				{

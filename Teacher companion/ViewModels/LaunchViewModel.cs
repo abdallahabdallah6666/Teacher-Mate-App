@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Teacher_companion.Data;
@@ -173,5 +174,24 @@ namespace Teacher_companion.ViewModels
         {
             IsUpdated = false;
         }
-    }
+
+		[RelayCommand]
+		private void OpenWebsite()
+		{
+			try
+			{
+				string url = "https://teachermate.ai.studio/"; // Replace with your desired URL
+
+				Process.Start(new ProcessStartInfo
+				{
+					FileName = url,
+					UseShellExecute = true // Required on .NET Core / .NET 6+ to open the system browser
+				});
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Failed to open website: {ex.Message}");
+			}
+		}
+	}
 }
