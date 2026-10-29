@@ -189,7 +189,8 @@ namespace Teacher_companion.ViewModels
             using var sha256 = SHA256.Create();
             return Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData)));
         }
-    }	#endregion
+    }
+	#endregion
 
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
