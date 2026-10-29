@@ -566,6 +566,7 @@ namespace Teacher_companion.Services
 
 					if (bookExists) continue;
 
+					// Use PathService directly to get the proper internal destination path (matching ViewModel expectations)
 					string destinationFullPath = _pathService.GetInternalAssetPath(AssetCategory.Book, fileName);
 					string? destinationDir = Path.GetDirectoryName(destinationFullPath);
 
@@ -579,13 +580,13 @@ namespace Teacher_companion.Services
 						File.Copy(sourceFilePath, destinationFullPath, true);
 					}
 
-					string relativePath = Path.GetRelativePath(_pathService.AppDataDir, destinationFullPath);
-
+					// Store the absolute/managed path directly just like imported books do, 
+					// ensuring the ViewModel finds it immediately without relative path mismatch issues.
 					var bookRecord = new SchoolBookModel
 					{
 						GradeLevel = gradeLevel,
 						Title = bookTitle,
-						FilePath = relativePath,
+						FilePath = destinationFullPath,
 						IsBundled = true,
 						LastPageRead = 1,
 						DateAdded = DateTime.UtcNow
