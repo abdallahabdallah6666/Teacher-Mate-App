@@ -334,7 +334,6 @@ namespace Teacher_companion.ViewModels
                 if (string.IsNullOrWhiteSpace(_verificationChallengeToken))
                     throw new InvalidOperationException("Request a new email verification code first.");
                 await TeacherMateApiClient.VerifyVerificationCodeAsync(Email.Trim(), VerificationCode.Trim(), _verificationChallengeToken);
-                _verificationChallengeToken = null;
 
 				SetStatus("Activating license key...", MessageType.Info);
 
@@ -365,6 +364,7 @@ namespace Teacher_companion.ViewModels
 					NumberOfClasses,
 					SelectedGender
 				);
+                _verificationChallengeToken = null;
 
 				SetStatus("Account setup successful! Launching...", MessageType.Success);
 				await Task.Delay(500);
