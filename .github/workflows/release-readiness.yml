@@ -1,0 +1,20 @@
+name: Release readiness - desktop
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [release-readiness/audit-fixes-2026-10]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore "Teacher companion/Teacher companion.csproj"
+      - name: Build Release
+        run: dotnet build "Teacher companion/Teacher companion.csproj" --configuration Release --no-restore
