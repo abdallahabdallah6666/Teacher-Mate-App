@@ -14,8 +14,8 @@ namespace Teacher_companion.Services
 
         public static async Task<string> SendVerificationCodeAsync(string email, CancellationToken cancellationToken = default)
         {
-            using var response = await PostAsync("/api/desktop/verification/send", new { email }, cancellationToken);
-            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            string body = await PostAsync("/api/desktop/verification/send", new { email }, cancellationToken);
+            using var document = JsonDocument.Parse(body);
             return document.RootElement.TryGetProperty("challengeToken", out var token)
                 ? token.GetString() ?? throw new InvalidOperationException("The server did not return a verification challenge.")
                 : throw new InvalidOperationException("The server did not return a verification challenge.");
@@ -26,7 +26,7 @@ namespace Teacher_companion.Services
             await PostAsync("/api/desktop/verification/verify", new { email, code, challengeToken }, cancellationToken);
         }
 
-        private static async Task<HttpResponseMessage> PostAsync(string route, object payload, CancellationToken cancellationToken)
+        private static async Task<string> PostAsync(string route, object payload, CancellationToken cancellationToken)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, ApiEndpoints.BuildApiUri(route))
             {
@@ -34,7 +34,7 @@ namespace Teacher_companion.Services
             };
             using var response = await Http.SendAsync(request, cancellationToken);
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (response.IsSuccessStatusCode) return response;
+            if (response.IsSuccessStatusCode) return body;
 
             string message = "Teacher Mate server request failed.";
             try
