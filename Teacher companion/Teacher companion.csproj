@@ -9,46 +9,33 @@
 		<ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
 	</PropertyGroup>
 
-	<!-- Assets & Content Files -->	
+	<!-- Assets & Content Files -->
 	<ItemGroup>
-		<Content Include="Assets\Resources\**">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<Content Include="Assets\Books\**">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<None Update="Models\smollm2-360m-instruct-q4_0.gguf">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-		<Content Include="Assets\Editors\ExamEditor.html">
-		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<Content Include="Assets\HTMLTemplates\ExamTemplate.html">
-		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<Content Include="Assets\HTMLTemplates\WorksheetTemplate.html" CopyToOutputDirectory="PreserveNewest" />
-		<Content Include="Assets\HTMLTemplates\TeachingCardTemplate.html" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Resources\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Books\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\ImportedBooks\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\GuideData\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\tinymce\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Editors\ExamEditor.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\Editors\WorksheetEditor.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\Editors\TeachingCardEditor.html" CopyToOutputDirectory="PreserveNewest" />
-		<Content Include="Assets\ImportedBooks\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\HTMLTemplates\ExamTemplate.html" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\HTMLTemplates\WorksheetTemplate.html" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\HTMLTemplates\TeachingCardTemplate.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\alarm.mp3" CopyToOutputDirectory="PreserveNewest" />
-		<AvaloniaResource Include="Assets\Avatars\*" />
+
+		<None Update="Models\smollm2-360m-instruct-q4_0.gguf" CopyToOutputDirectory="PreserveNewest" />
 		<None Update="appsettings.json" CopyToOutputDirectory="Always" />
+
+		<AvaloniaResource Include="Assets\Avatars\*" />
+		<AvaloniaResource Include="Assets\app-icon.ico" CopyToOutputDirectory="PreserveNewest" />
+
+		<!-- Exclusions & Removals -->
 		<AvaloniaXaml Remove="Assets\PDFs\**" />
-		<None Remove="Assets\Models\**" />
 		<None Remove="Assets\PDFs\**" />
-		<Compile Remove="Assets\Models\**" />
 		<Compile Remove="Assets\PDFs\**" />
-		<EmbeddedResource Remove="Assets\Models\**" />
 		<EmbeddedResource Remove="Assets\PDFs\**" />
 		<Compile Remove="Data\**;Migrations\**;Views\Modules\Extras\**" />
-	</ItemGroup>
-	<ItemGroup>
-	  <AvaloniaResource Include="Assets\app-icon.ico">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </AvaloniaResource>
 	</ItemGroup>
 
 	<!-- Avalonia UI -->
@@ -86,7 +73,6 @@
 	</ItemGroup>
 
 	<!-- PDF & Documents -->
-	<!-- PDF & Documents -->
 	<ItemGroup>
 		<PackageReference Include="Docnet.Core" Version="2.6.0" />
 		<PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
@@ -114,30 +100,31 @@
 		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
 	</ItemGroup>
 
-	<!-- Project References -->
+	<!-- Project References & Code-Behind Dependents -->
 	<ItemGroup>
 		<ProjectReference Include="..\TeacherCompanion.Data\TeacherCompanion.Data.csproj" />
-	</ItemGroup>
-	<ItemGroup>
+
 		<Compile Update="Views\Modules\Extra\CreditsWindow.axaml.cs">
-		  <DependentUpon>CreditsWindow.axaml</DependentUpon>
+			<DependentUpon>CreditsWindow.axaml</DependentUpon>
 		</Compile>
 		<Compile Update="Views\Modules\Extra\ExtraHubWindow.axaml.cs">
-		  <DependentUpon>ExtraHubWindow.axaml</DependentUpon>
+			<DependentUpon>ExtraHubWindow.axaml</DependentUpon>
 		</Compile>
 		<Compile Update="Views\Modules\Settings\Data Management Settings\DataManagementSettingsWindow.axaml.cs">
 			<DependentUpon>DataManagementSettingsWindow.axaml</DependentUpon>
 		</Compile>
 	</ItemGroup>
+
+	<!-- Asset Folders -->
 	<ItemGroup>
-	  <Folder Include="Assets\Books\3AP\" />
-	  <Folder Include="Assets\Books\4AP\" />
-	  <Folder Include="Assets\Books\5AP\" />
-	  <Folder Include="Assets\Resources\3AP\Family &amp; Freinds\Section 2\" />
-	  <Folder Include="Assets\Resources\4AP\" />
-	  <Folder Include="Assets\Resources\5AP\" />
-	  <Folder Include="Assets\tinymce\" />
-	  <Folder Include="Models\" />
+		<Folder Include="Assets\Books\3AP\" />
+		<Folder Include="Assets\Books\4AP\" />
+		<Folder Include="Assets\Books\5AP\" />
+		<Folder Include="Assets\Resources\3AP\Family &amp; Freinds\Section 2\" />
+		<Folder Include="Assets\Resources\4AP\" />
+		<Folder Include="Assets\Resources\5AP\" />
+		<Folder Include="Assets\tinymce\" />
+		<Folder Include="Models\" />
 	</ItemGroup>
 
 </Project>
