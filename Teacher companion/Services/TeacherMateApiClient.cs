@@ -10,8 +10,6 @@ namespace Teacher_companion.Services
     public static class TeacherMateApiClient
     {
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
         public static async Task<string> SendVerificationCodeAsync(string email, CancellationToken cancellationToken = default)
         {
             string body = await PostAsync("/api/desktop/verification/send", new { email }, cancellationToken);
@@ -30,7 +28,7 @@ namespace Teacher_companion.Services
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, ApiEndpoints.BuildApiUri(route))
             {
-                Content = new StringContent(JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, "application/json")
+                Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
             };
             using var response = await Http.SendAsync(request, cancellationToken);
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
