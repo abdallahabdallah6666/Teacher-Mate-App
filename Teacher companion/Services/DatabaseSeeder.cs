@@ -460,25 +460,40 @@ namespace Teacher_companion.Services
 
 					if (pathParts.Length < 5) continue;
 
-					string level = pathParts[0];
-					string sequenceFolder = pathParts[1];
-					string sectionTitle = pathParts[2];
-					string sessionTypeName = pathParts[3];
-					string fileName = pathParts[4];
+					string level = pathParts[0];           // e.g., "3AP"
+					string sequenceFolder = pathParts[1];   // e.g., "Family & Freinds"
+					string sectionTitle = pathParts[2];     // e.g., "Family"
+					string sessionTypeName = pathParts[3];  // e.g., "I listen & repeat"
+					string fileName = pathParts[4];         // e.g., "audio.mp3"
 					string resourceTitle = Path.GetFileNameWithoutExtension(fileName)!;
 
-					int sequenceIndex = ExtractSequenceIndex(sequenceFolder) - 1;
+					// 1. Fetch the sequence and explicitly include its sections and sessions
+					var seq = await _context.Sequences
+						.Include(s => s.Sections)
+							.ThenInclude(sec => sec.Sessions)
+						.FirstOrDefaultAsync(s => s.Level == level && s.SequenceTitle == sequenceFolder);
 
-					var targetSession = await _context.Set<SessionModel>()
-						.Include(s => s.Section)
-							.ThenInclude(sec => sec!.Sequence)
-						.Where(s => s.Section!.Sequence!.Level == level &&
-									s.Section.Sequence.SequenceIndex == sequenceIndex &&
-									s.Section.SectionTitle == sectionTitle &&
-									s.SessionTypeName == sessionTypeName)
-						.FirstOrDefaultAsync();
+					if (seq == null)
+					{
+						Console.WriteLine($"-> Sequence NOT FOUND: {sequenceFolder}");
+						continue;
+					}
 
-					if (targetSession == null) continue;
+					// 2. Now seq.Sections won't be null
+					var sec = seq.Sections?.FirstOrDefault(s => s.SectionTitle == sectionTitle);
+					if (sec == null)
+					{
+						Console.WriteLine($"-> Section NOT FOUND: '{sectionTitle}' (Check for spelling or trailing spaces)");
+						continue;
+					}
+
+					// 3. Check if the Session exists
+					var targetSession = sec.Sessions?.FirstOrDefault(s => s.SessionTypeName == sessionTypeName);
+					if (targetSession == null)
+					{
+						Console.WriteLine($"-> Session NOT FOUND: '{sessionTypeName}'");
+						continue;
+					}
 
 					string extension = Path.GetExtension(sourceFilePath).ToLowerInvariant();
 					ResourceType resourceType = extension switch
@@ -624,12 +639,6 @@ namespace Teacher_companion.Services
 
 			await _context.Set<AcademicYearSetting>().AddAsync(academicYear);
 			await _context.SaveChangesAsync();
-		}
-
-		private int ExtractSequenceIndex(string folderName)
-		{
-			var match = Regex.Match(folderName, @"\d+");
-			return match.Success && int.TryParse(match.Value, out int result) ? result : 1;
 		}
 	}
 }

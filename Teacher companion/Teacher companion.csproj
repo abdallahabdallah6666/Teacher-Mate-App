@@ -25,7 +25,6 @@
 		</Content>
 		<Content Include="Assets\HTMLTemplates\WorksheetTemplate.html" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\HTMLTemplates\TeachingCardTemplate.html" CopyToOutputDirectory="PreserveNewest" />
-		<Content Include="Assets\faq.txt" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\GuideData\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\tinymce\**" CopyToOutputDirectory="PreserveNewest" />
 		<Content Include="Assets\Editors\WorksheetEditor.html" CopyToOutputDirectory="PreserveNewest" />
