@@ -6,12 +6,12 @@ namespace Teacher_companion.Services
 {
     public static class ApiEndpoints
     {
-        private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
         static ApiEndpoints()
         {
-            ApiBaseUrl = Environment.GetEnvironmentVariable("TEACHER_MATE_API_BASE_URL")?.Trim().TrimEnd('/')
-                ?? LoadBaseUrlFromSettings();
+            string? configuredUrl = Environment.GetEnvironmentVariable("TEACHER_MATE_API_BASE_URL");
+            ApiBaseUrl = string.IsNullOrWhiteSpace(configuredUrl)
+                ? LoadBaseUrlFromSettings()
+                : configuredUrl.Trim().TrimEnd('/');
         }
 
         public static string ApiBaseUrl { get; }
