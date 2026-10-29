@@ -287,14 +287,11 @@ namespace Teacher_companion
 		{
 			try
 			{
-				if (File.Exists(PathService.LicenseFilePath))
-				{
-					File.Delete(PathService.LicenseFilePath);
-				}
+				LicenseStorageService.ClearLicense();
 			}
 			catch (Exception ex)
 			{
-				Debug.WriteLine($"Failed to delete license file: {ex.Message}");
+				Debug.WriteLine($"Failed to clear local license: {ex.Message}");
 			}
 		}
 
