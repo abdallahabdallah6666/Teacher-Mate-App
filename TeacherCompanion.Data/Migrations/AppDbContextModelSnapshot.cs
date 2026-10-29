@@ -17,6 +17,37 @@ namespace TeacherCompanion.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
 
+            modelBuilder.Entity("GuideDocument", b =>
+                {
+                    b.Property<string>("FileName")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("content");
+
+                    b.Property<string>("KeyTag")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("key_tag");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("title");
+
+                    b.HasKey("FileName");
+
+                    b.ToTable("guide_fts", (string)null);
+                });
+
             modelBuilder.Entity("TeacherCompanion.Models.AcademicYearSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -1066,7 +1097,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 1,
-                            DateAdded = new DateTime(2026, 10, 25, 2, 4, 8, 715, DateTimeKind.Utc).AddTicks(1846),
+                            DateAdded = new DateTime(2026, 10, 29, 5, 33, 55, 637, DateTimeKind.Utc).AddTicks(1347),
                             FilePath = "assets\\books\\3ap.pdf",
                             GradeLevel = "3AP",
                             IsBundled = true,
@@ -1076,7 +1107,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 2,
-                            DateAdded = new DateTime(2026, 10, 25, 2, 4, 8, 715, DateTimeKind.Utc).AddTicks(1850),
+                            DateAdded = new DateTime(2026, 10, 29, 5, 33, 55, 637, DateTimeKind.Utc).AddTicks(1351),
                             FilePath = "assets\\books\\4ap.pdf",
                             GradeLevel = "4AP",
                             IsBundled = true,
@@ -1086,7 +1117,7 @@ namespace TeacherCompanion.Data.Migrations
                         new
                         {
                             Id = 3,
-                            DateAdded = new DateTime(2026, 10, 25, 2, 4, 8, 715, DateTimeKind.Utc).AddTicks(1852),
+                            DateAdded = new DateTime(2026, 10, 29, 5, 33, 55, 637, DateTimeKind.Utc).AddTicks(1353),
                             FilePath = "assets\\books\\5ap.pdf",
                             GradeLevel = "5AP",
                             IsBundled = true,

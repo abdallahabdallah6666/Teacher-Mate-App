@@ -76,6 +76,10 @@ namespace Teacher_companion
 				Debug.WriteLine($"Database initialization failed: {ex.Message}");
 			}
 
+			// Run the markdown guide indexer service
+			var indexer = new GuideIndexerService();
+			indexer.IngestGuides(DbContext);
+
 			SettingsService = new SettingsService(DbContext);
 			SettingsApplierService = new SettingsApplierService();
 

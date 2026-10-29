@@ -1,13 +1,18 @@
-﻿using System;
-using System.Collections.ObjectModel;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using Avalonia.Layout;
+﻿using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Teacher_companion.Data;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
@@ -30,7 +35,6 @@ namespace Teacher_companion.ViewModels
 			_windowService = windowService;
 
 			// Warm up the LLM model in the background immediately when the view opens
-			// This eliminates the 1-second file-loading stutter on the very first user message
 			_ = Task.Run(async () =>
 			{
 				try
@@ -50,15 +54,15 @@ namespace Teacher_companion.ViewModels
 			if (string.IsNullOrWhiteSpace(UserPrompt) || IsThinking)
 				return;
 
-			string promptToSend = UserPrompt;
+			string rawUserQuery = UserPrompt;
 			UserPrompt = string.Empty;
 
-			// 1. Add User Message
+			// 1. Add User Message to UI
 			ChatMessages.Add(new ChatMessageModel
 			{
 				SenderName = "YOU",
 				SenderColor = Brush.Parse("#38BDF8"),
-				Text = promptToSend,
+				Text = rawUserQuery,
 				Alignment = HorizontalAlignment.Right,
 				BubbleBackground = Brush.Parse("#1E293B"),
 				BubbleBorder = Brush.Parse("#334155"),
@@ -69,7 +73,7 @@ namespace Teacher_companion.ViewModels
 			IsThinking = true;
 			_cts = new CancellationTokenSource();
 
-			// 3. Prepare AI Response Message Container with inline thinking state active
+			// 3. Prepare AI Response Message Container
 			var aiMessage = new ChatMessageModel
 			{
 				SenderName = "AI ASSISTANT",
@@ -85,16 +89,88 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
+				// 4. Query Database for Relevant Guide Context using standard EF Core LINQ
+				string retrievedContext = string.Empty;
+				await Task.Run(() =>
+				{
+					try
+					{
+						using var dbContext = new AppDbContext();
+
+						// Split user query into keywords
+						var keywords = rawUserQuery
+							.Split(new[] { ' ', ',', '.', '?', '!' }, StringSplitOptions.RemoveEmptyEntries)
+							.Where(w => w.Length > 2)
+							.ToList();
+
+						List<GuideDocument> guides;
+
+						if (keywords.Count > 0)
+						{
+							guides = dbContext.GuideDocuments
+								.AsEnumerable()
+								.Where(g => keywords.Any(kw =>
+									g.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+									g.Content.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+								.Take(3)
+								.ToList();
+						}
+						else
+						{
+							guides = dbContext.GuideDocuments.Take(3).ToList();
+						}
+
+						if (guides.Count > 0)
+						{
+							var sbContext = new StringBuilder();
+							sbContext.AppendLine("=== RETRIEVED MANUAL GUIDES ===");
+							foreach (var guide in guides)
+							{
+								sbContext.AppendLine($"[Module: {guide.Title}]");
+								sbContext.AppendLine(guide.Content);
+								sbContext.AppendLine();
+							}
+							sbContext.AppendLine("=== END GUIDES ===");
+							retrievedContext = sbContext.ToString();
+						}
+					}
+					catch (Exception dbEx)
+					{
+						System.Diagnostics.Debug.WriteLine($"[Database Search Error] {dbEx.Message}");
+					}
+				}, _cts.Token);
+
+				// 5. Construct a structured, hallucination-proof RAG prompt
+				string structuredPrompt;
+				if (string.IsNullOrWhiteSpace(retrievedContext))
+				{
+					structuredPrompt = $"User Question: {rawUserQuery}\n\nCRITICAL RULE: The manual database has no record of this. You MUST reply with exactly: 'I cannot find that in the Teacher Mate documentation.' Do not make up an answer.";
+				}
+				else
+				{
+					structuredPrompt = $@"<context>
+{retrievedContext}
+</context>
+
+<rules>
+1. You are strictly restricted to the <context> provided above.
+2. If the answer cannot be found explicitly inside the <context>, you MUST output: 'I cannot find that information in the Teacher Mate manual.'
+3. NEVER use outside knowledge. NEVER guess.
+</rules>
+
+User Question: {rawUserQuery}
+Answer:";
+				}
+
 				var sb = new StringBuilder();
 
-				// 4. Stream response tokens safely into the UI
+				// 6. Stream response tokens safely into the UI (stateless query)
 				await foreach (var token in LocalSmolLmAIService.Instance
-					.GenerateContentStreamAsync(promptToSend, SystemRole.AppSupport, _cts.Token))
+					.GenerateContentStreamAsync(structuredPrompt, null, _cts.Token))
 				{
 					sb.Append(token);
 					string updatedText = sb.ToString();
 
-					// Ensure smooth Avalonia UI updates on the main UI thread
 					Dispatcher.UIThread.Post(() =>
 					{
 						aiMessage.Text = updatedText;
@@ -117,7 +193,6 @@ namespace Teacher_companion.ViewModels
 			}
 			finally
 			{
-				// Turn off inline message bubble thinking state
 				Dispatcher.UIThread.Post(() =>
 				{
 					aiMessage.IsThinking = false;
@@ -145,7 +220,6 @@ namespace Teacher_companion.ViewModels
 			if (IsThinking)
 				_cts?.Cancel();
 
-			// Reset local context so next entry starts fresh
 			LocalSmolLmAIService.Instance.ResetSession();
 
 			_windowService.OpenWindow<ExtraHubViewModel>();
@@ -153,9 +227,6 @@ namespace Teacher_companion.ViewModels
 		}
 	}
 
-	/// <summary>
-	/// Data model representing individual chat message bubbles.
-	/// </summary>
 	public partial class ChatMessageModel : ObservableObject
 	{
 		public string SenderName { get; set; } = string.Empty;

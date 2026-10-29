@@ -24,29 +24,55 @@ namespace Teacher_companion.Services
 			_pathService = pathService;
 		}
 
-		/// <summary>
-		/// Master seeding runner for curriculum, resources, school books, and academic calendar.
-		/// </summary>
 		public async Task SeedAllAsync()
 		{
 			await SeedCurriculumAsync();
+			await SeedClassroomsAsync();
 			await SeedBuiltInResourcesAsync();
 			await SeedBuiltInBooksAsync();
 			await SeedAcademicYearAsync();
 		}
 
-		/// <summary>
-		/// Seeds the 3AP curriculum hierarchy (Sequences -> Sections -> Sessions).
-		/// </summary>
-		public async Task SeedCurriculumAsync()
+		public async Task SeedClassroomsAsync()
 		{
-			if (await _context.Set<SequenceModel>().AnyAsync(s => s.Level == "3AP"))
+			if (await _context.Set<Classroom>().AnyAsync())
 			{
 				return;
 			}
 
-			// Sequence 1: Family & Freinds (Index 0)
-			var seq1 = new SequenceModel
+			var classrooms = new List<Classroom>();
+			int[] grades = { 3, 4, 5 };
+			string[] classNames = { "A", "B" };
+
+			foreach (var grade in grades)
+			{
+				foreach (var name in classNames)
+				{
+					classrooms.Add(new Classroom
+					{
+						Grade = grade,
+						Name = name
+					});
+				}
+			}
+
+			await _context.Set<Classroom>().AddRangeAsync(classrooms);
+			await _context.SaveChangesAsync();
+		}
+
+		public async Task SeedCurriculumAsync()
+		{
+			if (await _context.Set<SequenceModel>().AnyAsync())
+			{
+				return;
+			}
+
+			var sequences = new List<SequenceModel>();
+
+			// ==========================================
+			// 3AP CURRICULUM
+			// ==========================================
+			sequences.Add(new SequenceModel
 			{
 				Level = "3AP",
 				SequenceIndex = 0,
@@ -76,10 +102,9 @@ namespace Teacher_companion.Services
 						}
 					}
 				}
-			};
+			});
 
-			// Sequence 2: School (Index 1)
-			var seq2 = new SequenceModel
+			sequences.Add(new SequenceModel
 			{
 				Level = "3AP",
 				SequenceIndex = 1,
@@ -109,10 +134,9 @@ namespace Teacher_companion.Services
 						}
 					}
 				}
-			};
+			});
 
-			// Sequence 3: Home (Index 2)
-			var seq3 = new SequenceModel
+			sequences.Add(new SequenceModel
 			{
 				Level = "3AP",
 				SequenceIndex = 2,
@@ -142,10 +166,9 @@ namespace Teacher_companion.Services
 						}
 					}
 				}
-			};
+			});
 
-			// Sequence 4: Playtime (Index 3)
-			var seq4 = new SequenceModel
+			sequences.Add(new SequenceModel
 			{
 				Level = "3AP",
 				SequenceIndex = 3,
@@ -175,10 +198,9 @@ namespace Teacher_companion.Services
 						}
 					}
 				}
-			};
+			});
 
-			// Sequence 5: Pets (Index 4)
-			var seq5 = new SequenceModel
+			sequences.Add(new SequenceModel
 			{
 				Level = "3AP",
 				SequenceIndex = 4,
@@ -208,10 +230,9 @@ namespace Teacher_companion.Services
 						}
 					}
 				}
-			};
+			});
 
-			// Sequence 6: Birthday (Index 5)
-			var seq6 = new SequenceModel
+			sequences.Add(new SequenceModel
 			{
 				Level = "3AP",
 				SequenceIndex = 5,
@@ -220,30 +241,204 @@ namespace Teacher_companion.Services
 				{
 					new SectionModel
 					{
-						SectionTitle = "New Section 1",
+						SectionTitle = "Party invitation",
 						Sessions = new ObservableCollection<SessionModel>
 						{
-							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "New Section 1" },
-							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "New Section 1" },
-							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "New Section 1" },
-							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "New Section 1" }
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Party invitation" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Party invitation" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Party invitation" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Party invitation" }
 						}
 					},
 					new SectionModel
 					{
-						SectionTitle = "New Section 2",
+						SectionTitle = "Party celebration",
 						Sessions = new ObservableCollection<SessionModel>
 						{
-							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "New Section 2" },
-							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "New Section 2" },
-							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "New Section 2" },
-							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "New Section 2" }
+							new SessionModel { SessionTypeName = "I listen & repeat", SectionTitle = "Party celebration" },
+							new SessionModel { SessionTypeName = "I read & discover", SectionTitle = "Party celebration" },
+							new SessionModel { SessionTypeName = "I read & write", SectionTitle = "Party celebration" },
+							new SessionModel { SessionTypeName = "I play roles", SectionTitle = "Party celebration" }
 						}
 					}
 				}
-			};
+			});
 
-			await _context.Set<SequenceModel>().AddRangeAsync(seq1, seq2, seq3, seq4, seq5, seq6);
+			// ==========================================
+			// 4AP CURRICULUM
+			// ==========================================
+			var sessions4AP = new List<string> { "I listen & repeat", "I read & discover", "I read & enjoy", "I read & write", "I play roles" };
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "4AP",
+				SequenceIndex = 0,
+				SequenceTitle = "Family & Freinds",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Family",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Family" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Freinds",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Freinds" }))
+					}
+				}
+			});
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "4AP",
+				SequenceIndex = 1,
+				SequenceTitle = "School",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "School facilities",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "School facilities" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Mapping",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Mapping" }))
+					}
+				}
+			});
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "4AP",
+				SequenceIndex = 2,
+				SequenceTitle = "Funtime & Games",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Funtime",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Funtime" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Games",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Games" }))
+					}
+				}
+			});
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "4AP",
+				SequenceIndex = 3,
+				SequenceTitle = "Food & Health",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Food",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Food" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Health",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Health" }))
+					}
+				}
+			});
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "4AP",
+				SequenceIndex = 4,
+				SequenceTitle = "Animals",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Farm",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Farm" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Zoo",
+						Sessions = new ObservableCollection<SessionModel>(sessions4AP.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Zoo" }))
+					}
+				}
+			});
+
+			// ==========================================
+			// 5AP CURRICULUM
+			// ==========================================
+			var sessions5APJobHob = new List<string> { "I Get ready", "I listen & ineract", "I listen & discover", "I read & understand", "I read & discover", "I learn & enjoy", "I learn to write", "I write" };
+			var sessions5APJobHob2 = new List<string> { "I listen & ineract", "I listen & discover", "I read & understand", "I read & discover", "I learn & enjoy", "I learn to write", "I write", "I check my progress" };
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "5AP",
+				SequenceIndex = 0,
+				SequenceTitle = "Jobs and occupations & Hobbies",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Jobs and occupations",
+						Sessions = new ObservableCollection<SessionModel>(sessions5APJobHob.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Jobs and occupations" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Hobbies",
+						Sessions = new ObservableCollection<SessionModel>(sessions5APJobHob2.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Hobbies" }))
+					}
+				}
+			});
+
+			var sessions5APGen = new List<string> { "I get ready", "I listen & interact", "I listen & discover", "I read & understand", "I read & discover", "I learn & enjoy", "I learn to write", "I write" };
+			var sessions5APGen2 = new List<string> { "I listen & interact", "I listen & discover", "I read & understand", "I read & discover", "I learn & enjoy", "I learn to write", "I write", "I check my progress" };
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "5AP",
+				SequenceIndex = 1,
+				SequenceTitle = "Hometown ameneties & Directions",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Hometown ameneties",
+						Sessions = new ObservableCollection<SessionModel>(sessions5APGen.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Hometown ameneties" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Directions",
+						Sessions = new ObservableCollection<SessionModel>(sessions5APGen2.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Directions" }))
+					}
+				}
+			});
+
+			sequences.Add(new SequenceModel
+			{
+				Level = "5AP",
+				SequenceIndex = 2,
+				SequenceTitle = "Holidays & Travelling",
+				Sections = new ObservableCollection<SectionModel>
+				{
+					new SectionModel
+					{
+						SectionTitle = "Hollidays",
+						Sessions = new ObservableCollection<SessionModel>(sessions5APGen.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Hollidays" }))
+					},
+					new SectionModel
+					{
+						SectionTitle = "Travelling",
+						Sessions = new ObservableCollection<SessionModel>(sessions5APGen2.Select(s => new SessionModel { SessionTypeName = s, SectionTitle = "Travelling" }))
+					}
+				}
+			});
+
+			await _context.Set<SequenceModel>().AddRangeAsync(sequences);
 			await _context.SaveChangesAsync();
 		}
 
@@ -270,14 +465,14 @@ namespace Teacher_companion.Services
 					string sectionTitle = pathParts[2];
 					string sessionTypeName = pathParts[3];
 					string fileName = pathParts[4];
-					string resourceTitle = Path.GetFileNameWithoutExtension(fileName);
+					string resourceTitle = Path.GetFileNameWithoutExtension(fileName)!;
 
 					int sequenceIndex = ExtractSequenceIndex(sequenceFolder) - 1;
 
 					var targetSession = await _context.Set<SessionModel>()
 						.Include(s => s.Section)
-							.ThenInclude(sec => sec.Sequence)
-						.Where(s => s.Section.Sequence.Level == level &&
+							.ThenInclude(sec => sec!.Sequence)
+						.Where(s => s.Section!.Sequence!.Level == level &&
 									s.Section.Sequence.SequenceIndex == sequenceIndex &&
 									s.Section.SectionTitle == sectionTitle &&
 									s.SessionTypeName == sessionTypeName)
@@ -349,7 +544,7 @@ namespace Teacher_companion.Services
 
 					string gradeLevel = pathParts[0];
 					string fileName = pathParts[1];
-					string bookTitle = Path.GetFileNameWithoutExtension(fileName);
+					string bookTitle = Path.GetFileNameWithoutExtension(fileName)!;
 
 					bool bookExists = await _context.Set<SchoolBookModel>()
 						.AnyAsync(b => b.GradeLevel == gradeLevel && b.Title == bookTitle);
@@ -357,7 +552,7 @@ namespace Teacher_companion.Services
 					if (bookExists) continue;
 
 					string destinationFullPath = _pathService.GetInternalAssetPath(AssetCategory.Book, fileName);
-					string destinationDir = Path.GetDirectoryName(destinationFullPath);
+					string? destinationDir = Path.GetDirectoryName(destinationFullPath);
 
 					if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
 					{

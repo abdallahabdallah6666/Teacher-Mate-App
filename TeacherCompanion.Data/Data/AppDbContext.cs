@@ -32,6 +32,7 @@ namespace Teacher_companion.Data
         public DbSet<SectionModel> Sections { get; set; } = null!;
         public DbSet<SessionModel> Sessions { get; set; } = null!;
         public DbSet<LessonResource> LessonResources { get; set; } = null!;
+		public DbSet<GuideDocument> GuideDocuments { get; set; }
 
 		#endregion
 
@@ -116,6 +117,10 @@ namespace Teacher_companion.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+			modelBuilder.Entity<GuideDocument>()
+			.ToTable("guide_fts")
+			.HasKey(g => g.FileName);
 
 			#region Media Gallery
 
