@@ -9,8 +9,6 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -159,14 +157,6 @@ namespace Teacher_companion.ViewModels
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private string? _generatedOtp;
-		private DateTime? _otpExpiryTime;
-
-		// --- SMTP CONFIGURATION ---
-		private const string SmtpHost = "smtp.gmail.com";
-		private const int SmtpPort = 587;
-		private const string SenderEmail = "teachermatehelp@gmail.com";
-		private const string SenderPassword = "hicl yeie vooq jwxn";
 
 		[ObservableProperty]
 		[NotifyCanExecuteChangedFor(nameof(CompleteSetupCommand))]
@@ -263,52 +253,35 @@ namespace Teacher_companion.ViewModels
 			}
 		}
 
-		[RelayCommand(CanExecute = nameof(CanSendCode))]
-		private async Task SendVerificationCodeAsync()
-		{
-			if (string.IsNullOrWhiteSpace(Email) || !Email.Contains("@"))
-			{
-				SetStatus("Please enter a valid email address.", MessageType.Error);
-				return;
-			}
+        [RelayCommand(CanExecute = nameof(CanSendCode))]
+        private async Task SendVerificationCodeAsync()
+        {
+            if (string.IsNullOrWhiteSpace(Email) || !Email.Contains("@"))
+            {
+                SetStatus("Please enter a valid email address.", MessageType.Error);
+                return;
+            }
 
-			IsBusy = true;
-			SetStatus("Sending verification code...", MessageType.Info);
-
-			try
-			{
-				_generatedOtp = Random.Shared.Next(100000, 999999).ToString();
-				_otpExpiryTime = DateTime.UtcNow.AddMinutes(10);
-
-				using (var message = new MailMessage())
-				{
-					message.From = new MailAddress(SenderEmail, "Teacher Mate");
-					message.To.Add(new MailAddress(Email.Trim()));
-					message.Subject = "Your Verification Code";
-					message.Body = $"Your verification code is: {_generatedOtp}\n\nThis code expires in 10 minutes.";
-
-					using (var smtp = new SmtpClient(SmtpHost, SmtpPort))
-					{
-						smtp.Credentials = new NetworkCredential(SenderEmail, SenderPassword);
-						smtp.EnableSsl = true;
-						await smtp.SendMailAsync(message);
-					}
-				}
-
-				IsEmailSent = true;
-				SetStatus($"Verification code sent to {Email}.", MessageType.Success);
-			}
-			catch (Exception ex)
-			{
-				SetStatus("Failed to send email. Please check your internet connection.", MessageType.Error);
-				Debug.WriteLine($"SendVerificationCode error: {ex.Message}");
-			}
-			finally
-			{
-				IsBusy = false;
-				NotifyCommandStates();
-			}
-		}
+            IsBusy = true;
+            SetStatus("Sending verification code...", MessageType.Info);
+            try
+            {
+                await TeacherMateApiClient.SendVerificationCodeAsync(Email.Trim());
+                IsEmailSent = true;
+                SetStatus($"Verification code sent to {Email}. It expires in 10 minutes.", MessageType.Success);
+            }
+            catch (Exception ex)
+            {
+                IsEmailSent = false;
+                SetStatus(ex.Message, MessageType.Error);
+                Debug.WriteLine($"SendVerificationCode error: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+                NotifyCommandStates();
+            }
+        }
 
 		[RelayCommand(CanExecute = nameof(CanCompleteSetup))]
 		private async Task CompleteSetupAsync()
@@ -318,18 +291,8 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				// Validate OTP first
-				if (_generatedOtp == null || VerificationCode.Trim() != _generatedOtp)
-				{
-					SetStatus("Invalid verification code. Please try again.", MessageType.Error);
-					return;
-				}
-
-				if (_otpExpiryTime.HasValue && DateTime.UtcNow > _otpExpiryTime.Value)
-				{
-					SetStatus("Verification code has expired. Please request a new one.", MessageType.Error);
-					return;
-				}
+				// Verify the code on the server; the desktop app never generates or stores OTPs.
+                await TeacherMateApiClient.VerifyVerificationCodeAsync(Email.Trim(), VerificationCode.Trim());
 
 				SetStatus("Activating license key...", MessageType.Info);
 
