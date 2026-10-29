@@ -40,119 +40,156 @@ namespace Teacher_companion.ViewModels
 		public string Gender { get; set; } = string.Empty;
 	}
 
-	public static class LicenseStorageService
-	{
-		// Dynamically resolves to App.PathService.LicenseFilePath (%LocalApplicationData%/TeacherMate/Data/license.dat)
-		private static string FilePath => App.PathService.LicenseFilePath;
+    public static class LicenseStorageService
+    {
+        private const string KeychainService = "com.teachermate.desktop-license";
+        private static string FilePath => App.PathService.LicenseFilePath;
 
-		public static void SaveLicense(
-			string key,
-			DateTime? expiresAt,
-			string email,
-			string firstName,
-			string lastName,
-			string wilaya,
-			string schoolName,
-			int numberOfClasses,
-			string gender)
-		{
-			try
-			{
-				string? folderPath = Path.GetDirectoryName(FilePath);
-				if (!string.IsNullOrEmpty(folderPath) && !Directory.Exists(folderPath))
-				{
-					Directory.CreateDirectory(folderPath);
-				}
+        public static void SaveLicense(
+            string key, DateTime? expiresAt, string email, string firstName, string lastName,
+            string wilaya, string schoolName, int numberOfClasses, string gender)
+        {
+            var data = new LocalLicenseData
+            {
+                LicenseKey = key,
+                ExpiresAt = expiresAt,
+                LastVerifiedAt = DateTime.UtcNow,
+                HardwareId = GetHardwareIdentifier(),
+                UserEmail = email,
+                FirstName = firstName,
+                LastName = lastName,
+                Wilaya = wilaya,
+                SchoolName = schoolName,
+                NumberOfClasses = numberOfClasses,
+                Gender = gender
+            };
 
-				var data = new LocalLicenseData
-				{
-					LicenseKey = key,
-					ExpiresAt = expiresAt,
-					LastVerifiedAt = DateTime.UtcNow,
-					HardwareId = GetHardwareIdentifier(),
-					UserEmail = email,
-					FirstName = firstName,
-					LastName = lastName,
-					Wilaya = wilaya,
-					SchoolName = schoolName,
-					NumberOfClasses = numberOfClasses,
-					Gender = gender
-				};
+            byte[] plainBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(data));
+            if (OperatingSystem.IsWindows())
+            {
+                string? folder = Path.GetDirectoryName(FilePath);
+                if (!string.IsNullOrWhiteSpace(folder)) Directory.CreateDirectory(folder);
+                byte[] protectedBytes = ProtectedData.Protect(plainBytes, null, DataProtectionScope.CurrentUser);
+                string tempPath = FilePath + ".tmp";
+                File.WriteAllBytes(tempPath, protectedBytes);
+                File.Move(tempPath, FilePath, true);
+                return;
+            }
 
-				string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = false });
-				byte[] plainBytes = Encoding.UTF8.GetBytes(json);
+            if (OperatingSystem.IsMacOS())
+            {
+                RunMacKeychain("add-generic-password", "-U", "-s", KeychainService,
+                    "-a", Environment.UserName, "-w", Convert.ToBase64String(plainBytes));
+                return;
+            }
 
-				// Encrypt using Windows DPAPI (tied to current Windows user & machine)
-				byte[] encryptedBytes = ProtectedData.Protect(plainBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
+            throw new PlatformNotSupportedException("Secure license storage is supported only on Windows and macOS.");
+        }
 
-				File.WriteAllBytes(FilePath, encryptedBytes);
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Failed to save local encrypted license file: {ex.Message}");
-			}
-		}
+        public static LocalLicenseData? LoadLicense()
+        {
+            try
+            {
+                byte[] plainBytes;
+                if (OperatingSystem.IsWindows())
+                {
+                    if (!File.Exists(FilePath)) return null;
+                    plainBytes = ProtectedData.Unprotect(File.ReadAllBytes(FilePath), null, DataProtectionScope.CurrentUser);
+                }
+                else if (OperatingSystem.IsMacOS())
+                {
+                    string stored = RunMacKeychain("find-generic-password", "-s", KeychainService,
+                        "-a", Environment.UserName, "-w");
+                    if (string.IsNullOrWhiteSpace(stored)) return null;
+                    plainBytes = Convert.FromBase64String(stored.Trim());
+                }
+                else
+                {
+                    return null;
+                }
 
-		public static LocalLicenseData? LoadLicense()
-		{
-			try
-			{
-				if (!File.Exists(FilePath))
-					return null;
+                return JsonSerializer.Deserialize<LocalLicenseData>(Encoding.UTF8.GetString(plainBytes));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to read secure local license data: {ex.Message}");
+                return null;
+            }
+        }
 
-				byte[] encryptedBytes = File.ReadAllBytes(FilePath);
+        public static void ClearLicense()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                if (File.Exists(FilePath)) File.Delete(FilePath);
+                return;
+            }
 
-				// Decrypt using Windows DPAPI
-				byte[] plainBytes = ProtectedData.Unprotect(encryptedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
-				string json = Encoding.UTF8.GetString(plainBytes);
+            if (OperatingSystem.IsMacOS())
+            {
+                try
+                {
+                    RunMacKeychain("delete-generic-password", "-s", KeychainService, "-a", Environment.UserName);
+                }
+                catch (InvalidOperationException)
+                {
+                    // No Keychain item is equivalent to an already-cleared license.
+                }
+                return;
+            }
+        }
 
-				return JsonSerializer.Deserialize<LocalLicenseData>(json);
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Failed to read or decrypt local license file (tampering suspected): {ex.Message}");
-				return null; // If decryption or deserialization fails, treat as invalid/missing license
-			}
-		}
+        private static string RunMacKeychain(params string[] arguments)
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/security",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            foreach (string argument in arguments) startInfo.ArgumentList.Add(argument);
 
-		public static (bool IsValid, string Reason) ValidateOfflineLicense()
-		{
-			var license = LoadLicense();
-			if (license == null || string.IsNullOrWhiteSpace(license.LicenseKey))
-			{
-				return (false, "No valid local license file found.");
-			}
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Could not access the macOS Keychain.");
+            string output = process.StandardOutput.ReadToEnd();
+            string error = process.StandardError.ReadToEnd();
+            if (!process.WaitForExit(10000))
+            {
+                process.Kill(true);
+                throw new TimeoutException("Timed out while accessing the macOS Keychain.");
+            }
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "macOS Keychain operation failed." : error.Trim());
+            return output.Trim();
+        }
 
-			// 1. Hardware binding verification
-			if (license.HardwareId != GetHardwareIdentifier())
-			{
-				return (false, "License file is bound to a different machine.");
-			}
+        public static (bool IsValid, string Reason) ValidateOfflineLicense()
+        {
+            var license = LoadLicense();
+            if (license == null || string.IsNullOrWhiteSpace(license.LicenseKey))
+                return (false, "No valid local license file found.");
 
-			// 2. Anti-clock rollback verification
-			if (DateTime.UtcNow < license.LastVerifiedAt)
-			{
-				return (false, "System clock discrepancy detected. Please correct your system time.");
-			}
+            if (license.HardwareId != GetHardwareIdentifier())
+                return (false, "License file is bound to a different machine.");
 
-			// 3. Expiration date verification
-			if (license.ExpiresAt.HasValue && DateTime.UtcNow > license.ExpiresAt.Value)
-			{
-				return (false, $"License expired on {license.ExpiresAt.Value.ToShortDateString()}.");
-			}
+            if (DateTime.UtcNow < license.LastVerifiedAt)
+                return (false, "System clock discrepancy detected. Please correct your system time.");
 
-			return (true, "License is valid offline.");
-		}
+            if (license.ExpiresAt.HasValue && DateTime.UtcNow > license.ExpiresAt.Value)
+                return (false, $"License expired on {license.ExpiresAt.Value.ToShortDateString()}.");
 
-		public static string GetHardwareIdentifier()
-		{
-			string rawData = $"{Environment.MachineName}-{Environment.ProcessorCount}-{Environment.UserName}";
-			using var sha256 = SHA256.Create();
-			byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData));
-			return Convert.ToBase64String(hashBytes);
-		}
-	}
-	#endregion
+            return (true, "License is valid offline.");
+        }
+
+        public static string GetHardwareIdentifier()
+        {
+            string rawData = $"{Environment.MachineName}-{Environment.ProcessorCount}-{Environment.UserName}";
+            using var sha256 = SHA256.Create();
+            return Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData)));
+        }
+    }	#endregion
 
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
