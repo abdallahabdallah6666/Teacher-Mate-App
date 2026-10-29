@@ -33,61 +33,51 @@ namespace Teacher_companion.Services
 		/// <summary>
 		/// Sends a prompt to Gemini with an optional system instruction using settings from ApiEndpoints.
 		/// </summary>
-		public async Task<string> GenerateContentAsync(
-			string prompt,
-			string? systemInstructionText = null,
-			CancellationToken cancellationToken = default)
-		{
-			if (string.IsNullOrWhiteSpace(prompt))
-				throw new ArgumentException("Prompt cannot be empty.", nameof(prompt));
+        public async Task<string> GenerateContentAsync(
+            string prompt,
+            string? systemInstructionText = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(prompt))
+                throw new ArgumentException("Prompt cannot be empty.", nameof(prompt));
 
-			// Fetch dynamic values directly from ApiEndpoints
-			string requestUrl = ApiEndpoints.GeminiGenerateEndpoint;
-			string apiKey = ApiEndpoints.GeminiApiKey;
+            var license = Teacher_companion.ViewModels.LicenseStorageService.LoadLicense();
+            if (license == null || string.IsNullOrWhiteSpace(license.LicenseKey))
+                throw new InvalidOperationException("A locally activated Teacher Mate license is required for online AI generation.");
 
-			if (string.IsNullOrWhiteSpace(apiKey))
-				throw new InvalidOperationException("Gemini API key is not configured in ApiEndpoints.");
+            var payload = new
+            {
+                prompt,
+                systemInstruction = systemInstructionText,
+                licenseKey = license.LicenseKey
+            };
 
-			var requestPayload = new GeminiRequest
-			{
-				Contents = new List<Content>
-				{
-					new Content
-					{
-						Parts = new List<Part> { new Part { Text = prompt } }
-					}
-				}
-			};
+            using var request = new HttpRequestMessage(HttpMethod.Post,
+                ApiEndpoints.BuildApiUri("/api/desktop/gemini/generate"))
+            {
+                Content = new StringContent(JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, "application/json")
+            };
 
-			if (!string.IsNullOrWhiteSpace(systemInstructionText))
-			{
-				requestPayload.SystemInstruction = new SystemInstruction
-				{
-					Parts = new List<Part> { new Part { Text = systemInstructionText } }
-				};
-			}
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                string message = "Teacher Mate AI request failed.";
+                try
+                {
+                    using var errorDocument = JsonDocument.Parse(responseContent);
+                    if (errorDocument.RootElement.TryGetProperty("error", out var error))
+                        message = error.GetString() ?? message;
+                }
+                catch { }
+                throw new HttpRequestException(message, null, response.StatusCode);
+            }
 
-			string jsonBody = JsonSerializer.Serialize(requestPayload, JsonOptions);
-
-			using var request = new HttpRequestMessage(HttpMethod.Post, requestUrl)
-			{
-				Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
-			};
-
-			// Add API key safely to avoid header parsing exceptions
-			request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey.Trim());
-
-			HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
-			string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-
-			if (!response.IsSuccessStatusCode)
-			{
-				throw new HttpRequestException($"Gemini API Error [{response.StatusCode}]: {responseContent}");
-			}
-
-			var result = JsonSerializer.Deserialize<GeminiResponse>(responseContent, JsonOptions);
-			return result?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text ?? string.Empty;
-		}
+            using var document = JsonDocument.Parse(responseContent);
+            return document.RootElement.TryGetProperty("text", out var textElement)
+                ? textElement.GetString() ?? string.Empty
+                : string.Empty;
+        }
 
 		#region DTOs (Data Transfer Objects)
 
