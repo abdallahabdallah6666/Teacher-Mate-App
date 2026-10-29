@@ -1,66 +1,49 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text.Json;
 
 namespace Teacher_companion.Services
 {
-	public static class ApiEndpoints
-	{
-		private const string DefaultApiKey = "AQ.Ab8RN6LFAH4ov53ti8_NULHgHVyW3gq0dB0slrzqAIxKWNx6dA";
+    public static class ApiEndpoints
+    {
+        static ApiEndpoints()
+        {
+            string? configuredUrl = Environment.GetEnvironmentVariable("TEACHER_MATE_API_BASE_URL");
+            ApiBaseUrl = string.IsNullOrWhiteSpace(configuredUrl)
+                ? LoadBaseUrlFromSettings()
+                : configuredUrl.Trim().TrimEnd('/');
+        }
 
-		// Updated to the correct production Flash model string
-		private const string ModelName = "gemini-3.5-flash-lite";
+        public static string ApiBaseUrl { get; }
 
-		static ApiEndpoints()
-		{
-			LoadConfiguration();
-		}
+        private static string LoadBaseUrlFromSettings()
+        {
+            try
+            {
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
+                if (!File.Exists(path)) return string.Empty;
+                using var document = JsonDocument.Parse(File.ReadAllText(path));
+                return document.RootElement.TryGetProperty("TeacherMateApiBaseUrl", out var value)
+                    ? (value.GetString() ?? string.Empty).Trim().TrimEnd('/')
+                    : string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
 
-		// Base URL if using your own proxy backend (Vercel / Render)
-		public static string BaseUrl { get; private set; } = "https://api.yourdomain.com";
+        public static Uri BuildApiUri(string route)
+        {
+            if (string.IsNullOrWhiteSpace(ApiBaseUrl) ||
+                !Uri.TryCreate(ApiBaseUrl, UriKind.Absolute, out var baseUri) ||
+                baseUri.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new InvalidOperationException(
+                    "Teacher Mate server URL is not configured. Set TeacherMateApiBaseUrl in appsettings.json or TEACHER_MATE_API_BASE_URL to your deployed HTTPS website URL.");
+            }
 
-		// Dedicated Gemini API key
-		public static string GeminiApiKey { get; private set; } = string.Empty;
-
-		// Direct official Google Gemini API endpoint URL
-		public static string GeminiGenerateEndpoint =>
-			$"https://generativelanguage.googleapis.com/v1beta/models/{ModelName}:generateContent";
-
-		// Optional Vercel/Render proxy endpoint route
-		public static string GeminiProxyRoute => $"{BaseUrl}/v1/gemini/process";
-
-		private static void LoadConfiguration()
-		{
-			// 1. Try reading from environment variable "GEMINI_API_KEY"
-			GeminiApiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
-
-			// 2. Try reading from local appsettings.json if environment variable is not set
-			if (string.IsNullOrWhiteSpace(GeminiApiKey))
-			{
-				string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
-				if (File.Exists(configPath))
-				{
-					try
-					{
-						string jsonText = File.ReadAllText(configPath);
-						using var doc = JsonDocument.Parse(jsonText);
-						if (doc.RootElement.TryGetProperty("GeminiApiKey", out var keyElement))
-						{
-							GeminiApiKey = keyElement.GetString() ?? string.Empty;
-						}
-					}
-					catch
-					{
-						// Ignore parse errors and drop to fallback
-					}
-				}
-			}
-
-			// 3. Fall back to hardcoded development key if nothing else is configured
-			if (string.IsNullOrWhiteSpace(GeminiApiKey))
-			{
-				GeminiApiKey = DefaultApiKey;
-			}
-		}
-	}
+            return new Uri(baseUri, route.TrimStart('/'));
+        }
+    }
 }

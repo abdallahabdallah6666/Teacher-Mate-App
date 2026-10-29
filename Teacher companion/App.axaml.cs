@@ -283,20 +283,17 @@ namespace Teacher_companion
 			});
 		}
 
-		private void ClearInvalidLocalLicense()
-		{
-			try
-			{
-				if (File.Exists(PathService.LicenseFilePath))
-				{
-					File.Delete(PathService.LicenseFilePath);
-				}
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Failed to delete license file: {ex.Message}");
-			}
-		}
+        private void ClearInvalidLocalLicense()
+        {
+            try
+            {
+                LicenseStorageService.ClearLicense();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to clear secure local license: {ex.Message}");
+            }
+        }
 
 		private static async Task InitializeNotificationServiceAsync()
 		{

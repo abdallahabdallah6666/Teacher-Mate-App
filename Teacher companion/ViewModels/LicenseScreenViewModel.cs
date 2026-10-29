@@ -9,8 +9,6 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -42,131 +40,162 @@ namespace Teacher_companion.ViewModels
 		public string Gender { get; set; } = string.Empty;
 	}
 
-	public static class LicenseStorageService
-	{
-		// Dynamically resolves to App.PathService.LicenseFilePath (%LocalApplicationData%/TeacherMate/Data/license.dat)
-		private static string FilePath => App.PathService.LicenseFilePath;
+    public static class LicenseStorageService
+    {
+        private const string KeychainService = "com.teachermate.desktop-license";
+        private static string FilePath => App.PathService.LicenseFilePath;
 
-		public static void SaveLicense(
-			string key,
-			DateTime? expiresAt,
-			string email,
-			string firstName,
-			string lastName,
-			string wilaya,
-			string schoolName,
-			int numberOfClasses,
-			string gender)
-		{
-			try
-			{
-				string? folderPath = Path.GetDirectoryName(FilePath);
-				if (!string.IsNullOrEmpty(folderPath) && !Directory.Exists(folderPath))
-				{
-					Directory.CreateDirectory(folderPath);
-				}
+        public static void SaveLicense(
+            string key, DateTime? expiresAt, string email, string firstName, string lastName,
+            string wilaya, string schoolName, int numberOfClasses, string gender)
+        {
+            var data = new LocalLicenseData
+            {
+                LicenseKey = key,
+                ExpiresAt = expiresAt,
+                LastVerifiedAt = DateTime.UtcNow,
+                HardwareId = GetHardwareIdentifier(),
+                UserEmail = email,
+                FirstName = firstName,
+                LastName = lastName,
+                Wilaya = wilaya,
+                SchoolName = schoolName,
+                NumberOfClasses = numberOfClasses,
+                Gender = gender
+            };
 
-				var data = new LocalLicenseData
-				{
-					LicenseKey = key,
-					ExpiresAt = expiresAt,
-					LastVerifiedAt = DateTime.UtcNow,
-					HardwareId = GetHardwareIdentifier(),
-					UserEmail = email,
-					FirstName = firstName,
-					LastName = lastName,
-					Wilaya = wilaya,
-					SchoolName = schoolName,
-					NumberOfClasses = numberOfClasses,
-					Gender = gender
-				};
+            byte[] plainBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(data));
+            if (OperatingSystem.IsWindows())
+            {
+                string? folder = Path.GetDirectoryName(FilePath);
+                if (!string.IsNullOrWhiteSpace(folder)) Directory.CreateDirectory(folder);
+                byte[] protectedBytes = ProtectedData.Protect(plainBytes, null, DataProtectionScope.CurrentUser);
+                string tempPath = FilePath + ".tmp";
+                File.WriteAllBytes(tempPath, protectedBytes);
+                File.Move(tempPath, FilePath, true);
+                return;
+            }
 
-				string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = false });
-				byte[] plainBytes = Encoding.UTF8.GetBytes(json);
+            if (OperatingSystem.IsMacOS())
+            {
+                RunMacKeychain("add-generic-password", "-U", "-s", KeychainService,
+                    "-a", Environment.UserName, "-w", Convert.ToBase64String(plainBytes));
+                return;
+            }
 
-				// Encrypt using Windows DPAPI (tied to current Windows user & machine)
-				byte[] encryptedBytes = ProtectedData.Protect(plainBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
+            throw new PlatformNotSupportedException("Secure license storage is supported only on Windows and macOS.");
+        }
 
-				File.WriteAllBytes(FilePath, encryptedBytes);
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Failed to save local encrypted license file: {ex.Message}");
-			}
-		}
+        public static LocalLicenseData? LoadLicense()
+        {
+            try
+            {
+                byte[] plainBytes;
+                if (OperatingSystem.IsWindows())
+                {
+                    if (!File.Exists(FilePath)) return null;
+                    plainBytes = ProtectedData.Unprotect(File.ReadAllBytes(FilePath), null, DataProtectionScope.CurrentUser);
+                }
+                else if (OperatingSystem.IsMacOS())
+                {
+                    string stored = RunMacKeychain("find-generic-password", "-s", KeychainService,
+                        "-a", Environment.UserName, "-w");
+                    if (string.IsNullOrWhiteSpace(stored)) return null;
+                    plainBytes = Convert.FromBase64String(stored.Trim());
+                }
+                else
+                {
+                    return null;
+                }
 
-		public static LocalLicenseData? LoadLicense()
-		{
-			try
-			{
-				if (!File.Exists(FilePath))
-					return null;
+                return JsonSerializer.Deserialize<LocalLicenseData>(Encoding.UTF8.GetString(plainBytes));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to read secure local license data: {ex.Message}");
+                return null;
+            }
+        }
 
-				byte[] encryptedBytes = File.ReadAllBytes(FilePath);
+        public static void ClearLicense()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                if (File.Exists(FilePath)) File.Delete(FilePath);
+                return;
+            }
 
-				// Decrypt using Windows DPAPI
-				byte[] plainBytes = ProtectedData.Unprotect(encryptedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
-				string json = Encoding.UTF8.GetString(plainBytes);
+            if (OperatingSystem.IsMacOS())
+            {
+                try
+                {
+                    RunMacKeychain("delete-generic-password", "-s", KeychainService, "-a", Environment.UserName);
+                }
+                catch (InvalidOperationException)
+                {
+                    // No Keychain item is equivalent to an already-cleared license.
+                }
+                return;
+            }
+        }
 
-				return JsonSerializer.Deserialize<LocalLicenseData>(json);
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Failed to read or decrypt local license file (tampering suspected): {ex.Message}");
-				return null; // If decryption or deserialization fails, treat as invalid/missing license
-			}
-		}
+        private static string RunMacKeychain(params string[] arguments)
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/security",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            foreach (string argument in arguments) startInfo.ArgumentList.Add(argument);
 
-		public static (bool IsValid, string Reason) ValidateOfflineLicense()
-		{
-			var license = LoadLicense();
-			if (license == null || string.IsNullOrWhiteSpace(license.LicenseKey))
-			{
-				return (false, "No valid local license file found.");
-			}
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Could not access the macOS Keychain.");
+            string output = process.StandardOutput.ReadToEnd();
+            string error = process.StandardError.ReadToEnd();
+            if (!process.WaitForExit(10000))
+            {
+                process.Kill(true);
+                throw new TimeoutException("Timed out while accessing the macOS Keychain.");
+            }
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "macOS Keychain operation failed." : error.Trim());
+            return output.Trim();
+        }
 
-			// 1. Hardware binding verification
-			if (license.HardwareId != GetHardwareIdentifier())
-			{
-				return (false, "License file is bound to a different machine.");
-			}
+        public static (bool IsValid, string Reason) ValidateOfflineLicense()
+        {
+            var license = LoadLicense();
+            if (license == null || string.IsNullOrWhiteSpace(license.LicenseKey))
+                return (false, "No valid local license file found.");
 
-			// 2. Anti-clock rollback verification
-			if (DateTime.UtcNow < license.LastVerifiedAt)
-			{
-				return (false, "System clock discrepancy detected. Please correct your system time.");
-			}
+            if (license.HardwareId != GetHardwareIdentifier())
+                return (false, "License file is bound to a different machine.");
 
-			// 3. Expiration date verification
-			if (license.ExpiresAt.HasValue && DateTime.UtcNow > license.ExpiresAt.Value)
-			{
-				return (false, $"License expired on {license.ExpiresAt.Value.ToShortDateString()}.");
-			}
+            if (DateTime.UtcNow < license.LastVerifiedAt)
+                return (false, "System clock discrepancy detected. Please correct your system time.");
 
-			return (true, "License is valid offline.");
-		}
+            if (license.ExpiresAt.HasValue && DateTime.UtcNow > license.ExpiresAt.Value)
+                return (false, $"License expired on {license.ExpiresAt.Value.ToShortDateString()}.");
 
-		public static string GetHardwareIdentifier()
-		{
-			string rawData = $"{Environment.MachineName}-{Environment.ProcessorCount}-{Environment.UserName}";
-			using var sha256 = SHA256.Create();
-			byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData));
-			return Convert.ToBase64String(hashBytes);
-		}
-	}
+            return (true, "License is valid offline.");
+        }
+
+        public static string GetHardwareIdentifier()
+        {
+            string rawData = $"{Environment.MachineName}-{Environment.ProcessorCount}-{Environment.UserName}";
+            using var sha256 = SHA256.Create();
+            return Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData)));
+        }
+    }
 	#endregion
 
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private string? _generatedOtp;
-		private DateTime? _otpExpiryTime;
-
-		// --- SMTP CONFIGURATION ---
-		private const string SmtpHost = "smtp.gmail.com";
-		private const int SmtpPort = 587;
-		private const string SenderEmail = "teachermatehelp@gmail.com";
-		private const string SenderPassword = "hicl yeie vooq jwxn";
+		private string? _verificationChallengeToken;
 
 		[ObservableProperty]
 		[NotifyCanExecuteChangedFor(nameof(CompleteSetupCommand))]
@@ -263,52 +292,35 @@ namespace Teacher_companion.ViewModels
 			}
 		}
 
-		[RelayCommand(CanExecute = nameof(CanSendCode))]
-		private async Task SendVerificationCodeAsync()
-		{
-			if (string.IsNullOrWhiteSpace(Email) || !Email.Contains("@"))
-			{
-				SetStatus("Please enter a valid email address.", MessageType.Error);
-				return;
-			}
+        [RelayCommand(CanExecute = nameof(CanSendCode))]
+        private async Task SendVerificationCodeAsync()
+        {
+            if (string.IsNullOrWhiteSpace(Email) || !Email.Contains("@"))
+            {
+                SetStatus("Please enter a valid email address.", MessageType.Error);
+                return;
+            }
 
-			IsBusy = true;
-			SetStatus("Sending verification code...", MessageType.Info);
-
-			try
-			{
-				_generatedOtp = Random.Shared.Next(100000, 999999).ToString();
-				_otpExpiryTime = DateTime.UtcNow.AddMinutes(10);
-
-				using (var message = new MailMessage())
-				{
-					message.From = new MailAddress(SenderEmail, "Teacher Mate");
-					message.To.Add(new MailAddress(Email.Trim()));
-					message.Subject = "Your Verification Code";
-					message.Body = $"Your verification code is: {_generatedOtp}\n\nThis code expires in 10 minutes.";
-
-					using (var smtp = new SmtpClient(SmtpHost, SmtpPort))
-					{
-						smtp.Credentials = new NetworkCredential(SenderEmail, SenderPassword);
-						smtp.EnableSsl = true;
-						await smtp.SendMailAsync(message);
-					}
-				}
-
-				IsEmailSent = true;
-				SetStatus($"Verification code sent to {Email}.", MessageType.Success);
-			}
-			catch (Exception ex)
-			{
-				SetStatus("Failed to send email. Please check your internet connection.", MessageType.Error);
-				Debug.WriteLine($"SendVerificationCode error: {ex.Message}");
-			}
-			finally
-			{
-				IsBusy = false;
-				NotifyCommandStates();
-			}
-		}
+            IsBusy = true;
+            SetStatus("Sending verification code...", MessageType.Info);
+            try
+            {
+                _verificationChallengeToken = await TeacherMateApiClient.SendVerificationCodeAsync(Email.Trim());
+                IsEmailSent = true;
+                SetStatus($"Verification code sent to {Email}. It expires in 10 minutes.", MessageType.Success);
+            }
+            catch (Exception ex)
+            {
+                IsEmailSent = false;
+                SetStatus(ex.Message, MessageType.Error);
+                Debug.WriteLine($"SendVerificationCode error: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+                NotifyCommandStates();
+            }
+        }
 
 		[RelayCommand(CanExecute = nameof(CanCompleteSetup))]
 		private async Task CompleteSetupAsync()
@@ -318,18 +330,10 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				// Validate OTP first
-				if (_generatedOtp == null || VerificationCode.Trim() != _generatedOtp)
-				{
-					SetStatus("Invalid verification code. Please try again.", MessageType.Error);
-					return;
-				}
-
-				if (_otpExpiryTime.HasValue && DateTime.UtcNow > _otpExpiryTime.Value)
-				{
-					SetStatus("Verification code has expired. Please request a new one.", MessageType.Error);
-					return;
-				}
+				// Verify the code on the server; the desktop app never generates or stores OTPs.
+                if (string.IsNullOrWhiteSpace(_verificationChallengeToken))
+                    throw new InvalidOperationException("Request a new email verification code first.");
+                await TeacherMateApiClient.VerifyVerificationCodeAsync(Email.Trim(), VerificationCode.Trim(), _verificationChallengeToken);
 
 				SetStatus("Activating license key...", MessageType.Info);
 
@@ -360,6 +364,7 @@ namespace Teacher_companion.ViewModels
 					NumberOfClasses,
 					SelectedGender
 				);
+                _verificationChallengeToken = null;
 
 				SetStatus("Account setup successful! Launching...", MessageType.Success);
 				await Task.Delay(500);
