@@ -195,6 +195,7 @@ namespace Teacher_companion.ViewModels
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
+		private string? _verificationChallengeToken;
 
 		[ObservableProperty]
 		[NotifyCanExecuteChangedFor(nameof(CompleteSetupCommand))]
@@ -304,7 +305,7 @@ namespace Teacher_companion.ViewModels
             SetStatus("Sending verification code...", MessageType.Info);
             try
             {
-                await TeacherMateApiClient.SendVerificationCodeAsync(Email.Trim());
+                _verificationChallengeToken = await TeacherMateApiClient.SendVerificationCodeAsync(Email.Trim());
                 IsEmailSent = true;
                 SetStatus($"Verification code sent to {Email}. It expires in 10 minutes.", MessageType.Success);
             }
@@ -330,7 +331,10 @@ namespace Teacher_companion.ViewModels
 			try
 			{
 				// Verify the code on the server; the desktop app never generates or stores OTPs.
-                await TeacherMateApiClient.VerifyVerificationCodeAsync(Email.Trim(), VerificationCode.Trim());
+                if (string.IsNullOrWhiteSpace(_verificationChallengeToken))
+                    throw new InvalidOperationException("Request a new email verification code first.");
+                await TeacherMateApiClient.VerifyVerificationCodeAsync(Email.Trim(), VerificationCode.Trim(), _verificationChallengeToken);
+                _verificationChallengeToken = null;
 
 				SetStatus("Activating license key...", MessageType.Info);
 
