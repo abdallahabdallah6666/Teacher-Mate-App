@@ -1092,38 +1092,6 @@ namespace TeacherCompanion.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("SchoolBooks");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            DateAdded = new DateTime(2026, 10, 29, 5, 33, 55, 637, DateTimeKind.Utc).AddTicks(1347),
-                            FilePath = "assets\\books\\3ap.pdf",
-                            GradeLevel = "3AP",
-                            IsBundled = true,
-                            LastPageRead = 1,
-                            Title = "English 3AP Textbook"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            DateAdded = new DateTime(2026, 10, 29, 5, 33, 55, 637, DateTimeKind.Utc).AddTicks(1351),
-                            FilePath = "assets\\books\\4ap.pdf",
-                            GradeLevel = "4AP",
-                            IsBundled = true,
-                            LastPageRead = 1,
-                            Title = "English 4AP Textbook"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            DateAdded = new DateTime(2026, 10, 29, 5, 33, 55, 637, DateTimeKind.Utc).AddTicks(1353),
-                            FilePath = "assets\\books\\5ap.pdf",
-                            GradeLevel = "5AP",
-                            IsBundled = true,
-                            LastPageRead = 1,
-                            Title = "English 5AP Textbook"
-                        });
                 });
 
             modelBuilder.Entity("TeacherCompanion.Models.SeatingAssignment", b =>

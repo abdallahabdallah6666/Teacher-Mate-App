@@ -260,30 +260,6 @@
                           Stretch="Uniform"/>
                 </Viewbox>
             </Button>
-
-            <!-- Import List Button (Right) -->
-            <Button Command="{Binding ImportPupilListCommand}"
-                    HorizontalAlignment="Right"
-                    Height="50"
-                    Padding="20,0"
-                    Background="#10B981"
-                    Foreground="White"
-                    CornerRadius="14"
-                    FontWeight="SemiBold"
-                    FontSize="15">
-                <Button.Styles>
-                    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                        <Setter Property="Background" Value="#059669"/>
-                    </Style>
-                </Button.Styles>
-                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <PathIcon Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M13,13V18H11V13H8L12,9L16,13H13M13,9V3.5L18.5,9H13Z"
-                              Width="20" 
-                              Height="20" 
-                              Foreground="White"/>
-                    <TextBlock Text="Import List" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
         </Grid>
 
     </Grid>
