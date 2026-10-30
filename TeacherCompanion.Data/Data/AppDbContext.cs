@@ -118,10 +118,6 @@ namespace Teacher_companion.Data
         {
             base.OnModelCreating(modelBuilder);
 
-			modelBuilder.Entity<GuideDocument>()
-			.ToTable("guide_fts")
-			.HasKey(g => g.FileName);
-
 			#region Media Gallery
 
 			modelBuilder.Entity<MediaItem>(entity =>
@@ -599,37 +595,11 @@ namespace Teacher_companion.Data
 
 			#endregion
 
-			#region SchoolBooks
+			#region Guide_fts
 
-			modelBuilder.Entity<SchoolBookModel>().HasData(
-                new SchoolBookModel
-                {
-                    Id = 1,
-                    Title = "English 3AP Textbook",
-                    GradeLevel = "3AP",
-                    FilePath = "assets\\books\\3ap.pdf",
-                    IsBundled = true,
-                    LastPageRead = 1
-                },
-                new SchoolBookModel
-                {
-                    Id = 2,
-                    Title = "English 4AP Textbook",
-                    GradeLevel = "4AP",
-                    FilePath = "assets\\books\\4ap.pdf",
-                    IsBundled = true,
-                    LastPageRead = 1
-                },
-                new SchoolBookModel
-                {
-                    Id = 3,
-                    Title = "English 5AP Textbook",
-                    GradeLevel = "5AP",
-                    FilePath = "assets\\books\\5ap.pdf",
-                    IsBundled = true,
-                    LastPageRead = 1
-                }
-            );
+			modelBuilder.Entity<GuideDocument>()
+			.ToTable("guide_fts")
+			.HasKey(g => g.FileName);
 
 			#endregion
 
