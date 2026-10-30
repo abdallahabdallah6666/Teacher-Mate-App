@@ -1774,21 +1774,46 @@ namespace Teacher_companion.ViewModels
         {
             try
             {
-                var sessionEntity = await RunDbAsync(async db =>
-                    await db.Set<SessionModel>()
-                        .AsNoTracking()
-                        .Include(s => s.Section!)
-                            .ThenInclude(sec => sec!.Sequence)
-                        .FirstOrDefaultAsync(s => s.Id == sessionId));
+				// 1. Retrieve the Session first
+				var sessionEntity = await RunDbAsync(async db =>
+					await db.Set<SessionModel>()
+						.AsNoTracking()
+						.FirstOrDefaultAsync(s => s.Id == sessionId)
+				);
 
-                if (sessionEntity?.Section?.Sequence != null)
-                {
-                    ActiveSequenceTitle = sessionEntity.Section.Sequence.SequenceTitle;
-                    ActiveSectionTitle = sessionEntity.Section.SectionTitle;
-                    ActiveSessionTitle = sessionEntity.SessionTypeName;
-                }
+				if (sessionEntity != null)
+				{
+					// Save Session title
+					ActiveSessionTitle = sessionEntity.SessionTypeName;
 
-                await FetchCardsForCurrentSessionAsync();
+					// 2. Retrieve the Section using SectionModelId
+					var sectionEntity = await RunDbAsync(async db =>
+						await db.Set<SectionModel>()
+							.AsNoTracking()
+							.FirstOrDefaultAsync(sec => sec.Id == sessionEntity.SectionModelId)
+					);
+
+					if (sectionEntity != null)
+					{
+						// Save Section title
+						ActiveSectionTitle = sectionEntity.SectionTitle;
+
+						// 3. Retrieve the Sequence using SequenceModelId
+						var sequenceEntity = await RunDbAsync(async db =>
+							await db.Set<SequenceModel>()
+								.AsNoTracking()
+								.FirstOrDefaultAsync(seq => seq.Id == sectionEntity.SequenceModelId)
+						);
+
+						if (sequenceEntity != null)
+						{
+							// Save Sequence title
+							ActiveSequenceTitle = sequenceEntity.SequenceTitle;
+						}
+					}
+				}
+
+				await FetchCardsForCurrentSessionAsync();
 
                 var defaultCard = AvailableCards.FirstOrDefault(c => c.IsActiveWorksheet)
                                   ?? AvailableCards.FirstOrDefault();
