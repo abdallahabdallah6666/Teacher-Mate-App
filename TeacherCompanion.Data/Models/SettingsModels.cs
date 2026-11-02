@@ -94,36 +94,20 @@ namespace TeacherCompanion.Models
         public AppResolution Resolution { get; set; } = AppResolution.Res_1920x1080;
     }
 
-    public class AccountSettingsModel
-    {
-        [Key]
-        public int Id { get; set; }
+	public class AccountSettingsModel
+	{
+		[Key]
+		public int Id { get; set; }
 
-        public AvatarType Avatar { get; set; } = AvatarType.Avatar1;
-        public string FirstName { get; set; } = string.Empty;
-        public string LastName { get; set; } = string.Empty;
-        public string Wilaya { get; set; } = string.Empty;
-        public string LicenseKey { get; set; } = string.Empty;
+		public AvatarType Avatar { get; set; } = AvatarType.Avatar1;
+		public string FirstName { get; set; } = string.Empty;
+		public string LastName { get; set; } = string.Empty;
+		public string Wilaya { get; set; } = string.Empty;
+		public string LicenseKey { get; set; } = string.Empty;
+		public string School { get; set; } = string.Empty;
+	}
 
-        /// <summary>
-        /// Stores the assigned schools list as a serialized JSON string in SQLite.
-        /// </summary>
-        public string SchoolsJson { get; set; } = "[]";
-
-        /// <summary>
-        /// UI Proxy property for binding lists of schools in Avalonia.
-        /// </summary>
-        [NotMapped]
-        public List<string> Schools
-        {
-            get => string.IsNullOrWhiteSpace(SchoolsJson)
-                ? new List<string>()
-                : JsonSerializer.Deserialize<List<string>>(SchoolsJson) ?? new List<string>();
-            set => SchoolsJson = JsonSerializer.Serialize(value ?? new List<string>());
-        }
-    }
-
-    public class SecuritySettingsModel
+	public class SecuritySettingsModel
     {
             [Key]
             public int Id { get; set; }

@@ -89,7 +89,7 @@ namespace TeacherCompanion.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("SchoolsJson")
+                    b.Property<string>("School")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

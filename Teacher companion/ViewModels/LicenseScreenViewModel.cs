@@ -414,9 +414,17 @@ namespace Teacher_companion.ViewModels
 
 				SetStatus("Activating license key...", MessageType.Info);
 
-				string cleanKey = SerialCode.Trim();
+				// Clean input by removing dashes and spaces, and converting to uppercase if necessary
+				// This handles both dashed codes (e.g. G12UF-4NGPC-EFTE3-9GREJ) and non-dashed codes smoothly.
+				string cleanKey = new string(SerialCode.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
 
-				// 1. Activate serial code with LicenseSeat static client
+				if (string.IsNullOrWhiteSpace(cleanKey))
+				{
+					SetStatus("Please enter a valid serial code.", MessageType.Error);
+					return;
+				}
+
+				// 1. Activate serial code with LicenseSeat static client using the cleaned key
 				var seat = await LicenseSeat.LicenseSeat.Activate(cleanKey);
 				if (seat == null)
 				{

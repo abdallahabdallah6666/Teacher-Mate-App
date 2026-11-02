@@ -203,81 +203,36 @@
                 </StackPanel>
             </Border>
 
-            <!-- BOTTOM: Assigned Schools Manager -->
+            <!-- BOTTOM: Assigned School Manager -->
             <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="16" Padding="22" 
                     BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" VerticalAlignment="Top">
                 <StackPanel Spacing="16">
-                    
-                    <!-- Header with Badge Count -->
+        
+                    <!-- Header -->
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Path Data="M12 3L1 9l11 6l9-4.91V17h2V9L12 3z M5 13.18v4.27l7 3.82l7-3.82v-4.27l-7 3.82L5 13.18z"
                                   Fill="#38BDF8" Width="20" Height="20" Stretch="Uniform"/>
-                            <TextBlock Text="Assigned Schools" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                            <TextBlock Text="Assigned School" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
                         </StackPanel>
-                        
+            
                         <Border Grid.Column="1" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12" Padding="10,4" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="{Binding Schools.Count}" Foreground="#38BDF8" FontWeight="Bold" FontSize="12"/>
-                                <TextBlock Text="Registered" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
+                                <Ellipse Width="6" Height="6" Fill="#38BDF8" VerticalAlignment="Center"/>
+                                <TextBlock Text="Primary Institution" Foreground="{DynamicResource SubTextBrush}" FontSize="12"/>
                             </StackPanel>
                         </Border>
                     </Grid>
 
-                    <!-- Add School Input Group -->
-                    <Grid ColumnDefinitions="*,12,Auto">
-                        <TextBox Grid.Column="0" 
-                                 Text="{Binding NewSchoolName, Mode=TwoWay}" 
-                                 PlaceholderText="Type school name to register..."/>
-                        
-                        <Button Grid.Column="2" 
-                                Command="{Binding AddSchoolCommand}" 
-                                Classes="ActionBtn">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="+" FontSize="16" FontWeight="Bold"/>
-                                <TextBlock Text="Add School" FontSize="13"/>
-                            </StackPanel>
-                        </Button>
-                    </Grid>
+                    <!-- Simple School Input Field -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="School Name" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="Medium"/>
+                        <TextBox Text="{Binding School, Mode=TwoWay}" 
+                                 PlaceholderText="Enter your primary school name..."
+                                 Height="38"
+                                 VerticalContentAlignment="Center"/>
+                    </StackPanel>
 
-                    <!-- Active Schools Container -->
-                    <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="12" Padding="14" BorderBrush="{DynamicResource CardBackgroundBrush}" BorderThickness="1">
-                        <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
-                            <Panel>
-                                <TextBlock Text="No schools assigned yet. Add your primary school above." 
-                                           Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontStyle="Italic" 
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10"
-                                           IsVisible="{Binding !Schools.Count}"/>
-
-                                <ItemsControl ItemsSource="{Binding Schools}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel Orientation="Horizontal"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" 
-                                                    CornerRadius="20" Padding="12,6" Margin="0,0,8,8">
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <Ellipse Width="6" Height="6" Fill="#38BDF8" VerticalAlignment="Center"/>
-                                                    
-                                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" FontSize="13" FontWeight="Medium"/>
-                                                    
-                                                    <Button Classes="DeleteSchoolBtn" 
-                                                            Command="{Binding $parent[Window].DataContext.RemoveSchoolCommand}"
-                                                            CommandParameter="{Binding}"
-                                                            ToolTip.Tip="Remove school">
-                                                        <TextBlock Text="✕" Foreground="#F43F5E" FontSize="11" FontWeight="Bold"/>
-                                                    </Button>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Panel>
-                        </ScrollViewer>
-                    </Border>
                 </StackPanel>
             </Border>
 

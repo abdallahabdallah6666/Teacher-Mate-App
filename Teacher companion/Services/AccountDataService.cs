@@ -105,15 +105,9 @@ namespace Teacher_companion.Services
 				SelectedAvatar = settings.Avatar;
 
 				Schools.Clear();
-				if (settings.Schools != null)
+				if (!string.IsNullOrWhiteSpace(settings.School))
 				{
-					foreach (var school in settings.Schools)
-					{
-						if (!string.IsNullOrWhiteSpace(school))
-						{
-							Schools.Add(school.Trim());
-						}
-					}
+					Schools.Add(settings.School.Trim());
 				}
 			}
 			catch
