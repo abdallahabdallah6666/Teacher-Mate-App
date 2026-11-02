@@ -16,6 +16,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
+using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
@@ -270,7 +271,7 @@ namespace Teacher_companion.ViewModels
 
 		[ObservableProperty]
 		[NotifyCanExecuteChangedFor(nameof(CompleteSetupCommand))]
-		private int _numberOfClasses = 7;
+		private int _numberOfClasses = 6;
 
 		[ObservableProperty]
 		[NotifyCanExecuteChangedFor(nameof(CompleteSetupCommand))]
@@ -414,9 +415,11 @@ namespace Teacher_companion.ViewModels
 
 				SetStatus("Activating license key...", MessageType.Info);
 
-				// Clean input by removing dashes and spaces, and converting to uppercase if necessary
-				// This handles both dashed codes (e.g. G12UF-4NGPC-EFTE3-9GREJ) and non-dashed codes smoothly.
-				string cleanKey = new string(SerialCode.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
+				// Clean input by removing dashes and spaces, and converting to uppercase
+				string rawKey = new string(SerialCode.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
+				string cleanKey = rawKey.Length > 0
+					? string.Join("-", Enumerable.Range(0, (int)Math.Ceiling(rawKey.Length / 5.0)).Select(i => rawKey.Substring(i * 5, Math.Min(5, rawKey.Length - i * 5))))
+					: string.Empty;
 
 				if (string.IsNullOrWhiteSpace(cleanKey))
 				{
@@ -450,6 +453,8 @@ namespace Teacher_companion.ViewModels
 					SelectedGender
 				);
 
+				await SaveAccountSettingsAsync();
+
 				SetStatus("Account setup successful! Launching...", MessageType.Success);
 				await Task.Delay(500);
 
@@ -468,6 +473,52 @@ namespace Teacher_companion.ViewModels
 			{
 				SetStatus("Error saving account setup.", MessageType.Error);
 				Debug.WriteLine($"Error in CompleteSetupAsync: {ex.Message}");
+			}
+			finally
+			{
+				IsBusy = false;
+				NotifyCommandStates();
+			}
+		}
+
+		private async Task SaveAccountSettingsAsync()
+		{
+			try
+			{
+				IsBusy = true;
+				SetStatus("Saving account settings...", MessageType.Info);
+
+				// Snapshot UI properties on the UI thread before background DB execution
+				string firstName = FirstName.Trim();
+				string lastName = LastName.Trim();
+				string wilaya = Wilaya.Trim();
+				string school = SchoolName.Trim();
+				int numberOfClasses = NumberOfClasses;
+				string gender = SelectedGender;
+
+				await RunDbAsync(db =>
+				{
+					var settings = db.AccountSettings.FirstOrDefault();
+					if (settings == null)
+					{
+						settings = new AccountSettingsModel();
+						db.AccountSettings.Add(settings);
+					}
+
+					settings.FirstName = firstName;
+					settings.LastName = lastName;
+					settings.Wilaya = wilaya;
+					settings.School = school;
+
+					db.SaveChanges();
+				});
+
+				SetStatus("Account settings saved successfully!", MessageType.Success);
+			}
+			catch (Exception ex)
+			{
+				SetStatus("Error saving account settings.", MessageType.Error);
+				Debug.WriteLine($"Error saving account settings: {ex.Message}");
 			}
 			finally
 			{
