@@ -9,6 +9,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using Teacher_companion.Controls;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
@@ -66,47 +67,135 @@ namespace Teacher_companion
 				options.AutoValidateInterval = TimeSpan.FromHours(1);
 			});
 
-			// 1. Top Priority: Core Database & Path Setup
-			DbContext = new AppDbContext();
-
-			try
-			{
-				DbContext.Database.EnsureCreated();
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Database initialization failed: {ex.Message}");
-			}
-
-			PathService = new PathService();
-			PathService.InitializeStorage();
-
-			SettingsService = new SettingsService(DbContext);
-			SettingsApplierService = new SettingsApplierService();
-
-			GeneralSettingsModel? initialSettings = null;
-			try
-			{
-				initialSettings = SettingsService.GetSettingsAsync().GetAwaiter().GetResult();
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"Failed to load initial settings from DB: {ex.Message}");
-			}
-
-			if (initialSettings != null)
-			{
-				SettingsApplierService.ApplyTheme(initialSettings.Theme);
-				SettingsApplierService.ApplyColorStyle(initialSettings.ColorStyle);
-				SettingsApplierService.ApplyAudioVolume(initialSettings.MasterAudioVolume);
-			}
-
-			// 2. Top Priority: Window Service & Initial Window Display
 			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 			{
-				WindowService = new WindowService();
+				// 1. Immediately show the SplashScreenView as the initial startup window
+				var splashScreen = new SplashScreenView();
+				desktop.MainWindow = splashScreen;
+				splashScreen.Show();
 
-				_ = InitializeInitialWindowAsync(desktop, initialSettings);
+				// 2. Perform heavy initialization asynchronously to keep the UI smooth and responsive
+				_ = Task.Run(async () =>
+				{
+					// Core Database & Path Setup
+					DbContext = new AppDbContext();
+					try
+					{
+						DbContext.Database.EnsureCreated();
+					}
+					catch (Exception ex)
+					{
+						Debug.WriteLine($"Database initialization failed: {ex.Message}");
+					}
+
+					PathService = new PathService();
+					PathService.InitializeStorage();
+
+					SettingsService = new SettingsService(DbContext);
+					SettingsApplierService = new SettingsApplierService();
+
+					GeneralSettingsModel? initialSettings = null;
+					try
+					{
+						initialSettings = await SettingsService.GetSettingsAsync();
+					}
+					catch (Exception ex)
+					{
+						Debug.WriteLine($"Failed to load initial settings from DB: {ex.Message}");
+					}
+
+					if (initialSettings != null)
+					{
+						await Dispatcher.UIThread.InvokeAsync(() =>
+						{
+							SettingsApplierService.ApplyTheme(initialSettings.Theme);
+							SettingsApplierService.ApplyColorStyle(initialSettings.ColorStyle);
+							SettingsApplierService.ApplyAudioVolume(initialSettings.MasterAudioVolume);
+						});
+					}
+
+					WindowService = new WindowService();
+
+					// Evaluate license validation state behind the splash screen
+					bool isLicensed = await CheckLicenseStatusAsync();
+
+					// Background Non-Mandatory Services
+					_ = Task.Run(() =>
+					{
+						try
+						{
+							var indexer = new GuideIndexerService();
+							indexer.IngestGuides(DbContext);
+						}
+						catch (Exception ex)
+						{
+							Debug.WriteLine($"Guide indexing failed: {ex.Message}");
+						}
+
+						try
+						{
+							AccountService = new AccountDataService();
+							AccountService.LoadFromDb();
+						}
+						catch (Exception ex)
+						{
+							Debug.WriteLine($"Account service load failed: {ex.Message}");
+						}
+					});
+
+					NotificationService = new NotificationService();
+					await InitializeNotificationServiceAsync();
+
+					timerService = new TimerService(NotificationService);
+					WizardService = new WizardService();
+					ClassData = new GradeClassData();
+
+					AutoLockService = new AutoLockService();
+					AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
+					AutoLockService.Start();
+
+					_ = RunAutoBackupAsync();
+					_ = CheckForUpdatesAtStartupAsync();
+					_ = RunPreHeatingAsync();
+
+					// 3. Switch from SplashScreen to the actual target Window on the UI thread
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						if (isLicensed)
+						{
+							WindowService.OpenWindow<LaunchViewModel>();
+
+							_ = Task.Run(async () =>
+							{
+								try
+								{
+									if (DbContext != null && PathService != null)
+									{
+										var seeder = new DatabaseSeeder(DbContext, PathService);
+										await seeder.SeedAllAsync();
+										Debug.WriteLine("Authenticated startup seeding completed successfully.");
+									}
+								}
+								catch (Exception ex)
+								{
+									Debug.WriteLine($"Startup seeding failed: {ex.Message}");
+								}
+							});
+						}
+						else
+						{
+							WindowService.OpenWindow<LicenseScreenViewModel>();
+						}
+
+						if (initialSettings != null && desktop.MainWindow != null)
+						{
+							SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
+						}
+
+						// Close the splash window safely after the new window is active
+						splashScreen.Close();
+					});
+				});
 
 				desktop.Exit += (sender, args) =>
 				{
@@ -148,46 +237,6 @@ namespace Teacher_companion
 				};
 			}
 
-			// 3. Deferred Non-Mandatory & Heavy Tasks (Pushed to Background synchronously via Task.Run)
-			_ = Task.Run(() =>
-			{
-				try
-				{
-					var indexer = new GuideIndexerService();
-					indexer.IngestGuides(DbContext);
-				}
-				catch (Exception ex)
-				{
-					Debug.WriteLine($"Guide indexing failed: {ex.Message}");
-				}
-
-				try
-				{
-					AccountService = new AccountDataService();
-					AccountService.LoadFromDb();
-				}
-				catch (Exception ex)
-				{
-					Debug.WriteLine($"Account service load failed: {ex.Message}");
-				}
-			});
-
-			// 4. Background Secondary Services Initialization
-			NotificationService = new NotificationService();
-			_ = InitializeNotificationServiceAsync();
-
-			timerService = new TimerService(NotificationService);
-			WizardService = new WizardService();
-			ClassData = new GradeClassData();
-
-			AutoLockService = new AutoLockService();
-			AutoLockService.AutoLockTriggered += OnAutoLockTriggered;
-			AutoLockService.Start();
-
-			_ = RunAutoBackupAsync();
-			_ = CheckForUpdatesAtStartupAsync();
-			_ = RunPreHeatingAsync();
-
 			base.OnFrameworkInitializationCompleted();
 		}
 
@@ -195,92 +244,45 @@ namespace Teacher_companion
 
 		#region Services and Startup Routing
 
-		private async Task InitializeInitialWindowAsync(
-			IClassicDesktopStyleApplicationLifetime desktop,
-			GeneralSettingsModel? initialSettings)
+		private async Task<bool> CheckLicenseStatusAsync()
 		{
-			bool isLicensed = false;
-
 			try
 			{
 				var localLicense = LicenseStorageService.LoadLicense();
 
 				if (localLicense == null || string.IsNullOrWhiteSpace(localLicense.LicenseKey))
 				{
-					isLicensed = false;
+					return false;
 				}
-				else
+
+				try
 				{
-					try
-					{
-						// Attempt online server validation
-						var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
+					var validationResult = await LicenseSeat.LicenseSeat.Validate(localLicense.LicenseKey);
+					bool isLicenseBound = validationResult?.License?.ActiveSeats == 1;
 
-						bool IsLicenseBound = validationResult?.License?.ActiveSeats == 1;
-
-						if (validationResult != null && validationResult.Valid && IsLicenseBound)
-						{
-							isLicensed = true;
-						}
-						else
-						{
-							// Explicit server rejection or hardware mismatch -> Clear local cache
-							Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
-							ClearInvalidLocalLicense();
-							isLicensed = false;
-						}
-					}
-					catch (Exception networkEx)
+					if (validationResult != null && validationResult.Valid && isLicenseBound)
 					{
-						// Network-specific or server unreachable exception -> Fallback to local offline validation safely without deleting key
-						Debug.WriteLine($"No internet connection or server unreachable ({networkEx.Message}). Checking local offline validity.");
-						var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
-						isLicensed = isValidOffline;
+						return true;
 					}
+					else
+					{
+						Debug.WriteLine("Server validation failed or hardware fingerprint mismatch. Clearing local license.");
+						ClearInvalidLocalLicense();
+						return false;
+					}
+				}
+				catch (Exception networkEx)
+				{
+					Debug.WriteLine($"No internet connection or server unreachable ({networkEx.Message}). Checking local offline validity.");
+					var (isValidOffline, _) = LicenseStorageService.ValidateOfflineLicense();
+					return isValidOffline;
 				}
 			}
 			catch (Exception ex)
 			{
-				// General unexpected errors (e.g., storage read failure)
 				Debug.WriteLine($"License check error: {ex.Message}");
-				isLicensed = false;
+				return false;
 			}
-
-			// Dispatch window creation back to Avalonia's UI Thread
-			await Dispatcher.UIThread.InvokeAsync(() =>
-			{
-				if (isLicensed)
-				{
-					WindowService.OpenWindow<LaunchViewModel>();
-
-					// Database Seeder runs asynchronously in the background ONLY when the user is licensed
-					_ = Task.Run(async () =>
-					{
-						try
-						{
-							if (DbContext != null && PathService != null)
-							{
-								var seeder = new DatabaseSeeder(DbContext, PathService);
-								await seeder.SeedAllAsync();
-								Debug.WriteLine("Authenticated startup seeding completed successfully.");
-							}
-						}
-						catch (Exception ex)
-						{
-							Debug.WriteLine($"Startup seeding failed: {ex.Message}");
-						}
-					});
-				}
-				else
-				{
-					WindowService.OpenWindow<LicenseScreenViewModel>();
-				}
-
-				if (initialSettings != null && desktop.MainWindow != null)
-				{
-					SettingsApplierService.ApplyAll(initialSettings, desktop.MainWindow);
-				}
-			});
 		}
 
 		private void ClearInvalidLocalLicense()

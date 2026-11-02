@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="260"
+        Width="450" Height="260"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="None"
+        Background="#18181B"
+        TransparencyLevelHint="None"
+        CanResize="False"
+        x:Class="Teacher_companion.Controls.SplashScreenView"
+        Title="Teacher Mate">
+
+    <Border Background="#18181B" 
+            BorderBrush="#27272A" 
+            BorderThickness="1" 
+            CornerRadius="12"
+            Padding="32">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+            
+            <!-- App Branding / Title -->
+            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                <TextBlock Text="TEACHER MATE" 
+                           Foreground="#FAFAFA" 
+                           FontSize="22" 
+                           FontWeight="Bold" 
+                           LetterSpacing="1.5"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Primary School English Companion" 
+                           Foreground="#A1A1AA" 
+                           FontSize="12" 
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Loading Indicator & Status -->
+            <StackPanel Spacing="10" Margin="0,16,0,0" Width="320">
+                <ProgressBar IsIndeterminate="True" 
+                             Height="4" 
+                             Foreground="#3B82F6" 
+                             Background="#27272A" />
+                <TextBlock x:Name="StatusTextBlock" 
+                           Text="Initializing local database and services..." 
+                           Foreground="#71717A" 
+                           FontSize="11" 
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+            
+        </StackPanel>
+    </Border>
+</Window>
