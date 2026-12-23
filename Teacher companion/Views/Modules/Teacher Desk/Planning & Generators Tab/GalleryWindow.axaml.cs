@@ -4,6 +4,7 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion
@@ -16,6 +17,8 @@ namespace Teacher_companion
 		public GalleryWindow()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
+
 			DataContextChanged += OnDataContextChanged;
 			Opened += OnWindowOpened;
 			Closed += OnWindowClosed;

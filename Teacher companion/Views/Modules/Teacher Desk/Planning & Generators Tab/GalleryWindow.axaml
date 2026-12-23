@@ -517,5 +517,11 @@
             </Border>
         </Grid>
 
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay"
+                               Grid.Row="0"
+                               Grid.RowSpan="2"
+                               ZIndex="200" />
+
     </Grid>
 </Window>

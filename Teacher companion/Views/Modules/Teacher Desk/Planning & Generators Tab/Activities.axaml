@@ -4,6 +4,7 @@
         xmlns:services="using:Teacher_companion.Services"
         xmlns:converters="clr-namespace:Teacher_companion"
         xmlns:modals="using:Teacher_companion.Views.Modals"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         x:Class="Teacher_companion.Activities"
         x:DataType="vm:ActivitiesViewModel"
         Title="Teacher Mate"
@@ -398,6 +399,9 @@
                 </Grid>
             </Border>
         </Grid>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" ZIndex="200" />
 
     </Grid>
 

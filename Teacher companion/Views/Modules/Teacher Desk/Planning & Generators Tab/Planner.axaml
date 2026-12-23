@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
         xmlns:local="using:Teacher_companion"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
         x:Class="Teacher_companion.Planner"
         x:DataType="vm:PlannerViewModel"
@@ -136,7 +137,7 @@
 
                                     <!-- Period 1 -->
                                     <Border Grid.Column="1" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" Margin="2,0">
-                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
+                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
                                             <Border DataContext="{Binding Period1}"
                                                     Grid.Column="{Binding StartPercent}"
                                                     Grid.ColumnSpan="{Binding DurationPercent}"
@@ -177,7 +178,7 @@
 
                                     <!-- Period 2 -->
                                     <Border Grid.Column="3" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" Margin="2,0">
-                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
+                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
                                             <Border DataContext="{Binding Period2}"
                                                     Grid.Column="{Binding StartPercent}"
                                                     Grid.ColumnSpan="{Binding DurationPercent}"
@@ -218,7 +219,7 @@
 
                                     <!-- Period 3 -->
                                     <Border Grid.Column="5" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" CornerRadius="0,8,8,0" Margin="2,0,0,0">
-                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
+                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
                                             <Border DataContext="{Binding Period3}"
                                                     Grid.Column="{Binding StartPercent}"
                                                     Grid.ColumnSpan="{Binding DurationPercent}"
@@ -729,217 +730,219 @@
             </Grid>
 
             <Grid DataContext="{Binding Distribution5AP}">
-    <Grid.Resources>
-        <!-- Reusable Day Card Slot Template -->
-        <ControlTemplate x:Key="DayCardSlotTemplate">
-            <Border Height="56" Background="Transparent" Margin="2">
-                <Button Command="{Binding DataContext.ExecuteCellSelectionCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
-                        CommandParameter="{Binding}"
-                        HorizontalAlignment="Stretch" 
-                        VerticalAlignment="Stretch" 
-                        Background="Transparent" 
-                        Padding="0">
-                    <UniformGrid Rows="2" Columns="1">
-                        <!-- Primary Class Assignment -->
-                        <Border IsVisible="{Binding IsAssigned}" 
-                                Background="{Binding AssignedClasses[0].ColorHex}" 
-                                CornerRadius="4" 
-                                Margin="0,1">
-                            <TextBlock Text="{Binding DisplayLabel}" 
-                                       Foreground="White" 
-                                       FontSize="11" 
-                                       FontWeight="Bold" 
-                                       HorizontalAlignment="Center" 
-                                       VerticalAlignment="Center"/>
+                <Grid.Resources>
+                    <!-- Reusable Day Card Slot Template -->
+                    <ControlTemplate x:Key="DayCardSlotTemplate">
+                        <Border Height="56" Background="Transparent" Margin="2">
+                            <Button Command="{Binding DataContext.ExecuteCellSelectionCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                    CommandParameter="{Binding}"
+                                    HorizontalAlignment="Stretch" 
+                                    VerticalAlignment="Stretch" 
+                                    Background="Transparent" 
+                                    Padding="0">
+                                <UniformGrid Rows="2" Columns="1">
+                                    <!-- Primary Class Assignment -->
+                                    <Border IsVisible="{Binding IsAssigned}" 
+                                            Background="{Binding AssignedClasses[0].ColorHex}" 
+                                            CornerRadius="4" 
+                                            Margin="0,1">
+                                        <TextBlock Text="{Binding DisplayLabel}" 
+                                                   Foreground="White" 
+                                                   FontSize="11" 
+                                                   FontWeight="Bold" 
+                                                   HorizontalAlignment="Center" 
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <!-- Secondary / Split Class Assignment -->
+                                    <Border IsVisible="{Binding IsSplit}" 
+                                            Background="{Binding AssignedClasses[1].ColorHex}" 
+                                            CornerRadius="4" 
+                                            Margin="0,1">
+                                        <TextBlock Text="{Binding SplitBottomLabel}" 
+                                                   Foreground="White" 
+                                                   FontSize="11" 
+                                                   FontWeight="Bold" 
+                                                   HorizontalAlignment="Center" 
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                </UniformGrid>
+                            </Button>
                         </Border>
-                        <!-- Secondary / Split Class Assignment -->
-                        <Border IsVisible="{Binding IsSplit}" 
-                                Background="{Binding AssignedClasses[1].ColorHex}" 
-                                CornerRadius="4" 
-                                Margin="0,1">
-                            <TextBlock Text="{Binding SplitBottomLabel}" 
-                                       Foreground="White" 
-                                       FontSize="11" 
-                                       FontWeight="Bold" 
-                                       HorizontalAlignment="Center" 
-                                       VerticalAlignment="Center"/>
-                        </Border>
-                    </UniformGrid>
-                </Button>
-            </Border>
-        </ControlTemplate>
-    </Grid.Resources>
+                    </ControlTemplate>
+                </Grid.Resources>
 
-    <Border Background="{DynamicResource AppBackgroundBrush}">
-        <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+                <Border Background="{DynamicResource AppBackgroundBrush}">
+                    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
 
-            <!-- Top Header Controls Row -->
-            <Grid Grid.Row="0" Height="45" Margin="0,0,0,10">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
-                    <!-- Previous Sequence Button -->
-                    <Button Command="{Binding GoToPreviousSequenceCommand}" 
-                            IsEnabled="{Binding CanGoPrevious}"
-                            Classes="BackBtn" 
-                            Width="40" Height="40" 
-                            CornerRadius="10" 
-                            ToolTip.Tip="Previous Sequence">
-                        <Viewbox Width="18" Height="18">
-                            <Path Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" Fill="White" Stretch="Uniform"/>
-                        </Viewbox>
-                    </Button>
-                            
-                    <!-- Next Sequence Button -->
-                    <Button Command="{Binding GoToNextSequenceCommand}" 
-                            IsEnabled="{Binding CanGoNext}"
-                            Classes="BackBtn" 
-                            Width="40" Height="40" 
-                            CornerRadius="10" 
-                            ToolTip.Tip="Next Sequence">
-                        <Viewbox Width="18" Height="18">
-                            <Path Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" Fill="White" Stretch="Uniform"/>
-                        </Viewbox>
-                    </Button>
-                </StackPanel>
-            </Grid>
+                        <!-- Top Header Controls Row -->
+                        <Grid Grid.Row="0" Height="45" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
+                                <!-- Previous Sequence Button -->
+                                <Button Command="{Binding GoToPreviousSequenceCommand}" 
+                                        IsEnabled="{Binding CanGoPrevious}"
+                                        Classes="BackBtn" 
+                                        Width="40" Height="40" 
+                                        CornerRadius="10" 
+                                        ToolTip.Tip="Previous Sequence">
+                                    <Viewbox Width="18" Height="18">
+                                        <Path Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" Fill="White" Stretch="Uniform"/>
+                                    </Viewbox>
+                                </Button>
+                                        
+                                <!-- Next Sequence Button -->
+                                <Button Command="{Binding GoToNextSequenceCommand}" 
+                                        IsEnabled="{Binding CanGoNext}"
+                                        Classes="BackBtn" 
+                                        Width="40" Height="40" 
+                                        CornerRadius="10" 
+                                        ToolTip.Tip="Next Sequence">
+                                    <Viewbox Width="18" Height="18">
+                                        <Path Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" Fill="White" Stretch="Uniform"/>
+                                    </Viewbox>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
 
-            <!-- Main Content Grid -->
-            <Grid Grid.Row="1" RowDefinitions="Auto, *" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <!-- Main Content Grid -->
+                        <Grid Grid.Row="1" RowDefinitions="Auto, *" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
 
-                <!-- Fixed Column Headers -->
-                <Grid Grid.Row="0" ColumnDefinitions="150, 100, 160, *, *, *, *, *" Margin="0,0,0,10">
-                    <TextBlock Grid.Column="0" Text="Sequence" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="Section" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Pedagogical Session" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
-                    <TextBlock Grid.Column="3" Text="Sunday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="4" Text="Monday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="5" Text="Tuesday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="6" Text="Wednesday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="7" Text="Thursday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                </Grid>
+                            <!-- Fixed Column Headers -->
+                            <Grid Grid.Row="0" ColumnDefinitions="150, 100, 160, *, *, *, *, *" Margin="0,0,0,10">
+                                <TextBlock Grid.Column="0" Text="Sequence" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="Section" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="Pedagogical Session" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                                <TextBlock Grid.Column="3" Text="Sunday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" Text="Monday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="Tuesday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="6" Text="Wednesday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="7" Text="Thursday" Foreground="{DynamicResource SubTextBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </Grid>
 
-                <!-- Body Area -->
-                <Grid Grid.Row="1" ColumnDefinitions="150, *">
+                            <!-- Body Area -->
+                            <Grid Grid.Row="1" ColumnDefinitions="150, *">
 
-                    <!-- Sidebar: Active Sequence Info -->
-                    <Border Grid.Column="0" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" Background="{DynamicResource CardBackgroundBrush}" Margin="2" CornerRadius="6" Padding="10" VerticalAlignment="Stretch">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
-                            <TextBlock Text="{Binding ActiveSequence.SequenceIdText}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding ActiveSequence.SequenceTitle}" Foreground="{DynamicResource SubTextBrush}" FontSize="12" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Scrollable Sessions Layout -->
-                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="10">
-
-                            <!-- SECTION 01 -->
-                            <Border BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="0,0,0,1" Margin="2,0,2,0" Padding="0,0,0,10">
-                                <Grid ColumnDefinitions="100, *">
-                                    <Border Grid.Column="0" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" Background="{DynamicResource CardBackgroundBrush}" Margin="2" CornerRadius="6">
-                                    <TextBlock Text="{Binding ActiveSection.SectionTitle}" Foreground="{DynamicResource MutedTextBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>                                    </Border>
-
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session1.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session1.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session1.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session1.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session1.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session1.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session2.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session2.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session2.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session2.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session2.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session2.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session3.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session3.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session3.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session3.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session3.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session3.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session4.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session4.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session4.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session4.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session4.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session4.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session5.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session5.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session5.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session5.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session5.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session5.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session6.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session6.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session6.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session6.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session6.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session6.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session7.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session7.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session7.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session7.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session7.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session7.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="160, *, *, *, *, *">
-                                            <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session8.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                            <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session8.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session8.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session8.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session8.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                            <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session8.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
-                                        </Grid>
+                                <!-- Sidebar: Active Sequence Info -->
+                                <Border Grid.Column="0" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" Background="{DynamicResource CardBackgroundBrush}" Margin="2" CornerRadius="6" Padding="10" VerticalAlignment="Stretch">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="{Binding ActiveSequence.SequenceIdText}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding ActiveSequence.SequenceTitle}" Foreground="{DynamicResource SubTextBrush}" FontSize="12" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"/>
                                     </StackPanel>
-                                </Grid>
-                            </Border>
+                                </Border>
 
-                        </StackPanel>
-                    </ScrollViewer>
+                                <!-- Scrollable Sessions Layout -->
+                                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel Spacing="10">
 
-                </Grid>
+                                        <!-- SECTION 01 -->
+                                        <Border BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="0,0,0,1" Margin="2,0,2,0" Padding="0,0,0,10">
+                                            <Grid ColumnDefinitions="100, *">
+                                                <Border Grid.Column="0" BorderBrush="{DynamicResource ControlBackgroundBrush}" BorderThickness="1" Background="{DynamicResource CardBackgroundBrush}" Margin="2" CornerRadius="6">
+                                                    <TextBlock Text="{Binding ActiveSection.SectionTitle}" Foreground="{DynamicResource MutedTextBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" Spacing="4">
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session1.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session1.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session1.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session1.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session1.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session1.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session2.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session2.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session2.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session2.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session2.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session2.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session3.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session3.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session3.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session3.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session3.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session3.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session4.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session4.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session4.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session4.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session4.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session4.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session5.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session5.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session5.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session5.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session5.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session5.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session6.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session6.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session6.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session6.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session6.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session6.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session7.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session7.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session7.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session7.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session7.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session7.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="160, *, *, *, *, *">
+                                                        <TextBlock Grid.Column="0" Text="{Binding ActiveSequence.Section1.Session8.SessionTypeName}" Foreground="{DynamicResource AppTextBrush}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        <TemplatedControl Grid.Column="1" DataContext="{Binding ActiveSequence.Section1.Session8.SundayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="2" DataContext="{Binding ActiveSequence.Section1.Session8.MondayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="3" DataContext="{Binding ActiveSequence.Section1.Session8.TuesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="4" DataContext="{Binding ActiveSequence.Section1.Session8.WednesdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                        <TemplatedControl Grid.Column="5" DataContext="{Binding ActiveSequence.Section1.Session8.ThursdayCard}" Template="{StaticResource DayCardSlotTemplate}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                            </Grid>
+                        </Grid>
+
+                        <!-- Bottom Back Button Row -->
+                        <Grid Grid.Row="2" Height="45" Margin="0,15,0,0">
+                            <Button Command="{Binding $parent[Window].DataContext.GoBackCommand}" 
+                                    Classes="BackBtn" 
+                                    Width="40" Height="40" 
+                                    CornerRadius="10" 
+                                    HorizontalAlignment="Left" 
+                                    VerticalAlignment="Center" 
+                                    ToolTip.Tip="Go Back">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Viewbox Width="18" Height="18">
+                                        <!-- Standard Left Arrow Path -->
+                                        <Path Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Fill="White" Stretch="Uniform"/>
+                                    </Viewbox>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                    </Grid>
+                </Border>
             </Grid>
-
-            <!-- Bottom Back Button Row -->
-            <Grid Grid.Row="2" Height="45" Margin="0,15,0,0">
-                <Button Command="{Binding $parent[Window].DataContext.GoBackCommand}" 
-                        Classes="BackBtn" 
-                        Width="40" Height="40" 
-                        CornerRadius="10" 
-                        HorizontalAlignment="Left" 
-                        VerticalAlignment="Center" 
-                        ToolTip.Tip="Go Back">
-                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                        <Viewbox Width="18" Height="18">
-                            <Path Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Fill="White" Stretch="Uniform"/>
-                        </Viewbox>
-                    </StackPanel>
-                </Button>
-            </Grid>
-
-        </Grid>
-    </Border>
-</Grid>
             
         </Carousel>
 
@@ -1045,5 +1048,8 @@
                 <local:ScheduleWizardView x:Name="MyWizard"/>
             </Grid>
         </Grid>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" ZIndex="200" />
     </Grid>
 </Window>
