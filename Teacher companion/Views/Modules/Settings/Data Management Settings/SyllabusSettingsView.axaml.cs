@@ -1,16 +1,21 @@
 using Avalonia.Controls;
+using System;
 using System.ComponentModel;
+using System.Diagnostics;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion
 {
 	public partial class SyllabusSettingsWindow : Window
 	{
+		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
 		private bool _isSavingAndClosing = false;
 
 		public SyllabusSettingsWindow()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 			DataContextChanged += SyllabusSettingsWindow_DataContextChanged;
 			Closing += SyllabusSettingsWindow_Closing;
 		}
@@ -33,7 +38,15 @@ namespace Teacher_companion
 
 			if (DataContext is SyllabusSettingsViewModel vm)
 			{
-				await vm.SaveChangesAsync();
+				var saved = await _errorOverlay.RunWithBlockingRetryAsync(
+					async () => await vm.SaveChangesAsync(),
+					"Could not save your syllabus changes before closing.");
+
+				if (!saved)
+				{
+					_isSavingAndClosing = false;
+					return;
+				}
 			}
 
 			Close();

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         x:Class="Teacher_companion.StorageSettingsWindow"
         x:DataType="vm:StorageSettingsViewModel"
         Title="Teacher Mate"
@@ -183,6 +184,9 @@
                 </Viewbox>
             </Button>
         </Grid>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" Margin="-30" Grid.RowSpan="3" ZIndex="200" />
 
     </Grid>
 </Window>

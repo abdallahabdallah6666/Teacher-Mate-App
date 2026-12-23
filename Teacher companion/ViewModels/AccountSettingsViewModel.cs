@@ -15,6 +15,7 @@ namespace Teacher_companion.ViewModels
 	public partial class AccountSettingsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
 
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(SelectedAvatarPath))]
@@ -81,6 +82,10 @@ namespace Teacher_companion.ViewModels
 				catch (Exception ex)
 				{
 					Debug.WriteLine($"Error loading avatar bitmap: {ex.Message}");
+					_errorOverlay.ShowNotice(
+						"Could not load the selected avatar image.",
+						ex.ToString(),
+						"Avatar Notice");
 				}
 
 				return null;
@@ -124,6 +129,10 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Error loading account settings: {ex.Message}");
+				_errorOverlay.ShowNotice(
+					"Could not load your account settings from the database.",
+					ex.ToString(),
+					"Account Load Notice");
 			}
 		}
 
@@ -137,15 +146,15 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task SaveAccountSettingsAsync()
 		{
-			try
-			{
-				// Snapshot UI properties on the UI thread before background DB execution
-				string firstName = FirstName.Trim();
-				string lastName = LastName.Trim();
-				string wilaya = Wilaya.Trim();
-				AvatarType avatar = SelectedAvatar;
-				string school = School.Trim();
+			// Snapshot UI properties on the UI thread before background DB execution
+			string firstName = FirstName.Trim();
+			string lastName = LastName.Trim();
+			string wilaya = Wilaya.Trim();
+			AvatarType avatar = SelectedAvatar;
+			string school = School.Trim();
 
+			var saved = await _errorOverlay.RunWithBlockingRetryAsync(async () =>
+			{
 				await RunDbAsync(db =>
 				{
 					var settings = db.AccountSettings.FirstOrDefault();
@@ -163,14 +172,25 @@ namespace Teacher_companion.ViewModels
 
 					db.SaveChanges();
 				});
+			}, "Could not save your account settings to the database.");
 
+			if (!saved)
+				return;
+
+			try
+			{
 				App.AccountService?.LoadFromDb();
-				GoBackToSettingsHub();
 			}
 			catch (Exception ex)
 			{
-				Debug.WriteLine($"Error saving account settings: {ex.Message}");
+				Debug.WriteLine($"Error refreshing account service: {ex.Message}");
+				_errorOverlay.ShowNotice(
+					"Settings were saved, but the header profile could not be refreshed immediately.",
+					ex.ToString(),
+					"Account Refresh Notice");
 			}
+
+			GoBackToSettingsHub();
 		}
 
 		[RelayCommand]

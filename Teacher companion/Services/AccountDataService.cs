@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Avalonia.Media.Imaging;
@@ -13,6 +14,8 @@ namespace Teacher_companion.Services
 {
 	public partial class AccountDataService : ObservableObject
 	{
+		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(FullName))]
 		private string _firstName = string.Empty;
@@ -77,9 +80,13 @@ namespace Teacher_companion.Services
 					return new Bitmap(fullDiskPath);
 				}
 			}
-			catch
+			catch (Exception ex)
 			{
-				// Fallback to null if image loading fails
+				Debug.WriteLine($"Failed to load avatar bitmap: {ex.Message}");
+				_errorOverlay.ShowNotice(
+					"Could not load the profile avatar image.",
+					ex.ToString(),
+					"Avatar Notice");
 			}
 
 			return null;
@@ -110,9 +117,13 @@ namespace Teacher_companion.Services
 					Schools.Add(settings.School.Trim());
 				}
 			}
-			catch
+			catch (Exception ex)
 			{
-				// Fields remain initialized to default values if DB access fails
+				Debug.WriteLine($"Failed to load account settings from DB: {ex.Message}");
+				_errorOverlay.ShowNotice(
+					"Could not refresh account details from the database.",
+					ex.ToString(),
+					"Account Notice");
 			}
 		}
 	}

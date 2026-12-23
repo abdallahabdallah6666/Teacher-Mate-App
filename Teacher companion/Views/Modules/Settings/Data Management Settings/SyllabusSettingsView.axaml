@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
         xmlns:models="using:TeacherCompanion.Models"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="750"
         x:Class="Teacher_companion.SyllabusSettingsWindow"
         x:DataType="vm:SyllabusSettingsViewModel"
@@ -317,6 +318,9 @@
                         Padding="24,10"/>
             </Grid>
         </Border>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" Grid.RowSpan="3" ZIndex="200" />
 
     </Grid>
 </Window>

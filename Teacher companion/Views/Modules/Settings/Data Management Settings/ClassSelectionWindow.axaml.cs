@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion
@@ -9,6 +10,7 @@ namespace Teacher_companion
 		public ClassSelectionWindow()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 
 			Opened += async (_, _) =>
 			{

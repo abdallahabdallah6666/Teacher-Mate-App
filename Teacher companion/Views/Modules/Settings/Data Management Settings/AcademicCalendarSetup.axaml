@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         x:Class="Teacher_companion.AcademicCalendarSetup"
         x:DataType="vm:AcademicCalendarSetupViewModel"
         Title="Teacher Mate"
@@ -175,6 +176,9 @@
                 <Path Data="M19,13H7.8l4.6,4.6L11,19l-7-7l7-7l1.4,1.4L7.8,11H19V13z" Fill="#38BDF8" Stretch="Uniform"/>
             </Viewbox>
         </Button>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" Margin="-30" Grid.RowSpan="3" />
 
     </Grid>
 </Window>
