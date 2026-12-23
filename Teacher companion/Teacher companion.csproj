@@ -8,6 +8,7 @@
 		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
 		<ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
 		<AssemblyName>Teacher Mate</AssemblyName>
+		<Company>DZ SOFTWARE STUDIO</Company>
 	</PropertyGroup>
 
 	<!-- Assets & Content Files -->
