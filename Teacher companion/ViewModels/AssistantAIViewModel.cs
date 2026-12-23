@@ -53,7 +53,6 @@ namespace Teacher_companion.ViewModels
 			});
 		}
 
-
 		[RelayCommand]
 		private async Task SendMessageAsync()
 		{
