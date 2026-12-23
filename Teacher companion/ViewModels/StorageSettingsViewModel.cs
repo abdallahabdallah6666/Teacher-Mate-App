@@ -2,14 +2,18 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
+using System.Data;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Teacher_companion.Data;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
@@ -18,6 +22,8 @@ namespace Teacher_companion.ViewModels;
 public partial class StorageSettingsViewModel : ViewModelBase
 {
 	private readonly IWindowService _windowService;
+	private readonly IErrorOverlayService _errorOverlayService;
+	private bool _isLoadingSettings;
 
 	#region Observable Properties
 
@@ -32,82 +38,120 @@ public partial class StorageSettingsViewModel : ViewModelBase
 
 	#endregion
 
-	public StorageSettingsViewModel(IWindowService windowService)
+	public StorageSettingsViewModel(
+		IWindowService windowService,
+		IErrorOverlayService? errorOverlayService = null)
 	{
 		_windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
+		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 
-		// Load saved settings from database
-		_ = LoadSettingsAsync();
+		Dispatcher.UIThread.Post(async () => await LoadSettingsAsync());
 	}
 
 	#region Load & Save Database Logic
 
 	private async Task LoadSettingsAsync()
 	{
+		_isLoadingSettings = true;
+
 		try
 		{
-			var dbContext = App.DbContext;
-			if (dbContext == null) return;
+			StorageSettingsModel? settings = null;
 
-			var settings = await dbContext.StorageSettings.FirstOrDefaultAsync();
+			bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
+				{
+					settings = await RunDbAsync(async db =>
+					{
+						var existing = await db.StorageSettings
+							.AsNoTracking()
+							.FirstOrDefaultAsync();
 
-			if (settings == null)
-			{
-				settings = new StorageSettingsModel();
-				dbContext.StorageSettings.Add(settings);
-				await dbContext.SaveChangesAsync();
-			}
+						if (existing != null)
+							return existing;
 
-			// Populate ViewModel fields from DB record (falling back to PathService default if empty)
-			MainExportDirectory = string.IsNullOrWhiteSpace(settings.PdfOutputDirectory)
+						var created = new StorageSettingsModel();
+						db.StorageSettings.Add(created);
+						await db.SaveChangesAsync();
+						return created;
+					});
+				},
+				userMessage: "Could not load storage settings from the database.");
+
+			if (!loaded || settings == null)
+				return;
+
+			string exportDir = string.IsNullOrWhiteSpace(settings.PdfOutputDirectory)
 				? App.PathService.UserDocumentsRoot
 				: settings.PdfOutputDirectory;
 
-			SelectedBackupFrequencyIndex = (int)settings.AutoBackupFrequency;
+			int frequencyIndex = (int)settings.AutoBackupFrequency;
 
-			// Format last backup status display
-			if (settings.LastBackupDate.HasValue)
+			string statusText = settings.LastBackupDate.HasValue
+				? $"Last backup created on {settings.LastBackupDate.Value:MMM dd, yyyy} ({(settings.LastBackupSizeBytes ?? 0) / (1024.0 * 1024.0):F1} MB)"
+				: "No backups created yet";
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
 			{
-				double sizeMb = (settings.LastBackupSizeBytes ?? 0) / (1024.0 * 1024.0);
-				LastBackupStatusText = $"Last backup created on {settings.LastBackupDate.Value:MMM dd, yyyy} ({sizeMb:F1} MB)";
-			}
-			else
-			{
-				LastBackupStatusText = "No backups created yet";
-			}
+				MainExportDirectory = exportDir;
+				SelectedBackupFrequencyIndex = frequencyIndex;
+				LastBackupStatusText = statusText;
+			});
 		}
 		catch (Exception ex)
 		{
-			System.Diagnostics.Debug.WriteLine($"Failed to load storage settings: {ex.Message}");
+			Debug.WriteLine($"Failed to load storage settings: {ex.Message}");
+			_errorOverlayService.ShowNotice(
+				"An unexpected error occurred while loading storage settings.",
+				details: ex.ToString(),
+				title: "Storage Load Error");
+		}
+		finally
+		{
+			_isLoadingSettings = false;
 		}
 	}
 
-	private async Task SaveSettingsAsync()
+	private async Task<bool> SaveSettingsAsync()
 	{
 		try
 		{
-			var dbContext = App.DbContext;
-			if (dbContext == null) return;
+			string exportDir = MainExportDirectory;
+			var frequency = (BackupFrequency)SelectedBackupFrequencyIndex;
+			bool autoBackupEnabled = frequency != BackupFrequency.Disabled;
 
-			var settings = await dbContext.StorageSettings.FirstOrDefaultAsync();
+			bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
+				{
+					await RunDbAsync(async db =>
+					{
+						var settings = await db.StorageSettings.FirstOrDefaultAsync();
+						if (settings == null)
+						{
+							settings = new StorageSettingsModel();
+							db.StorageSettings.Add(settings);
+						}
 
-			if (settings == null)
-			{
-				settings = new StorageSettingsModel();
-				dbContext.StorageSettings.Add(settings);
-			}
+						settings.PdfOutputDirectory = exportDir;
+						settings.DatabaseBackupDirectory = exportDir; // Unified under main folder
+						settings.AutoBackupFrequency = frequency;
+						settings.IsAutoBackupEnabled = autoBackupEnabled;
 
-			// Update settings entity
-			settings.PdfOutputDirectory = MainExportDirectory;
-			settings.DatabaseBackupDirectory = MainExportDirectory; // Unified under main folder
-			settings.AutoBackupFrequency = (BackupFrequency)SelectedBackupFrequencyIndex;
-			settings.IsAutoBackupEnabled = (BackupFrequency)SelectedBackupFrequencyIndex != BackupFrequency.Disabled;
+						await db.SaveChangesAsync();
+					});
+				},
+				userMessage: "Could not save storage settings to the database.");
 
-			await dbContext.SaveChangesAsync();
+			return saved;
 		}
 		catch (Exception ex)
 		{
-			System.Diagnostics.Debug.WriteLine($"Failed to save storage settings: {ex.Message}");
+			Debug.WriteLine($"Failed to save storage settings: {ex.Message}");
+			_errorOverlayService.ShowNotice(
+				"An unexpected error occurred while saving storage settings.",
+				details: ex.ToString(),
+				title: "Storage Save Error");
+			return false;
 		}
 	}
 
@@ -117,11 +161,13 @@ public partial class StorageSettingsViewModel : ViewModelBase
 
 	partial void OnMainExportDirectoryChanged(string value)
 	{
+		if (_isLoadingSettings) return;
 		_ = SaveSettingsAsync();
 	}
 
 	partial void OnSelectedBackupFrequencyIndexChanged(int value)
 	{
+		if (_isLoadingSettings) return;
 		_ = SaveSettingsAsync();
 	}
 
@@ -148,54 +194,68 @@ public partial class StorageSettingsViewModel : ViewModelBase
 	{
 		try
 		{
-			var dbContext = App.DbContext;
-			if (dbContext == null) return;
-
-			// 1. Ensure target backup subdirectory exists inside the user's chosen root folder
 			string backupDir = string.IsNullOrWhiteSpace(MainExportDirectory)
 				? Path.Combine(App.PathService.UserDocumentsRoot, "Backups")
 				: Path.Combine(MainExportDirectory, "Backups");
 
 			Directory.CreateDirectory(backupDir);
 
-			// 2. Generate backup file path with timestamp
 			string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
 			string backupFilePath = Path.Combine(backupDir, $"TeacherMate_Backup_{timestamp}.db");
 
-			// 3. Execute SQLite Online Backup
-			if (dbContext.Database.GetDbConnection() is Microsoft.Data.Sqlite.SqliteConnection sourceConn)
-			{
-				bool wasOpen = sourceConn.State == System.Data.ConnectionState.Open;
-				if (!wasOpen) await sourceConn.OpenAsync();
-
-				using (var destConn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={backupFilePath}"))
+			bool backedUp = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
 				{
-					await destConn.OpenAsync();
-					sourceConn.BackupDatabase(destConn);
-				}
+					await RunDbAsync(async db =>
+					{
+						if (db.Database.GetDbConnection() is not SqliteConnection sourceConn)
+							throw new InvalidOperationException("Database connection is not a SQLite connection.");
 
-				if (!wasOpen) await sourceConn.CloseAsync();
-			}
+						bool wasOpen = sourceConn.State == ConnectionState.Open;
+						if (!wasOpen) await sourceConn.OpenAsync();
 
-			// 4. Update Database settings record with backup metadata
+						try
+						{
+							using var destConn = new SqliteConnection($"Data Source={backupFilePath}");
+							await destConn.OpenAsync();
+							sourceConn.BackupDatabase(destConn);
+						}
+						finally
+						{
+							if (!wasOpen) await sourceConn.CloseAsync();
+						}
+
+						var info = new FileInfo(backupFilePath);
+						var settings = await db.StorageSettings.FirstOrDefaultAsync();
+						if (settings != null)
+						{
+							settings.LastBackupDate = DateTime.Now;
+							settings.LastBackupSizeBytes = info.Length;
+							await db.SaveChangesAsync();
+						}
+					});
+				},
+				userMessage: "Could not create the SQLite database backup.");
+
+			if (!backedUp)
+				return;
+
 			var fileInfo = new FileInfo(backupFilePath);
-			var settings = await dbContext.StorageSettings.FirstOrDefaultAsync();
-
-			if (settings != null)
-			{
-				settings.LastBackupDate = DateTime.Now;
-				settings.LastBackupSizeBytes = fileInfo.Length;
-				await dbContext.SaveChangesAsync();
-			}
-
-			// 5. Update UI status
 			double sizeMb = fileInfo.Length / (1024.0 * 1024.0);
-			LastBackupStatusText = $"Last backup created on {DateTime.Now:MMM dd, yyyy HH:mm} ({sizeMb:F1} MB)";
+
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				LastBackupStatusText = $"Last backup created on {DateTime.Now:MMM dd, yyyy HH:mm} ({sizeMb:F1} MB)";
+			});
 		}
 		catch (Exception ex)
 		{
-			LastBackupStatusText = "Backup failed!";
-			System.Diagnostics.Debug.WriteLine($"Error creating backup: {ex.Message}");
+			Debug.WriteLine($"Error creating backup: {ex.Message}");
+			await Dispatcher.UIThread.InvokeAsync(() => LastBackupStatusText = "Backup failed!");
+			_errorOverlayService.ShowNotice(
+				"An unexpected error occurred while creating the backup.",
+				details: ex.ToString(),
+				title: "Backup Failed");
 		}
 	}
 
@@ -205,7 +265,13 @@ public partial class StorageSettingsViewModel : ViewModelBase
 		try
 		{
 			var topLevel = GetTopLevel();
-			if (topLevel?.StorageProvider == null) return;
+			if (topLevel?.StorageProvider == null)
+			{
+				_errorOverlayService.ShowNotice(
+					"Could not open the backup picker because no active window was found.",
+					title: "Restore Notice");
+				return;
+			}
 
 			var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
 			{
@@ -220,33 +286,57 @@ public partial class StorageSettingsViewModel : ViewModelBase
 				}
 			});
 
-			if (files.Count == 0) return;
+			if (files.Count == 0)
+				return;
 
 			string selectedBackupPath = files[0].Path.LocalPath;
-			var dbContext = App.DbContext;
-			if (dbContext == null) return;
-
-			if (dbContext.Database.GetDbConnection() is Microsoft.Data.Sqlite.SqliteConnection targetConn)
+			if (!File.Exists(selectedBackupPath))
 			{
-				bool wasOpen = targetConn.State == System.Data.ConnectionState.Open;
-				if (!wasOpen) await targetConn.OpenAsync();
-
-				using (var sourceConn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={selectedBackupPath}"))
-				{
-					await sourceConn.OpenAsync();
-					sourceConn.BackupDatabase(targetConn);
-				}
-
-				if (!wasOpen) await targetConn.CloseAsync();
+				_errorOverlayService.ShowNotice(
+					"The selected backup file could not be found on disk.",
+					title: "Restore Notice");
+				return;
 			}
 
+			bool restored = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
+				{
+					await RunDbAsync(async db =>
+					{
+						if (db.Database.GetDbConnection() is not SqliteConnection targetConn)
+							throw new InvalidOperationException("Database connection is not a SQLite connection.");
+
+						bool wasOpen = targetConn.State == ConnectionState.Open;
+						if (!wasOpen) await targetConn.OpenAsync();
+
+						try
+						{
+							using var sourceConn = new SqliteConnection($"Data Source={selectedBackupPath}");
+							await sourceConn.OpenAsync();
+							sourceConn.BackupDatabase(targetConn);
+						}
+						finally
+						{
+							if (!wasOpen) await targetConn.CloseAsync();
+						}
+					});
+				},
+				userMessage: "Could not restore the selected database backup.");
+
+			if (!restored)
+				return;
+
 			await LoadSettingsAsync();
-			LastBackupStatusText = "Database successfully restored!";
+			await Dispatcher.UIThread.InvokeAsync(() => LastBackupStatusText = "Database successfully restored!");
 		}
 		catch (Exception ex)
 		{
-			LastBackupStatusText = "Restore failed!";
-			System.Diagnostics.Debug.WriteLine($"Error restoring backup: {ex.Message}");
+			Debug.WriteLine($"Error restoring backup: {ex.Message}");
+			await Dispatcher.UIThread.InvokeAsync(() => LastBackupStatusText = "Restore failed!");
+			_errorOverlayService.ShowNotice(
+				"An unexpected error occurred while restoring the backup.",
+				details: ex.ToString(),
+				title: "Restore Failed");
 		}
 	}
 
@@ -257,7 +347,13 @@ public partial class StorageSettingsViewModel : ViewModelBase
 	private async Task<string?> SelectFolderAsync(string title)
 	{
 		var topLevel = GetTopLevel();
-		if (topLevel?.StorageProvider == null) return null;
+		if (topLevel?.StorageProvider == null)
+		{
+			_errorOverlayService.ShowNotice(
+				"Could not open the folder picker because no active window was found.",
+				title: "Folder Picker Notice");
+			return null;
+		}
 
 		var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
 		{

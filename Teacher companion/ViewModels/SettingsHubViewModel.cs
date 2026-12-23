@@ -8,11 +8,14 @@ namespace Teacher_companion.ViewModels;
 public partial class SettingsHubViewModel : ViewModelBase
 {
 	private readonly IWindowService _windowService;
-	private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+	private readonly IErrorOverlayService _errorOverlayService;
 
-	public SettingsHubViewModel(IWindowService windowService)
+	public SettingsHubViewModel(
+		IWindowService windowService,
+		IErrorOverlayService? errorOverlayService = null)
 	{
 		_windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
+		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 	}
 
 	// --- Back Navigation Command ---
@@ -74,7 +77,7 @@ public partial class SettingsHubViewModel : ViewModelBase
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Settings navigation failed: {ex.Message}");
-			_errorOverlay.ShowNotice(message, ex.ToString(), "Navigation Notice");
+			_errorOverlayService.ShowNotice(message, ex.ToString(), "Navigation Notice");
 		}
 	}
 }

@@ -1,11 +1,14 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 
 public partial class CheckableCurriculumNodeViewModel : ObservableObject
 {
+	private readonly IErrorOverlayService _errorOverlayService;
 	private bool? _isChecked = false;
 	private bool _isUpdatingParentOrChildren = false;
 
@@ -20,14 +23,18 @@ public partial class CheckableCurriculumNodeViewModel : ObservableObject
 
 	public Action<int>? OnSessionChecked { get; set; }
 
-	public CheckableCurriculumNodeViewModel(CurriculumNodeViewModel originalNode, CheckableCurriculumNodeViewModel? parent = null)
+	public CheckableCurriculumNodeViewModel(
+		CurriculumNodeViewModel originalNode,
+		CheckableCurriculumNodeViewModel? parent = null,
+		IErrorOverlayService? errorOverlayService = null)
 	{
+		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		OriginalNode = originalNode;
 		Parent = parent;
 
 		foreach (var child in originalNode.Children)
 		{
-			Children.Add(new CheckableCurriculumNodeViewModel(child, this));
+			Children.Add(new CheckableCurriculumNodeViewModel(child, this, _errorOverlayService));
 		}
 	}
 
@@ -68,7 +75,18 @@ public partial class CheckableCurriculumNodeViewModel : ObservableObject
 			// 3. Trigger callback only when state becomes true (prevent duplicates)
 			if (value == true && oldValue != true && IsSession && SessionId > 0)
 			{
-				OnSessionChecked?.Invoke(SessionId);
+				try
+				{
+					OnSessionChecked?.Invoke(SessionId);
+				}
+				catch (Exception ex)
+				{
+					Debug.WriteLine($"[CheckableCurriculumNodeViewModel] OnSessionChecked error: {ex.Message}");
+					_errorOverlayService.ShowNotice(
+						"Could not process the checked curriculum session.",
+						details: ex.Message,
+						title: "Curriculum Update Notice");
+				}
 			}
 		}
 		finally

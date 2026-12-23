@@ -1,156 +1,216 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
 {
-    public partial class GeneralSettingsViewModel : ViewModelBase
-    {
-        private readonly IWindowService _windowService;
-        private readonly ISettingsService _settingsService = App.SettingsService;
-        private readonly ISettingsApplierService _settingsApplierService = App.SettingsApplierService;
+	public partial class GeneralSettingsViewModel : ViewModelBase
+	{
+		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlayService;
+		private readonly ISettingsService _settingsService = App.SettingsService;
+		private readonly ISettingsApplierService _settingsApplierService = App.SettingsApplierService;
 
-        private GeneralSettingsModel _currentSettings = new();
-        private bool _isInitialLoading = true;
+		private GeneralSettingsModel _currentSettings = new();
+		private bool _isInitialLoading = true;
+		private bool _isSaving;
 
-        // Dropdown data sources for ComboBox ItemsSource bindings
-        public IReadOnlyList<AppLanguage> AvailableLanguages { get; } = Enum.GetValues<AppLanguage>();
-        public IReadOnlyList<AppTheme> AvailableThemes { get; } = Enum.GetValues<AppTheme>();
-        public IReadOnlyList<ColorStyle> AvailableColorStyles { get; } = Enum.GetValues<ColorStyle>();
-        public IReadOnlyList<AppResolution> AvailableResolutions { get; } = Enum.GetValues<AppResolution>();
+		// Dropdown data sources for ComboBox ItemsSource bindings
+		public IReadOnlyList<AppLanguage> AvailableLanguages { get; } = Enum.GetValues<AppLanguage>();
+		public IReadOnlyList<AppTheme> AvailableThemes { get; } = Enum.GetValues<AppTheme>();
+		public IReadOnlyList<ColorStyle> AvailableColorStyles { get; } = Enum.GetValues<ColorStyle>();
+		public IReadOnlyList<AppResolution> AvailableResolutions { get; } = Enum.GetValues<AppResolution>();
 
-        [ObservableProperty]
-        private AppLanguage _selectedLanguage = AppLanguage.English;
+		[ObservableProperty]
+		private AppLanguage _selectedLanguage = AppLanguage.English;
 
-        [ObservableProperty]
-        private AppTheme _selectedTheme = AppTheme.System;
+		[ObservableProperty]
+		private AppTheme _selectedTheme = AppTheme.System;
 
-        [ObservableProperty]
-        private ColorStyle _selectedColorStyle = ColorStyle.Blue;
+		[ObservableProperty]
+		private ColorStyle _selectedColorStyle = ColorStyle.Blue;
 
-        [ObservableProperty]
-        private int _masterAudioVolume = 80;
+		[ObservableProperty]
+		private int _masterAudioVolume = 80;
 
-        [ObservableProperty]
-        private bool _isMuted;
+		[ObservableProperty]
+		private bool _isMuted;
 
-        [ObservableProperty]
-        private AppResolution _selectedResolution = AppResolution.Res_1920x1080;
+		[ObservableProperty]
+		private AppResolution _selectedResolution = AppResolution.Res_1920x1080;
 
-        // Parameterless constructor delegates to the single-parameter window service constructor
-        public GeneralSettingsViewModel()
-            : this(App.WindowService)
-        {
-        }
+		// Parameterless constructor delegates to the primary constructor
+		public GeneralSettingsViewModel()
+			: this(App.WindowService, ErrorOverlayService.Instance)
+		{
+		}
 
-        // Primary constructor with only IWindowService parameter
-        public GeneralSettingsViewModel(IWindowService windowService)
-        {
-            _windowService = windowService;
+		// Primary constructor with optional IErrorOverlayService injection
+		public GeneralSettingsViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlayService = null)
+		{
+			_windowService = windowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 
-            // Load saved settings on initialization
-            _ = LoadSettingsAsync();
-        }
+			// Load saved settings on initialization
+			Dispatcher.UIThread.Post(async () =>
+			{
+				await LoadSettingsAsync();
+			});
+		}
 
-        private async Task LoadSettingsAsync()
-        {
-            _isInitialLoading = true;
+		private async Task LoadSettingsAsync()
+		{
+			_isInitialLoading = true;
 
-            if (_settingsService != null)
-            {
-                _currentSettings = await _settingsService.GetSettingsAsync();
+			try
+			{
+				if (_settingsService != null)
+				{
+					GeneralSettingsModel loadedSettings = new();
 
-                // Set reactive UI fields without triggering double-saves
-                SelectedLanguage = _currentSettings.Language;
-                SelectedTheme = _currentSettings.Theme;
-                SelectedColorStyle = _currentSettings.ColorStyle;
-                MasterAudioVolume = _currentSettings.MasterAudioVolume;
-                SelectedResolution = _currentSettings.Resolution;
+					bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+						operation: async () =>
+						{
+							loadedSettings = await _settingsService.GetSettingsAsync();
+						},
+						userMessage: "Could not load general settings.");
 
-                // Set initial mute state if volume is zero
-                if (_currentSettings.MasterAudioVolume == 0)
-                {
-                    IsMuted = true;
-                    OnPropertyChanged(nameof(IsMuted));
-                }
-            }
+					if (!loaded)
+						return;
 
-            _isInitialLoading = false;
-        }
+					_currentSettings = loadedSettings;
 
-        // --- Reactive Property Changed Callbacks ---
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						// Set reactive UI fields without triggering double-saves
+						SelectedLanguage = _currentSettings.Language;
+						SelectedTheme = _currentSettings.Theme;
+						SelectedColorStyle = _currentSettings.ColorStyle;
+						MasterAudioVolume = _currentSettings.MasterAudioVolume;
+						SelectedResolution = _currentSettings.Resolution;
 
-        partial void OnSelectedLanguageChanged(AppLanguage value)
-        {
-            if (_isInitialLoading) return;
-            _currentSettings.Language = value;
-            SaveSettings();
-        }
+						// Set initial mute state if volume is zero
+						if (_currentSettings.MasterAudioVolume == 0)
+						{
+							IsMuted = true;
+							OnPropertyChanged(nameof(IsMuted));
+						}
+					});
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[GeneralSettingsViewModel] Load error: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while loading general settings.",
+					details: ex.Message,
+					title: "Settings Load Failed");
+			}
+			finally
+			{
+				_isInitialLoading = false;
+			}
+		}
 
-        partial void OnSelectedThemeChanged(AppTheme value)
-        {
-            if (_isInitialLoading) return;
-            _currentSettings.Theme = value;
-            _settingsApplierService?.ApplyTheme(value);
-            SaveSettings();
-        }
+		// --- Reactive Property Changed Callbacks ---
 
-        partial void OnSelectedColorStyleChanged(ColorStyle value)
-        {
-            if (_isInitialLoading) return;
-            _currentSettings.ColorStyle = value;
-            _settingsApplierService?.ApplyColorStyle(value);
-            SaveSettings();
-        }
+		partial void OnSelectedLanguageChanged(AppLanguage value)
+		{
+			if (_isInitialLoading) return;
+			_currentSettings.Language = value;
+			_ = SaveSettingsAsync();
+		}
 
-        partial void OnMasterAudioVolumeChanged(int value)
-        {
-            if (_isInitialLoading) return;
+		partial void OnSelectedThemeChanged(AppTheme value)
+		{
+			if (_isInitialLoading) return;
+			_currentSettings.Theme = value;
+			_settingsApplierService?.ApplyTheme(value);
+			_ = SaveSettingsAsync();
+		}
 
-            int effectiveVolume = IsMuted ? 0 : value;
-            _currentSettings.MasterAudioVolume = effectiveVolume;
-            _settingsApplierService?.ApplyAudioVolume(effectiveVolume);
+		partial void OnSelectedColorStyleChanged(ColorStyle value)
+		{
+			if (_isInitialLoading) return;
+			_currentSettings.ColorStyle = value;
+			_settingsApplierService?.ApplyColorStyle(value);
+			_ = SaveSettingsAsync();
+		}
 
-            if (!IsMuted)
-            {
-                SaveSettings();
-            }
-        }
+		partial void OnMasterAudioVolumeChanged(int value)
+		{
+			if (_isInitialLoading) return;
 
-        partial void OnIsMutedChanged(bool value)
-        {
-            if (_isInitialLoading) return;
+			int effectiveVolume = IsMuted ? 0 : value;
+			_currentSettings.MasterAudioVolume = effectiveVolume;
+			_settingsApplierService?.ApplyAudioVolume(effectiveVolume);
 
-            int effectiveVolume = value ? 0 : MasterAudioVolume;
-            _currentSettings.MasterAudioVolume = effectiveVolume;
-            _settingsApplierService?.ApplyAudioVolume(effectiveVolume);
-            SaveSettings();
-        }
+			if (!IsMuted)
+			{
+				_ = SaveSettingsAsync();
+			}
+		}
 
-        partial void OnSelectedResolutionChanged(AppResolution value)
-        {
-            if (_isInitialLoading) return;
-            _currentSettings.Resolution = value;
-            SaveSettings();
-        }
+		partial void OnIsMutedChanged(bool value)
+		{
+			if (_isInitialLoading) return;
 
-        private void SaveSettings()
-        {
-            if (_settingsService == null) return;
-            _ = Task.Run(async () => await _settingsService.SaveSettingsAsync(_currentSettings));
-        }
+			int effectiveVolume = value ? 0 : MasterAudioVolume;
+			_currentSettings.MasterAudioVolume = effectiveVolume;
+			_settingsApplierService?.ApplyAudioVolume(effectiveVolume);
+			_ = SaveSettingsAsync();
+		}
 
-        // --- Navigation ---
+		partial void OnSelectedResolutionChanged(AppResolution value)
+		{
+			if (_isInitialLoading) return;
+			_currentSettings.Resolution = value;
+			_ = SaveSettingsAsync();
+		}
 
-        [RelayCommand]
-        private void GoBackToSettingsHub()
-        {
-            _windowService?.OpenWindow<SettingsHubViewModel>();
-            _windowService?.CloseCurrentWindow(this);
-        }
-    }
+		private async Task SaveSettingsAsync()
+		{
+			if (_settingsService == null || _isSaving) return;
+
+			_isSaving = true;
+			try
+			{
+				await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						await _settingsService.SaveSettingsAsync(_currentSettings);
+					},
+					userMessage: "Could not save general settings.");
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[GeneralSettingsViewModel] Save error: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while saving general settings.",
+					details: ex.Message,
+					title: "Settings Save Failed");
+			}
+			finally
+			{
+				_isSaving = false;
+			}
+		}
+
+		// --- Navigation ---
+
+		[RelayCommand]
+		private void GoBackToSettingsHub()
+		{
+			_windowService?.OpenWindow<SettingsHubViewModel>();
+			_windowService?.CloseCurrentWindow(this);
+		}
+	}
 }

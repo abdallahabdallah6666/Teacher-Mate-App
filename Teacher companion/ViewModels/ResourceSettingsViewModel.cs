@@ -1,12 +1,15 @@
 ﻿using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using NetCoreAudio;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,6 +29,7 @@ namespace Teacher_companion.ViewModels
 	public partial class ResourceSettingsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlayService;
 		private readonly AppDbContext _dbContext;
 		private readonly Player _audioPlayer = new();
 
@@ -55,20 +59,26 @@ namespace Teacher_companion.ViewModels
 		[ObservableProperty]
 		private string? _currentlyPlayingPath;
 
-		public ResourceSettingsViewModel(IWindowService windowService)
+		public ResourceSettingsViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_windowService = windowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 			_dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
 			// Handle playback completion automatically across platforms
 			_audioPlayer.PlaybackFinished += (sender, e) =>
 			{
-				IsPlayingAudio = false;
-				CurrentlyPlayingPath = null;
-				StatusMessage = "Playback finished.";
+				Dispatcher.UIThread.Post(() =>
+				{
+					IsPlayingAudio = false;
+					CurrentlyPlayingPath = null;
+					StatusMessage = "Playback finished.";
+				});
 			};
 
-			_ = LoadCurriculumTreeAsync();
+			Dispatcher.UIThread.Post(async () => await LoadCurriculumTreeAsync());
 		}
 
 		// Watch tab changes: Stop audio, reset session selection, clear media trays, and reload tree
@@ -98,7 +108,6 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		public async Task LoadCurriculumTreeAsync()
 		{
-			CurriculumNodes.Clear();
 			string selectedLevel = ActiveTabIndex switch
 			{
 				0 => "3AP",
@@ -109,14 +118,26 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				var sequences = await _dbContext.Set<SequenceModel>()
-					.AsNoTracking()
-					.Where(s => s.Level == selectedLevel)
-					.Include(s => s.Sections)
-						.ThenInclude(sec => sec.Sessions)
-					.OrderBy(s => s.SequenceIndex)
-					.ToListAsync();
+				List<SequenceModel> sequences = new();
 
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						sequences = await RunDbAsync(async db =>
+							await db.Set<SequenceModel>()
+								.AsNoTracking()
+								.Where(s => s.Level == selectedLevel)
+								.Include(s => s.Sections)
+									.ThenInclude(sec => sec.Sessions)
+								.OrderBy(s => s.SequenceIndex)
+								.ToListAsync());
+					},
+					userMessage: $"Could not load the {selectedLevel} curriculum tree.");
+
+				if (!loaded)
+					return;
+
+				var builtNodes = new List<CurriculumTreeNode>();
 				foreach (var seq in sequences)
 				{
 					var seqNode = new CurriculumTreeNode { Name = seq.SequenceTitle ?? "Unnamed Sequence" };
@@ -136,13 +157,27 @@ namespace Teacher_companion.ViewModels
 						}
 						seqNode.Children.Add(secNode);
 					}
-					CurriculumNodes.Add(seqNode);
+					builtNodes.Add(seqNode);
 				}
-				StatusMessage = $"Loaded curriculum for {selectedLevel}. Select a lesson session.";
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					CurriculumNodes.Clear();
+					foreach (var node in builtNodes)
+					{
+						CurriculumNodes.Add(node);
+					}
+					StatusMessage = $"Loaded curriculum for {selectedLevel}. Select a lesson session.";
+				});
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[ResourceSettingsViewModel] LoadCurriculumTreeAsync failed: {ex.Message}");
 				StatusMessage = $"Error loading tree: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while loading the curriculum tree.",
+					details: ex.ToString(),
+					title: "Curriculum Load Error");
 			}
 		}
 
@@ -154,25 +189,45 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				var allResources = await _dbContext.LessonResources
-					.AsNoTracking()
-					.Where(r => r.SessionModelId == _selectedSessionId)
-					.ToListAsync();
+				List<LessonResource> allResources = new();
 
-				// Split into Pictures vs Audios based on enum type
-				PictureResources = new ObservableCollection<LessonResource>(
-					allResources.Where(r => r.Type == ResourceType.Image || r.Type == ResourceType.TeachingCard || r.Type == ResourceType.Worksheet)
-				);
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						allResources = await RunDbAsync(async db =>
+							await db.LessonResources
+								.AsNoTracking()
+								.Where(r => r.SessionModelId == _selectedSessionId)
+								.ToListAsync());
+					},
+					userMessage: "Could not load session resources from the database.");
 
-				AudioResources = new ObservableCollection<LessonResource>(
-					allResources.Where(r => r.Type == ResourceType.Audio)
-				);
+				if (!loaded)
+					return;
 
-				StatusMessage = $"Loaded assets for Session ID {_selectedSessionId}.";
+				var pictures = allResources
+					.Where(r => r.Type == ResourceType.Image || r.Type == ResourceType.TeachingCard || r.Type == ResourceType.Worksheet)
+					.ToList();
+
+				var audios = allResources
+					.Where(r => r.Type == ResourceType.Audio)
+					.ToList();
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					PictureResources = new ObservableCollection<LessonResource>(pictures);
+					AudioResources = new ObservableCollection<LessonResource>(audios);
+					StatusMessage = $"Loaded assets for Session ID {_selectedSessionId}.";
+				});
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[ResourceSettingsViewModel] OnSessionSelectedAsync failed: {ex.Message}");
 				StatusMessage = $"Error loading session resources: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while loading session resources.",
+					details: ex.ToString(),
+					title: "Resources Load Error");
 			}
 		}
 
@@ -182,6 +237,9 @@ namespace Teacher_companion.ViewModels
 			if (_selectedSessionId <= 0)
 			{
 				StatusMessage = "Please select a specific lesson session from the tree on the left first!";
+				_errorOverlayService.ShowNotice(
+					"Please select a lesson session from the curriculum tree before uploading a picture.",
+					title: "Upload Notice");
 				return;
 			}
 
@@ -189,6 +247,9 @@ namespace Teacher_companion.ViewModels
 			if (storageProvider == null)
 			{
 				StatusMessage = "Error: Could not access window storage provider.";
+				_errorOverlayService.ShowNotice(
+					"Could not open the file picker because no active window was found.",
+					title: "Upload Notice");
 				return;
 			}
 
@@ -220,6 +281,9 @@ namespace Teacher_companion.ViewModels
 			if (_selectedSessionId <= 0)
 			{
 				StatusMessage = "Please select a specific lesson session from the tree on the left first!";
+				_errorOverlayService.ShowNotice(
+					"Please select a lesson session from the curriculum tree before uploading audio.",
+					title: "Upload Notice");
 				return;
 			}
 
@@ -227,6 +291,9 @@ namespace Teacher_companion.ViewModels
 			if (storageProvider == null)
 			{
 				StatusMessage = "Error: Could not access window storage provider.";
+				_errorOverlayService.ShowNotice(
+					"Could not open the file picker because no active window was found.",
+					title: "Upload Notice");
 				return;
 			}
 
@@ -259,6 +326,9 @@ namespace Teacher_companion.ViewModels
 			if (resource == null || string.IsNullOrWhiteSpace(resource.FullPath) || !File.Exists(resource.FullPath))
 			{
 				StatusMessage = "Audio file not found on disk.";
+				_errorOverlayService.ShowNotice(
+					"The selected audio file could not be found on disk.",
+					title: "Audio Playback Notice");
 				return;
 			}
 
@@ -286,21 +356,33 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[ResourceSettingsViewModel] PlayAudioAsync failed: {ex.Message}");
 				StatusMessage = $"Audio Error: {ex.Message}";
 				IsPlayingAudio = false;
 				CurrentlyPlayingPath = null;
+				_errorOverlayService.ShowNotice(
+					"Could not play the selected audio track.",
+					details: ex.ToString(),
+					title: "Audio Error");
 			}
 		}
 
 		private async Task StopAudioIfPlayingAsync()
 		{
-			if (_audioPlayer.Playing)
+			try
 			{
-				await _audioPlayer.Stop();
-				IsPlayingAudio = false;
-				CurrentlyPlayingPath = null;
-				// Brief pause to allow NetCoreAudio native player process to release disk handles
-				await Task.Delay(100);
+				if (_audioPlayer.Playing)
+				{
+					await _audioPlayer.Stop();
+					IsPlayingAudio = false;
+					CurrentlyPlayingPath = null;
+					// Brief pause to allow NetCoreAudio native player process to release disk handles
+					await Task.Delay(100);
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[ResourceSettingsViewModel] StopAudioIfPlayingAsync failed: {ex.Message}");
 			}
 		}
 
@@ -321,6 +403,15 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
+				if (!File.Exists(sourceFilePath))
+				{
+					StatusMessage = "Source file does not exist.";
+					_errorOverlayService.ShowNotice(
+						"The selected source file could not be found on disk.",
+						title: "Upload Notice");
+					return;
+				}
+
 				// Resolve unique full path using centralized App.PathService
 				string destinationFullPath = App.PathService.GetInternalAssetPath(
 					AssetCategory.Resource,
@@ -333,10 +424,7 @@ namespace Teacher_companion.ViewModels
 					Directory.CreateDirectory(destinationDir);
 				}
 
-				if (File.Exists(sourceFilePath))
-				{
-					File.Copy(sourceFilePath, destinationFullPath, true);
-				}
+				File.Copy(sourceFilePath, destinationFullPath, true);
 
 				// Compute relative path from AppDataDir for database storage consistency
 				string relativePath = Path.GetRelativePath(App.PathService.AppDataDir, destinationFullPath);
@@ -350,19 +438,38 @@ namespace Teacher_companion.ViewModels
 					IsBuiltIn = false // Explicitly marked as user-imported
 				};
 
-				_dbContext.LessonResources.Add(newResource);
-				await _dbContext.SaveChangesAsync();
+				bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						await RunDbAsync(async db =>
+						{
+							await db.LessonResources.AddAsync(newResource);
+							await db.SaveChangesAsync();
+						});
+					},
+					userMessage: "Could not link the uploaded resource in the database.");
 
-				if (type == ResourceType.Audio)
-					AudioResources.Add(newResource);
-				else
-					PictureResources.Add(newResource);
+				if (!saved)
+					return;
 
-				StatusMessage = "Resource uploaded and linked successfully!";
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					if (type == ResourceType.Audio)
+						AudioResources.Add(newResource);
+					else
+						PictureResources.Add(newResource);
+
+					StatusMessage = "Resource uploaded and linked successfully!";
+				});
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[ResourceSettingsViewModel] SaveAndLinkResourceAsync failed: {ex.Message}");
 				StatusMessage = $"Upload failed: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"Could not upload and link the resource.",
+					details: ex.ToString(),
+					title: "Upload Failed");
 			}
 		}
 
@@ -375,6 +482,9 @@ namespace Teacher_companion.ViewModels
 			if (resource.IsBuiltIn == true)
 			{
 				StatusMessage = "Built-in system resources cannot be deleted.";
+				_errorOverlayService.ShowNotice(
+					"Built-in system resources cannot be deleted.",
+					title: "Delete Notice");
 				return;
 			}
 
@@ -382,21 +492,58 @@ namespace Teacher_companion.ViewModels
 			{
 				await StopAudioIfPlayingAsync();
 
-				if (File.Exists(resource.FullPath))
+				int resourceId = resource.Id;
+
+				bool deleted = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						await RunDbAsync(async db =>
+						{
+							var entity = await db.LessonResources
+								.FirstOrDefaultAsync(r => r.Id == resourceId);
+							if (entity != null)
+							{
+								db.LessonResources.Remove(entity);
+								await db.SaveChangesAsync();
+							}
+						});
+					},
+					userMessage: "Could not delete the resource from the database.");
+
+				if (!deleted)
+					return;
+
+				try
 				{
-					File.Delete(resource.FullPath);
+					if (!string.IsNullOrWhiteSpace(resource.FullPath) && File.Exists(resource.FullPath))
+					{
+						File.Delete(resource.FullPath);
+					}
+				}
+				catch (Exception fileEx)
+				{
+					Debug.WriteLine($"[ResourceSettingsViewModel] File cleanup warning: {fileEx.Message}");
+					_errorOverlayService.ShowNotice(
+						"Removed the resource from the database, but could not delete the file on disk.",
+						details: fileEx.Message,
+						title: "File Cleanup Notice");
 				}
 
-				_dbContext.LessonResources.Remove(resource);
-				await _dbContext.SaveChangesAsync();
-
-				PictureResources.Remove(resource);
-				AudioResources.Remove(resource);
-				StatusMessage = "Resource deleted.";
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					PictureResources.Remove(resource);
+					AudioResources.Remove(resource);
+					StatusMessage = "Resource deleted.";
+				});
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[ResourceSettingsViewModel] DeleteResourceAsync failed: {ex.Message}");
 				StatusMessage = $"Delete failed: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while deleting the resource.",
+					details: ex.ToString(),
+					title: "Delete Failed");
 			}
 		}
 

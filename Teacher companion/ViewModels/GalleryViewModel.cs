@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -41,6 +42,7 @@ namespace Teacher_companion.ViewModels
 		#region Fields
 
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlayService;
 		private readonly List<MediaItem> _allMediaItems = new();
 		private readonly SemaphoreSlim _syncGate = new(1, 1);
 		private readonly SemaphoreSlim _thumbnailGate = new(2, 2);
@@ -115,9 +117,12 @@ namespace Teacher_companion.ViewModels
 
 		#region Constructor / Lifecycle
 
-		public GalleryViewModel(IWindowService windowService)
+		public GalleryViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_windowService = windowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		}
 
 		public async Task BeginPostRenderLoadAsync()
@@ -263,20 +268,31 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task ToggleFavoriteAsync(MediaItem? item)
 		{
-			if (item == null)
+			if (item == null || _isDisposed)
 				return;
 
 			bool newValue = !item.IsFavorite;
 
-			await Task.Run(() => RunDbAsync(async db =>
-			{
-				var entity = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == item.Id).ConfigureAwait(false);
-				if (entity == null)
-					return;
+			bool updated = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
+				{
+					await RunDbAsync(async db =>
+					{
+						var entity = await db.MediaItems
+							.FirstOrDefaultAsync(x => x.Id == item.Id, _lifetimeCts.Token)
+							.ConfigureAwait(false);
+						if (entity == null)
+							return;
 
-				entity.IsFavorite = newValue;
-				await db.SaveChangesAsync().ConfigureAwait(false);
-			})).ConfigureAwait(true);
+						entity.IsFavorite = newValue;
+						await db.SaveChangesAsync(_lifetimeCts.Token).ConfigureAwait(false);
+					}).ConfigureAwait(false);
+				},
+				userMessage: $"Could not update favorite status for '{item.Title}'.",
+				cancellationToken: _lifetimeCts.Token);
+
+			if (!updated || _isDisposed)
+				return;
 
 			item.IsFavorite = newValue;
 			ApplyFilterAndSort();
@@ -285,21 +301,32 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task DeleteMediaAsync(MediaItem? item)
 		{
-			if (item == null)
+			if (item == null || _isDisposed)
 				return;
 
 			await _syncGate.WaitAsync(_lifetimeCts.Token);
 			try
 			{
-				await Task.Run(() => RunDbAsync(async db =>
-				{
-					var entity = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == item.Id).ConfigureAwait(false);
-					if (entity != null)
+				bool deleted = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
 					{
-						db.MediaItems.Remove(entity);
-						await db.SaveChangesAsync().ConfigureAwait(false);
-					}
-				}), _lifetimeCts.Token);
+						await RunDbAsync(async db =>
+						{
+							var entity = await db.MediaItems
+								.FirstOrDefaultAsync(x => x.Id == item.Id, _lifetimeCts.Token)
+								.ConfigureAwait(false);
+							if (entity != null)
+							{
+								db.MediaItems.Remove(entity);
+								await db.SaveChangesAsync(_lifetimeCts.Token).ConfigureAwait(false);
+							}
+						}).ConfigureAwait(false);
+					},
+					userMessage: $"Could not delete '{item.Title}' from the gallery database.",
+					cancellationToken: _lifetimeCts.Token);
+
+				if (!deleted || _isDisposed)
+					return;
 
 				await Task.Run(() => TryDeletePhysicalFile(item), _lifetimeCts.Token);
 				RemoveItemFromMemory(item);
@@ -315,7 +342,7 @@ namespace Teacher_companion.ViewModels
 		private async Task DeleteSelectionAsync()
 		{
 			var itemsToDelete = MediaItems.Where(x => x.IsSelected).ToList();
-			if (itemsToDelete.Count == 0)
+			if (itemsToDelete.Count == 0 || _isDisposed)
 				return;
 
 			await _syncGate.WaitAsync(_lifetimeCts.Token);
@@ -323,12 +350,24 @@ namespace Teacher_companion.ViewModels
 			{
 				var ids = itemsToDelete.Select(x => x.Id).ToHashSet();
 
-				await Task.Run(() => RunDbAsync(async db =>
-				{
-					var entities = await db.MediaItems.Where(x => ids.Contains(x.Id)).ToListAsync().ConfigureAwait(false);
-					db.MediaItems.RemoveRange(entities);
-					await db.SaveChangesAsync().ConfigureAwait(false);
-				}), _lifetimeCts.Token);
+				bool deleted = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						await RunDbAsync(async db =>
+						{
+							var entities = await db.MediaItems
+								.Where(x => ids.Contains(x.Id))
+								.ToListAsync(_lifetimeCts.Token)
+								.ConfigureAwait(false);
+							db.MediaItems.RemoveRange(entities);
+							await db.SaveChangesAsync(_lifetimeCts.Token).ConfigureAwait(false);
+						}).ConfigureAwait(false);
+					},
+					userMessage: $"Could not delete {itemsToDelete.Count} selected item(s) from the database.",
+					cancellationToken: _lifetimeCts.Token);
+
+				if (!deleted || _isDisposed)
+					return;
 
 				await Task.Run(() =>
 				{
@@ -437,7 +476,10 @@ namespace Teacher_companion.ViewModels
 
 			if (storageProvider == null)
 			{
-				System.Diagnostics.Debug.WriteLine("[GalleryViewModel] No active StorageProvider.");
+				Debug.WriteLine("[GalleryViewModel] No active StorageProvider.");
+				_errorOverlayService.ShowNotice(
+					"Could not open the file picker because no active window was found.",
+					title: "Import Notice");
 				return;
 			}
 
@@ -540,20 +582,37 @@ namespace Teacher_companion.ViewModels
 					};
 				}, _lifetimeCts.Token);
 
-				await Task.Run(() => RunDbAsync(async db =>
-				{
-					await db.MediaItems.AddAsync(newItem).ConfigureAwait(false);
-					await db.SaveChangesAsync().ConfigureAwait(false);
-				}), _lifetimeCts.Token);
+				bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						await RunDbAsync(async db =>
+						{
+							await db.MediaItems.AddAsync(newItem, _lifetimeCts.Token).ConfigureAwait(false);
+							await db.SaveChangesAsync(_lifetimeCts.Token).ConfigureAwait(false);
+						}).ConfigureAwait(false);
+					},
+					userMessage: $"Could not save imported media '{newItem.Title}' to the database.",
+					cancellationToken: _lifetimeCts.Token);
+
+				if (!saved || _isDisposed)
+					return;
 
 				HookItem(newItem);
 				_allMediaItems.Add(newItem);
 				ApplyFilterAndSort();
 				IsImportModalOpen = false;
 			}
+			catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+			{
+				// Normal during disposal.
+			}
 			catch (Exception ex)
 			{
 				ImportErrorMessage = $"Failed to import file: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"Could not import the selected media file.",
+					details: ex.ToString(),
+					title: "Import Failed");
 			}
 			finally
 			{
@@ -589,7 +648,7 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task ConfirmEditAsync()
 		{
-			if (_editingItem == null || string.IsNullOrWhiteSpace(EditTitle))
+			if (_editingItem == null || string.IsNullOrWhiteSpace(EditTitle) || _isDisposed)
 				return;
 
 			var item = _editingItem;
@@ -597,17 +656,28 @@ namespace Teacher_companion.ViewModels
 			string grade = EditSelectedGrade;
 			ContentType contentType = ParseContentType(EditSelectedContentType);
 
-			await Task.Run(() => RunDbAsync(async db =>
-			{
-				var entity = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == item.Id).ConfigureAwait(false);
-				if (entity == null)
-					return;
+			bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
+				{
+					await RunDbAsync(async db =>
+					{
+						var entity = await db.MediaItems
+							.FirstOrDefaultAsync(x => x.Id == item.Id, _lifetimeCts.Token)
+							.ConfigureAwait(false);
+						if (entity == null)
+							return;
 
-				entity.Title = title;
-				entity.Grade = grade;
-				entity.ContentType = contentType;
-				await db.SaveChangesAsync().ConfigureAwait(false);
-			})).ConfigureAwait(true);
+						entity.Title = title;
+						entity.Grade = grade;
+						entity.ContentType = contentType;
+						await db.SaveChangesAsync(_lifetimeCts.Token).ConfigureAwait(false);
+					}).ConfigureAwait(false);
+				},
+				userMessage: $"Could not save changes for '{title}'.",
+				cancellationToken: _lifetimeCts.Token);
+
+			if (!saved || _isDisposed)
+				return;
 
 			item.Title = title;
 			item.Grade = grade;
@@ -626,10 +696,18 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				var items = await Task.Run(() => RunDbAsync(db =>
-					db.MediaItems.AsNoTracking().ToListAsync()), _lifetimeCts.Token).ConfigureAwait(true);
+				List<MediaItem> items = new();
 
-				if (_isDisposed)
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						items = await RunDbAsync(db =>
+							db.MediaItems.AsNoTracking().ToListAsync(_lifetimeCts.Token)).ConfigureAwait(false);
+					},
+					userMessage: "Could not load gallery media items from the database.",
+					cancellationToken: _lifetimeCts.Token);
+
+				if (!loaded || _isDisposed)
 					return;
 
 				await Dispatcher.UIThread.InvokeAsync(() =>
@@ -663,7 +741,11 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Database load failed: {ex}");
+				Debug.WriteLine($"[GalleryViewModel] Database load failed: {ex}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while loading the gallery.",
+					details: ex.ToString(),
+					title: "Gallery Load Failed");
 			}
 		}
 
@@ -716,87 +798,92 @@ namespace Teacher_companion.ViewModels
 			await _syncGate.WaitAsync(_lifetimeCts.Token);
 			try
 			{
-				var result = await Task.Run(async () =>
-				{
-					var mappings = GetManagedFolders();
-					var scans = mappings.Select(ScanFolder).ToList();
+				var mappings = GetManagedFolders();
+				var scans = await Task.Run(() => mappings.Select(ScanFolder).ToList(), _lifetimeCts.Token).ConfigureAwait(true);
 
-					return await RunDbAsync(async db =>
+				SyncResult result = new();
+
+				bool synced = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
 					{
-						var trackedItems = await db.MediaItems.ToListAsync().ConfigureAwait(false);
-						var knownPaths = new HashSet<string>(PathComparer);
-
-						foreach (var item in trackedItems)
+						result = await RunDbAsync(async db =>
 						{
-							string? normalized = SafeGetFullPath(item.FilePath);
-							if (normalized != null)
-								knownPaths.Add(normalized);
-						}
+							var trackedItems = await db.MediaItems.ToListAsync(_lifetimeCts.Token).ConfigureAwait(false);
+							var knownPaths = new HashSet<string>(PathComparer);
 
-						var syncResult = new SyncResult();
-
-						foreach (var scan in scans)
-						{
-							foreach (var filePath in scan.SupportedFiles)
+							foreach (var item in trackedItems)
 							{
-								string? normalized = SafeGetFullPath(filePath);
-								if (normalized == null || !knownPaths.Add(normalized))
+								string? normalized = SafeGetFullPath(item.FilePath);
+								if (normalized != null)
+									knownPaths.Add(normalized);
+							}
+
+							var syncResult = new SyncResult();
+
+							foreach (var scan in scans)
+							{
+								foreach (var filePath in scan.SupportedFiles)
+								{
+									string? normalized = SafeGetFullPath(filePath);
+									if (normalized == null || !knownPaths.Add(normalized))
+										continue;
+
+									var info = new FileInfo(filePath);
+									long size = 0;
+									DateTime created = DateTime.Now;
+
+									try { size = info.Length; } catch { }
+									try { created = info.CreationTime; } catch { }
+
+									var newItem = new MediaItem
+									{
+										Title = Path.GetFileNameWithoutExtension(filePath),
+										FileName = Path.GetFileName(filePath),
+										FilePath = normalized,
+										IsImported = true,
+										MediaType = DetermineMediaTypeFromPath(filePath),
+										ContentType = scan.Mapping.ContentType,
+										Grade = "All",
+										FileSizeBytes = size,
+										CreatedDate = created
+									};
+
+									await db.MediaItems.AddAsync(newItem, _lifetimeCts.Token).ConfigureAwait(false);
+									syncResult.Added.Add(newItem);
+								}
+							}
+
+							foreach (var item in trackedItems)
+							{
+								string? itemPath = SafeGetFullPath(item.FilePath);
+								if (itemPath == null)
 									continue;
 
-								var info = new FileInfo(filePath);
-								long size = 0;
-								DateTime created = DateTime.Now;
+								var owningScan = scans
+									.Where(scan => IsPathInsideDirectory(itemPath, scan.Mapping.Path))
+									.OrderByDescending(scan => SafeGetFullPath(scan.Mapping.Path)?.Length ?? 0)
+									.FirstOrDefault();
 
-								try { size = info.Length; } catch { }
-								try { created = info.CreationTime; } catch { }
+								if (owningScan == null || !owningScan.IsComplete)
+									continue;
 
-								var newItem = new MediaItem
+								if (!owningScan.AllDiskPaths.Contains(itemPath))
 								{
-									Title = Path.GetFileNameWithoutExtension(filePath),
-									FileName = Path.GetFileName(filePath),
-									FilePath = normalized,
-									IsImported = true,
-									MediaType = DetermineMediaTypeFromPath(filePath),
-									ContentType = scan.Mapping.ContentType,
-									Grade = "All",
-									FileSizeBytes = size,
-									CreatedDate = created
-								};
-
-								await db.MediaItems.AddAsync(newItem).ConfigureAwait(false);
-								syncResult.Added.Add(newItem);
+									db.MediaItems.Remove(item);
+									syncResult.RemovedPaths.Add(itemPath);
+								}
 							}
-						}
 
-						foreach (var item in trackedItems)
-						{
-							string? itemPath = SafeGetFullPath(item.FilePath);
-							if (itemPath == null)
-								continue;
+							if (syncResult.Added.Count > 0 || syncResult.RemovedPaths.Count > 0)
+								await db.SaveChangesAsync(_lifetimeCts.Token).ConfigureAwait(false);
 
-							var owningScan = scans
-								.Where(scan => IsPathInsideDirectory(itemPath, scan.Mapping.Path))
-								.OrderByDescending(scan => SafeGetFullPath(scan.Mapping.Path)?.Length ?? 0)
-								.FirstOrDefault();
+							return syncResult;
+						}).ConfigureAwait(false);
+					},
+					userMessage: "Could not reconcile gallery media folders with the database.",
+					cancellationToken: _lifetimeCts.Token);
 
-							if (owningScan == null || !owningScan.IsComplete)
-								continue;
-
-							if (!owningScan.AllDiskPaths.Contains(itemPath))
-							{
-								db.MediaItems.Remove(item);
-								syncResult.RemovedPaths.Add(itemPath);
-							}
-						}
-
-						if (syncResult.Added.Count > 0 || syncResult.RemovedPaths.Count > 0)
-							await db.SaveChangesAsync().ConfigureAwait(false);
-
-						return syncResult;
-					}).ConfigureAwait(false);
-				}, _lifetimeCts.Token).ConfigureAwait(true);
-
-				if (_isDisposed)
+				if (!synced || _isDisposed)
 					return;
 
 				bool changed = false;
@@ -850,7 +937,11 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Reconciliation failed: {ex}");
+				Debug.WriteLine($"[GalleryViewModel] Reconciliation failed: {ex}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while syncing gallery folders.",
+					details: ex.ToString(),
+					title: "Folder Sync Failed");
 			}
 			finally
 			{
@@ -894,7 +985,7 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				result.IsComplete = false;
-				System.Diagnostics.Debug.WriteLine(
+				Debug.WriteLine(
 					$"[GalleryViewModel] Could not completely scan '{root}': {ex.Message}");
 			}
 
@@ -969,7 +1060,7 @@ namespace Teacher_companion.ViewModels
 				}
 				catch (Exception ex)
 				{
-					System.Diagnostics.Debug.WriteLine(
+					Debug.WriteLine(
 						$"[GalleryViewModel] Could not watch '{root}': {ex.Message}");
 				}
 			}
@@ -1090,7 +1181,7 @@ namespace Teacher_companion.ViewModels
 				}
 				catch (Exception ex)
 				{
-					System.Diagnostics.Debug.WriteLine(
+					Debug.WriteLine(
 						$"[GalleryViewModel] Thumbnail load failed for '{item.FilePath}': {ex.Message}");
 				}
 
@@ -1301,8 +1392,12 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine(
+				Debug.WriteLine(
 					$"[GalleryViewModel] Could not delete physical file '{path}': {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					$"Removed '{item.Title}' from the gallery, but could not delete the file on disk.",
+					details: ex.Message,
+					title: "File Cleanup Notice");
 			}
 		}
 

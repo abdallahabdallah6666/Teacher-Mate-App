@@ -11,7 +11,7 @@ namespace Teacher_companion.ViewModels
 	public partial class UserGuideViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+		private readonly IErrorOverlayService _errorOverlayService;
 
 		[ObservableProperty]
 		private ObservableCollection<HelpTopic> _topics = new();
@@ -19,9 +19,12 @@ namespace Teacher_companion.ViewModels
 		[ObservableProperty]
 		private HelpTopic? _selectedTopic;
 
-		public UserGuideViewModel(IWindowService windowService)
+		public UserGuideViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_windowService = windowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 
 			LoadTopics();
 			SelectedTopic = Topics.FirstOrDefault();
@@ -117,7 +120,7 @@ namespace Teacher_companion.ViewModels
 			{
 				Debug.WriteLine($"Failed to load user guide topics: {ex.Message}");
 				Topics = new ObservableCollection<HelpTopic>();
-				_errorOverlay.ShowNotice(
+				_errorOverlayService.ShowNotice(
 					"Could not load the user guide topics.",
 					ex.ToString(),
 					"User Guide Notice");
@@ -135,7 +138,7 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to return to Extra Hub: {ex.Message}");
-				_errorOverlay.ShowNotice(
+				_errorOverlayService.ShowNotice(
 					"Could not return to the Extra Hub window.",
 					ex.ToString(),
 					"Navigation Notice");

@@ -15,12 +15,21 @@ namespace Teacher_companion.ViewModels
 	public partial class AccountSettingsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+		private readonly IErrorOverlayService _errorOverlay;
+		private AvatarType? _lastFailedAvatar;
 
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(SelectedAvatarPath))]
 		[NotifyPropertyChangedFor(nameof(SelectedAvatarBitmap))]
 		private AvatarType _selectedAvatar = AvatarType.Avatar4;
+
+		partial void OnSelectedAvatarChanged(AvatarType value)
+		{
+			if (_lastFailedAvatar != value)
+			{
+				_lastFailedAvatar = null;
+			}
+		}
 
 		[ObservableProperty]
 		private bool _isAvatarFlyoutOpen;
@@ -82,25 +91,38 @@ namespace Teacher_companion.ViewModels
 				catch (Exception ex)
 				{
 					Debug.WriteLine($"Error loading avatar bitmap: {ex.Message}");
-					_errorOverlay.ShowNotice(
-						"Could not load the selected avatar image.",
-						ex.ToString(),
-						"Avatar Notice");
+					if (_lastFailedAvatar != SelectedAvatar)
+					{
+						_lastFailedAvatar = SelectedAvatar;
+						_errorOverlay.ShowNotice(
+							"Could not load the selected avatar image.",
+							ex.ToString(),
+							"Avatar Notice");
+					}
 				}
 
 				return null;
 			}
 		}
 
-		public AccountSettingsViewModel(IWindowService? windowService = null)
+		public AccountSettingsViewModel(
+			IWindowService? windowService = null,
+			IErrorOverlayService? errorOverlay = null)
 		{
 			_windowService = windowService ?? App.WindowService;
+			_errorOverlay = errorOverlay ?? ErrorOverlayService.Instance;
 			_ = LoadAccountSettingsAsync();
 		}
 
 		private async Task LoadAccountSettingsAsync()
 		{
-			try
+			string? firstName = null;
+			string? lastName = null;
+			string? wilaya = null;
+			AvatarType? avatar = null;
+			string? school = null;
+
+			bool loaded = await _errorOverlay.RunWithBlockingRetryAsync(async () =>
 			{
 				var settingsData = await RunDbAsync(db =>
 				{
@@ -119,20 +141,24 @@ namespace Teacher_companion.ViewModels
 
 				if (settingsData != null)
 				{
-					FirstName = settingsData.FirstName;
-					LastName = settingsData.LastName;
-					Wilaya = settingsData.Wilaya;
-					SelectedAvatar = settingsData.Avatar;
-					School = settingsData.School;
+					firstName = settingsData.FirstName;
+					lastName = settingsData.LastName;
+					wilaya = settingsData.Wilaya;
+					avatar = settingsData.Avatar;
+					school = settingsData.School;
 				}
-			}
-			catch (Exception ex)
+			}, "Could not load your account settings from the database.");
+
+			if (!loaded)
+				return;
+
+			if (firstName != null)
 			{
-				Debug.WriteLine($"Error loading account settings: {ex.Message}");
-				_errorOverlay.ShowNotice(
-					"Could not load your account settings from the database.",
-					ex.ToString(),
-					"Account Load Notice");
+				FirstName = firstName;
+				LastName = lastName ?? string.Empty;
+				Wilaya = wilaya ?? string.Empty;
+				SelectedAvatar = avatar ?? AvatarType.Avatar4;
+				School = school ?? string.Empty;
 			}
 		}
 

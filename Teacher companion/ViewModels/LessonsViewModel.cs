@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using PDFiumCore;
 using SkiaSharp;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -32,6 +33,7 @@ namespace Teacher_companion.ViewModels
 	{
 		#region Fields
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlayService;
 		private readonly PdfPrinterService _pdfService = new();
 
 		private static bool _vlcInitialized = false;
@@ -217,9 +219,12 @@ namespace Teacher_companion.ViewModels
 		#endregion
 
 		#region Constructor
-		public LessonsViewModel(IWindowService windowService)
+		public LessonsViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_windowService = windowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 
 			try
 			{
@@ -260,18 +265,21 @@ namespace Teacher_companion.ViewModels
 			string rawGrade = App.ClassData?.SelectedGrade ?? "3AP";
 			CurrentGrade = NormalizeGradeToDbLevel(rawGrade);
 
-			_ = LoadCurriculumTreeAsync();
+			Dispatcher.UIThread.Post(async () =>
+			{
+				await LoadCurriculumTreeAsync();
+			});
 		}
 		#endregion
 
 		#region Property Change Handlers
 		partial void OnActiveTabIndexChanged(int value)
 		{
-			if(value == 2)
+			if (value == 2)
 			{
 				IsExportVisible = false;
 			}
-				
+
 			if (value != 2 && IsPlayingAudio)
 			{
 				try
@@ -432,6 +440,10 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to load card PDF: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not load the teaching card PDF.",
+					details: ex.ToString(),
+					title: "PDF Load Error");
 			}
 			finally
 			{
@@ -474,6 +486,10 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to load worksheet PDF: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not load the worksheet PDF.",
+					details: ex.ToString(),
+					title: "PDF Load Error");
 			}
 			finally
 			{
@@ -539,6 +555,10 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to render page {pageNumber}: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					$"Could not render page {pageNumber}.",
+					details: ex.ToString(),
+					title: "PDF Render Error");
 			}
 		}
 		#endregion
@@ -620,6 +640,9 @@ namespace Teacher_companion.ViewModels
 				if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
 				{
 					Debug.WriteLine("Export failed: Source file path is empty or does not exist.");
+					_errorOverlayService.ShowNotice(
+						"No PDF file is available to export for this tab.",
+						title: "Export Notice");
 					return;
 				}
 
@@ -654,6 +677,10 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to export PDF: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not export the PDF document.",
+					details: ex.ToString(),
+					title: "Export Error");
 			}
 		}
 
@@ -672,9 +699,20 @@ namespace Teacher_companion.ViewModels
 					};
 					Process.Start(psi);
 				}
-				catch
+				catch (Exception ex)
 				{
-					_pdfService.OpenPdf(CurrentSlide.FullPath);
+					try
+					{
+						_pdfService.OpenPdf(CurrentSlide.FullPath);
+					}
+					catch (Exception fallbackEx)
+					{
+						Debug.WriteLine($"Failed to print or open slide: {fallbackEx.Message}");
+						_errorOverlayService.ShowNotice(
+							"Could not print or open the selected slide.",
+							details: $"{ex.Message}\n{fallbackEx.Message}",
+							title: "Print Error");
+					}
 				}
 			}
 		}
@@ -798,18 +836,28 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		public async Task LoadCurriculumTreeAsync()
 		{
-			CurriculumNodes.Clear();
-
 			try
 			{
-				var sequences = await RunDbAsync(async db => await db.Set<SequenceModel>()
-					.AsNoTracking()
-					.Where(s => s.Level == CurrentGrade)
-					.Include(s => s.Sections)
-						.ThenInclude(sec => sec.Sessions)
-					.OrderBy(s => s.SequenceIndex)
-					.ToListAsync());
+				List<SequenceModel> sequences = new();
+				string gradeSnapshot = CurrentGrade;
 
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						sequences = await RunDbAsync(async db => await db.Set<SequenceModel>()
+							.AsNoTracking()
+							.Where(s => s.Level == gradeSnapshot)
+							.Include(s => s.Sections)
+								.ThenInclude(sec => sec.Sessions)
+							.OrderBy(s => s.SequenceIndex)
+							.ToListAsync());
+					},
+					userMessage: $"Could not load the {gradeSnapshot} curriculum tree.");
+
+				if (!loaded)
+					return;
+
+				var builtNodes = new List<CurriculumNodeViewModel>();
 				int? firstSessionIdToSelect = null;
 
 				foreach (var seq in sequences)
@@ -843,8 +891,17 @@ namespace Teacher_companion.ViewModels
 							seqNode.Children.Add(secNode);
 						}
 					}
-					CurriculumNodes.Add(seqNode);
+					builtNodes.Add(seqNode);
 				}
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					CurriculumNodes.Clear();
+					foreach (var node in builtNodes)
+					{
+						CurriculumNodes.Add(node);
+					}
+				});
 
 				// Automatically select the first session if found
 				if (firstSessionIdToSelect.HasValue)
@@ -858,7 +915,12 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[LessonsViewModel] Curriculum tree error: {ex.Message}");
 				ActiveLessonBreadcrumb = $"Error loading curriculum tree: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while loading the curriculum tree.",
+					details: ex.ToString(),
+					title: "Curriculum Load Error");
 			}
 		}
 
@@ -870,61 +932,41 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				var sessionEntity = await RunDbAsync(async db => await db.Set<SessionModel>()
-					.AsNoTracking()
-					.Include(s => s.Section)
-						.ThenInclude(sec => sec!.Sequence)
-					.FirstOrDefaultAsync(s => s.Id == _selectedSessionId));
+				SessionModel? sessionEntity = null;
+				TeachingCardModel? teachingCard = null;
+				WorksheetModel? worksheet = null;
+				List<LessonResource> allResources = new();
+
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						sessionEntity = await RunDbAsync(async db => await db.Set<SessionModel>()
+							.AsNoTracking()
+							.Include(s => s.Section)
+								.ThenInclude(sec => sec!.Sequence)
+							.FirstOrDefaultAsync(s => s.Id == _selectedSessionId));
+
+						teachingCard = await RunDbAsync(async db => await db.Set<TeachingCardModel>()
+							.AsNoTracking()
+							.FirstOrDefaultAsync(tc => tc.SessionModelId == sessionId && tc.IsActiveCard));
+
+						worksheet = await RunDbAsync(async db => await db.Set<WorksheetModel>()
+							.AsNoTracking()
+							.FirstOrDefaultAsync(w => w.SessionModelId == sessionId && w.IsActiveWorksheet));
+
+						allResources = await RunDbAsync(async db => await db.LessonResources
+							.AsNoTracking()
+							.Where(r => r.SessionModelId == _selectedSessionId)
+							.ToListAsync());
+					},
+					userMessage: "Could not load session materials from the database.");
+
+				if (!loaded)
+					return;
 
 				string sequenceTitle = sessionEntity?.Section?.Sequence?.SequenceTitle ?? "Sequence";
 				string sectionTitle = sessionEntity?.Section?.SectionTitle ?? "Section";
 				string sessionTypeName = sessionEntity?.SessionTypeName ?? "Session";
-
-				if (sessionEntity != null)
-				{
-					ActiveLessonBreadcrumb = $"{CurrentGrade} : {sequenceTitle} : {sectionTitle} : {sessionTypeName}";
-				}
-				else
-				{
-					ActiveLessonBreadcrumb = $"{CurrentGrade} : Selected Session";
-				}
-
-				// --- Fetch and load the active Teaching Card path (SessionModelId + IsActiveCard) ---
-				var teachingCard = await RunDbAsync(async db => await db.Set<TeachingCardModel>()
-					.AsNoTracking()
-					.FirstOrDefaultAsync(tc => tc.SessionModelId == sessionId && tc.IsActiveCard));
-
-				if (teachingCard != null && !string.IsNullOrWhiteSpace(teachingCard.Path) && File.Exists(teachingCard.Path))
-				{
-					ActiveCardPdfPath = teachingCard.Path;
-					ActiveCardTitle = teachingCard.CardTitle ?? "Official Teaching Card";
-				}
-				else
-				{
-					ActiveCardPdfPath = string.Empty;
-					ActiveCardTitle = "No Active Teaching Card found for this session";
-				}
-
-				// --- Fetch and load the active Worksheet path (SessionModelId + IsActiveWorksheet) ---
-				var worksheet = await RunDbAsync(async db => await db.Set<WorksheetModel>()
-					.AsNoTracking()
-					.FirstOrDefaultAsync(w => w.SessionModelId == sessionId && w.IsActiveWorksheet));
-
-				if (worksheet != null && !string.IsNullOrWhiteSpace(worksheet.Path) && File.Exists(worksheet.Path))
-				{
-					ActiveWorksheetPath = worksheet.Path;
-					ActiveWorksheetTitle = worksheet.WorksheetTitle ?? "Official Worksheet";
-				}
-				else
-				{
-					ActiveWorksheetPath = string.Empty;
-					ActiveWorksheetTitle = "No Active Worksheet found for this session";
-				}
-
-				var allResources = await RunDbAsync(async db => await db.LessonResources
-					.AsNoTracking()
-					.Where(r => r.SessionModelId == _selectedSessionId)
-					.ToListAsync());
 
 				var pictures = allResources
 					.Where(r => r.Type == ResourceType.Image || r.Type == ResourceType.TeachingCard || r.Type == ResourceType.Worksheet)
@@ -934,28 +976,62 @@ namespace Teacher_companion.ViewModels
 					.Where(r => r.Type == ResourceType.Audio)
 					.ToList();
 
-				FlashcardSlides = new ObservableCollection<LessonResource>(pictures);
-				AudioTracks = new ObservableCollection<LessonResource>(audios);
-
-				TotalSlides = FlashcardSlides.Count;
-				if (TotalSlides > 0)
+				await Dispatcher.UIThread.InvokeAsync(() =>
 				{
-					CurrentSlideIndex = 1;
-					CurrentSlide = FlashcardSlides[0];
-					UpdateSlideTitle();
-				}
-				else
-				{
-					CurrentSlideIndex = 0;
-					CurrentSlide = null;
-					CurrentSlideTitle = "No visual slides for this session";
-				}
+					ActiveLessonBreadcrumb = sessionEntity != null
+						? $"{CurrentGrade} : {sequenceTitle} : {sectionTitle} : {sessionTypeName}"
+						: $"{CurrentGrade} : Selected Session";
 
-				CurrentAudioTrack = AudioTracks.FirstOrDefault();
+					if (teachingCard != null && !string.IsNullOrWhiteSpace(teachingCard.Path) && File.Exists(teachingCard.Path))
+					{
+						ActiveCardPdfPath = teachingCard.Path;
+						ActiveCardTitle = teachingCard.CardTitle ?? "Official Teaching Card";
+					}
+					else
+					{
+						ActiveCardPdfPath = string.Empty;
+						ActiveCardTitle = "No Active Teaching Card found for this session";
+					}
+
+					if (worksheet != null && !string.IsNullOrWhiteSpace(worksheet.Path) && File.Exists(worksheet.Path))
+					{
+						ActiveWorksheetPath = worksheet.Path;
+						ActiveWorksheetTitle = worksheet.WorksheetTitle ?? "Official Worksheet";
+					}
+					else
+					{
+						ActiveWorksheetPath = string.Empty;
+						ActiveWorksheetTitle = "No Active Worksheet found for this session";
+					}
+
+					FlashcardSlides = new ObservableCollection<LessonResource>(pictures);
+					AudioTracks = new ObservableCollection<LessonResource>(audios);
+
+					TotalSlides = FlashcardSlides.Count;
+					if (TotalSlides > 0)
+					{
+						CurrentSlideIndex = 1;
+						CurrentSlide = FlashcardSlides[0];
+						UpdateSlideTitle();
+					}
+					else
+					{
+						CurrentSlideIndex = 0;
+						CurrentSlide = null;
+						CurrentSlideTitle = "No visual slides for this session";
+					}
+
+					CurrentAudioTrack = AudioTracks.FirstOrDefault();
+				});
 			}
 			catch (Exception ex)
 			{
+				Debug.WriteLine($"[LessonsViewModel] Session load error: {ex.Message}");
 				ActiveLessonBreadcrumb = $"Error loading session resources: {ex.Message}";
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while loading session resources.",
+					details: ex.ToString(),
+					title: "Session Load Error");
 			}
 
 			OnPropertyChanged(nameof(CurrentPage));
@@ -985,6 +1061,9 @@ namespace Teacher_companion.ViewModels
 
 			if (trackToPlay == null || string.IsNullOrWhiteSpace(trackToPlay.FullPath) || !File.Exists(trackToPlay.FullPath))
 			{
+				_errorOverlayService.ShowNotice(
+					"The selected audio file could not be found on disk.",
+					title: "Audio Playback Notice");
 				return Task.CompletedTask;
 			}
 
@@ -1014,9 +1093,14 @@ namespace Teacher_companion.ViewModels
 
 				OnVolumeLevelChanged(VolumeLevel);
 			}
-			catch
+			catch (Exception ex)
 			{
+				Debug.WriteLine($"[LessonsViewModel] Audio playback error: {ex.Message}");
 				IsPlayingAudio = false;
+				_errorOverlayService.ShowNotice(
+					"Could not play the selected audio track.",
+					details: ex.ToString(),
+					title: "Audio Error");
 			}
 
 			return Task.CompletedTask;

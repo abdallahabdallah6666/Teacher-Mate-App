@@ -14,16 +14,19 @@ namespace Teacher_companion.ViewModels
 	public partial class CreditsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+		private readonly IErrorOverlayService _errorOverlay;
 
 		[ObservableProperty]
 		private string _appVersion = "v1.0.0";
 
 		public ObservableCollection<CreditItem> OpenSourceLibraries { get; } = new();
 
-		public CreditsViewModel(IWindowService windowService)
+		public CreditsViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlay = null)
 		{
 			_windowService = windowService;
+			_errorOverlay = errorOverlay ?? ErrorOverlayService.Instance;
 
 			var version = Assembly.GetExecutingAssembly().GetName().Version;
 			if (version != null)
@@ -72,19 +75,30 @@ namespace Teacher_companion.ViewModels
 		{
 			if (string.IsNullOrWhiteSpace(url)) return;
 
+			if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+				(uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+			{
+				_errorOverlay.ShowNotice(
+					$"Blocked unsupported link: {url}",
+					title: "Browser Notice");
+				return;
+			}
+
 			try
 			{
+				string targetUrl = uri.AbsoluteUri;
+
 				if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 				{
-					Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+					Process.Start(new ProcessStartInfo(targetUrl) { UseShellExecute = true });
 				}
 				else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
 				{
-					Process.Start("xdg-open", url);
+					Process.Start("xdg-open", targetUrl);
 				}
 				else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 				{
-					Process.Start("open", url);
+					Process.Start("open", targetUrl);
 				}
 			}
 			catch (Exception ex)

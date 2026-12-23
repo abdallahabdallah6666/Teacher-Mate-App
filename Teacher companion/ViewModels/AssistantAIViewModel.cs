@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -20,7 +21,7 @@ namespace Teacher_companion.ViewModels
 	public partial class AssistantAIViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+		private readonly IErrorOverlayService _errorOverlay;
 		private CancellationTokenSource? _cts;
 
 		[ObservableProperty]
@@ -31,9 +32,12 @@ namespace Teacher_companion.ViewModels
 
 		public ObservableCollection<ChatMessageModel> ChatMessages { get; } = new();
 
-		public AssistantAIViewModel(IWindowService windowService)
+		public AssistantAIViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlay = null)
 		{
 			_windowService = windowService;
+			_errorOverlay = errorOverlay ?? ErrorOverlayService.Instance;
 
 			// Warm up the LLM model in the background immediately when the view opens
 			_ = Task.Run(async () =>
@@ -44,7 +48,7 @@ namespace Teacher_companion.ViewModels
 				}
 				catch (Exception ex)
 				{
-					System.Diagnostics.Debug.WriteLine($"[AI Warmup Error] {ex.Message}");
+					Debug.WriteLine($"[AI Warmup Error] {ex.Message}");
 					_errorOverlay.ShowNotice(
 						"Local AI model warm-up failed. It will retry when you send a message.",
 						ex.ToString(),
@@ -95,60 +99,67 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				// 4. Query Database for Relevant Guide Context using standard EF Core LINQ
+				// 4. Query Database for Relevant Guide Context with blocking retry
 				string retrievedContext = string.Empty;
-				await Task.Run(() =>
-				{
-					try
+
+				bool guidesLoaded = await _errorOverlay.RunWithBlockingRetryAsync(
+					operation: async () =>
 					{
-						using var dbContext = new AppDbContext();
-
-						// Split user query into keywords
-						var keywords = rawUserQuery
-							.Split(new[] { ' ', ',', '.', '?', '!' }, StringSplitOptions.RemoveEmptyEntries)
-							.Where(w => w.Length > 2)
-							.ToList();
-
-						List<GuideDocument> guides;
-
-						if (keywords.Count > 0)
+						await Task.Run(() =>
 						{
-							guides = dbContext.GuideDocuments
-								.AsEnumerable()
-								.Where(g => keywords.Any(kw =>
-									g.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-									g.Content.Contains(kw, StringComparison.OrdinalIgnoreCase)))
-								.Take(3)
+							token.ThrowIfCancellationRequested();
+
+							using var dbContext = new AppDbContext();
+
+							// Split user query into keywords
+							var keywords = rawUserQuery
+								.Split(new[] { ' ', ',', '.', '?', '!' }, StringSplitOptions.RemoveEmptyEntries)
+								.Where(w => w.Length > 2)
 								.ToList();
-						}
-						else
-						{
-							guides = dbContext.GuideDocuments.Take(3).ToList();
-						}
 
-						if (guides.Count > 0)
-						{
-							var sbContext = new StringBuilder();
-							sbContext.AppendLine("=== RETRIEVED MANUAL GUIDES ===");
-							foreach (var guide in guides)
+							List<GuideDocument> guides;
+
+							if (keywords.Count > 0)
 							{
-								sbContext.AppendLine($"[Module: {guide.Title}]");
-								sbContext.AppendLine(guide.Content);
-								sbContext.AppendLine();
+								guides = dbContext.GuideDocuments
+									.AsEnumerable()
+									.Where(g => keywords.Any(kw =>
+										g.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+										g.Content.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+									.Take(3)
+									.ToList();
 							}
-							sbContext.AppendLine("=== END GUIDES ===");
-							retrievedContext = sbContext.ToString();
-						}
-					}
-					catch (Exception dbEx)
+							else
+							{
+								guides = dbContext.GuideDocuments.Take(3).ToList();
+							}
+
+							if (guides.Count > 0)
+							{
+								var sbContext = new StringBuilder();
+								sbContext.AppendLine("=== RETRIEVED MANUAL GUIDES ===");
+								foreach (var guide in guides)
+								{
+									sbContext.AppendLine($"[Module: {guide.Title}]");
+									sbContext.AppendLine(guide.Content);
+									sbContext.AppendLine();
+								}
+								sbContext.AppendLine("=== END GUIDES ===");
+								retrievedContext = sbContext.ToString();
+							}
+						}, token);
+					},
+					userMessage: "Could not search the manual guides in the database.",
+					cancellationToken: token);
+
+				if (!guidesLoaded)
+				{
+					await Dispatcher.UIThread.InvokeAsync(() =>
 					{
-						System.Diagnostics.Debug.WriteLine($"[Database Search Error] {dbEx.Message}");
-						_errorOverlay.ShowNotice(
-							"Could not search the manual guides in the database. Continuing without context.",
-							dbEx.ToString(),
-							"Search Notice");
-					}
-				}, token);
+						aiMessage.Text = "Search cancelled because the manual database could not be reached.";
+					});
+					return;
+				}
 
 				// 5. Construct a structured, hallucination-proof RAG prompt
 				string structuredPrompt;

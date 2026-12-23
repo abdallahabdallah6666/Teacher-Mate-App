@@ -10,10 +10,12 @@ using LibVLCSharp.Shared;
 using PDFiumCore;
 using SkiaSharp;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Models;
+using Teacher_companion.Services;
 
 // Alias to resolve ambiguity between Teacher_companion.Models.MediaType and LibVLCSharp.Shared.MediaType
 using AppMediaType = Teacher_companion.Models.MediaType;
@@ -22,6 +24,7 @@ namespace Teacher_companion.ViewModels
 {
 	public partial class MediaPreviewViewModel : ViewModelBase, IDisposable
 	{
+		private readonly IErrorOverlayService _errorOverlayService;
 		private MediaPlayer? _mediaPlayer;
 		private int _previousVolume = 100;
 		private bool _isMuted;
@@ -69,9 +72,12 @@ namespace Teacher_companion.ViewModels
 		// Expose MediaPlayer publicly so VideoView can bind to it
 		public MediaPlayer? MediaPlayer => _mediaPlayer;
 
-		public MediaPreviewViewModel(MediaItem mediaItem)
+		public MediaPreviewViewModel(
+			MediaItem mediaItem,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_mediaItem = mediaItem ?? throw new ArgumentNullException(nameof(mediaItem));
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 
 			if (IsImage && !string.IsNullOrWhiteSpace(GetResolvedFilePath()))
 			{
@@ -128,7 +134,11 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[MediaPreviewViewModel] Failed to load image: {ex.Message}");
+				Debug.WriteLine($"[MediaPreviewViewModel] Failed to load image: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not load the image preview.",
+					details: ex.ToString(),
+					title: "Preview Error");
 			}
 		}
 
@@ -137,7 +147,13 @@ namespace Teacher_companion.ViewModels
 			try
 			{
 				var libVlcInstance = App.SharedLibVLC;
-				if (libVlcInstance == null) return;
+				if (libVlcInstance == null)
+				{
+					_errorOverlayService.ShowNotice(
+						"Media playback engine is not available.",
+						title: "Playback Notice");
+					return;
+				}
 
 				_mediaPlayer = new MediaPlayer(libVlcInstance)
 				{
@@ -206,7 +222,11 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[MediaPreviewViewModel] LibVLC Init failed: {ex.Message}");
+				Debug.WriteLine($"[MediaPreviewViewModel] LibVLC Init failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not initialize media playback for this file.",
+					details: ex.ToString(),
+					title: "Playback Error");
 			}
 		}
 
@@ -240,7 +260,11 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[MediaPreviewViewModel] PDF Init failed: {ex.Message}");
+				Debug.WriteLine($"[MediaPreviewViewModel] PDF Init failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not open the PDF preview.",
+					details: ex.ToString(),
+					title: "PDF Preview Error");
 			}
 		}
 
@@ -311,7 +335,11 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[MediaPreviewViewModel] Failed to render page {pageNumber}: {ex.Message}");
+				Debug.WriteLine($"[MediaPreviewViewModel] Failed to render page {pageNumber}: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					$"Could not render PDF page {pageNumber}.",
+					details: ex.ToString(),
+					title: "PDF Render Error");
 			}
 		}
 
@@ -463,10 +491,22 @@ namespace Teacher_companion.ViewModels
 			if (MediaItem == null) return;
 
 			string sourcePath = GetResolvedFilePath();
-			if (!File.Exists(sourcePath)) return;
+			if (!File.Exists(sourcePath))
+			{
+				_errorOverlayService.ShowNotice(
+					"The source media file could not be found on disk.",
+					title: "Export Notice");
+				return;
+			}
 
 			var storageProvider = GetActiveWindowStorageProvider();
-			if (storageProvider == null) return;
+			if (storageProvider == null)
+			{
+				_errorOverlayService.ShowNotice(
+					"Could not open the save dialog because no active window was found.",
+					title: "Export Notice");
+				return;
+			}
 
 			var file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
 			{
@@ -485,7 +525,11 @@ namespace Teacher_companion.ViewModels
 				}
 				catch (Exception ex)
 				{
-					System.Diagnostics.Debug.WriteLine($"[MediaPreviewViewModel] Export failed: {ex.Message}");
+					Debug.WriteLine($"[MediaPreviewViewModel] Export failed: {ex.Message}");
+					_errorOverlayService.ShowNotice(
+						"Could not export the media file.",
+						details: ex.ToString(),
+						title: "Export Error");
 				}
 			}
 		}
@@ -518,7 +562,7 @@ namespace Teacher_companion.ViewModels
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[MediaPreviewViewModel] Dispose error: {ex.Message}");
+				Debug.WriteLine($"[MediaPreviewViewModel] Dispose error: {ex.Message}");
 			}
 		}
 	}

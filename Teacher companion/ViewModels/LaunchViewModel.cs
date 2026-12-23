@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using Teacher_companion.Data;
 using Teacher_companion.Services;
@@ -15,7 +14,7 @@ namespace Teacher_companion.ViewModels
 	{
 		private readonly IWindowService _windowService;
 		private readonly AppDbContext _dbContext;
-		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+		private readonly IErrorOverlayService _errorOverlay;
 
 		[ObservableProperty]
 		private string _fullName = string.Empty;
@@ -39,10 +38,13 @@ namespace Teacher_companion.ViewModels
 		[ObservableProperty]
 		private string _lockErrorMessage = string.Empty;
 
-		public LaunchViewModel(IWindowService windowService)
+		public LaunchViewModel(
+			IWindowService windowService,
+			IErrorOverlayService? errorOverlay = null)
 		{
 			_windowService = windowService;
 			_dbContext = App.DbContext;
+			_errorOverlay = errorOverlay ?? ErrorOverlayService.Instance;
 
 			if (App.IsUpdateAvailable)
 			{

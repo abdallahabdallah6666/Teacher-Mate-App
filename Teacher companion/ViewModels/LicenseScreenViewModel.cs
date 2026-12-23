@@ -241,6 +241,7 @@ namespace Teacher_companion.ViewModels
 	public partial class LicenseScreenViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlayService;
 		private string? _generatedOtp;
 		private DateTime? _otpExpiryTime;
 
@@ -306,9 +307,12 @@ namespace Teacher_companion.ViewModels
 
 		public ObservableCollection<string> GenderOptions { get; } = new() { "Male", "Female" };
 
-		public LicenseScreenViewModel(IWindowService? windowService = null)
+		public LicenseScreenViewModel(
+			IWindowService? windowService = null,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_windowService = windowService ?? App.WindowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		}
 
 		private bool CanSendCode =>
@@ -384,6 +388,10 @@ namespace Teacher_companion.ViewModels
 			{
 				SetStatus("Failed to send email. Please check your internet connection.", MessageType.Error);
 				Debug.WriteLine($"SendVerificationCode error: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not send the verification email. Please check your internet connection.",
+					details: ex.ToString(),
+					title: "Verification Email Failed");
 			}
 			finally
 			{
@@ -432,6 +440,9 @@ namespace Teacher_companion.ViewModels
 				if (seat == null)
 				{
 					SetStatus("License key activation failed. Please try again.", MessageType.Error);
+					_errorOverlayService.ShowNotice(
+						"License key activation returned no seat. Please verify your serial code and try again.",
+						title: "Activation Failed");
 					return;
 				}
 
@@ -453,7 +464,9 @@ namespace Teacher_companion.ViewModels
 					SelectedGender
 				);
 
-				await SaveAccountSettingsAsync();
+				bool saved = await SaveAccountSettingsAsync();
+				if (!saved)
+					return;
 
 				SetStatus("Account setup successful! Launching...", MessageType.Success);
 				await Task.Delay(500);
@@ -468,11 +481,19 @@ namespace Teacher_companion.ViewModels
 			{
 				SetStatus($"License activation error: {ex.Message}", MessageType.Error);
 				Debug.WriteLine($"LicenseSeat error: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					$"License activation failed: {ex.Message}",
+					details: ex.ToString(),
+					title: "License Activation Error");
 			}
 			catch (Exception ex)
 			{
 				SetStatus("Error saving account setup.", MessageType.Error);
 				Debug.WriteLine($"Error in CompleteSetupAsync: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while completing setup.",
+					details: ex.ToString(),
+					title: "Setup Error");
 			}
 			finally
 			{
@@ -481,7 +502,7 @@ namespace Teacher_companion.ViewModels
 			}
 		}
 
-		private async Task SaveAccountSettingsAsync()
+		private async Task<bool> SaveAccountSettingsAsync()
 		{
 			try
 			{
@@ -493,32 +514,47 @@ namespace Teacher_companion.ViewModels
 				string lastName = LastName.Trim();
 				string wilaya = Wilaya.Trim();
 				string school = SchoolName.Trim();
-				int numberOfClasses = NumberOfClasses;
-				string gender = SelectedGender;
 
-				await RunDbAsync(db =>
-				{
-					var settings = db.AccountSettings.FirstOrDefault();
-					if (settings == null)
+				bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
 					{
-						settings = new AccountSettingsModel();
-						db.AccountSettings.Add(settings);
-					}
+						await RunDbAsync(db =>
+						{
+							var settings = db.AccountSettings.FirstOrDefault();
+							if (settings == null)
+							{
+								settings = new AccountSettingsModel();
+								db.AccountSettings.Add(settings);
+							}
 
-					settings.FirstName = firstName;
-					settings.LastName = lastName;
-					settings.Wilaya = wilaya;
-					settings.School = school;
+							settings.FirstName = firstName;
+							settings.LastName = lastName;
+							settings.Wilaya = wilaya;
+							settings.School = school;
 
-					db.SaveChanges();
-				});
+							db.SaveChanges();
+						});
+					},
+					userMessage: "Could not save account settings to the database.");
+
+				if (!saved)
+				{
+					SetStatus("Account settings were not saved.", MessageType.Error);
+					return false;
+				}
 
 				SetStatus("Account settings saved successfully!", MessageType.Success);
+				return true;
 			}
 			catch (Exception ex)
 			{
 				SetStatus("Error saving account settings.", MessageType.Error);
 				Debug.WriteLine($"Error saving account settings: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while saving account settings.",
+					details: ex.ToString(),
+					title: "Account Save Error");
+				return false;
 			}
 			finally
 			{

@@ -16,262 +16,283 @@ using Activity = TeacherCompanion.Models.Activity;
 
 namespace Teacher_companion.ViewModels
 {
-    public partial class ActivitiesViewModel : ViewModelBase
-    {
-        private readonly IWindowService _windowService;
-        private bool _isFiltering;
-        private bool _isInitialized;
+	public partial class ActivitiesViewModel : ViewModelBase
+	{
+		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlayService;
+		private bool _isFiltering;
+		private bool _isInitialized;
 
-        [ObservableProperty]
-        private ObservableCollection<Activity> _filteredActivities = new();
+		[ObservableProperty]
+		private ObservableCollection<Activity> _filteredActivities = new();
 
-        [ObservableProperty]
-        private string _selectedTimingFilter = "All Timings";
+		[ObservableProperty]
+		private string _selectedTimingFilter = "All Timings";
 
-        [ObservableProperty]
-        private string _selectedCompetencyFilter = "All Competencies";
+		[ObservableProperty]
+		private string _selectedCompetencyFilter = "All Competencies";
 
-        [ObservableProperty]
-        private string _selectedTaskTypeFilter = "All Types";
+		[ObservableProperty]
+		private string _selectedTaskTypeFilter = "All Types";
 
-        public ObservableCollection<string> TimingFilters { get; } = new()
-        {
-            "All Timings", "Warm-up", "Mid-session", "Conclusion"
-        };
+		public ObservableCollection<string> TimingFilters { get; } = new()
+		{
+			"All Timings", "Warm-up", "Mid-session", "Conclusion"
+		};
 
-        public ObservableCollection<string> CompetencyFilters { get; } = new()
-        {
-            "All Competencies", "Oral Production / Interaction", "Listening Comprehension", "Reading Comprehension", "Written Production"
-        };
+		public ObservableCollection<string> CompetencyFilters { get; } = new()
+		{
+			"All Competencies", "Oral Production / Interaction", "Listening Comprehension", "Reading Comprehension", "Written Production"
+		};
 
-        public ObservableCollection<string> TaskTypeFilters { get; } = new()
-        {
-            "All Types", "Individual", "Collaborative"
-        };
+		public ObservableCollection<string> TaskTypeFilters { get; } = new()
+		{
+			"All Types", "Individual", "Collaborative"
+		};
 
-        [ObservableProperty]
-        private Activity? _selectedActivity;
+		[ObservableProperty]
+		private Activity? _selectedActivity;
 
-        [ObservableProperty]
-        private bool _isModalOpen;
+		[ObservableProperty]
+		private bool _isModalOpen;
 
-        // Modal Specific Collection Bindings
-        [ObservableProperty]
-        private ObservableCollection<string> _modalCompetenciesList = new();
+		// Modal Specific Collection Bindings
+		[ObservableProperty]
+		private ObservableCollection<string> _modalCompetenciesList = new();
 
-        [ObservableProperty]
-        private ObservableCollection<string> _modalMaterialsList = new();
+		[ObservableProperty]
+		private ObservableCollection<string> _modalMaterialsList = new();
 
-        [ObservableProperty]
-        private ObservableCollection<string> _modalStepsList = new();
+		[ObservableProperty]
+		private ObservableCollection<string> _modalStepsList = new();
 
-        public ActivitiesViewModel(IWindowService? windowService)
-        {
-            _windowService = windowService ?? App.WindowService;
+		public ActivitiesViewModel(
+			IWindowService? windowService = null,
+			IErrorOverlayService? errorOverlayService = null)
+		{
+			_windowService = windowService ?? App.WindowService;
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 
-            // Load initial data after UI binding completes
-            Dispatcher.UIThread.Post(async () =>
-            {
-                _isInitialized = true;
-                await ApplyFiltersAsync();
-            });
-        }
+			// Load initial data after UI binding completes
+			Dispatcher.UIThread.Post(async () =>
+			{
+				_isInitialized = true;
+				await ApplyFiltersAsync();
+			});
+		}
 
-        partial void OnSelectedTimingFilterChanged(string value) => OnFilterChanged();
-        partial void OnSelectedCompetencyFilterChanged(string value) => OnFilterChanged();
-        partial void OnSelectedTaskTypeFilterChanged(string value) => OnFilterChanged();
+		partial void OnSelectedTimingFilterChanged(string value) => OnFilterChanged();
+		partial void OnSelectedCompetencyFilterChanged(string value) => OnFilterChanged();
+		partial void OnSelectedTaskTypeFilterChanged(string value) => OnFilterChanged();
 
-        partial void OnSelectedActivityChanged(Activity? value)
-        {
-            PopulateModalDetails(value);
-        }
+		partial void OnSelectedActivityChanged(Activity? value)
+		{
+			PopulateModalDetails(value);
+		}
 
-        private async void OnFilterChanged()
-        {
-            // Do not query DB until window initialization completes
-            if (!_isInitialized) return;
-            await ApplyFiltersAsync();
-        }
+		private async void OnFilterChanged()
+		{
+			// Do not query DB until window initialization completes
+			if (!_isInitialized) return;
+			await ApplyFiltersAsync();
+		}
 
-        private async Task ApplyFiltersAsync()
-        {
-            if (_isFiltering) return;
-            _isFiltering = true;
+		private async Task ApplyFiltersAsync()
+		{
+			if (_isFiltering) return;
+			_isFiltering = true;
 
-            try
-            {
-                // Snapshot UI and session state variables before entering background DB execution
-                string selectedGradeStr = App.ClassData?.SelectedGrade ?? "3";
-                int gradeLevel = ParseGrade(selectedGradeStr);
-                string timingFilter = SelectedTimingFilter;
-                string taskTypeFilter = SelectedTaskTypeFilter;
-                string competencyFilter = SelectedCompetencyFilter;
+			try
+			{
+				// Snapshot UI and session state variables before entering background DB execution
+				string selectedGradeStr = App.ClassData?.SelectedGrade ?? "3";
+				int gradeLevel = ParseGrade(selectedGradeStr);
+				string timingFilter = SelectedTimingFilter;
+				string taskTypeFilter = SelectedTaskTypeFilter;
+				string competencyFilter = SelectedCompetencyFilter;
 
-                var result = await RunDbAsync(db =>
-                {
-                    var query = db.Activities
-                        .AsNoTracking()
-                        .Where(a => a.GradeLevel <= gradeLevel);
+				List<Activity> result = new();
 
-                    if (!string.IsNullOrEmpty(timingFilter) && timingFilter != "All Timings")
-                    {
-                        query = query.Where(a => a.Timing == timingFilter);
-                    }
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						result = await RunDbAsync(db =>
+						{
+							var query = db.Activities
+								.AsNoTracking()
+								.Where(a => a.GradeLevel <= gradeLevel);
 
-                    if (!string.IsNullOrEmpty(taskTypeFilter) && taskTypeFilter != "All Types")
-                    {
-                        query = query.Where(a => a.TaskType == taskTypeFilter);
-                    }
+							if (!string.IsNullOrEmpty(timingFilter) && timingFilter != "All Timings")
+							{
+								query = query.Where(a => a.Timing == timingFilter);
+							}
 
-                    if (!string.IsNullOrEmpty(competencyFilter) && competencyFilter != "All Competencies")
-                    {
-                        var targetCompetency = MapCompetencyFilterToEnum(competencyFilter);
-                        if (targetCompetency.HasValue)
-                        {
-                            query = query.Where(a => (a.Competencies & targetCompetency.Value) == targetCompetency.Value);
-                        }
-                    }
+							if (!string.IsNullOrEmpty(taskTypeFilter) && taskTypeFilter != "All Types")
+							{
+								query = query.Where(a => a.TaskType == taskTypeFilter);
+							}
 
-                    // Pull full entities including the database SvgIcon string
-                    return query.ToList();
-                });
+							if (!string.IsNullOrEmpty(competencyFilter) && competencyFilter != "All Competencies")
+							{
+								var targetCompetency = MapCompetencyFilterToEnum(competencyFilter);
+								if (targetCompetency.HasValue)
+								{
+									query = query.Where(a => (a.Competencies & targetCompetency.Value) == targetCompetency.Value);
+								}
+							}
 
-                // Update UI collection safely on the UI thread
-                FilteredActivities.Clear();
-                foreach (var activity in result)
-                {
-                    FilteredActivities.Add(activity);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[ActivitiesViewModel Error] {ex.Message}");
-                Debug.WriteLine(ex.StackTrace);
-            }
-            finally
-            {
-                _isFiltering = false;
-            }
-        }
+							// Pull full entities including the database SvgIcon string
+							return query.ToList();
+						});
+					},
+					userMessage: "Could not load activities from the database.");
 
-        private static ActivityCompetencies? MapCompetencyFilterToEnum(string filterText)
-        {
-            return filterText switch
-            {
-                "Oral Production / Interaction" => ActivityCompetencies.OralProductionInteraction,
-                "Listening Comprehension" => ActivityCompetencies.ListeningComprehension,
-                "Reading Comprehension" => ActivityCompetencies.ReadingComprehension,
-                "Written Production" => ActivityCompetencies.WrittenProduction,
-                _ => null
-            };
-        }
+				if (!loaded)
+					return;
 
-        private void PopulateModalDetails(Activity? activity)
-        {
-            ModalCompetenciesList.Clear();
-            ModalMaterialsList.Clear();
-            ModalStepsList.Clear();
+				// Update UI collection safely on the UI thread
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					FilteredActivities.Clear();
+					foreach (var activity in result)
+					{
+						FilteredActivities.Add(activity);
+					}
+				});
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[ActivitiesViewModel Error] {ex.Message}");
+				Debug.WriteLine(ex.StackTrace);
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while filtering activities.",
+					details: ex.Message,
+					title: "Activities Error");
+			}
+			finally
+			{
+				_isFiltering = false;
+			}
+		}
 
-            if (activity == null) return;
+		private static ActivityCompetencies? MapCompetencyFilterToEnum(string filterText)
+		{
+			return filterText switch
+			{
+				"Oral Production / Interaction" => ActivityCompetencies.OralProductionInteraction,
+				"Listening Comprehension" => ActivityCompetencies.ListeningComprehension,
+				"Reading Comprehension" => ActivityCompetencies.ReadingComprehension,
+				"Written Production" => ActivityCompetencies.WrittenProduction,
+				_ => null
+			};
+		}
 
-            // Extract Competency Flags into displayable strings using generic type Enum.GetValues<T>()
-            foreach (ActivityCompetencies flag in Enum.GetValues<ActivityCompetencies>())
-            {
-                if (flag != ActivityCompetencies.None && activity.Competencies.HasFlag(flag))
-                {
-                    ModalCompetenciesList.Add(FormatCompetencyEnum(flag));
-                }
-            }
+		private void PopulateModalDetails(Activity? activity)
+		{
+			ModalCompetenciesList.Clear();
+			ModalMaterialsList.Clear();
+			ModalStepsList.Clear();
 
-            // Populate Materials List (splits by comma or newline)
-            if (!string.IsNullOrWhiteSpace(activity.MaterialsNeeded))
-            {
-                var materials = activity.MaterialsNeeded.Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (var material in materials)
-                {
-                    var trimmed = material.Trim();
-                    if (!string.IsNullOrEmpty(trimmed))
-                    {
-                        ModalMaterialsList.Add(trimmed);
-                    }
-                }
-            }
+			if (activity == null) return;
 
-            // Parse steps safely from Description
-            if (!string.IsNullOrWhiteSpace(activity.Description))
-            {
-                var sentences = activity.Description.Split(new[] { '.', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (var sentence in sentences)
-                {
-                    var trimmed = sentence.Trim();
-                    if (!string.IsNullOrEmpty(trimmed))
-                    {
-                        ModalStepsList.Add(trimmed);
-                    }
-                }
-            }
-        }
+			// Extract Competency Flags into displayable strings using generic type Enum.GetValues<T>()
+			foreach (ActivityCompetencies flag in Enum.GetValues<ActivityCompetencies>())
+			{
+				if (flag != ActivityCompetencies.None && activity.Competencies.HasFlag(flag))
+				{
+					ModalCompetenciesList.Add(FormatCompetencyEnum(flag));
+				}
+			}
 
-        private static string FormatCompetencyEnum(ActivityCompetencies competency)
-        {
-            return competency switch
-            {
-                ActivityCompetencies.OralProductionInteraction => "Oral Production / Interaction",
-                ActivityCompetencies.ListeningComprehension => "Listening Comprehension",
-                ActivityCompetencies.ReadingComprehension => "Reading Comprehension",
-                ActivityCompetencies.WrittenProduction => "Written Production",
-                _ => competency.ToString()
-            };
-        }
+			// Populate Materials List (splits by comma or newline)
+			if (!string.IsNullOrWhiteSpace(activity.MaterialsNeeded))
+			{
+				var materials = activity.MaterialsNeeded.Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+				foreach (var material in materials)
+				{
+					var trimmed = material.Trim();
+					if (!string.IsNullOrEmpty(trimmed))
+					{
+						ModalMaterialsList.Add(trimmed);
+					}
+				}
+			}
 
-        [RelayCommand]
-        private async Task ResetFiltersAsync()
-        {
-            _isInitialized = false; // Pause triggers during reset
+			// Parse steps safely from Description
+			if (!string.IsNullOrWhiteSpace(activity.Description))
+			{
+				var sentences = activity.Description.Split(new[] { '.', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+				foreach (var sentence in sentences)
+				{
+					var trimmed = sentence.Trim();
+					if (!string.IsNullOrEmpty(trimmed))
+					{
+						ModalStepsList.Add(trimmed);
+					}
+				}
+			}
+		}
 
-            SelectedTimingFilter = "All Timings";
-            SelectedCompetencyFilter = "All Competencies";
-            SelectedTaskTypeFilter = "All Types";
+		private static string FormatCompetencyEnum(ActivityCompetencies competency)
+		{
+			return competency switch
+			{
+				ActivityCompetencies.OralProductionInteraction => "Oral Production / Interaction",
+				ActivityCompetencies.ListeningComprehension => "Listening Comprehension",
+				ActivityCompetencies.ReadingComprehension => "Reading Comprehension",
+				ActivityCompetencies.WrittenProduction => "Written Production",
+				_ => competency.ToString()
+			};
+		}
 
-            _isInitialized = true;
-            await ApplyFiltersAsync();
-        }
+		[RelayCommand]
+		private async Task ResetFiltersAsync()
+		{
+			_isInitialized = false; // Pause triggers during reset
 
-        private int ParseGrade(string gradeStr)
-        {
-            if (string.IsNullOrWhiteSpace(gradeStr)) return 3;
+			SelectedTimingFilter = "All Timings";
+			SelectedCompetencyFilter = "All Competencies";
+			SelectedTaskTypeFilter = "All Types";
 
-            foreach (var c in gradeStr)
-            {
-                if (char.IsDigit(c))
-                {
-                    return int.Parse(c.ToString());
-                }
-            }
+			_isInitialized = true;
+			await ApplyFiltersAsync();
+		}
 
-            return 3;
-        }
+		private int ParseGrade(string gradeStr)
+		{
+			if (string.IsNullOrWhiteSpace(gradeStr)) return 3;
 
-        [RelayCommand]
-        private void OpenActivityDetails(Activity? activity)
-        {
-            if (activity == null) return;
-            SelectedActivity = activity;
-            IsModalOpen = true;
-        }
+			foreach (var c in gradeStr)
+			{
+				if (char.IsDigit(c))
+				{
+					return int.Parse(c.ToString());
+				}
+			}
 
-        [RelayCommand]
-        private void CloseModal()
-        {
-            IsModalOpen = false;
-            SelectedActivity = null;
-        }
+			return 3;
+		}
 
-        [RelayCommand]
-        private void GoBack()
-        {
-            _windowService?.OpenWindow<TeacherDeskViewModel>();
-            _windowService?.CloseCurrentWindow(this);
-        }
-    }
+		[RelayCommand]
+		private void OpenActivityDetails(Activity? activity)
+		{
+			if (activity == null) return;
+			SelectedActivity = activity;
+			IsModalOpen = true;
+		}
+
+		[RelayCommand]
+		private void CloseModal()
+		{
+			IsModalOpen = false;
+			SelectedActivity = null;
+		}
+
+		[RelayCommand]
+		private void GoBack()
+		{
+			_windowService?.OpenWindow<TeacherDeskViewModel>();
+			_windowService?.CloseCurrentWindow(this);
+		}
+	}
 }
