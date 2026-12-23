@@ -6,7 +6,7 @@ namespace Teacher_companion.Services
 {
 	public static class ApiEndpoints
 	{
-		private const string DefaultApiKey = "AQ.Ab8RN6LFAH4ov53ti8_NULHgHVyW3gq0dB0slrzqAIxKWNx6dA";
+		private const string DefaultApiKey = "AQ.Ab8RN6LBHpU2aMYWrtBmGBNpkxDTi7Q3rPmZJoxwEfSn5xJRRw";
 
 		// Updated to the correct production Flash model string
 		private const string ModelName = "gemini-3.5-flash-lite";

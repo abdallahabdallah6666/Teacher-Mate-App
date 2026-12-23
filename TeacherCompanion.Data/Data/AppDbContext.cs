@@ -76,40 +76,41 @@ namespace Teacher_companion.Data
             }
         }
 
-        private static string GetDatabasePath()
-        {
+		private static string GetDatabasePath()
+		{
 #if DEBUG
-            // 1. Get current folder of this source file
-            string currentSourceDir = GetSourceDirectory();
+			// 1. Get current folder of this source file
+			string currentSourceDir = GetSourceDirectory();
 
-            // 2. Step up to project root if this file is inside 'Data' or 'DataBase' subfolders
-            DirectoryInfo? dirInfo = new DirectoryInfo(currentSourceDir);
-            if (dirInfo.Name.Equals("Data", StringComparison.OrdinalIgnoreCase) ||
-                dirInfo.Name.Equals("DataBase", StringComparison.OrdinalIgnoreCase))
-            {
-                dirInfo = dirInfo.Parent;
-            }
+			// 2. Step up to project root if this file is inside 'Data' or 'DataBase' subfolders
+			DirectoryInfo? dirInfo = new DirectoryInfo(currentSourceDir);
+			if (dirInfo.Name.Equals("Data", StringComparison.OrdinalIgnoreCase) ||
+				dirInfo.Name.Equals("DataBase", StringComparison.OrdinalIgnoreCase))
+			{
+				dirInfo = dirInfo.Parent;
+			}
 
-            string projectRootDir = dirInfo?.FullName ?? currentSourceDir;
+			string projectRootDir = dirInfo?.FullName ?? currentSourceDir;
 
-            // 3. Connect directly to 'DataBase\mydatabase.db' in your source project folder
-            string dataBaseFolder = Path.Combine(projectRootDir, "DataBase");
-            Directory.CreateDirectory(dataBaseFolder);
+			// 3. Connect directly to 'DataBase\mydatabase.db' in your source project folder
+			string dataBaseFolder = Path.Combine(projectRootDir, "DataBase");
+			Directory.CreateDirectory(dataBaseFolder);
 
-            return Path.Combine(dataBaseFolder, "mydatabase.db");
+			return Path.Combine(dataBaseFolder, "mydatabase.db");
 #else
-			// Production Mode: Stores safely in C:\Users\<User>\AppData\Local\TeacherCompanion
-			string appDataFolder = Path.Combine(
-				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-				"TeacherCompanion"
-			);
+    // Production Mode: Stores in %LocalApplicationData%\TeacherMate\Data\teachermate.db
+    string dataFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "TeacherMate",
+        "Data"
+    );
 
-			Directory.CreateDirectory(appDataFolder);
-			return Path.Combine(appDataFolder, "mydatabase.db");
+    Directory.CreateDirectory(dataFolder);
+    return Path.Combine(dataFolder, "teachermate.db");
 #endif
-        }
+		}
 
-        private static string GetSourceDirectory([CallerFilePath] string path = "")
+		private static string GetSourceDirectory([CallerFilePath] string path = "")
         {
             return Path.GetDirectoryName(path) ?? AppDomain.CurrentDomain.BaseDirectory;
         }

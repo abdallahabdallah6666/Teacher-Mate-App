@@ -1,38 +1,40 @@
 ﻿using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using DocumentFormat.OpenXml.InkML;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Teacher_companion.Models;
 using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-	public partial class GalleryViewModel : ViewModelBase
+	public partial class GalleryViewModel : ViewModelBase, IDisposable
 	{
-		#region Constants & Static Fields
+		#region Constants
 
 		private const string AscendingPathData = "M12,20L7,15H11V4H13V15H17L12,20Z";
 		private const string DescendingPathData = "M12,4L17,9H13V20H11V9H7L12,4Z";
+		private const int InitialChunkSize = 48;
+		private const int StreamChunkSize = 48;
 
-		private static readonly string[] AllowedExtensions = new[]
+		private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
 		{
 			".png", ".jpg", ".jpeg", ".bmp", ".webp", ".gif",
 			".mp4", ".mkv", ".avi", ".mov", ".webm",
-			".mp3", ".wav", ".ogg", ".m4a", ".flac",
-			".pdf"
+			".mp3", ".wav", ".ogg", ".m4a", ".flac", ".pdf"
 		};
+
+		private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
 
 		#endregion
 
@@ -40,101 +42,63 @@ namespace Teacher_companion.ViewModels
 
 		private readonly IWindowService _windowService;
 		private readonly List<MediaItem> _allMediaItems = new();
+		private readonly SemaphoreSlim _syncGate = new(1, 1);
+		private readonly SemaphoreSlim _thumbnailGate = new(2, 2);
+		private readonly CancellationTokenSource _lifetimeCts = new();
+		private readonly object _watcherLock = new();
+		private readonly object _thumbnailRequestLock = new();
+		private readonly HashSet<int> _requestedThumbnailIds = new();
+		private readonly List<FileSystemWatcher> _watchers = new();
+		private CancellationTokenSource? _watcherDebounceCts;
+		private CancellationTokenSource? _streamCts;
 		private MediaItem? _editingItem;
 		private bool _isUpdatingSelection;
+		private bool _isDisposed;
+		private bool _hasStartedLoad;
 
 		#endregion
 
 		#region Observable Properties
 
-		// --- MEDIA COLLECTION PROPERTIES ---
-		[ObservableProperty]
-		private ObservableCollection<MediaItem> _mediaItems = new();
+		[ObservableProperty] private bool _isLoading;
+		[ObservableProperty] private double _loadingProgress;
+		[ObservableProperty] private string _loadingStatusText = "Preparing gallery...";
 
-		[ObservableProperty]
-		private MediaItem? _selectedMediaItem;
+		[ObservableProperty] private ObservableCollection<MediaItem> _mediaItems = new();
+		[ObservableProperty] private MediaItem? _selectedMediaItem;
+		[ObservableProperty] private bool _isAllSelected;
+		[ObservableProperty] private string _selectionCounterText = "0 selected";
+		[ObservableProperty] private string _searchQuery = string.Empty;
+		[ObservableProperty] private bool _isEmpty;
+		[ObservableProperty] private string _filteredItemCountText = "0 Items";
 
-		// --- SELECTION PROPERTIES ---
-		[ObservableProperty]
-		private bool _isAllSelected;
+		[ObservableProperty] private string _selectedFavoriteFilter = "All";
+		[ObservableProperty] private string _selectedGrade = "All";
+		[ObservableProperty] private string _selectedMediaType = "All";
+		[ObservableProperty] private string _selectedContentType = "All";
 
-		[ObservableProperty]
-		private string _selectionCounterText = "0 selected";
+		[ObservableProperty] private string _selectedSortOption = "Name";
+		[ObservableProperty] private bool _isAscending = true;
 
-		// --- SEARCH & STATE PROPERTIES ---
-		[ObservableProperty]
-		private string _searchQuery = string.Empty;
+		[ObservableProperty] private bool _isImportModalOpen;
+		[ObservableProperty] private string _importFilePath = string.Empty;
+		[ObservableProperty] private string _importTitle = string.Empty;
+		[ObservableProperty] private string _importSelectedGrade = "Grade 3";
+		[ObservableProperty] private string _importSelectedContentType = "Worksheet";
+		[ObservableProperty] private string _importErrorMessage = string.Empty;
 
-		[ObservableProperty]
-		private bool _isEmpty;
+		[ObservableProperty] private bool _isEditModalOpen;
+		[ObservableProperty] private string _editTitle = string.Empty;
+		[ObservableProperty] private string _editSelectedGrade = "Grade 3";
+		[ObservableProperty] private string _editSelectedContentType = "Worksheet";
 
-		[ObservableProperty]
-		private string _filteredItemCountText = "0 Items";
-
-		// --- SELECTED FILTER STATES ---
-		[ObservableProperty]
-		private string _selectedFavoriteFilter = "All";
-
-		[ObservableProperty]
-		private string _selectedGrade = "All";
-
-		[ObservableProperty]
-		private string _selectedMediaType = "All";
-
-		[ObservableProperty]
-		private string _selectedContentType = "All";
-
-		// --- SELECTED SORT STATES ---
-		[ObservableProperty]
-		private string _selectedSortOption = "Name";
-
-		[ObservableProperty]
-		private bool _isAscending = true;
-
-		// --- IMPORT MODAL PROPERTIES ---
-		[ObservableProperty]
-		private bool _isImportModalOpen;
-
-		[ObservableProperty]
-		private string _importFilePath = string.Empty;
-
-		[ObservableProperty]
-		private string _importTitle = string.Empty;
-
-		[ObservableProperty]
-		private string _importSelectedGrade = "Grade 3";
-
-		[ObservableProperty]
-		private string _importSelectedContentType = "Worksheet";
-
-		[ObservableProperty]
-		private string _importErrorMessage = string.Empty;
-
-		// --- EDIT MODAL PROPERTIES ---
-		[ObservableProperty]
-		private bool _isEditModalOpen;
-
-		[ObservableProperty]
-		private string _editTitle = string.Empty;
-
-		[ObservableProperty]
-		private string _editSelectedGrade = "Grade 3";
-
-		[ObservableProperty]
-		private string _editSelectedContentType = "Worksheet";
-
-		// --- PREVIEW MODAL PROPERTIES ---
-		[ObservableProperty]
-		private bool _isPreviewModalOpen;
-
-		[ObservableProperty]
-		private MediaPreviewViewModel? _previewViewModel;
+		[ObservableProperty] private bool _isPreviewModalOpen;
+		[ObservableProperty] private MediaPreviewViewModel? _previewViewModel;
 
 		#endregion
 
 		#region Public Properties
 
-		// --- FILTER OPTIONS LISTS ---
 		public List<string> FavoriteFilterList { get; } = new() { "All", "Favorites Only", "Non-Favorites" };
 		public List<string> GradesList { get; } = new() { "All", "Grade 3", "Grade 4", "Grade 5" };
 		public List<string> MediaTypesList { get; } = new() { "All", "Image", "Video", "Document", "Audio" };
@@ -143,25 +107,102 @@ namespace Teacher_companion.ViewModels
 			"All", "Teaching Card", "Worksheet", "Exam", "Flashcard",
 			"Resource", "Guide", "Didactics", "Administrative", "Other"
 		};
-
-		// --- SORT OPTIONS LIST ---
 		public List<string> SortOptionsList { get; } = new() { "Name", "Date", "Media Type", "Content Type" };
 
 		public string SortDirectionIconData => IsAscending ? AscendingPathData : DescendingPathData;
 
 		#endregion
 
-		#region Constructor
+		#region Constructor / Lifecycle
 
 		public GalleryViewModel(IWindowService windowService)
 		{
 			_windowService = windowService;
+		}
 
-			// Load media items asynchronously from DB on initialization
-			_ = LoadMediaItemsFromDatabaseAsync();
+		public async Task BeginPostRenderLoadAsync()
+		{
+			if (_isDisposed || _hasStartedLoad)
+				return;
 
-			// Automatically scan disk folders and sync with DB on startups
-			_ = ScanAndSyncAllAppFoldersAsync();
+			_hasStartedLoad = true;
+			IsLoading = true;
+			LoadingProgress = 10;
+			LoadingStatusText = "Loading saved library...";
+
+			await YieldForPaintAsync();
+
+			try
+			{
+				await LoadMediaItemsFromDatabaseAsync();
+				if (_isDisposed)
+					return;
+
+				LoadingProgress = 45;
+				LoadingStatusText = "Watching media folders...";
+				await YieldForPaintAsync();
+
+				await Task.Run(CreateFileWatchers, _lifetimeCts.Token).ConfigureAwait(false);
+				if (_isDisposed)
+					return;
+
+				LoadingProgress = 70;
+				LoadingStatusText = "Syncing files from disk...";
+				await YieldForPaintAsync();
+
+				await ScanAndSyncAllAppFoldersAsync();
+				if (_isDisposed)
+					return;
+
+				LoadingProgress = 100;
+				LoadingStatusText = "Ready";
+				_ = RunPeriodicSyncAsync();
+			}
+			catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+			{
+				// Normal during disposal.
+			}
+			finally
+			{
+				IsLoading = false;
+			}
+		}
+
+		private static Task YieldForPaintAsync() =>
+			Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background).GetTask();
+
+		public void Dispose()
+		{
+			if (_isDisposed)
+				return;
+
+			_isDisposed = true;
+			_lifetimeCts.Cancel();
+			CancelActiveStream();
+
+			lock (_watcherLock)
+			{
+				foreach (var watcher in _watchers)
+				{
+					try
+					{
+						watcher.EnableRaisingEvents = false;
+						watcher.Dispose();
+					}
+					catch { }
+				}
+
+				_watchers.Clear();
+				_watcherDebounceCts?.Cancel();
+				_watcherDebounceCts?.Dispose();
+				_watcherDebounceCts = null;
+			}
+
+			foreach (var item in _allMediaItems)
+				DisposeThumbnail(item);
+
+			PreviewViewModel?.Dispose();
+			_lifetimeCts.Dispose();
 		}
 
 		#endregion
@@ -174,6 +215,7 @@ namespace Teacher_companion.ViewModels
 		partial void OnSelectedMediaTypeChanged(string value) => ApplyFilterAndSort();
 		partial void OnSelectedContentTypeChanged(string value) => ApplyFilterAndSort();
 		partial void OnSelectedSortOptionChanged(string value) => ApplyFilterAndSort();
+
 		partial void OnIsAscendingChanged(bool value)
 		{
 			OnPropertyChanged(nameof(SortDirectionIconData));
@@ -182,26 +224,26 @@ namespace Teacher_companion.ViewModels
 
 		partial void OnIsAllSelectedChanged(bool value)
 		{
-			if (_isUpdatingSelection) return;
+			if (_isUpdatingSelection)
+				return;
 
 			foreach (var item in MediaItems)
-			{
 				item.IsSelected = value;
-			}
+
 			UpdateSelectionCounter();
 		}
 
 		#endregion
 
-		#region Commands - Card Interaction & Multi-Selection
+		#region Card Interaction / Selection
 
 		[RelayCommand]
 		private void SelectMediaItem(MediaItem? item)
 		{
-			if (item == null) return;
-			SelectedMediaItem = item;
+			if (item == null)
+				return;
 
-			// Hook into the unified MediaPreviewViewModel and open preview modal
+			SelectedMediaItem = item;
 			PreviewViewModel = new MediaPreviewViewModel(item);
 			IsPreviewModalOpen = true;
 		}
@@ -209,12 +251,8 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void ClosePreviewModal()
 		{
-			// 1. Hide the modal first so Avalonia unloads the VideoView control 
-			// and detaches its native hooks from the media player.
 			IsPreviewModalOpen = false;
 
-			// 2. Dispose the media player safely on the background priority 
-			// after the UI control has completely unloaded.
 			Dispatcher.UIThread.Post(() =>
 			{
 				PreviewViewModel?.Dispose();
@@ -225,92 +263,120 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private async Task ToggleFavoriteAsync(MediaItem? item)
 		{
-			if (item == null) return;
+			if (item == null)
+				return;
 
-			item.IsFavorite = !item.IsFavorite;
+			bool newValue = !item.IsFavorite;
 
-			await RunDbAsync(async db =>
+			await Task.Run(() => RunDbAsync(async db =>
 			{
-				db.MediaItems.Update(item);
-				await db.SaveChangesAsync();
-			});
+				var entity = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == item.Id).ConfigureAwait(false);
+				if (entity == null)
+					return;
 
+				entity.IsFavorite = newValue;
+				await db.SaveChangesAsync().ConfigureAwait(false);
+			})).ConfigureAwait(true);
+
+			item.IsFavorite = newValue;
 			ApplyFilterAndSort();
 		}
 
 		[RelayCommand]
 		private async Task DeleteMediaAsync(MediaItem? item)
 		{
-			if (item == null) return;
+			if (item == null)
+				return;
 
-			TryDeletePhysicalFile(item);
-			UnhookItem(item);
-
-			await RunDbAsync(async db =>
+			await _syncGate.WaitAsync(_lifetimeCts.Token);
+			try
 			{
-				db.MediaItems.Remove(item);
-				await db.SaveChangesAsync();
-			});
+				await Task.Run(() => RunDbAsync(async db =>
+				{
+					var entity = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == item.Id).ConfigureAwait(false);
+					if (entity != null)
+					{
+						db.MediaItems.Remove(entity);
+						await db.SaveChangesAsync().ConfigureAwait(false);
+					}
+				}), _lifetimeCts.Token);
 
-			_allMediaItems.Remove(item);
-			ApplyFilterAndSort();
+				await Task.Run(() => TryDeletePhysicalFile(item), _lifetimeCts.Token);
+				RemoveItemFromMemory(item);
+			}
+			finally
+			{
+				if (!_isDisposed)
+					_syncGate.Release();
+			}
 		}
 
 		[RelayCommand]
 		private async Task DeleteSelectionAsync()
 		{
 			var itemsToDelete = MediaItems.Where(x => x.IsSelected).ToList();
-			if (!itemsToDelete.Any()) return;
+			if (itemsToDelete.Count == 0)
+				return;
 
-			foreach (var item in itemsToDelete)
+			await _syncGate.WaitAsync(_lifetimeCts.Token);
+			try
 			{
-				TryDeletePhysicalFile(item);
-				UnhookItem(item);
+				var ids = itemsToDelete.Select(x => x.Id).ToHashSet();
+
+				await Task.Run(() => RunDbAsync(async db =>
+				{
+					var entities = await db.MediaItems.Where(x => ids.Contains(x.Id)).ToListAsync().ConfigureAwait(false);
+					db.MediaItems.RemoveRange(entities);
+					await db.SaveChangesAsync().ConfigureAwait(false);
+				}), _lifetimeCts.Token);
+
+				await Task.Run(() =>
+				{
+					foreach (var item in itemsToDelete)
+						TryDeletePhysicalFile(item);
+				}, _lifetimeCts.Token);
+
+				foreach (var item in itemsToDelete)
+					RemoveItemFromMemory(item);
 			}
-
-			await RunDbAsync(async db =>
+			finally
 			{
-				db.MediaItems.RemoveRange(itemsToDelete);
-				await db.SaveChangesAsync();
-			});
-
-			foreach (var item in itemsToDelete)
-			{
-				_allMediaItems.Remove(item);
+				if (!_isDisposed)
+					_syncGate.Release();
 			}
+		}
 
+		private void RemoveItemFromMemory(MediaItem item)
+		{
+			UnhookItem(item);
+			DisposeThumbnail(item);
+			lock (_thumbnailRequestLock)
+				_requestedThumbnailIds.Remove(item.Id);
+			_allMediaItems.Remove(item);
 			ApplyFilterAndSort();
 		}
 
-		public void NotifyItemSelectionChanged()
-		{
-			UpdateSelectionCounter();
-		}
+		public void NotifyItemSelectionChanged() => UpdateSelectionCounter();
 
 		private void UpdateSelectionCounter()
 		{
 			_isUpdatingSelection = true;
-			int selectedCount = MediaItems.Count(x => x.IsSelected);
-			int totalCount = MediaItems.Count;
-
-			SelectionCounterText = $"{selectedCount} selected";
-
-			if (totalCount > 0 && selectedCount == totalCount)
+			try
 			{
-				IsAllSelected = true;
+				int selectedCount = MediaItems.Count(x => x.IsSelected);
+				int totalCount = MediaItems.Count;
+
+				SelectionCounterText = $"{selectedCount} selected";
+				IsAllSelected = totalCount > 0 && selectedCount == totalCount;
 			}
-			else if (selectedCount == 0)
+			finally
 			{
-				IsAllSelected = false;
+				_isUpdatingSelection = false;
 			}
-			_isUpdatingSelection = false;
 		}
 
 		[RelayCommand]
-		private void ToggleSortDirection()
-		{
-			IsAscending = !IsAscending;
-		}
+		private void ToggleSortDirection() => IsAscending = !IsAscending;
 
 		[RelayCommand]
 		private void ResetFilters()
@@ -327,13 +393,18 @@ namespace Teacher_companion.ViewModels
 		[RelayCommand]
 		private void GoBack()
 		{
+			_lifetimeCts.Cancel();
+			CancelActiveStream();
+
 			_windowService.OpenWindow<TeacherDeskViewModel>();
 			_windowService.CloseCurrentWindow(this);
+
+			Dispatcher.UIThread.Post(Dispose, DispatcherPriority.Background);
 		}
 
 		#endregion
 
-		#region Commands - Import Modal Control
+		#region Import Modal
 
 		[RelayCommand]
 		private void OpenImportModal()
@@ -341,9 +412,8 @@ namespace Teacher_companion.ViewModels
 			ImportFilePath = string.Empty;
 			ImportTitle = string.Empty;
 			ImportErrorMessage = string.Empty;
-			ImportSelectedGrade = GradesList.FirstOrDefault(g => g != "All") ?? "Grade 3";
-			ImportSelectedContentType = ContentTypesList.FirstOrDefault(c => c != "All") ?? "Worksheet";
-
+			ImportSelectedGrade = GradesList.FirstOrDefault(x => x != "All") ?? "Grade 3";
+			ImportSelectedContentType = ContentTypesList.FirstOrDefault(x => x != "All") ?? "Worksheet";
 			IsImportModalOpen = true;
 		}
 
@@ -367,7 +437,7 @@ namespace Teacher_companion.ViewModels
 
 			if (storageProvider == null)
 			{
-				System.Diagnostics.Debug.WriteLine("[GalleryViewModel] Unable to locate valid StorageProvider.");
+				System.Diagnostics.Debug.WriteLine("[GalleryViewModel] No active StorageProvider.");
 				return;
 			}
 
@@ -379,7 +449,12 @@ namespace Teacher_companion.ViewModels
 				{
 					new FilePickerFileType("All Media Files")
 					{
-						Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp", "*.gif", "*.mp4", "*.mkv", "*.avi", "*.mov", "*.mp3", "*.wav", "*.ogg", "*.pdf" }
+						Patterns = new[]
+						{
+							"*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp", "*.gif",
+							"*.mp4", "*.mkv", "*.avi", "*.mov", "*.webm",
+							"*.mp3", "*.wav", "*.ogg", "*.m4a", "*.flac", "*.pdf"
+						}
 					},
 					FilePickerFileTypes.ImageAll,
 					new FilePickerFileType("Audio Files")
@@ -396,15 +471,14 @@ namespace Teacher_companion.ViewModels
 			});
 
 			var selectedFile = fileResults.FirstOrDefault();
-			if (selectedFile == null) return;
+			if (selectedFile == null)
+				return;
 
 			ImportFilePath = selectedFile.Path.LocalPath;
 			ImportErrorMessage = string.Empty;
 
 			if (string.IsNullOrWhiteSpace(ImportTitle))
-			{
 				ImportTitle = Path.GetFileNameWithoutExtension(ImportFilePath);
-			}
 		}
 
 		[RelayCommand]
@@ -422,83 +496,86 @@ namespace Teacher_companion.ViewModels
 				return;
 			}
 
-			string extension = Path.GetExtension(ImportFilePath).ToLowerInvariant();
-			if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
+			string extension = Path.GetExtension(ImportFilePath);
+			if (string.IsNullOrWhiteSpace(extension) || !AllowedExtensions.Contains(extension))
 			{
 				ImportErrorMessage = $"Invalid extension ('{extension}'). Allowed formats: {string.Join(", ", AllowedExtensions)}";
 				return;
 			}
 
+			if (string.IsNullOrWhiteSpace(ImportTitle))
+				ImportTitle = Path.GetFileNameWithoutExtension(ImportFilePath);
+
 			ImportErrorMessage = string.Empty;
 
-			if (string.IsNullOrWhiteSpace(ImportTitle))
-			{
-				ImportTitle = Path.GetFileNameWithoutExtension(ImportFilePath);
-			}
-
+			await _syncGate.WaitAsync(_lifetimeCts.Token);
 			try
 			{
 				string originalFileName = Path.GetFileName(ImportFilePath);
 				string destinationPath = App.PathService.GetInternalAssetPath(AssetCategory.Gallery, originalFileName);
 
-				File.Copy(ImportFilePath, destinationPath, overwrite: true);
-
-				string savedFileName = Path.GetFileName(destinationPath);
-				long fileSizeBytes = new FileInfo(destinationPath).Length;
-				MediaType mediaType = DetermineMediaTypeFromPath(destinationPath);
-
-				var newItem = new MediaItem
+				if (File.Exists(destinationPath))
 				{
-					Title = ImportTitle.Trim(),
-					FileName = savedFileName,
-					FilePath = destinationPath,
-					IsImported = true,
-					MediaType = mediaType,
-					ContentType = ParseContentType(ImportSelectedContentType),
-					Grade = ImportSelectedGrade,
-					FileSizeBytes = fileSizeBytes,
-					CreatedDate = DateTime.Now
-				};
-
-				// Load thumbnail immediately if it's an image
-				if (newItem.MediaType == MediaType.Image && File.Exists(destinationPath))
-				{
-					newItem.Thumbnail = new Bitmap(destinationPath);
+					ImportErrorMessage = "A file with this name already exists in the Gallery. Rename the source file and try again.";
+					return;
 				}
 
-				HookItem(newItem);
-
-				await RunDbAsync(async db =>
+				MediaItem newItem = await Task.Run(() =>
 				{
-					await db.MediaItems.AddAsync(newItem);
-					await db.SaveChangesAsync();
-				});
+					Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
+					File.Copy(ImportFilePath, destinationPath, overwrite: false);
 
+					var info = new FileInfo(destinationPath);
+					return new MediaItem
+					{
+						Title = ImportTitle.Trim(),
+						FileName = Path.GetFileName(destinationPath),
+						FilePath = destinationPath,
+						IsImported = true,
+						MediaType = DetermineMediaTypeFromPath(destinationPath),
+						ContentType = ParseContentType(ImportSelectedContentType),
+						Grade = ImportSelectedGrade,
+						FileSizeBytes = info.Length,
+						CreatedDate = DateTime.Now
+					};
+				}, _lifetimeCts.Token);
+
+				await Task.Run(() => RunDbAsync(async db =>
+				{
+					await db.MediaItems.AddAsync(newItem).ConfigureAwait(false);
+					await db.SaveChangesAsync().ConfigureAwait(false);
+				}), _lifetimeCts.Token);
+
+				HookItem(newItem);
 				_allMediaItems.Add(newItem);
 				ApplyFilterAndSort();
-
 				IsImportModalOpen = false;
 			}
 			catch (Exception ex)
 			{
 				ImportErrorMessage = $"Failed to import file: {ex.Message}";
 			}
+			finally
+			{
+				if (!_isDisposed)
+					_syncGate.Release();
+			}
 		}
 
 		#endregion
 
-		#region Commands - Edit Modal Control
+		#region Edit Modal
 
 		[RelayCommand]
 		private void EditMedia(MediaItem? item)
 		{
-			if (item == null) return;
+			if (item == null)
+				return;
 
 			_editingItem = item;
 			EditTitle = item.Title;
 			EditSelectedGrade = item.Grade;
 			EditSelectedContentType = item.ContentTypeDisplay;
-
 			IsEditModalOpen = true;
 		}
 
@@ -515,170 +592,553 @@ namespace Teacher_companion.ViewModels
 			if (_editingItem == null || string.IsNullOrWhiteSpace(EditTitle))
 				return;
 
-			_editingItem.Title = EditTitle;
-			_editingItem.Grade = EditSelectedGrade;
-			_editingItem.ContentType = ParseContentType(EditSelectedContentType);
+			var item = _editingItem;
+			string title = EditTitle.Trim();
+			string grade = EditSelectedGrade;
+			ContentType contentType = ParseContentType(EditSelectedContentType);
 
-			await RunDbAsync(async db =>
+			await Task.Run(() => RunDbAsync(async db =>
 			{
-				db.MediaItems.Update(_editingItem);
-				await db.SaveChangesAsync();
-			});
+				var entity = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == item.Id).ConfigureAwait(false);
+				if (entity == null)
+					return;
+
+				entity.Title = title;
+				entity.Grade = grade;
+				entity.ContentType = contentType;
+				await db.SaveChangesAsync().ConfigureAwait(false);
+			})).ConfigureAwait(true);
+
+			item.Title = title;
+			item.Grade = grade;
+			item.ContentType = contentType;
 
 			ApplyFilterAndSort();
-
 			IsEditModalOpen = false;
 			_editingItem = null;
 		}
 
 		#endregion
 
-		#region Private Methods
-
-		[RelayCommand]
-		private async Task ScanAndSyncAllAppFoldersAsync()
-		{
-			try
-			{
-				// Yield immediately so window opening has zero latency
-				await Task.Yield();
-
-				// Define a mapping of directory paths to their respective ContentTypes
-				var folderMappings = new Dictionary<string, ContentType>
-				{
-					{ App.PathService.TeachingCardsCacheDir, ContentType.TeachingCard },
-					{ App.PathService.ExamsCacheDir, ContentType.Exam },
-					{ App.PathService.WorksheetsCacheDir, ContentType.Worksheet },
-					{ App.PathService.ResourcesDir, ContentType.Resource },
-					{ App.PathService.GalleryDir, ContentType.Other }
-				};
-
-				await RunDbAsync(async db =>
-				{
-					// Get all existing file paths currently tracked in the database
-					var existingPaths = await db.MediaItems
-						.Select(m => m.FilePath)
-						.ToListAsync();
-
-					bool changesMade = false;
-
-					foreach (var mapping in folderMappings)
-					{
-						string targetDir = mapping.Key;
-						ContentType defaultContentType = mapping.Value;
-
-						if (Directory.Exists(targetDir))
-						{
-							// Get all matching files inside this specific directory
-							var diskFiles = Directory.GetFiles(targetDir, "*.*", SearchOption.AllDirectories)
-								.Where(file => AllowedExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
-								.ToList();
-
-							foreach (var filePath in diskFiles)
-							{
-								// If the file path isn't registered in the database yet, index it!
-								if (!existingPaths.Contains(filePath, StringComparer.OrdinalIgnoreCase))
-								{
-									string fileName = Path.GetFileName(filePath);
-									string title = Path.GetFileNameWithoutExtension(fileName);
-									long fileSizeBytes = new FileInfo(filePath).Length;
-									MediaType mediaType = DetermineMediaTypeFromPath(filePath);
-
-									var newItem = new MediaItem
-									{
-										Title = title,
-										FileName = fileName,
-										FilePath = filePath, // Save the actual internal disk path directly
-										IsImported = true,
-										MediaType = mediaType,
-										ContentType = defaultContentType, // Automatically assign category based on folder!
-										Grade = "All",
-										FileSizeBytes = fileSizeBytes,
-										CreatedDate = File.GetCreationTime(filePath)
-									};
-
-									await db.MediaItems.AddAsync(newItem);
-
-									// Track it locally in our list so duplicates aren't added in the same loop execution
-									existingPaths.Add(filePath);
-									changesMade = true;
-								}
-							}
-						}
-					}
-
-					if (changesMade)
-					{
-						await db.SaveChangesAsync();
-					}
-				});
-
-				// Reload the refreshed item list into memory
-				await LoadMediaItemsFromDatabaseAsync();
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Multi-folder Scan & Sync failed: {ex.Message}");
-			}
-		}
+		#region Database Loading
 
 		private async Task LoadMediaItemsFromDatabaseAsync()
 		{
 			try
 			{
-				// Yield immediately so window opening has zero latency
-				await Task.Yield();
+				var items = await Task.Run(() => RunDbAsync(db =>
+					db.MediaItems.AsNoTracking().ToListAsync()), _lifetimeCts.Token).ConfigureAwait(true);
 
-				var items = await RunDbAsync(async db =>
+				if (_isDisposed)
+					return;
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
 				{
-					return await db.MediaItems.AsNoTracking().ToListAsync();
+					if (_isDisposed)
+						return;
+
+					foreach (var oldItem in _allMediaItems)
+					{
+						UnhookItem(oldItem);
+						DisposeThumbnail(oldItem);
+					}
+
+					_allMediaItems.Clear();
+
+					lock (_thumbnailRequestLock)
+						_requestedThumbnailIds.Clear();
+
+					foreach (var item in items)
+					{
+						HookItem(item);
+						_allMediaItems.Add(item);
+					}
 				});
 
-				foreach (var oldItem in _allMediaItems) UnhookItem(oldItem);
-				_allMediaItems.Clear();
-
-				foreach (var item in items)
-				{
-					HookItem(item);
-					_allMediaItems.Add(item);
-				}
-
-				PopulateThumbnails(); // <-- Loads image bitmaps into memory for card thumbnails
 				ApplyFilterAndSort();
+			}
+			catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+			{
+				// Normal during disposal.
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Error loading media items: {ex.Message}");
+				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Database load failed: {ex}");
 			}
 		}
 
-		private void PopulateThumbnails()
-		{
-			foreach (var item in _allMediaItems)
-			{
-				if (item.MediaType == MediaType.Image)
-				{
-					try
-					{
-						string path = !string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath)
-							? item.FilePath
-							: Path.Combine(App.PathService.GalleryDir, item.FileName);
+		#endregion
 
-						if (File.Exists(path))
+		#region Disk Reconciliation
+
+		private sealed class FolderMapping
+		{
+			public string Path { get; init; } = string.Empty;
+			public ContentType ContentType { get; init; }
+		}
+
+		private sealed class FolderScanResult
+		{
+			public FolderMapping Mapping { get; init; } = new();
+			public bool IsComplete { get; set; }
+			public HashSet<string> AllDiskPaths { get; } = new(PathComparer);
+			public List<string> SupportedFiles { get; } = new();
+		}
+
+		private sealed class SyncResult
+		{
+			public List<MediaItem> Added { get; } = new();
+			public HashSet<string> RemovedPaths { get; } = new(PathComparer);
+		}
+
+		private List<FolderMapping> GetManagedFolders()
+		{
+			return new List<FolderMapping>
+			{
+				new() { Path = App.PathService.TeachingCardsCacheDir, ContentType = ContentType.TeachingCard },
+				new() { Path = App.PathService.ExamsCacheDir, ContentType = ContentType.Exam },
+				new() { Path = App.PathService.WorksheetsCacheDir, ContentType = ContentType.Worksheet },
+				new() { Path = App.PathService.ResourcesDir, ContentType = ContentType.Resource },
+				new() { Path = App.PathService.GalleryDir, ContentType = ContentType.Other }
+			}
+			.Where(x => !string.IsNullOrWhiteSpace(x.Path))
+			.GroupBy(x => SafeGetFullPath(x.Path) ?? x.Path, PathComparer)
+			.Select(x => x.First())
+			.ToList();
+		}
+
+		[RelayCommand]
+		private async Task ScanAndSyncAllAppFoldersAsync()
+		{
+			if (_isDisposed)
+				return;
+
+			await _syncGate.WaitAsync(_lifetimeCts.Token);
+			try
+			{
+				var result = await Task.Run(async () =>
+				{
+					var mappings = GetManagedFolders();
+					var scans = mappings.Select(ScanFolder).ToList();
+
+					return await RunDbAsync(async db =>
+					{
+						var trackedItems = await db.MediaItems.ToListAsync().ConfigureAwait(false);
+						var knownPaths = new HashSet<string>(PathComparer);
+
+						foreach (var item in trackedItems)
 						{
-							item.Thumbnail = new Bitmap(path);
+							string? normalized = SafeGetFullPath(item.FilePath);
+							if (normalized != null)
+								knownPaths.Add(normalized);
+						}
+
+						var syncResult = new SyncResult();
+
+						foreach (var scan in scans)
+						{
+							foreach (var filePath in scan.SupportedFiles)
+							{
+								string? normalized = SafeGetFullPath(filePath);
+								if (normalized == null || !knownPaths.Add(normalized))
+									continue;
+
+								var info = new FileInfo(filePath);
+								long size = 0;
+								DateTime created = DateTime.Now;
+
+								try { size = info.Length; } catch { }
+								try { created = info.CreationTime; } catch { }
+
+								var newItem = new MediaItem
+								{
+									Title = Path.GetFileNameWithoutExtension(filePath),
+									FileName = Path.GetFileName(filePath),
+									FilePath = normalized,
+									IsImported = true,
+									MediaType = DetermineMediaTypeFromPath(filePath),
+									ContentType = scan.Mapping.ContentType,
+									Grade = "All",
+									FileSizeBytes = size,
+									CreatedDate = created
+								};
+
+								await db.MediaItems.AddAsync(newItem).ConfigureAwait(false);
+								syncResult.Added.Add(newItem);
+							}
+						}
+
+						foreach (var item in trackedItems)
+						{
+							string? itemPath = SafeGetFullPath(item.FilePath);
+							if (itemPath == null)
+								continue;
+
+							var owningScan = scans
+								.Where(scan => IsPathInsideDirectory(itemPath, scan.Mapping.Path))
+								.OrderByDescending(scan => SafeGetFullPath(scan.Mapping.Path)?.Length ?? 0)
+								.FirstOrDefault();
+
+							if (owningScan == null || !owningScan.IsComplete)
+								continue;
+
+							if (!owningScan.AllDiskPaths.Contains(itemPath))
+							{
+								db.MediaItems.Remove(item);
+								syncResult.RemovedPaths.Add(itemPath);
+							}
+						}
+
+						if (syncResult.Added.Count > 0 || syncResult.RemovedPaths.Count > 0)
+							await db.SaveChangesAsync().ConfigureAwait(false);
+
+						return syncResult;
+					}).ConfigureAwait(false);
+				}, _lifetimeCts.Token).ConfigureAwait(true);
+
+				if (_isDisposed)
+					return;
+
+				bool changed = false;
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					if (_isDisposed)
+						return;
+
+					if (result.RemovedPaths.Count > 0)
+					{
+						var removed = _allMediaItems
+							.Where(x =>
+							{
+								string? path = SafeGetFullPath(x.FilePath);
+								return path != null && result.RemovedPaths.Contains(path);
+							})
+							.ToList();
+
+						foreach (var item in removed)
+						{
+							UnhookItem(item);
+							DisposeThumbnail(item);
+							lock (_thumbnailRequestLock)
+								_requestedThumbnailIds.Remove(item.Id);
+							_allMediaItems.Remove(item);
+							changed = true;
 						}
 					}
-					catch (Exception ex)
+
+					foreach (var item in result.Added)
 					{
-						System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Failed to load thumbnail for {item.Title}: {ex.Message}");
+						bool alreadyInMemory = _allMediaItems.Any(x =>
+							PathComparer.Equals(SafeGetFullPath(x.FilePath), SafeGetFullPath(item.FilePath)));
+
+						if (!alreadyInMemory)
+						{
+							HookItem(item);
+							_allMediaItems.Add(item);
+							changed = true;
+						}
 					}
+				});
+
+				if (changed)
+					ApplyFilterAndSort();
+			}
+			catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+			{
+				// Normal during disposal.
+			}
+			catch (Exception ex)
+			{
+				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Reconciliation failed: {ex}");
+			}
+			finally
+			{
+				if (!_isDisposed)
+					_syncGate.Release();
+			}
+		}
+
+		private static FolderScanResult ScanFolder(FolderMapping mapping)
+		{
+			var result = new FolderScanResult { Mapping = mapping, IsComplete = false };
+			string? root = SafeGetFullPath(mapping.Path);
+
+			if (root == null || !Directory.Exists(root))
+				return result;
+
+			try
+			{
+				var options = new EnumerationOptions
+				{
+					RecurseSubdirectories = true,
+					IgnoreInaccessible = false,
+					ReturnSpecialDirectories = false,
+					AttributesToSkip = FileAttributes.ReparsePoint
+				};
+
+				foreach (string file in Directory.EnumerateFiles(root, "*", options))
+				{
+					string? normalized = SafeGetFullPath(file);
+					if (normalized == null)
+						continue;
+
+					result.AllDiskPaths.Add(normalized);
+
+					if (AllowedExtensions.Contains(Path.GetExtension(normalized)))
+						result.SupportedFiles.Add(normalized);
+				}
+
+				result.IsComplete = true;
+			}
+			catch (Exception ex)
+			{
+				result.IsComplete = false;
+				System.Diagnostics.Debug.WriteLine(
+					$"[GalleryViewModel] Could not completely scan '{root}': {ex.Message}");
+			}
+
+			return result;
+		}
+
+		private static string? SafeGetFullPath(string? path)
+		{
+			if (string.IsNullOrWhiteSpace(path))
+				return null;
+
+			try { return Path.GetFullPath(path); }
+			catch { return null; }
+		}
+
+		private static bool IsPathInsideDirectory(string filePath, string directoryPath)
+		{
+			string? root = SafeGetFullPath(directoryPath);
+			string? file = SafeGetFullPath(filePath);
+
+			if (root == null || file == null)
+				return false;
+
+			try
+			{
+				string relative = Path.GetRelativePath(root, file);
+				return !Path.IsPathRooted(relative)
+					&& relative != "."
+					&& relative != ".."
+					&& !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+					&& !relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal);
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		#endregion
+
+		#region File Watchers / Periodic Reconciliation
+
+		private void CreateFileWatchers()
+		{
+			foreach (var folder in GetManagedFolders())
+			{
+				string? root = SafeGetFullPath(folder.Path);
+				if (root == null || !Directory.Exists(root))
+					continue;
+
+				try
+				{
+					var watcher = new FileSystemWatcher(root)
+					{
+						IncludeSubdirectories = true,
+						NotifyFilter = NotifyFilters.FileName
+							| NotifyFilters.DirectoryName
+							| NotifyFilters.LastWrite
+							| NotifyFilters.Size,
+						EnableRaisingEvents = false
+					};
+
+					watcher.Created += OnWatchedFileChanged;
+					watcher.Changed += OnWatchedFileChanged;
+					watcher.Deleted += OnWatchedFileChanged;
+					watcher.Renamed += OnWatchedFileRenamed;
+					watcher.Error += OnWatcherError;
+					watcher.EnableRaisingEvents = true;
+
+					lock (_watcherLock)
+						_watchers.Add(watcher);
+				}
+				catch (Exception ex)
+				{
+					System.Diagnostics.Debug.WriteLine(
+						$"[GalleryViewModel] Could not watch '{root}': {ex.Message}");
 				}
 			}
 		}
 
+		private void OnWatchedFileChanged(object sender, FileSystemEventArgs e) => ScheduleWatcherSync();
+		private void OnWatchedFileRenamed(object sender, RenamedEventArgs e) => ScheduleWatcherSync();
+		private void OnWatcherError(object sender, ErrorEventArgs e) => ScheduleWatcherSync();
+
+		private void ScheduleWatcherSync()
+		{
+			if (_isDisposed)
+				return;
+
+			lock (_watcherLock)
+			{
+				_watcherDebounceCts?.Cancel();
+				_watcherDebounceCts?.Dispose();
+				_watcherDebounceCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+				var token = _watcherDebounceCts.Token;
+
+				_ = Task.Run(async () =>
+				{
+					try
+					{
+						await Task.Delay(750, token).ConfigureAwait(false);
+						if (!token.IsCancellationRequested)
+							await ScanAndSyncAllAppFoldersAsync().ConfigureAwait(false);
+					}
+					catch (OperationCanceledException) { }
+				}, token);
+			}
+		}
+
+		private async Task RunPeriodicSyncAsync()
+		{
+			using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+
+			try
+			{
+				while (await timer.WaitForNextTickAsync(_lifetimeCts.Token).ConfigureAwait(false))
+					await ScanAndSyncAllAppFoldersAsync().ConfigureAwait(false);
+			}
+			catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+			{
+				// Normal during disposal.
+			}
+		}
+
+		#endregion
+
+		#region Thumbnails
+
+		public void RequestThumbnailsForVisibleRange(IEnumerable<MediaItem> visibleItems)
+		{
+			if (_isDisposed)
+				return;
+
+			foreach (var item in visibleItems)
+			{
+				if (item.MediaType != MediaType.Image || item.Thumbnail != null)
+					continue;
+
+				lock (_thumbnailRequestLock)
+				{
+					if (!_requestedThumbnailIds.Add(item.Id))
+						continue;
+				}
+
+				_ = LoadThumbnailWithCleanupAsync(item);
+			}
+		}
+
+		private async Task LoadThumbnailWithCleanupAsync(MediaItem item)
+		{
+			try
+			{
+				await LoadThumbnailAsync(item);
+			}
+			finally
+			{
+				if (item.Thumbnail == null)
+				{
+					lock (_thumbnailRequestLock)
+						_requestedThumbnailIds.Remove(item.Id);
+				}
+			}
+		}
+
+		[RelayCommand]
+		private async Task LoadThumbnailAsync(MediaItem? item)
+		{
+			if (item == null || item.MediaType != MediaType.Image || item.Thumbnail != null)
+				return;
+
+			await _thumbnailGate.WaitAsync(_lifetimeCts.Token);
+			try
+			{
+				if (item.Thumbnail != null || _isDisposed)
+					return;
+
+				string? path = SafeGetFullPath(item.FilePath);
+				if (path == null || !File.Exists(path))
+					return;
+
+				Bitmap? bitmap = null;
+
+				try
+				{
+					bitmap = await Task.Run(() =>
+					{
+						if (!File.Exists(path))
+							return null;
+
+						using var stream = File.OpenRead(path);
+						return Bitmap.DecodeToWidth(stream, 260);
+					}, _lifetimeCts.Token);
+				}
+				catch (Exception ex)
+				{
+					System.Diagnostics.Debug.WriteLine(
+						$"[GalleryViewModel] Thumbnail load failed for '{item.FilePath}': {ex.Message}");
+				}
+
+				if (bitmap == null)
+					return;
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					if (_isDisposed)
+					{
+						bitmap.Dispose();
+						return;
+					}
+
+					if (item.Thumbnail == null)
+						item.Thumbnail = bitmap;
+					else
+						bitmap.Dispose();
+				});
+			}
+			catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+			{
+				// Normal during disposal.
+			}
+			finally
+			{
+				if (!_isDisposed)
+					_thumbnailGate.Release();
+			}
+		}
+
+		private static void DisposeThumbnail(MediaItem item)
+		{
+			try
+			{
+				item.Thumbnail?.Dispose();
+				item.Thumbnail = null;
+			}
+			catch { }
+		}
+
+		#endregion
+
+		#region Item Events / Filtering
+
 		private void HookItem(MediaItem item)
 		{
+			item.PropertyChanged -= MediaItem_PropertyChanged;
 			item.PropertyChanged += MediaItem_PropertyChanged;
 		}
 
@@ -690,96 +1150,178 @@ namespace Teacher_companion.ViewModels
 		private void MediaItem_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName == nameof(MediaItem.IsSelected))
-			{
 				UpdateSelectionCounter();
+		}
+
+		private void CancelActiveStream()
+		{
+			try
+			{
+				_streamCts?.Cancel();
+				_streamCts?.Dispose();
+			}
+			catch { }
+			finally
+			{
+				_streamCts = null;
 			}
 		}
 
 		private void ApplyFilterAndSort()
 		{
-			IEnumerable<MediaItem> query = _allMediaItems;
+			if (_isDisposed)
+				return;
 
-			// 1. Text Search Filter
-			if (!string.IsNullOrWhiteSpace(SearchQuery))
-			{
-				query = query.Where(x => x.Title.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase));
-			}
+			CancelActiveStream();
 
-			// 2. Favorite Filter
-			if (SelectedFavoriteFilter == "Favorites Only")
-			{
-				query = query.Where(x => x.IsFavorite);
-			}
-			else if (SelectedFavoriteFilter == "Non-Favorites")
-			{
-				query = query.Where(x => !x.IsFavorite);
-			}
+			string search = SearchQuery;
+			string favFilter = SelectedFavoriteFilter;
+			string grade = SelectedGrade;
+			string mediaType = SelectedMediaType;
+			string contentType = SelectedContentType;
+			string sortOption = SelectedSortOption;
+			bool ascending = IsAscending;
 
-			// 3. Grade Filter
-			if (SelectedGrade != "All")
-			{
-				query = query.Where(x => x.Grade.Equals(SelectedGrade, StringComparison.OrdinalIgnoreCase));
-			}
+			var snapshot = _allMediaItems.ToList();
+			var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+			_streamCts = cts;
 
-			// 4. Media Type Filter
-			if (SelectedMediaType != "All")
-			{
-				query = query.Where(x => x.MediaType.ToString().Equals(SelectedMediaType, StringComparison.OrdinalIgnoreCase));
-			}
-
-			// 5. Content Type Filter
-			if (SelectedContentType != "All")
-			{
-				query = query.Where(x => x.ContentTypeDisplay.Equals(SelectedContentType, StringComparison.OrdinalIgnoreCase));
-			}
-
-			// 6. Sorting
-			query = SelectedSortOption switch
-			{
-				"Date" => IsAscending ? query.OrderBy(x => x.CreatedDate) : query.OrderByDescending(x => x.CreatedDate),
-				"Media Type" => IsAscending ? query.OrderBy(x => x.MediaType) : query.OrderByDescending(x => x.MediaType),
-				"Content Type" => IsAscending ? query.OrderBy(x => x.ContentTypeDisplay) : query.OrderByDescending(x => x.ContentTypeDisplay),
-				_ => IsAscending ? query.OrderBy(x => x.Title) : query.OrderByDescending(x => x.Title)
-			};
-
-			MediaItems = new ObservableCollection<MediaItem>(query.ToList());
-			IsEmpty = !MediaItems.Any();
-			FilteredItemCountText = $"{MediaItems.Count} Item{(MediaItems.Count == 1 ? "" : "s")}";
-			UpdateSelectionCounter();
+			_ = StreamFilteredItemsAsync(
+				snapshot, search, favFilter, grade, mediaType, contentType, sortOption, ascending, cts.Token);
 		}
 
-		private void TryDeletePhysicalFile(MediaItem item)
+		private async Task StreamFilteredItemsAsync(
+			List<MediaItem> snapshot,
+			string searchQuery,
+			string favoriteFilter,
+			string grade,
+			string mediaType,
+			string contentType,
+			string sortOption,
+			bool ascending,
+			CancellationToken token)
 		{
 			try
 			{
-				if (item.IsImported && !string.IsNullOrWhiteSpace(item.FileName))
+				List<MediaItem> filtered = await Task.Run(() =>
 				{
-					string fullPath = !string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath)
-						? item.FilePath
-						: Path.Combine(App.PathService.GalleryDir, item.FileName);
+					token.ThrowIfCancellationRequested();
+					IEnumerable<MediaItem> query = snapshot;
 
-					if (File.Exists(fullPath))
+					if (!string.IsNullOrWhiteSpace(searchQuery))
+						query = query.Where(x => x.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+
+					if (favoriteFilter == "Favorites Only")
+						query = query.Where(x => x.IsFavorite);
+					else if (favoriteFilter == "Non-Favorites")
+						query = query.Where(x => !x.IsFavorite);
+
+					if (grade != "All")
+						query = query.Where(x => string.Equals(x.Grade, grade, StringComparison.OrdinalIgnoreCase));
+
+					if (mediaType != "All")
+						query = query.Where(x => string.Equals(x.MediaType.ToString(), mediaType, StringComparison.OrdinalIgnoreCase));
+
+					if (contentType != "All")
+						query = query.Where(x => string.Equals(x.ContentTypeDisplay, contentType, StringComparison.OrdinalIgnoreCase));
+
+					query = sortOption switch
 					{
-						File.Delete(fullPath);
-					}
+						"Date" => ascending ? query.OrderBy(x => x.CreatedDate) : query.OrderByDescending(x => x.CreatedDate),
+						"Media Type" => ascending ? query.OrderBy(x => x.MediaType) : query.OrderByDescending(x => x.MediaType),
+						"Content Type" => ascending ? query.OrderBy(x => x.ContentTypeDisplay) : query.OrderByDescending(x => x.ContentTypeDisplay),
+						_ => ascending ? query.OrderBy(x => x.Title) : query.OrderByDescending(x => x.Title)
+					};
+
+					return query.ToList();
+				}, token).ConfigureAwait(true);
+
+				if (token.IsCancellationRequested || _isDisposed)
+					return;
+
+				var initialSlice = filtered.Take(InitialChunkSize).ToList();
+				var collection = new ObservableCollection<MediaItem>(initialSlice);
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					if (token.IsCancellationRequested || _isDisposed)
+						return;
+
+					MediaItems = collection;
+					IsEmpty = filtered.Count == 0;
+					FilteredItemCountText = $"{filtered.Count} Item{(filtered.Count == 1 ? "" : "s")}";
+					UpdateSelectionCounter();
+				});
+
+				for (int i = InitialChunkSize; i < filtered.Count; i += StreamChunkSize)
+				{
+					if (token.IsCancellationRequested || _isDisposed)
+						return;
+
+					await YieldForPaintAsync().ConfigureAwait(true);
+					if (token.IsCancellationRequested || _isDisposed)
+						return;
+
+					var batch = filtered.Skip(i).Take(StreamChunkSize).ToList();
+					await Dispatcher.UIThread.InvokeAsync(() =>
+					{
+						if (token.IsCancellationRequested || _isDisposed || !ReferenceEquals(MediaItems, collection))
+							return;
+
+						foreach (var item in batch)
+							collection.Add(item);
+
+						UpdateSelectionCounter();
+					});
 				}
+			}
+			catch (OperationCanceledException)
+			{
+				// Superseded by a newer filter/sort or disposal.
+			}
+		}
+
+		#endregion
+
+		#region File Deletion / Helpers
+
+		private void TryDeletePhysicalFile(MediaItem item)
+		{
+			if (!item.IsImported)
+				return;
+
+			string? path = SafeGetFullPath(item.FilePath);
+			if (path == null || !IsInsideAnyManagedFolder(path))
+				return;
+
+			try
+			{
+				if (File.Exists(path))
+					File.Delete(path);
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[GalleryViewModel] Failed to delete physical file: {ex.Message}");
+				System.Diagnostics.Debug.WriteLine(
+					$"[GalleryViewModel] Could not delete physical file '{path}': {ex.Message}");
 			}
+		}
+
+		private bool IsInsideAnyManagedFolder(string filePath)
+		{
+			return GetManagedFolders().Any(folder => IsPathInsideDirectory(filePath, folder.Path));
 		}
 
 		private static MediaType DetermineMediaTypeFromPath(string path)
 		{
-			string ext = Path.GetExtension(path).ToLowerInvariant();
+			string extension = Path.GetExtension(path).ToLowerInvariant();
 
-			return ext switch
+			return extension switch
 			{
 				".png" or ".jpg" or ".jpeg" or ".bmp" or ".webp" or ".gif" => MediaType.Image,
 				".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" => MediaType.Video,
 				".mp3" or ".wav" or ".ogg" or ".m4a" or ".flac" => MediaType.Audio,
-				_ => MediaType.Document
+				".pdf" => MediaType.Document,
+				_ => MediaType.Unknown
 			};
 		}
 

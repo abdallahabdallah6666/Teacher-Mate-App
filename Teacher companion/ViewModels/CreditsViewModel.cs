@@ -9,92 +9,94 @@ using Teacher_companion.Services;
 
 namespace Teacher_companion.ViewModels
 {
-    public record CreditItem(string Title, string License, string Description, string Url);
+	public record CreditItem(string Title, string License, string Description, string Url);
 
-    public partial class CreditsViewModel : ViewModelBase
-    {
-        private readonly IWindowService _windowService;
+	public partial class CreditsViewModel : ViewModelBase
+	{
+		private readonly IWindowService _windowService;
 
-        [ObservableProperty]
-        private string _appVersion = "v1.0.0";
+		[ObservableProperty]
+		private string _appVersion = "v1.0.0";
 
-        public ObservableCollection<CreditItem> OpenSourceLibraries { get; } = new();
+		public ObservableCollection<CreditItem> OpenSourceLibraries { get; } = new();
 
-        public CreditsViewModel(IWindowService windowService)
-        {
-            _windowService = windowService;
+		public CreditsViewModel(IWindowService windowService)
+		{
+			_windowService = windowService;
 
-            var version = Assembly.GetExecutingAssembly().GetName().Version;
-            if (version != null)
-            {
-                AppVersion = $"v{version.Major}.{version.Minor}.{version.Build}";
-            }
+			var version = Assembly.GetExecutingAssembly().GetName().Version;
+			if (version != null)
+			{
+				AppVersion = $"v{version.Major}.{version.Minor}.{version.Build}";
+			}
 
-            LoadCreditsData();
-        }
+			LoadCreditsData();
+		}
 
-        private void LoadCreditsData()
-        {
-            OpenSourceLibraries.Add(new CreditItem(
-                "Avalonia UI",
-                "MIT License",
-                "Cross-platform XAML framework for desktop application UI.",
-                "https://avaloniaui.net"
-            ));
+		private void LoadCreditsData()
+		{
+			OpenSourceLibraries.Clear();
 
-            OpenSourceLibraries.Add(new CreditItem(
-                "QuestPDF & SkiaSharp",
-                "Community / MIT",
-                "High-performance document layout engine and 2D graphic rendering.",
-                "https://www.questpdf.com"
-            ));
+			OpenSourceLibraries.Add(new CreditItem(
+				"Avalonia UI",
+				"MIT License",
+				"Cross-platform XAML framework for desktop application UI.",
+				"https://avaloniaui.net"
+			));
 
-            OpenSourceLibraries.Add(new CreditItem(
-                "LLamaSharp",
-                "MIT License",
-                "C# bindings for local GGUF model execution and offline AI chat capabilities.",
-                "https://github.com/SciSharp/LLamaSharp"
-            ));
+			OpenSourceLibraries.Add(new CreditItem(
+				"LLamaSharp",
+				"MIT License",
+				"C# bindings for local GGUF model execution and offline AI chat capabilities.",
+				"https://github.com/SciSharp/LLamaSharp"
+			));
 
-            OpenSourceLibraries.Add(new CreditItem(
-                "PDFiumCore",
-                "BSD-3-Clause",
-                "Native PDF rasterization engine for high-speed page previews.",
-                "https://github.com/bblanchon/PDFiumCore"
-            ));
-        }
+			OpenSourceLibraries.Add(new CreditItem(
+				"PDFiumCore",
+				"BSD-3-Clause",
+				"Native PDF rasterization engine for high-speed page previews.",
+				"https://github.com/bblanchon/PDFiumCore"
+			));
 
-        [RelayCommand]
-        private void OpenUrl(string? url)
-        {
-            if (string.IsNullOrWhiteSpace(url)) return;
+			OpenSourceLibraries.Add(new CreditItem(
+				"DZ SOFTWARE STUDIO",
+				AppVersion,
+				"Creator studio behind Teacher Companion, built for Algerian primary school English educators.",
+				"https://dz-software-studio.lovable.app/"
+			));
+		}
 
-            try
-            {
-                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                {
-                    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-                }
-                else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                {
-                    Process.Start("xdg-open", url);
-                }
-                else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-                {
-                    Process.Start("open", url);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Failed to launch browser: {ex.Message}");
-            }
-        }
+		[RelayCommand]
+		private void OpenUrl(string? url)
+		{
+			if (string.IsNullOrWhiteSpace(url)) return;
 
-        [RelayCommand]
-        private void GoBack()
-        {
-            _windowService.OpenWindow<ExtraHubViewModel>();
-            _windowService.CloseCurrentWindow(this);
-        }
-    }
+			try
+			{
+				if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				{
+					Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+				}
+				else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+				{
+					Process.Start("xdg-open", url);
+				}
+				else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+				{
+					Process.Start("open", url);
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Failed to launch browser: {ex.Message}");
+			}
+		}
+
+		[RelayCommand]
+		private void GoBack()
+		{
+			_windowService.OpenWindow<ExtraHubViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}
+	}
 }

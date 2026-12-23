@@ -13,17 +13,27 @@
         <Style Selector="TextBox">
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="SelectionBrush" Value="#0284C7"/>
+            <Setter Property="SelectionForegroundBrush" Value="{DynamicResource AppTextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
         </Style>
 
         <!-- Pointer Over State -->
+        <Style Selector="TextBox:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource AppTextBrush}"/>
+        </Style>
         <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="#475569"/>
         </Style>
 
-        <!-- Focus State: Keep Background and Border Styled -->
+        <!-- Focus State: Keep Background, Foreground, Caret, and Border Styled -->
+        <Style Selector="TextBox:focus">
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource AppTextBrush}"/>
+        </Style>
         <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="#38BDF8"/>
@@ -33,9 +43,9 @@
 
     <UserControl.Resources>
         <!-- Override Avalonia's internal Theme Brushes for TextBox Text Color on Focus/Selection -->
-        <SolidColorBrush x:Key="TextControlForeground" Color="{DynamicResource AppTextBrushColor}"/>
-        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{DynamicResource AppTextBrushColor}"/>
-        <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{DynamicResource AppTextBrushColor}"/>
+        <SolidColorBrush x:Key="TextControlForeground" Color="{Binding Source={StaticResource AppTextBrush}, Path=Color, FallbackValue=#F8FAFC}"/>
+        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{Binding Source={StaticResource AppTextBrush}, Path=Color, FallbackValue=#F8FAFC}"/>
+        <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{Binding Source={StaticResource AppTextBrush}, Path=Color, FallbackValue=#F8FAFC}"/>
         <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource ControlBackgroundBrush}"/>
     </UserControl.Resources>
 
@@ -73,8 +83,10 @@
                                       Foreground="{DynamicResource AppTextBrush}" Width="13" Height="13"/>
                         </Button>
 
-                        <!-- Long Note Title TextBox -->
+                        <!-- Upper Note Title TextBox -->
                         <TextBox Grid.Column="1" Text="{Binding CurrentNoteTitle, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}"
+                                 CaretBrush="{DynamicResource AppTextBrush}"
                                  PlaceholderText="Note Title..."
                                  FontSize="13" FontWeight="Bold"
                                  Padding="8,6" VerticalContentAlignment="Center"/>
@@ -83,6 +95,8 @@
                     <!-- Big Content Field -->
                     <Border Grid.Row="1" Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="8" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="4">
                         <TextBox Text="{Binding CurrentNoteContent, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}"
+                                 CaretBrush="{DynamicResource AppTextBrush}"
                                  AcceptsReturn="True"
                                  TextWrapping="Wrap"
                                  PlaceholderText="Type note content..."

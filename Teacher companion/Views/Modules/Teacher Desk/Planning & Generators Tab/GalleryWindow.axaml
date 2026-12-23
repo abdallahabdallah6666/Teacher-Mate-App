@@ -12,7 +12,7 @@
         Icon="/Assets/app-icon.ico"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource AppTextBrush}"
-        WindowState="Maximized" 
+        WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         Width="1400" Height="750">
 
@@ -80,55 +80,55 @@
     </Window.Styles>
 
     <Grid RowDefinitions="*, 80">
-        
+
         <!-- Main Area -->
-        <Border Grid.Row="0" 
-                Margin="20,20,20,10" 
-                Background="{DynamicResource CardBackgroundBrush}" 
-                CornerRadius="12" 
-                BorderBrush="{DynamicResource BorderBrush}" 
+        <Border Grid.Row="0"
+                Margin="20,20,20,10"
+                Background="{DynamicResource CardBackgroundBrush}"
+                CornerRadius="12"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 ClipToBounds="True">
             <Grid ColumnDefinitions="260, *">
-                
+
                 <!-- Left Drawer: Filters Section -->
                 <Border Grid.Column="0" Background="{DynamicResource SurfaceBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,1,0">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
                         <StackPanel Spacing="4">
-                            
+
                             <!-- Filters Section Header -->
                             <TextBlock Text="Filters" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Bold" FontSize="16" Margin="0,0,0,12"/>
-                            
+
                             <!-- Favorite Filter -->
                             <TextBlock Text="Favorite Status" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
-                            <ComboBox ItemsSource="{Binding FavoriteFilterList}" 
-                                      SelectedItem="{Binding SelectedFavoriteFilter}" 
+                            <ComboBox ItemsSource="{Binding FavoriteFilterList}"
+                                      SelectedItem="{Binding SelectedFavoriteFilter}"
                                       Classes="FilterCombo"/>
 
                             <!-- Grade Filter -->
                             <TextBlock Text="Grade" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
-                            <ComboBox ItemsSource="{Binding GradesList}" 
-                                      SelectedItem="{Binding SelectedGrade}" 
+                            <ComboBox ItemsSource="{Binding GradesList}"
+                                      SelectedItem="{Binding SelectedGrade}"
                                       Classes="FilterCombo"/>
 
                             <!-- Media Type Filter -->
                             <TextBlock Text="Media Type" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
-                            <ComboBox ItemsSource="{Binding MediaTypesList}" 
-                                      SelectedItem="{Binding SelectedMediaType}" 
+                            <ComboBox ItemsSource="{Binding MediaTypesList}"
+                                      SelectedItem="{Binding SelectedMediaType}"
                                       Classes="FilterCombo"/>
 
                             <!-- Content Type Filter -->
                             <TextBlock Text="Content Type" Foreground="{DynamicResource SubTextBrush}" FontSize="12" FontWeight="SemiBold"/>
-                            <ComboBox ItemsSource="{Binding ContentTypesList}" 
-                                      SelectedItem="{Binding SelectedContentType}" 
+                            <ComboBox ItemsSource="{Binding ContentTypesList}"
+                                      SelectedItem="{Binding SelectedContentType}"
                                       Classes="FilterCombo"/>
 
                             <!-- Reset Filters Button -->
-                            <Button Content="Reset Filters" 
-                                    Command="{Binding ResetFiltersCommand}" 
-                                    Classes="BackBtn" 
-                                    HorizontalAlignment="Stretch" 
-                                    Height="32" 
+                            <Button Content="Reset Filters"
+                                    Command="{Binding ResetFiltersCommand}"
+                                    Classes="BackBtn"
+                                    HorizontalAlignment="Stretch"
+                                    Height="32"
                                     Margin="0,8,0,0"/>
 
                         </StackPanel>
@@ -137,52 +137,52 @@
 
                 <!-- Right Area: Content Workspace -->
                 <Grid Grid.Column="1" RowDefinitions="Auto, *">
-                    
+
                     <!-- Top Control Bar: Search, Selection & Sorting Controls -->
                     <Border Grid.Row="0" Padding="16,12" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,0,1">
                         <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto" ColumnSpacing="12">
-                            
+
                             <!-- Select All Checkbox -->
-                            <CheckBox Grid.Column="0" 
-                                      IsChecked="{Binding IsAllSelected, Mode=TwoWay}" 
-                                      Content="Select All" 
+                            <CheckBox Grid.Column="0"
+                                      IsChecked="{Binding IsAllSelected, Mode=TwoWay}"
+                                      Content="Select All"
                                       VerticalAlignment="Center"/>
 
                             <!-- Integrated Search Bar -->
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding SearchQuery, Mode=TwoWay}" 
-                                     PlaceholderText="Search media by title, tag..." 
-                                     Height="36" 
+                            <TextBox Grid.Column="1"
+                                     Text="{Binding SearchQuery, Mode=TwoWay}"
+                                     PlaceholderText="Search media by title, tag..."
+                                     Height="36"
                                      VerticalContentAlignment="Center"/>
 
                             <!-- Selection Counter -->
-                            <TextBlock Grid.Column="2" 
-                                       Text="{Binding SelectionCounterText, FallbackValue='0 selected'}" 
-                                       Foreground="{DynamicResource SubTextBrush}" 
-                                       VerticalAlignment="Center" 
-                                       FontSize="12" 
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding SelectionCounterText, FallbackValue='0 selected'}"
+                                       Foreground="{DynamicResource SubTextBrush}"
+                                       VerticalAlignment="Center"
+                                       FontSize="12"
                                        FontWeight="SemiBold"/>
 
                             <!-- Delete Selection Button (Icon-free) -->
-                            <Button Grid.Column="3" 
+                            <Button Grid.Column="3"
                                     Content="Delete Selected"
-                                    Command="{Binding DeleteSelectionCommand}" 
-                                    Classes="DangerBtn" 
-                                    Height="36" 
-                                    Padding="14,0" 
+                                    Command="{Binding DeleteSelectionCommand}"
+                                    Classes="DangerBtn"
+                                    Height="36"
+                                    Padding="14,0"
                                     ToolTip.Tip="Delete Selected Media"/>
 
                             <!-- Sort By Dropdown & Direction Toggle -->
                             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8">
-                                <ComboBox ItemsSource="{Binding SortOptionsList}" 
-                                          SelectedItem="{Binding SelectedSortOption}" 
-                                          Width="130" 
-                                          Height="36" 
+                                <ComboBox ItemsSource="{Binding SortOptionsList}"
+                                          SelectedItem="{Binding SelectedSortOption}"
+                                          Width="130"
+                                          Height="36"
                                           VerticalAlignment="Center"/>
-                                <Button Command="{Binding ToggleSortDirectionCommand}" 
-                                        Classes="BackBtn" 
-                                        Width="36" Height="36" 
-                                        Padding="0" 
+                                <Button Command="{Binding ToggleSortDirectionCommand}"
+                                        Classes="BackBtn"
+                                        Width="36" Height="36"
+                                        Padding="0"
                                         ToolTip.Tip="Toggle Sort Direction (Ascending / Descending)">
                                     <Viewbox Width="16" Height="16">
                                         <Path Data="{Binding SortDirectionIconData}" Fill="{DynamicResource AppTextBrush}" Stretch="Uniform"/>
@@ -193,10 +193,21 @@
                     </Border>
 
                     <!-- Middle Workspace: Scrollable Grid of Media Cards (No horizontal scrollbar) -->
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="12">
+                    <ScrollViewer x:Name="GalleryScrollViewer"
+                                  Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto"
+                                  ScrollChanged="GalleryScrollViewer_ScrollChanged"
+                                  Padding="12">
                         <Panel>
-                            <!-- Empty State Container -->
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" IsVisible="{Binding IsEmpty}">
+                            <!-- Empty State Container (hidden while loading) -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                                <StackPanel.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsEmpty"/>
+                                        <Binding Path="!IsLoading"/>
+                                    </MultiBinding>
+                                </StackPanel.IsVisible>
                                 <TextBlock Text="No media found" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
                                 <TextBlock Text="Try adjusting your search queries or clearing your active filters." Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center"/>
                                 <Button Content="Clear All Filters" Command="{Binding ResetFiltersCommand}" Classes="BackBtn" HorizontalAlignment="Center" Margin="0,8,0,0"/>
@@ -212,19 +223,19 @@
 
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="175" Height="230" Margin="6" 
-                                                Background="{DynamicResource SurfaceBackgroundBrush}" 
-                                                BorderBrush="{DynamicResource ControlBorderBrush}" 
-                                                BorderThickness="1" 
-                                                CornerRadius="10" 
+                                        <Border Width="175" Height="230" Margin="6"
+                                                Background="{DynamicResource SurfaceBackgroundBrush}"
+                                                BorderBrush="{DynamicResource ControlBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
                                                 ClipToBounds="True">
                                             <!-- Entire Card Clickable to Trigger Play / Open Media -->
-                                            <Button Command="{Binding $parent[ItemsControl].DataContext.SelectMediaItemCommand}" 
-                                                    CommandParameter="{Binding}" 
-                                                    HorizontalAlignment="Stretch" 
-                                                    VerticalAlignment="Stretch" 
-                                                    Padding="0" 
-                                                    BorderThickness="0" 
+                                            <Button Command="{Binding $parent[ItemsControl].DataContext.SelectMediaItemCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    HorizontalAlignment="Stretch"
+                                                    VerticalAlignment="Stretch"
+                                                    Padding="0"
+                                                    BorderThickness="0"
                                                     Background="Transparent">
 
                                                 <Button.Template>
@@ -234,7 +245,7 @@
                                                 </Button.Template>
 
                                                 <Grid RowDefinitions="*, Auto">
-                                                    
+
                                                     <!-- Card Preview Section -->
                                                     <Panel Grid.Row="0" Background="#1E293B">
                                                         <!-- Image Thumbnail -->
@@ -256,21 +267,21 @@
                                                         </Viewbox>
 
                                                         <!-- Favorite Button in Top-Left Corner -->
-                                                        <Button Command="{Binding $parent[ItemsControl].DataContext.ToggleFavoriteCommand}" 
-                                                                CommandParameter="{Binding .}" 
-                                                                Classes="CardActionBtn" 
-                                                                HorizontalAlignment="Left" 
-                                                                VerticalAlignment="Top" 
-                                                                Margin="8" 
+                                                        <Button Command="{Binding $parent[ItemsControl].DataContext.ToggleFavoriteCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                Classes="CardActionBtn"
+                                                                HorizontalAlignment="Left"
+                                                                VerticalAlignment="Top"
+                                                                Margin="8"
                                                                 ToolTip.Tip="Toggle Favorite">
                                                             <TextBlock Text="{Binding FavoriteIcon}" Foreground="#F59E0B" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                                         </Button>
 
                                                         <!-- Selection Checkbox in Top-Right Corner (Aligned with Star) -->
-                                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" 
-                                                                  HorizontalAlignment="Right" 
-                                                                  VerticalAlignment="Top" 
-                                                                  Margin="8" 
+                                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Right"
+                                                                  VerticalAlignment="Top"
+                                                                  Margin="8"
                                                                   ZIndex="5"/>
 
                                                         <!-- Type Badge -->
@@ -286,12 +297,12 @@
                                                                 <TextBlock Text="{Binding Title}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"/>
                                                                 <TextBlock Text="{Binding DetailsText}" Foreground="{DynamicResource SubTextBrush}" FontSize="10"/>
                                                             </StackPanel>
-                                                            
+
                                                             <!-- Card Actions: Icon-Only Edit & Delete in Bottom Right -->
                                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
                                                                 <!-- Edit Button (Icon Only) -->
-                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.EditMediaCommand}" 
-                                                                        CommandParameter="{Binding .}" 
+                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.EditMediaCommand}"
+                                                                        CommandParameter="{Binding .}"
                                                                         Classes="BackBtn" Width="24" Height="24" Padding="0" ToolTip.Tip="Edit Media">
                                                                     <Viewbox Width="11" Height="11">
                                                                         <Path Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" Fill="{DynamicResource AppTextBrush}"/>
@@ -299,8 +310,8 @@
                                                                 </Button>
 
                                                                 <!-- Delete Button (Icon Only) -->
-                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.DeleteMediaCommand}" 
-                                                                        CommandParameter="{Binding .}" 
+                                                                <Button Command="{Binding $parent[ItemsControl].DataContext.DeleteMediaCommand}"
+                                                                        CommandParameter="{Binding .}"
                                                                         Classes="BackBtn" Width="24" Height="24" Padding="0" ToolTip.Tip="Delete Media">
                                                                     <Viewbox Width="11" Height="11">
                                                                         <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" Fill="#EF4444"/>
@@ -315,6 +326,35 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <!-- Centered Loading Bar Overlay -->
+                            <Border IsVisible="{Binding IsLoading}"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    ZIndex="20">
+                                <Border Width="380"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource SurfaceBackgroundBrush}"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="24">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Text="{Binding LoadingStatusText}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   HorizontalAlignment="Center"/>
+                                        <ProgressBar Minimum="0"
+                                                     Maximum="100"
+                                                     Value="{Binding LoadingProgress}"
+                                                     Height="8"
+                                                     CornerRadius="4"/>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
                         </Panel>
                     </ScrollViewer>
                 </Grid>
@@ -326,9 +366,9 @@
             <Grid ColumnDefinitions="Auto, *, Auto">
                 <!-- Back Button -->
                 <Button Grid.Column="0"
-                        Command="{Binding GoBackCommand}" 
-                        Classes="BackBtn" 
-                        Width="46" 
+                        Command="{Binding GoBackCommand}"
+                        Classes="BackBtn"
+                        Width="46"
                         Height="46"
                         ToolTip.Tip="Go Back"
                         VerticalAlignment="Center">
@@ -351,17 +391,17 @@
 
         <!-- 1. IMPORT MEDIA MODAL -->
         <Grid Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsImportModalOpen}" Background="#80000000">
-            <Border Width="450" 
-                    HorizontalAlignment="Center" 
-                    VerticalAlignment="Center" 
-                    Background="{DynamicResource SurfaceBackgroundBrush}" 
-                    BorderBrush="{DynamicResource ControlBorderBrush}" 
-                    BorderThickness="1" 
-                    CornerRadius="12" 
+            <Border Width="450"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBackgroundBrush}"
+                    BorderBrush="{DynamicResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
                     Padding="24">
                 <StackPanel Spacing="16">
                     <TextBlock Text="Import Media" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    
+
                     <!-- File Path Selection -->
                     <StackPanel Spacing="6">
                         <TextBlock Text="File Path" FontSize="12" Foreground="{DynamicResource SubTextBrush}" FontWeight="SemiBold"/>
@@ -400,13 +440,13 @@
 
         <!-- 2. EDIT MEDIA MODAL -->
         <Grid Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsEditModalOpen}" Background="#80000000">
-            <Border Width="450" 
-                    HorizontalAlignment="Center" 
-                    VerticalAlignment="Center" 
-                    Background="{DynamicResource SurfaceBackgroundBrush}" 
-                    BorderBrush="{DynamicResource ControlBorderBrush}" 
-                    BorderThickness="1" 
-                    CornerRadius="12" 
+            <Border Width="450"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBackgroundBrush}"
+                    BorderBrush="{DynamicResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
                     Padding="24">
                 <StackPanel Spacing="16">
                     <TextBlock Text="Edit Media Details" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
@@ -441,12 +481,12 @@
         <!-- 3. PREVIEW MEDIA MODAL -->
         <Grid Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsPreviewModalOpen}" Background="#80000000" ZIndex="100">
             <Border Width="1100" Height="700"
-                    HorizontalAlignment="Center" 
-                    VerticalAlignment="Center" 
-                    Background="{DynamicResource SurfaceBackgroundBrush}" 
-                    BorderBrush="{DynamicResource ControlBorderBrush}" 
-                    BorderThickness="1" 
-                    CornerRadius="12" 
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBackgroundBrush}"
+                    BorderBrush="{DynamicResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
                     Padding="16"
                     DataContext="{Binding PreviewViewModel}">
                 <Grid>
@@ -459,9 +499,9 @@
                     </Panel>
 
                     <!-- Top-Right Red Close (X) Button -->
-                    <Button Command="{Binding $parent[Window].DataContext.ClosePreviewModalCommand}" 
-                            HorizontalAlignment="Right" 
-                            VerticalAlignment="Top" 
+                    <Button Command="{Binding $parent[Window].DataContext.ClosePreviewModalCommand}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
                             Margin="4"
                             Width="32" Height="32"
                             CornerRadius="16"

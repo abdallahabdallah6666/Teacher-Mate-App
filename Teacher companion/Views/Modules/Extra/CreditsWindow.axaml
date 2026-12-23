@@ -16,7 +16,7 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
-        <!-- Card Style for Open Source Libraries & Developer Card -->
+        <!-- Card Style for Open Source Libraries & Studio Card -->
         <Style Selector="Border.LibCard">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
@@ -28,6 +28,21 @@
         <Style Selector="Border.LibCard:pointerover">
             <Setter Property="BorderBrush" Value="#334155"/>
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+        </Style>
+
+        <!-- Clickable Studio Link Button Style -->
+        <Style Selector="Button.WebsiteLink">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.WebsiteLink:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.WebsiteLink:pointerover TextBlock">
+            <Setter Property="TextDecorations" Value="Underline"/>
         </Style>
 
         <!-- Floating Back Button Style -->
@@ -121,21 +136,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 3. QuestPDF -->
-                <Border Classes="LibCard">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="QuestPDF" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}"/>
-                            <TextBlock Text="Fluent API engine used for generating printable worksheets and document layouts." 
-                                       FontSize="13" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Border Grid.Column="1" Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
-                            <TextBlock Text="Community License" FontSize="11" Foreground="#38BDF8"/>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <!-- 4. PDFiumCore & SkiaSharp -->
+                <!-- 3. PDFiumCore & SkiaSharp -->
                 <Border Classes="LibCard">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Spacing="4">
@@ -149,18 +150,26 @@
                     </Grid>
                 </Border>
 
-                <!-- 5. Developer / Creator Ownership Card -->
+                <!-- 4. Creator Studio Card -->
                 <Border Classes="LibCard">
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Designed &amp; Developed by Abdallah Bourrich" 
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="DZ SOFTWARE STUDIO" 
                                        FontSize="18" 
                                        FontWeight="Bold" 
                                        Foreground="{DynamicResource AppTextBrush}"/>
-                            <TextBlock Text="Engineered specifically for Algerian primary school English educators (Grades 3AP, 4AP, and 5AP)." 
+                            <TextBlock Text="Creator studio behind Teacher Mate, built for Algerian primary school English educators (Grades 3AP, 4AP, and 5AP)." 
                                        FontSize="13" 
                                        Foreground="{DynamicResource SubTextBrush}" 
                                        TextWrapping="Wrap"/>
+                            <Button Classes="WebsiteLink"
+                                    Command="{Binding OpenUrlCommand}"
+                                    CommandParameter="https://dz-software-studio.lovable.app/">
+                                <TextBlock Text="https://dz-software-studio.lovable.app/"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="#38BDF8"/>
+                            </Button>
                         </StackPanel>
 
                         <Border Grid.Column="1" 
@@ -168,33 +177,7 @@
                                 CornerRadius="4" 
                                 Padding="8,4" 
                                 VerticalAlignment="Center">
-                            <TextBlock Text="v1.0.0 (2026)" 
-                                       FontSize="11" 
-                                       Foreground="#38BDF8"/>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <!-- 6. Funding & Management Card -->
-                <Border Classes="LibCard">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Funding &amp; Management by Bourrich Abderrahamane" 
-                                       FontSize="18" 
-                                       FontWeight="Bold" 
-                                       Foreground="{DynamicResource AppTextBrush}"/>
-                            <TextBlock Text="Project oversight, operational support, and resource sponsorship." 
-                                       FontSize="13" 
-                                       Foreground="{DynamicResource SubTextBrush}" 
-                                       TextWrapping="Wrap"/>
-                        </StackPanel>
-
-                        <Border Grid.Column="1" 
-                                Background="{DynamicResource ControlBackgroundBrush}" 
-                                CornerRadius="4" 
-                                Padding="8,4" 
-                                VerticalAlignment="Center">
-                            <TextBlock Text="Management" 
+                            <TextBlock Text="Creator Studio" 
                                        FontSize="11" 
                                        Foreground="#38BDF8"/>
                         </Border>
