@@ -161,15 +161,32 @@ namespace Teacher_companion.Services
 
 		private object CreateViewModelInstance(Type viewModelType)
 		{
+			// Prefer (IWindowService, IErrorOverlayService) when available
+			var twoArgCtor = viewModelType.GetConstructor(
+				new[] { typeof(IWindowService), typeof(IErrorOverlayService) });
+
+			if (twoArgCtor != null)
+			{
+				return twoArgCtor.Invoke(new object[] { this, _errorOverlayService });
+			}
+
+			// Fallback to (IWindowService) for ViewModels without overlay injection
+			var oneArgCtor = viewModelType.GetConstructor(new[] { typeof(IWindowService) });
+			if (oneArgCtor != null)
+			{
+				return oneArgCtor.Invoke(new object[] { this });
+			}
+
 			try
 			{
-				return Activator.CreateInstance(viewModelType, this)
+				return Activator.CreateInstance(viewModelType, this, _errorOverlayService)
 					?? throw new InvalidOperationException($"Failed to create an instance of {viewModelType.Name}.");
 			}
 			catch (MissingMethodException ex)
 			{
 				throw new InvalidOperationException(
-					$"ViewModel '{viewModelType.Name}' does not have a constructor accepting '{nameof(IWindowService)}'.", ex);
+					$"ViewModel '{viewModelType.Name}' does not have a compatible constructor accepting '{nameof(IWindowService)}' (and optional '{nameof(IErrorOverlayService)}').",
+					ex);
 			}
 		}
 

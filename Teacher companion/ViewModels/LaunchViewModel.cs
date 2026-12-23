@@ -9,7 +9,7 @@ using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
-{
+{ 
 	public partial class LaunchViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;

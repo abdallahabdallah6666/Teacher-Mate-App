@@ -13,7 +13,7 @@ namespace Teacher_companion.ViewModels
 
 	public partial class CreditsViewModel : ViewModelBase
 	{
-		private readonly IWindowService _windowService;
+		private readonly WindowService _windowService;
 		private readonly IErrorOverlayService _errorOverlay;
 
 		[ObservableProperty]
@@ -22,7 +22,7 @@ namespace Teacher_companion.ViewModels
 		public ObservableCollection<CreditItem> OpenSourceLibraries { get; } = new();
 
 		public CreditsViewModel(
-			IWindowService windowService,
+			WindowService windowService,
 			IErrorOverlayService? errorOverlay = null)
 		{
 			_windowService = windowService;
