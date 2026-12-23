@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Teacher_companion.Services;
 
 namespace Teacher_companion.Views
 {
@@ -7,6 +8,7 @@ namespace Teacher_companion.Views
 		public LaunchWindow()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 		}
 	}
 }

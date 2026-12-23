@@ -2,12 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Teacher_companion.Controls.ErrorOverlay"
              IsVisible="False">
-    <Grid Background="#A6000000">
+    <Grid Background="{DynamicResource OverlayBrush}">
         <Border Width="440"
                 Padding="24"
                 CornerRadius="14"
-                Background="#1E293B"
-                BorderBrush="#334155"
+                Background="{DynamicResource SurfaceBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
@@ -35,7 +35,7 @@
                                Text="Notice"
                                FontSize="18"
                                FontWeight="SemiBold"
-                               Foreground="#F8FAFC"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
                                VerticalAlignment="Center"/>
                 </Grid>
 
@@ -44,16 +44,18 @@
                            TextWrapping="Wrap"
                            FontSize="14"
                            LineHeight="20"
-                           Foreground="#CBD5E1"/>
+                           Foreground="{DynamicResource AppTextBrush}"/>
 
                 <!-- Collapsible technical details -->
                 <Expander x:Name="DetailsExpander"
                           Header="Technical details"
                           IsVisible="False"
                           HorizontalAlignment="Stretch"
-                          Foreground="#94A3B8">
+                          Foreground="{DynamicResource SubTextBrush}">
                     <StackPanel Spacing="8" Margin="0,8,0,0">
-                        <Border Background="#0F172A"
+                        <Border Background="{DynamicResource InfoPanelBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
+                                BorderThickness="1"
                                 CornerRadius="8"
                                 Padding="10">
                             <TextBox x:Name="DetailsText"
@@ -62,7 +64,7 @@
                                      MaxHeight="120"
                                      BorderThickness="0"
                                      Background="Transparent"
-                                     Foreground="#94A3B8"
+                                     Foreground="{DynamicResource SubTextBrush}"
                                      FontFamily="Consolas, monospace"
                                      FontSize="12"/>
                         </Border>
@@ -71,6 +73,9 @@
                                 FontSize="12"
                                 Padding="10,4"
                                 HorizontalAlignment="Right"
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Foreground="{DynamicResource TextControlForeground}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
                                 Click="OnCopyDetailsClick"/>
                     </StackPanel>
                 </Expander>
@@ -96,8 +101,10 @@
                                 Content="Shut Down"
                                 MinWidth="104"
                                 HorizontalContentAlignment="Center"
-                                Foreground="#FCA5A5"
-                                Background="#33EF4444"
+                                Foreground="{DynamicResource DangerBrush}"
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                BorderBrush="{DynamicResource DangerBrush}"
+                                BorderThickness="1"
                                 Click="OnShutDownClick"/>
                         <Button x:Name="RetryButton"
                                 Content="Retry"

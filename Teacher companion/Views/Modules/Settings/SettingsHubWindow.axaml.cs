@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using System;
+using Teacher_companion.Services;
 
 namespace Teacher_companion
 {
@@ -9,6 +10,7 @@ namespace Teacher_companion
 		public SettingsHubWindow()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 
 			// Hook into the DataContext life cycle
 			DataContextChanged += OnDataContextChanged;

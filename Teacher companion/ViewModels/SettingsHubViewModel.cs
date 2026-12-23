@@ -1,59 +1,80 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using Teacher_companion.Services;
 using System;
+using System.Diagnostics;
 
 namespace Teacher_companion.ViewModels;
 
 public partial class SettingsHubViewModel : ViewModelBase
 {
-    private readonly IWindowService _windowService;
+	private readonly IWindowService _windowService;
+	private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
 
-    public SettingsHubViewModel(IWindowService windowService)
-    {
-        _windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
-    }
+	public SettingsHubViewModel(IWindowService windowService)
+	{
+		_windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
+	}
 
-    // --- Back Navigation Command ---
-    [RelayCommand]
-    private void GoBackToLaunch()
-    {
-        _windowService.OpenWindow<LaunchViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+	// --- Back Navigation Command ---
+	[RelayCommand]
+	private void GoBackToLaunch()
+		=> Navigate(() =>
+		{
+			_windowService.OpenWindow<LaunchViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}, "Could not return to the launch screen.");
 
-    // --- Navigation Commands for Each Menu Item ---
-    [RelayCommand]
-    private void OpenGeneralSettings()
-    {
-        _windowService.OpenWindow<GeneralSettingsViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+	// --- Navigation Commands for Each Menu Item ---
+	[RelayCommand]
+	private void OpenGeneralSettings()
+		=> Navigate(() =>
+		{
+			_windowService.OpenWindow<GeneralSettingsViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}, "Could not open General settings.");
 
-    [RelayCommand]
-    private void OpenSessionSettings()
-    {
-        _windowService.OpenWindow<AccountSettingsViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+	[RelayCommand]
+	private void OpenSessionSettings()
+		=> Navigate(() =>
+		{
+			_windowService.OpenWindow<AccountSettingsViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}, "Could not open Account settings.");
 
-    [RelayCommand]
-    private void OpenSecuritySettings()
-    {
-        _windowService.OpenWindow<SecuritySettingsViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+	[RelayCommand]
+	private void OpenSecuritySettings()
+		=> Navigate(() =>
+		{
+			_windowService.OpenWindow<SecuritySettingsViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}, "Could not open Security settings.");
 
-    [RelayCommand]
-    private void OpenStorageSettings()
-    {
-        _windowService.OpenWindow<StorageSettingsViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+	[RelayCommand]
+	private void OpenStorageSettings()
+		=> Navigate(() =>
+		{
+			_windowService.OpenWindow<StorageSettingsViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}, "Could not open Storage settings.");
 
-    [RelayCommand]
-    private void OpenDataManagementSettings()
-    {
-        _windowService.OpenWindow<DataManagementSettingsViewModel>();
-        _windowService.CloseCurrentWindow(this);
-    }
+	[RelayCommand]
+	private void OpenDataManagementSettings()
+		=> Navigate(() =>
+		{
+			_windowService.OpenWindow<DataManagementSettingsViewModel>();
+			_windowService.CloseCurrentWindow(this);
+		}, "Could not open Data management settings.");
+
+	private void Navigate(Action action, string message)
+	{
+		try
+		{
+			action();
+		}
+		catch (Exception ex)
+		{
+			Debug.WriteLine($"Settings navigation failed: {ex.Message}");
+			_errorOverlay.ShowNotice(message, ex.ToString(), "Navigation Notice");
+		}
+	}
 }

@@ -14,6 +14,7 @@ namespace Teacher_companion.ViewModels
 	public partial class CreditsViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
 
 		[ObservableProperty]
 		private string _appVersion = "v1.0.0";
@@ -89,6 +90,10 @@ namespace Teacher_companion.ViewModels
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to launch browser: {ex.Message}");
+				_errorOverlay.ShowNotice(
+					$"Could not open the link in your browser: {url}",
+					ex.ToString(),
+					"Browser Notice");
 			}
 		}
 
