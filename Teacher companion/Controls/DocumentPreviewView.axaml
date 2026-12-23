@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Teacher_companion.Controls.DocumentPreviewView">
-
+    
     <UserControl.Styles>
         <Style Selector="Button.BackBtn">
             <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>

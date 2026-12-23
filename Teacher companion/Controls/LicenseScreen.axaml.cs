@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Teacher_companion.Services;
 
 namespace Teacher_companion
 {
@@ -9,6 +10,7 @@ namespace Teacher_companion
 		public LicenseScreen()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 		}
 	}
 }

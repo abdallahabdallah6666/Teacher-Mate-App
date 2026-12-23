@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Teacher_companion.Controls.ImagePreviewView">
-
+    
     <Grid RowDefinitions="Auto, *, Auto" Margin="16" RowSpacing="12">
         
         <!-- Top Title Bar -->
