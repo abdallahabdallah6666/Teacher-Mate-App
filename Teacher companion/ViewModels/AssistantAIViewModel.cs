@@ -20,6 +20,7 @@ namespace Teacher_companion.ViewModels
 	public partial class AssistantAIViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
+		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
 		private CancellationTokenSource? _cts;
 
 		[ObservableProperty]
@@ -44,9 +45,14 @@ namespace Teacher_companion.ViewModels
 				catch (Exception ex)
 				{
 					System.Diagnostics.Debug.WriteLine($"[AI Warmup Error] {ex.Message}");
+					_errorOverlay.ShowNotice(
+						"Local AI model warm-up failed. It will retry when you send a message.",
+						ex.ToString(),
+						"AI Warm-up Notice");
 				}
 			});
 		}
+
 
 		[RelayCommand]
 		private async Task SendMessageAsync()
@@ -72,6 +78,7 @@ namespace Teacher_companion.ViewModels
 			// 2. Set thinking state and set up cancellation
 			IsThinking = true;
 			_cts = new CancellationTokenSource();
+			var token = _cts.Token;
 
 			// 3. Prepare AI Response Message Container
 			var aiMessage = new ChatMessageModel
@@ -137,8 +144,12 @@ namespace Teacher_companion.ViewModels
 					catch (Exception dbEx)
 					{
 						System.Diagnostics.Debug.WriteLine($"[Database Search Error] {dbEx.Message}");
+						_errorOverlay.ShowNotice(
+							"Could not search the manual guides in the database. Continuing without context.",
+							dbEx.ToString(),
+							"Search Notice");
 					}
-				}, _cts.Token);
+				}, token);
 
 				// 5. Construct a structured, hallucination-proof RAG prompt
 				string structuredPrompt;
@@ -165,10 +176,10 @@ Answer:";
 				var sb = new StringBuilder();
 
 				// 6. Stream response tokens safely into the UI (stateless query)
-				await foreach (var token in LocalSmolLmAIService.Instance
-					.GenerateContentStreamAsync(structuredPrompt, null, _cts.Token))
+				await foreach (var streamToken in LocalSmolLmAIService.Instance
+					.GenerateContentStreamAsync(structuredPrompt, null, token))
 				{
-					sb.Append(token);
+					sb.Append(streamToken);
 					string updatedText = sb.ToString();
 
 					Dispatcher.UIThread.Post(() =>
@@ -190,6 +201,11 @@ Answer:";
 				{
 					aiMessage.Text = $"Error: {ex.Message}";
 				});
+
+				_errorOverlay.ShowNotice(
+					"The AI assistant could not finish generating a response.",
+					ex.ToString(),
+					"AI Generation Error");
 			}
 			finally
 			{

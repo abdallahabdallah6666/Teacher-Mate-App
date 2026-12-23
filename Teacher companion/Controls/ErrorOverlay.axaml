@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Teacher_companion.Controls.ErrorOverlay"
+             IsVisible="False">
+    <Grid Background="#A6000000">
+        <Border Width="440"
+                Padding="24"
+                CornerRadius="14"
+                Background="#1E293B"
+                BorderBrush="#334155"
+                BorderThickness="1"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                BoxShadow="0 20 40 0 #66000000">
+            <StackPanel Spacing="16">
+
+                <!-- Header -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border x:Name="AccentBadge"
+                            Width="36"
+                            Height="36"
+                            CornerRadius="10"
+                            Background="#33F59E0B"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="AccentIcon"
+                                   Text="!"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="#F59E0B"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock x:Name="TitleText"
+                               Grid.Column="1"
+                               Text="Notice"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="#F8FAFC"
+                               VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Main message -->
+                <TextBlock x:Name="MessageText"
+                           TextWrapping="Wrap"
+                           FontSize="14"
+                           LineHeight="20"
+                           Foreground="#CBD5E1"/>
+
+                <!-- Collapsible technical details -->
+                <Expander x:Name="DetailsExpander"
+                          Header="Technical details"
+                          IsVisible="False"
+                          HorizontalAlignment="Stretch"
+                          Foreground="#94A3B8">
+                    <StackPanel Spacing="8" Margin="0,8,0,0">
+                        <Border Background="#0F172A"
+                                CornerRadius="8"
+                                Padding="10">
+                            <TextBox x:Name="DetailsText"
+                                     IsReadOnly="True"
+                                     TextWrapping="Wrap"
+                                     MaxHeight="120"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Foreground="#94A3B8"
+                                     FontFamily="Consolas, monospace"
+                                     FontSize="12"/>
+                        </Border>
+                        <Button x:Name="CopyButton"
+                                Content="Copy details"
+                                FontSize="12"
+                                Padding="10,4"
+                                HorizontalAlignment="Right"
+                                Click="OnCopyDetailsClick"/>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Action buttons -->
+                <Grid>
+                    <!-- Notice mode: OK only -->
+                    <Button x:Name="OkButton"
+                            Content="OK"
+                            MinWidth="96"
+                            HorizontalAlignment="Right"
+                            HorizontalContentAlignment="Center"
+                            Classes="accent"
+                            Click="OnOkClick"/>
+
+                    <!-- Blocking mode: Shut Down / Retry -->
+                    <StackPanel x:Name="BlockingButtons"
+                                Orientation="Horizontal"
+                                Spacing="10"
+                                HorizontalAlignment="Right"
+                                IsVisible="False">
+                        <Button x:Name="ShutDownButton"
+                                Content="Shut Down"
+                                MinWidth="104"
+                                HorizontalContentAlignment="Center"
+                                Foreground="#FCA5A5"
+                                Background="#33EF4444"
+                                Click="OnShutDownClick"/>
+                        <Button x:Name="RetryButton"
+                                Content="Retry"
+                                MinWidth="104"
+                                HorizontalContentAlignment="Center"
+                                Classes="accent"
+                                Click="OnRetryClick"/>
+                    </StackPanel>
+                </Grid>
+
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

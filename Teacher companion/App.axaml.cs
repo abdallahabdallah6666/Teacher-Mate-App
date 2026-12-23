@@ -35,6 +35,7 @@ namespace Teacher_companion
 		public static ISettingsApplierService SettingsApplierService { get; private set; } = null!;
 		public static IPathService PathService { get; private set; } = null!;
 		public static LibVLCSharp.Shared.LibVLC? SharedLibVLC { get; private set; }
+		public static IErrorOverlayService ErrorOverlay => ErrorOverlayService.Instance;
 
 		#endregion
 
@@ -62,6 +63,8 @@ namespace Teacher_companion
 
 		public override void OnFrameworkInitializationCompleted()
 		{
+			RegisterGlobalCrashHandlers();
+
 			LicenseSeat.LicenseSeat.Configure("pk_live_L6GVWQ2PKsVciA6kTLyDqnUFbu1Zh1aVw", "teacher-mate", options =>
 			{
 				options.AutoValidateInterval = TimeSpan.FromHours(1);
@@ -78,30 +81,45 @@ namespace Teacher_companion
 				_ = Task.Run(async () =>
 				{
 					// Core Database & Path Setup
-					DbContext = new AppDbContext();
-					try
+					var dbReady = await ErrorOverlay.RunWithBlockingRetryAsync(async () =>
 					{
-						DbContext.Database.EnsureCreated();
-					}
-					catch (Exception ex)
+						DbContext?.Dispose();
+						DbContext = new AppDbContext();
+						await DbContext.Database.EnsureCreatedAsync();
+					}, "Unable to initialize the Teacher Mate database.");
+
+					if (!dbReady)
 					{
-						Debug.WriteLine($"Database initialization failed: {ex.Message}");
+						await ShutdownFromStartupAsync(desktop, splashScreen);
+						return;
 					}
 
-					PathService = new PathService();
-					PathService.InitializeStorage();
+					var pathsReady = await ErrorOverlay.RunWithBlockingRetryAsync(() =>
+					{
+						PathService = new PathService();
+						PathService.InitializeStorage();
+						return Task.CompletedTask;
+					}, "Unable to prepare local storage folders.");
+
+					if (!pathsReady)
+					{
+						await ShutdownFromStartupAsync(desktop, splashScreen);
+						return;
+					}
 
 					SettingsService = new SettingsService(DbContext);
 					SettingsApplierService = new SettingsApplierService();
 
 					GeneralSettingsModel? initialSettings = null;
-					try
+					var settingsLoaded = await ErrorOverlay.RunWithBlockingRetryAsync(async () =>
 					{
 						initialSettings = await SettingsService.GetSettingsAsync();
-					}
-					catch (Exception ex)
+					}, "Unable to load application settings from the database.");
+
+					if (!settingsLoaded)
 					{
-						Debug.WriteLine($"Failed to load initial settings from DB: {ex.Message}");
+						await ShutdownFromStartupAsync(desktop, splashScreen);
+						return;
 					}
 
 					if (initialSettings != null)
@@ -130,6 +148,7 @@ namespace Teacher_companion
 						catch (Exception ex)
 						{
 							Debug.WriteLine($"Guide indexing failed: {ex.Message}");
+							ErrorOverlay.ShowNotice("Guide indexing could not finish.", ex.ToString());
 						}
 
 						try
@@ -140,6 +159,7 @@ namespace Teacher_companion
 						catch (Exception ex)
 						{
 							Debug.WriteLine($"Account service load failed: {ex.Message}");
+							ErrorOverlay.ShowNotice("Account profile could not be loaded.", ex.ToString());
 						}
 					});
 
@@ -179,6 +199,7 @@ namespace Teacher_companion
 								catch (Exception ex)
 								{
 									Debug.WriteLine($"Startup seeding failed: {ex.Message}");
+									ErrorOverlay.ShowNotice("Default starter data could not be seeded.", ex.ToString());
 								}
 							});
 						}
@@ -242,6 +263,42 @@ namespace Teacher_companion
 
 		#endregion
 
+		#region Error Handling & Shutdown
+
+		private static void RegisterGlobalCrashHandlers()
+		{
+			AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+			{
+				var ex = e.ExceptionObject as Exception;
+				Debug.WriteLine($"Unhandled AppDomain exception: {ex}");
+				ErrorOverlay.ShowNotice(
+					"An unexpected background error occurred.",
+					ex?.ToString() ?? e.ExceptionObject?.ToString());
+			};
+
+			TaskScheduler.UnobservedTaskException += (_, e) =>
+			{
+				Debug.WriteLine($"Unobserved task exception: {e.Exception}");
+				ErrorOverlay.ShowNotice(
+					"A background task failed without being awaited.",
+					e.Exception.ToString());
+				e.SetObserved();
+			};
+		}
+
+		private static async Task ShutdownFromStartupAsync(
+			IClassicDesktopStyleApplicationLifetime desktop,
+			SplashScreenView splashScreen)
+		{
+			await Dispatcher.UIThread.InvokeAsync(() =>
+			{
+				splashScreen.Close();
+				desktop.Shutdown(1);
+			});
+		}
+
+		#endregion
+
 		#region Services and Startup Routing
 
 		private async Task<bool> CheckLicenseStatusAsync()
@@ -281,6 +338,7 @@ namespace Teacher_companion
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"License check error: {ex.Message}");
+				ErrorOverlay.ShowNotice("License validation encountered an error.", ex.ToString());
 				return false;
 			}
 		}
@@ -294,6 +352,7 @@ namespace Teacher_companion
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to clear local license: {ex.Message}");
+				ErrorOverlay.ShowNotice("Could not clear an invalid local license file.", ex.ToString());
 			}
 		}
 
@@ -307,6 +366,7 @@ namespace Teacher_companion
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"NotificationService initialization failed: {ex.Message}");
+				ErrorOverlay.ShowNotice("Notifications could not be initialized.", ex.ToString());
 			}
 		}
 
@@ -321,6 +381,7 @@ namespace Teacher_companion
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Auto-backup failed safely: {ex.Message}");
+				ErrorOverlay.ShowNotice("Automatic backup could not run.", ex.ToString());
 			}
 		}
 
@@ -347,6 +408,7 @@ namespace Teacher_companion
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Startup update check failed safely: {ex.Message}");
+				ErrorOverlay.ShowNotice("Update check failed.", ex.ToString());
 			}
 		}
 
@@ -363,6 +425,7 @@ namespace Teacher_companion
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"LibVLC pre-heating ignored: {ex.Message}");
+				ErrorOverlay.ShowNotice("Media player warm-up failed; audio/video will initialize on demand.", ex.ToString());
 			}
 		}
 
