@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Teacher_companion.ViewModels"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
         x:Class="Teacher_companion.SchoolTextBooks"
         x:DataType="vm:SchoolTextBooksViewModel"
@@ -369,5 +370,11 @@
                 </StackPanel>
             </Border>
         </Grid>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay"
+                               Grid.Row="0"
+                               Grid.RowSpan="2"
+                               ZIndex="2000" />
     </Grid>
 </Window>

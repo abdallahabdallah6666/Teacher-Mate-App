@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Teacher_companion.Services;
 using Teacher_companion.ViewModels;
 
 namespace Teacher_companion
@@ -10,6 +11,7 @@ namespace Teacher_companion
 		public Lessons()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 		}
 
 		private void OnImageDoubleTapped(object? sender, TappedEventArgs e)

@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Teacher_companion"
         xmlns:conv="clr-namespace:Teacher_companion.Services"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         mc:Ignorable="d"
         d:DesignWidth="1000"
         d:DesignHeight="650"
@@ -1156,6 +1157,9 @@
             </Grid>
 
         </Grid>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" ZIndex="200" />
 
     </Grid>
 

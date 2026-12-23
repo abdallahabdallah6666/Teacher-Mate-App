@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Teacher_companion"
+        xmlns:controls="clr-namespace:Teacher_companion.Controls"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
         x:Class="Teacher_companion.Lessons"
         WindowState="Maximized" WindowStartupLocation="CenterScreen"
@@ -597,124 +598,127 @@
         </Grid>
 
         <Grid Grid.RowSpan="2" IsVisible="{Binding IsDrawerOpen}" ZIndex="100">
-    <Button Background="{DynamicResource OverlayBackgroundBrush}" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="{Binding ToggleDrawerCommand}"/>
-    <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="0,12,12,0" Width="360" HorizontalAlignment="Left" VerticalAlignment="Stretch" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
-        <Grid RowDefinitions="Auto, *, Auto">
-            <Grid Grid.Row="0" Margin="0,0,0,16" ColumnDefinitions="*, Auto">
-                <TextBlock Grid.Column="0" Text="Syllabus Sessions" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Command="{Binding ToggleDrawerCommand}" Classes="BackBtn" Width="30" Height="30" Padding="0">
-                    <Path Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" Width="12" Height="12" Fill="{DynamicResource TextPrimaryBrush}" Stretch="Uniform"/>
-                </Button>
-            </Grid>
+            <Button Background="{DynamicResource OverlayBackgroundBrush}" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="{Binding ToggleDrawerCommand}"/>
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}" CornerRadius="0,12,12,0" Width="360" HorizontalAlignment="Left" VerticalAlignment="Stretch" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="Auto, *, Auto">
+                    <Grid Grid.Row="0" Margin="0,0,0,16" ColumnDefinitions="*, Auto">
+                        <TextBlock Grid.Column="0" Text="Syllabus Sessions" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Command="{Binding ToggleDrawerCommand}" Classes="BackBtn" Width="30" Height="30" Padding="0">
+                            <Path Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" Width="12" Height="12" Fill="{DynamicResource TextPrimaryBrush}" Stretch="Uniform"/>
+                        </Button>
+                    </Grid>
 
-            <TreeView Grid.Row="1" ItemsSource="{Binding CurriculumNodes}" SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}" Background="Transparent" Foreground="{DynamicResource TextSecondaryBrush}">
-                <TreeView.ItemTemplate>
-                    <TreeDataTemplate ItemsSource="{Binding Children}">
-                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" Padding="4,4"/>
-                    </TreeDataTemplate>
-                </TreeView.ItemTemplate>
-            </TreeView>
+                    <TreeView Grid.Row="1" ItemsSource="{Binding CurriculumNodes}" SelectedItem="{Binding SelectedCurriculumNode, Mode=TwoWay}" Background="Transparent" Foreground="{DynamicResource TextSecondaryBrush}">
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate ItemsSource="{Binding Children}">
+                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" Padding="4,4"/>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
 
-            <Button Grid.Row="2" Content="Collapse All" Command="{Binding CollapseAllCommand}" Classes="BackBtn" HorizontalAlignment="Stretch" Height="34" Margin="0,12,0,0"/>
-        </Grid>
-    </Border>
-</Grid>
-
-        <Grid Grid.RowSpan="2"
-      IsVisible="{Binding IsImageExpanded}"
-      Background="{DynamicResource OverlayBackgroundBrush}"
-      IsHitTestVisible="True"
-      ZIndex="101">
-
-    <Button Command="{Binding CloseImageExpansionCommand}"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
-            Focusable="False"
-            Background="Transparent"
-            BorderThickness="0"/>
-
-    <Border Background="{DynamicResource SurfaceBackgroundBrush}"
-            CornerRadius="16"
-            BorderBrush="{DynamicResource AccentBrush}"
-            BorderThickness="2"
-            Margin="35"
-            Padding="16"
-            BoxShadow="0 10 30 0 #000000">
-
-        <Grid RowDefinitions="Auto, *, Auto">
-            <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,10">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding CurrentSlideTitle}"
-                           Foreground="{DynamicResource AccentBrush}"
-                           FontSize="16"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center"/>
-
-                <Button Grid.Column="1"
-                        Command="{Binding CloseImageExpansionCommand}"
-                        Classes="CloseIconButton"
-                        ToolTip.Tip="Close Viewer"
-                        Cursor="Hand">
-                    <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" 
-                              Height="14" Width="14"/>
-                </Button>
-            </Grid>
-
-            <ScrollViewer Grid.Row="1"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalContentAlignment="Center"
-                          VerticalContentAlignment="Center">
-                <Grid HorizontalAlignment="Center" 
-                      VerticalAlignment="Center"
-                      ClipToBounds="True">
-                    <Image Source="{Binding CurrentSlide.ImageBitmap}"
-                           Stretch="Uniform"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           RenderTransformOrigin="50%,50%"
-                           DoubleTapped="OnImageDoubleTapped"
-                           Cursor="Hand"
-                           ToolTip.Tip="Double-click to Zoom Point">
-                        <Image.RenderTransform>
-                            <ScaleTransform ScaleX="{Binding ImageZoomScale}" 
-                                             ScaleY="{Binding ImageZoomScale}"/>
-                        </Image.RenderTransform>
-                    </Image>
+                    <Button Grid.Row="2" Content="Collapse All" Command="{Binding CollapseAllCommand}" Classes="BackBtn" HorizontalAlignment="Stretch" Height="34" Margin="0,12,0,0"/>
                 </Grid>
-            </ScrollViewer>
-
-            <Border Grid.Row="2"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    CornerRadius="12"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    Padding="14,8"
-                    Margin="0,10,0,0"
-                    HorizontalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="20">
-                    <Button Command="{Binding PrevSlideCommand}" 
-                            Classes="PrevBtn" 
-                            Padding="14,6" 
-                            Cursor="Hand">
-                        <TextBlock Text="◀ Prev"/>
-                    </Button>
-
-                    <TextBlock Text="{Binding CurrentSlideTitle}" 
-                               Foreground="{DynamicResource TextPrimaryBrush}" 
-                               VerticalAlignment="Center" 
-                               FontWeight="SemiBold"/>
-
-                    <Button Command="{Binding NextSlideCommand}" 
-                            Classes="NextBtn" 
-                            Padding="14,6" 
-                            Cursor="Hand">
-                        <TextBlock Text="Next ▶"/>
-                    </Button>
-                </StackPanel>
             </Border>
         </Grid>
-    </Border>
-</Grid>
+
+        <Grid Grid.RowSpan="2"
+              IsVisible="{Binding IsImageExpanded}"
+              Background="{DynamicResource OverlayBackgroundBrush}"
+              IsHitTestVisible="True"
+              ZIndex="101">
+
+            <Button Command="{Binding CloseImageExpansionCommand}"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Focusable="False"
+                    Background="Transparent"
+                    BorderThickness="0"/>
+
+            <Border Background="{DynamicResource SurfaceBackgroundBrush}"
+                    CornerRadius="16"
+                    BorderBrush="{DynamicResource AccentBrush}"
+                    BorderThickness="2"
+                    Margin="35"
+                    Padding="16"
+                    BoxShadow="0 10 30 0 #000000">
+
+                <Grid RowDefinitions="Auto, *, Auto">
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,10">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding CurrentSlideTitle}"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+
+                        <Button Grid.Column="1"
+                                Command="{Binding CloseImageExpansionCommand}"
+                                Classes="CloseIconButton"
+                                ToolTip.Tip="Close Viewer"
+                                Cursor="Hand">
+                            <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" 
+                                      Height="14" Width="14"/>
+                        </Button>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center">
+                        <Grid HorizontalAlignment="Center" 
+                              VerticalAlignment="Center"
+                              ClipToBounds="True">
+                            <Image Source="{Binding CurrentSlide.ImageBitmap}"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   RenderTransformOrigin="50%,50%"
+                                   DoubleTapped="OnImageDoubleTapped"
+                                   Cursor="Hand"
+                                   ToolTip.Tip="Double-click to Zoom Point">
+                                <Image.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding ImageZoomScale}" 
+                                                     ScaleY="{Binding ImageZoomScale}"/>
+                                </Image.RenderTransform>
+                            </Image>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource CardBackgroundBrush}"
+                            CornerRadius="12"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            Padding="14,8"
+                            Margin="0,10,0,0"
+                            HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="20">
+                            <Button Command="{Binding PrevSlideCommand}" 
+                                    Classes="PrevBtn" 
+                                    Padding="14,6" 
+                                    Cursor="Hand">
+                                <TextBlock Text="◀ Prev"/>
+                            </Button>
+
+                            <TextBlock Text="{Binding CurrentSlideTitle}" 
+                                       Foreground="{DynamicResource TextPrimaryBrush}" 
+                                       VerticalAlignment="Center" 
+                                       FontWeight="SemiBold"/>
+
+                            <Button Command="{Binding NextSlideCommand}" 
+                                    Classes="NextBtn" 
+                                    Padding="14,6" 
+                                    Cursor="Hand">
+                                <TextBlock Text="Next ▶"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Global Error Overlay -->
+        <controls:ErrorOverlay x:Name="GlobalErrorOverlay" ZIndex="200" />
     </Grid>
 </Window>

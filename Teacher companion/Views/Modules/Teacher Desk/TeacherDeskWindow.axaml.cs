@@ -12,6 +12,7 @@ namespace Teacher_companion
 		public TeacherDeskWindow()
 		{
 			InitializeComponent();
+			GlobalErrorOverlay.Attach(ErrorOverlayService.Instance);
 		}
 	}
 }
