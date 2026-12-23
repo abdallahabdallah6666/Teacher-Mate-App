@@ -4,6 +4,7 @@ using LLama.Sampling;
 using LLama.Transformers;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -29,8 +30,11 @@ namespace Teacher_companion.Services
 			}
 		}
 
-		private LocalSmolLmAIService()
+		private readonly IErrorOverlayService _errorOverlayService;
+
+		private LocalSmolLmAIService(IErrorOverlayService? errorOverlayService = null)
 		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 			_activeModelPath = GetDefaultModelPath();
 		}
 
@@ -63,9 +67,16 @@ namespace Teacher_companion.Services
 
 				if (!File.Exists(_activeModelPath))
 				{
-					throw new FileNotFoundException(
+					var missingEx = new FileNotFoundException(
 						"SmolLM2 model file was not found.\n\n" +
 						$"Checked Location:\n{_activeModelPath}");
+
+					Debug.WriteLine($"[LocalSmolLmAIService] {missingEx.Message}");
+					_errorOverlayService.ShowNotice(
+						"Local SmolLM2 model file was not found.",
+						details: missingEx.ToString(),
+						title: "Local AI Notice");
+					throw missingEx;
 				}
 
 				_modelParams = new ModelParams(_activeModelPath)
@@ -85,9 +96,22 @@ namespace Teacher_companion.Services
 
 				_isInitialized = true;
 			}
-			catch
+			catch (OperationCanceledException)
 			{
 				CleanupUnmanagedResources();
+				throw;
+			}
+			catch (Exception ex)
+			{
+				CleanupUnmanagedResources();
+				Debug.WriteLine($"[LocalSmolLmAIService] InitializeModelAsync failed: {ex.Message}");
+				if (ex is not FileNotFoundException)
+				{
+					_errorOverlayService.ShowNotice(
+						"Could not initialize the local SmolLM2 AI model.",
+						details: ex.ToString(),
+						title: "Local AI Error");
+				}
 				throw;
 			}
 			finally
@@ -120,7 +144,18 @@ namespace Teacher_companion.Services
 
 		public void ResetSession(string? systemPrompt = null)
 		{
-			InitializeSessionInternal(systemPrompt);
+			try
+			{
+				InitializeSessionInternal(systemPrompt);
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[LocalSmolLmAIService] ResetSession failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not reset the local AI session.",
+					details: ex.ToString(),
+					title: "Local AI Notice");
+			}
 		}
 
 		public async IAsyncEnumerable<string> GenerateContentStreamAsync(
@@ -132,22 +167,46 @@ namespace Teacher_companion.Services
 
 			if (!_isInitialized)
 			{
-				await InitializeModelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+				bool initOk = true;
+				try
+				{
+					await InitializeModelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+				}
+				catch (OperationCanceledException)
+				{
+					throw;
+				}
+				catch
+				{
+					initOk = false;
+				}
+
+				if (!initOk)
+				{
+					yield return "AI Error: Local model failed to initialize.";
+					yield break;
+				}
 			}
 
 			if (_model == null)
 			{
+				_errorOverlayService.ShowNotice(
+					"Local SmolLM2 model is not loaded.",
+					title: "Local AI Notice");
 				yield return "AI Error: Local model failed to initialize.";
 				yield break;
 			}
 
 			await _generationSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
 
+			string? streamErrorMessage = null;
+			List<string>? chunks = null;
+
 			try
 			{
 				// Always perform a fresh reset for every message turn (Stateless Execution)
 				// This completely prevents NoKvSlot exceptions and context accumulation issues.
-				ResetSession(systemPromptOverride);
+				InitializeSessionInternal(systemPromptOverride);
 
 				var inferenceParams = new InferenceParams
 				{
@@ -165,6 +224,7 @@ namespace Teacher_companion.Services
 				var userMessage = new ChatHistory.Message(AuthorRole.User, prompt.Trim());
 				var buffer = new StringBuilder();
 				bool initialPrefixStripped = false;
+				chunks = new List<string>();
 
 				await foreach (var text in _session!.ChatAsync(userMessage, inferenceParams, cancellationToken).ConfigureAwait(false))
 				{
@@ -182,23 +242,53 @@ namespace Teacher_companion.Services
 							{
 								string cleaned = currentBuffered.Substring(colonIdx + 1).TrimStart();
 								initialPrefixStripped = true;
-								if (!string.IsNullOrEmpty(cleaned)) yield return cleaned;
+								if (!string.IsNullOrEmpty(cleaned)) chunks.Add(cleaned);
 							}
 							continue;
 						}
 
 						initialPrefixStripped = true;
-						yield return currentBuffered;
+						chunks.Add(currentBuffered);
 						buffer.Clear();
 						continue;
 					}
 
-					yield return text;
+					chunks.Add(text);
 				}
+			}
+			catch (OperationCanceledException)
+			{
+				_generationSemaphore.Release();
+				throw;
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[LocalSmolLmAIService] GenerateContentStreamAsync failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Local AI generation stopped due to an error.",
+					details: ex.ToString(),
+					title: "Local AI Error");
+				streamErrorMessage = "AI Error: Could not generate a response.";
 			}
 			finally
 			{
-				_generationSemaphore.Release();
+				if (_generationSemaphore.CurrentCount == 0)
+				{
+					_generationSemaphore.Release();
+				}
+			}
+
+			if (chunks != null)
+			{
+				foreach (var chunk in chunks)
+				{
+					yield return chunk;
+				}
+			}
+
+			if (streamErrorMessage != null)
+			{
+				yield return streamErrorMessage;
 			}
 		}
 
@@ -245,9 +335,23 @@ namespace Teacher_companion.Services
 
 		public async ValueTask DisposeAsync()
 		{
-			await UnloadModelAsync().ConfigureAwait(false);
-			_generationSemaphore.Dispose();
-			GC.SuppressFinalize(this);
+			try
+			{
+				await UnloadModelAsync().ConfigureAwait(false);
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[LocalSmolLmAIService] DisposeAsync failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not cleanly release local AI resources.",
+					details: ex.ToString(),
+					title: "Local AI Notice");
+			}
+			finally
+			{
+				_generationSemaphore.Dispose();
+				GC.SuppressFinalize(this);
+			}
 		}
 
 		public void Dispose()

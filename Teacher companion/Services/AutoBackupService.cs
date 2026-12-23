@@ -1,17 +1,25 @@
 ﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Data;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Teacher_companion.Data;
-using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services
 {
 	public class AutoBackupService
 	{
+		private readonly IErrorOverlayService _errorOverlayService;
+
+		public AutoBackupService(IErrorOverlayService? errorOverlayService = null)
+		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
+		}
+
 		/// <summary>
 		/// Checks settings and triggers an automatic backup if the frequency schedule is due.
 		/// </summary>
@@ -19,26 +27,38 @@ namespace Teacher_companion.Services
 		{
 			try
 			{
-				// Fresh, short-lived DbContext scope for this execution
-				await using var dbContext = new AppDbContext();
+				StorageSettingsModel? settings = null;
 
-				var settings = await dbContext.StorageSettings.FirstOrDefaultAsync();
+				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
+					operation: async () =>
+					{
+						await using var dbContext = new AppDbContext();
+						settings = await dbContext.StorageSettings
+							.AsNoTracking()
+							.FirstOrDefaultAsync();
+					},
+					userMessage: "Could not check automatic backup settings.");
 
-				// Skip if settings don't exist or auto-backup is disabled
-				if (settings == null || !settings.IsAutoBackupEnabled || settings.AutoBackupFrequency == BackupFrequency.Disabled)
-				{
+				if (!loaded || settings == null)
 					return;
-				}
+
+				// Skip if auto-backup is disabled
+				if (!settings.IsAutoBackupEnabled || settings.AutoBackupFrequency == BackupFrequency.Disabled)
+					return;
 
 				// Check if backup schedule is due
 				if (IsBackupDue(settings))
 				{
-					await ExecuteAutoBackupAsync(dbContext, settings);
+					await ExecuteAutoBackupAsync(settings);
 				}
 			}
 			catch (Exception ex)
 			{
-				System.Diagnostics.Debug.WriteLine($"[AutoBackupService] Error checking/executing auto-backup: {ex.Message}");
+				Debug.WriteLine($"[AutoBackupService] Error checking/executing auto-backup: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"An unexpected error occurred while checking or running the automatic backup.",
+					details: ex.ToString(),
+					title: "Auto-Backup Error");
 			}
 		}
 
@@ -58,7 +78,7 @@ namespace Teacher_companion.Services
 			};
 		}
 
-		private async Task ExecuteAutoBackupAsync(AppDbContext dbContext, StorageSettingsModel settings)
+		private async Task ExecuteAutoBackupAsync(StorageSettingsModel settings)
 		{
 			// 1. Determine backup directory/path using centralized App.PathService
 			string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
@@ -74,26 +94,43 @@ namespace Teacher_companion.Services
 				Directory.CreateDirectory(backupDir);
 			}
 
-			// 2. Perform hot SQLite backup using the context's connection
-			if (dbContext.Database.GetDbConnection() is SqliteConnection sourceConn)
-			{
-				bool wasOpen = sourceConn.State == System.Data.ConnectionState.Open;
-				if (!wasOpen) await sourceConn.OpenAsync();
-
-				using (var destConn = new SqliteConnection($"Data Source={backupFilePath}"))
+			bool backedUp = await _errorOverlayService.RunWithBlockingRetryAsync(
+				operation: async () =>
 				{
-					await destConn.OpenAsync();
-					sourceConn.BackupDatabase(destConn);
-				}
+					await using var dbContext = new AppDbContext();
 
-				if (!wasOpen) await sourceConn.CloseAsync();
-			}
+					// 2. Perform hot SQLite backup using the context's connection
+					if (dbContext.Database.GetDbConnection() is SqliteConnection sourceConn)
+					{
+						bool wasOpen = sourceConn.State == ConnectionState.Open;
+						if (!wasOpen) await sourceConn.OpenAsync();
 
-			// 3. Update metadata in DB
-			var fileInfo = new FileInfo(backupFilePath);
-			settings.LastBackupDate = DateTime.Now;
-			settings.LastBackupSizeBytes = fileInfo.Length;
-			await dbContext.SaveChangesAsync();
+						try
+						{
+							using var destConn = new SqliteConnection($"Data Source={backupFilePath}");
+							await destConn.OpenAsync();
+							sourceConn.BackupDatabase(destConn);
+						}
+						finally
+						{
+							if (!wasOpen) await sourceConn.CloseAsync();
+						}
+					}
+
+					// 3. Update metadata in DB
+					var fileInfo = new FileInfo(backupFilePath);
+					var trackedSettings = await dbContext.StorageSettings.FirstOrDefaultAsync();
+					if (trackedSettings != null)
+					{
+						trackedSettings.LastBackupDate = DateTime.Now;
+						trackedSettings.LastBackupSizeBytes = fileInfo.Length;
+						await dbContext.SaveChangesAsync();
+					}
+				},
+				userMessage: "Could not complete the automatic SQLite database backup.");
+
+			if (!backedUp)
+				return;
 
 			// 4. Cleanup older backups exceeding retention count
 			if (!string.IsNullOrEmpty(backupDir))
@@ -126,7 +163,11 @@ namespace Teacher_companion.Services
 					}
 					catch (Exception ex)
 					{
-						System.Diagnostics.Debug.WriteLine($"Failed to delete old backup file '{file.Name}': {ex.Message}");
+						Debug.WriteLine($"Failed to delete old backup file '{file.Name}': {ex.Message}");
+						_errorOverlayService.ShowNotice(
+							$"Could not remove old backup file '{file.Name}'.",
+							details: ex.ToString(),
+							title: "Backup Cleanup Notice");
 					}
 				}
 			}

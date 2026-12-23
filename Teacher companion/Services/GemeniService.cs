@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -13,6 +14,7 @@ namespace Teacher_companion.Services
 	internal class GeminiService
 	{
 		private readonly HttpClient _httpClient;
+		private readonly IErrorOverlayService _errorOverlayService;
 
 		// Standard JSON Serializer Options
 		private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
@@ -21,12 +23,16 @@ namespace Teacher_companion.Services
 			DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
 		};
 
-		public GeminiService(HttpClient httpClient)
+		public GeminiService(
+			HttpClient httpClient,
+			IErrorOverlayService? errorOverlayService = null)
 		{
 			_httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		}
 
-		public GeminiService() : this(new HttpClient())
+		public GeminiService(IErrorOverlayService? errorOverlayService = null)
+			: this(new HttpClient(), errorOverlayService)
 		{
 		}
 
@@ -39,54 +45,90 @@ namespace Teacher_companion.Services
 			CancellationToken cancellationToken = default)
 		{
 			if (string.IsNullOrWhiteSpace(prompt))
-				throw new ArgumentException("Prompt cannot be empty.", nameof(prompt));
+			{
+				var ex = new ArgumentException("Prompt cannot be empty.", nameof(prompt));
+				_errorOverlayService.ShowNotice(
+					"Please enter a prompt before generating content.",
+					details: ex.ToString(),
+					title: "Gemini Notice");
+				throw ex;
+			}
 
 			// Fetch dynamic values directly from ApiEndpoints
 			string requestUrl = ApiEndpoints.GeminiGenerateEndpoint;
 			string apiKey = ApiEndpoints.GeminiApiKey;
 
 			if (string.IsNullOrWhiteSpace(apiKey))
-				throw new InvalidOperationException("Gemini API key is not configured in ApiEndpoints.");
-
-			var requestPayload = new GeminiRequest
 			{
-				Contents = new List<Content>
+				var ex = new InvalidOperationException("Gemini API key is not configured in ApiEndpoints.");
+				_errorOverlayService.ShowNotice(
+					"Gemini API key is not configured.",
+					details: ex.ToString(),
+					title: "Gemini Configuration Error");
+				throw ex;
+			}
+
+			try
+			{
+				var requestPayload = new GeminiRequest
 				{
-					new Content
+					Contents = new List<Content>
 					{
-						Parts = new List<Part> { new Part { Text = prompt } }
+						new Content
+						{
+							Parts = new List<Part> { new Part { Text = prompt } }
+						}
 					}
-				}
-			};
-
-			if (!string.IsNullOrWhiteSpace(systemInstructionText))
-			{
-				requestPayload.SystemInstruction = new SystemInstruction
-				{
-					Parts = new List<Part> { new Part { Text = systemInstructionText } }
 				};
+
+				if (!string.IsNullOrWhiteSpace(systemInstructionText))
+				{
+					requestPayload.SystemInstruction = new SystemInstruction
+					{
+						Parts = new List<Part> { new Part { Text = systemInstructionText } }
+					};
+				}
+
+				string jsonBody = JsonSerializer.Serialize(requestPayload, JsonOptions);
+
+				using var request = new HttpRequestMessage(HttpMethod.Post, requestUrl)
+				{
+					Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
+				};
+
+				// Add API key safely to avoid header parsing exceptions
+				request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey.Trim());
+
+				HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+				string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+
+				if (!response.IsSuccessStatusCode)
+				{
+					var httpEx = new HttpRequestException($"Gemini API Error [{response.StatusCode}]: {responseContent}");
+					Debug.WriteLine($"[GeminiService] {httpEx.Message}");
+					_errorOverlayService.ShowNotice(
+						$"Gemini request failed ({(int)response.StatusCode} {response.ReasonPhrase}).",
+						details: responseContent,
+						title: "Gemini API Error");
+					throw httpEx;
+				}
+
+				var result = JsonSerializer.Deserialize<GeminiResponse>(responseContent, JsonOptions);
+				return result?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text ?? string.Empty;
 			}
-
-			string jsonBody = JsonSerializer.Serialize(requestPayload, JsonOptions);
-
-			using var request = new HttpRequestMessage(HttpMethod.Post, requestUrl)
+			catch (OperationCanceledException)
 			{
-				Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
-			};
-
-			// Add API key safely to avoid header parsing exceptions
-			request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey.Trim());
-
-			HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
-			string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-
-			if (!response.IsSuccessStatusCode)
-			{
-				throw new HttpRequestException($"Gemini API Error [{response.StatusCode}]: {responseContent}");
+				throw;
 			}
-
-			var result = JsonSerializer.Deserialize<GeminiResponse>(responseContent, JsonOptions);
-			return result?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text ?? string.Empty;
+			catch (Exception ex) when (ex is not ArgumentException and not InvalidOperationException and not HttpRequestException)
+			{
+				Debug.WriteLine($"[GeminiService] GenerateContentAsync failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not process the response from Gemini.",
+					details: ex.ToString(),
+					title: "Gemini Error");
+				throw;
+			}
 		}
 
 		#region DTOs (Data Transfer Objects)

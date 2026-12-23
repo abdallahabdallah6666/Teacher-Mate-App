@@ -3,11 +3,19 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Teacher_companion.Services;
 
 public partial class CheckableCurriculumNode : ObservableObject
 {
+	private readonly IErrorOverlayService _errorOverlayService;
+
 	private bool? _isChecked = false;
 	private bool _isUpdatingInternally;
+
+	public CheckableCurriculumNode(IErrorOverlayService? errorOverlayService = null)
+	{
+		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
+	}
 
 	public string Title { get; set; } = string.Empty;
 	public object? RawEntity { get; set; }

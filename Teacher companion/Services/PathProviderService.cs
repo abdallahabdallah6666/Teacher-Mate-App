@@ -1,7 +1,6 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using System;
+﻿using System;
+using System.Diagnostics;
 using System.IO;
-using System.Linq;
 
 namespace Teacher_companion.Services
 {
@@ -66,6 +65,12 @@ namespace Teacher_companion.Services
 	public class PathService : IPathService
 	{
 		private const string AppName = "TeacherMate";
+		private readonly IErrorOverlayService _errorOverlayService;
+
+		public PathService(IErrorOverlayService? errorOverlayService = null)
+		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
+		}
 
 		public string AppDataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName);
 		public string DatabaseFilePath => Path.Combine(AppDataDir, "Data", "teachermate.db");
@@ -92,24 +97,36 @@ namespace Teacher_companion.Services
 
 		public void InitializeStorage()
 		{
-			Directory.CreateDirectory(Path.Combine(AppDataDir, "Data"));
-			Directory.CreateDirectory(TempDir);
-			Directory.CreateDirectory(ResourcesDir);
-			Directory.CreateDirectory(GalleryDir);
-			Directory.CreateDirectory(BooksDir);
-			Directory.CreateDirectory(AutoBackupDir);
+			try
+			{
+				Directory.CreateDirectory(Path.Combine(AppDataDir, "Data"));
+				Directory.CreateDirectory(TempDir);
+				Directory.CreateDirectory(ResourcesDir);
+				Directory.CreateDirectory(GalleryDir);
+				Directory.CreateDirectory(BooksDir);
+				Directory.CreateDirectory(AutoBackupDir);
 
-			Directory.CreateDirectory(TeachingCardsCacheDir);
-			Directory.CreateDirectory(ExamsCacheDir);
-			Directory.CreateDirectory(WorksheetsCacheDir);
+				Directory.CreateDirectory(TeachingCardsCacheDir);
+				Directory.CreateDirectory(ExamsCacheDir);
+				Directory.CreateDirectory(WorksheetsCacheDir);
 
-			Directory.CreateDirectory(ExamsExportDir);
-			Directory.CreateDirectory(WorksheetsExportDir);
-			Directory.CreateDirectory(TeachingCardsExportDir);
-			Directory.CreateDirectory(MediaExportDir);
-			Directory.CreateDirectory(ReportsExportDir);
-			Directory.CreateDirectory(ManualBackupsDir);
-			Directory.CreateDirectory(BooksExportDir); // Ensured Books export directory creation
+				Directory.CreateDirectory(ExamsExportDir);
+				Directory.CreateDirectory(WorksheetsExportDir);
+				Directory.CreateDirectory(TeachingCardsExportDir);
+				Directory.CreateDirectory(MediaExportDir);
+				Directory.CreateDirectory(ReportsExportDir);
+				Directory.CreateDirectory(ManualBackupsDir);
+				Directory.CreateDirectory(BooksExportDir); // Ensured Books export directory creation
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[PathService] InitializeStorage failed: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not initialize one or more application storage folders.",
+					details: ex.ToString(),
+					title: "Storage Initialization Error");
+				throw;
+			}
 		}
 
 		public string GetTempFilePath(string extension)

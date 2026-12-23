@@ -1,5 +1,4 @@
 ﻿using QuestPDF.Fluent;
-using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
 using System.Collections.Generic;
@@ -14,9 +13,16 @@ namespace Teacher_companion.Services
 {
 	public class PdfPrinterService
 	{
+		private readonly IErrorOverlayService _errorOverlayService;
+
 		static PdfPrinterService()
 		{
 			QuestPDF.Settings.License = LicenseType.Community;
+		}
+
+		public PdfPrinterService(IErrorOverlayService? errorOverlayService = null)
+		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		}
 
 		#region Absence / Attendance Register PDF Methods
@@ -32,11 +38,15 @@ namespace Teacher_companion.Services
 
 			if (string.IsNullOrEmpty(directoryPath)) return null;
 
-			return GeneratePdfInternal(directoryPath, Path.GetFileName(targetPath), stream =>
-			{
-				var document = new AbsenceListPdfDocument(model);
-				document.GeneratePdf(stream);
-			});
+			return GeneratePdfInternal(
+				directoryPath,
+				Path.GetFileName(targetPath),
+				stream =>
+				{
+					var document = new AbsenceListPdfDocument(model);
+					document.GeneratePdf(stream);
+				},
+				"Could not generate the absence register PDF.");
 		}
 
 		public async Task<string?> GenerateAbsenceListPdfSilentAsync(AbsenceListPdfModel model)
@@ -79,11 +89,15 @@ namespace Teacher_companion.Services
 
 			if (string.IsNullOrEmpty(directoryPath)) return null;
 
-			return GeneratePdfInternal(directoryPath, Path.GetFileName(targetPath), stream =>
-			{
-				var document = new MarksEntryPdfDocument(model);
-				document.GeneratePdf(stream);
-			});
+			return GeneratePdfInternal(
+				directoryPath,
+				Path.GetFileName(targetPath),
+				stream =>
+				{
+					var document = new MarksEntryPdfDocument(model);
+					document.GeneratePdf(stream);
+				},
+				"Could not generate the marks entry PDF.");
 		}
 
 		public async Task<string?> GenerateMarksEntryPdfSilentAsync(MarksEntryPdfModel model)
@@ -130,11 +144,15 @@ namespace Teacher_companion.Services
 
 			if (string.IsNullOrEmpty(directoryPath)) return null;
 
-			return GeneratePdfInternal(directoryPath, Path.GetFileName(targetPath), stream =>
-			{
-				var document = new PlanningPdfDocument(title, teacher, school, academicYear, scheduleSlots);
-				document.GeneratePdf(stream);
-			});
+			return GeneratePdfInternal(
+				directoryPath,
+				Path.GetFileName(targetPath),
+				stream =>
+				{
+					var document = new PlanningPdfDocument(title, teacher, school, academicYear, scheduleSlots);
+					document.GeneratePdf(stream);
+				},
+				"Could not generate the weekly schedule PDF.");
 		}
 
 		public async Task<string?> GeneratePlanningPdfSilentAsync(
@@ -201,10 +219,18 @@ namespace Teacher_companion.Services
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"[PdfPrinterService] Error launching PDF viewer: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not open the generated PDF in your default viewer.",
+					details: ex.ToString(),
+					title: "PDF Viewer Error");
 			}
 		}
 
-		private static string? GeneratePdfInternal(string directoryPath, string fileName, Action<Stream> generateAction)
+		private string? GeneratePdfInternal(
+			string directoryPath,
+			string fileName,
+			Action<Stream> generateAction,
+			string failureMessage)
 		{
 			string tempFilePath = string.Empty;
 			try
@@ -226,6 +252,10 @@ namespace Teacher_companion.Services
 			{
 				Debug.WriteLine($"[PdfPrinterService] Error generating PDF ({fileName}): {ex.Message}");
 				CleanupTempFile(tempFilePath);
+				_errorOverlayService.ShowNotice(
+					failureMessage,
+					details: ex.ToString(),
+					title: "PDF Export Error");
 				return null;
 			}
 		}

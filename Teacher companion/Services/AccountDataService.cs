@@ -1,11 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Teacher_companion.Data;
 using TeacherCompanion.Models;
@@ -14,7 +14,7 @@ namespace Teacher_companion.Services
 {
 	public partial class AccountDataService : ObservableObject
 	{
-		private readonly IErrorOverlayService _errorOverlay = ErrorOverlayService.Instance;
+		private readonly IErrorOverlayService _errorOverlayService;
 
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(FullName))]
@@ -36,6 +36,11 @@ namespace Teacher_companion.Services
 
 		private Bitmap? _selectedAvatarBitmap;
 
+		public AccountDataService(IErrorOverlayService? errorOverlayService = null)
+		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
+		}
+
 		public string FullName => $"{FirstName} {LastName}".Trim();
 
 		public ObservableCollection<string> Schools { get; } = new();
@@ -55,8 +60,9 @@ namespace Teacher_companion.Services
 
 		partial void OnSelectedAvatarChanged(AvatarType value)
 		{
-			_selectedAvatarBitmap?.Dispose();
+			var previousBitmap = _selectedAvatarBitmap;
 			_selectedAvatarBitmap = LoadAvatarBitmap();
+			previousBitmap?.Dispose();
 			OnPropertyChanged(nameof(SelectedAvatarBitmap));
 		}
 
@@ -83,10 +89,10 @@ namespace Teacher_companion.Services
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to load avatar bitmap: {ex.Message}");
-				_errorOverlay.ShowNotice(
+				_errorOverlayService.ShowNotice(
 					"Could not load the profile avatar image.",
-					ex.ToString(),
-					"Avatar Notice");
+					details: ex.ToString(),
+					title: "Avatar Notice");
 			}
 
 			return null;
@@ -105,25 +111,44 @@ namespace Teacher_companion.Services
 				var settings = db.AccountSettings.FirstOrDefault();
 				if (settings == null) return;
 
-				FirstName = settings.FirstName ?? string.Empty;
-				LastName = settings.LastName ?? string.Empty;
-				Wilaya = settings.Wilaya ?? string.Empty;
-				LicenseKey = settings.LicenseKey ?? string.Empty;
-				SelectedAvatar = settings.Avatar;
+				string firstName = settings.FirstName ?? string.Empty;
+				string lastName = settings.LastName ?? string.Empty;
+				string wilaya = settings.Wilaya ?? string.Empty;
+				string licenseKey = settings.LicenseKey ?? string.Empty;
+				AvatarType avatar = settings.Avatar;
+				string? school = string.IsNullOrWhiteSpace(settings.School) ? null : settings.School.Trim();
 
-				Schools.Clear();
-				if (!string.IsNullOrWhiteSpace(settings.School))
+				void Apply()
 				{
-					Schools.Add(settings.School.Trim());
+					FirstName = firstName;
+					LastName = lastName;
+					Wilaya = wilaya;
+					LicenseKey = licenseKey;
+					SelectedAvatar = avatar;
+
+					Schools.Clear();
+					if (school != null)
+					{
+						Schools.Add(school);
+					}
+				}
+
+				if (Dispatcher.UIThread.CheckAccess())
+				{
+					Apply();
+				}
+				else
+				{
+					Dispatcher.UIThread.Post(Apply);
 				}
 			}
 			catch (Exception ex)
 			{
 				Debug.WriteLine($"Failed to load account settings from DB: {ex.Message}");
-				_errorOverlay.ShowNotice(
+				_errorOverlayService.ShowNotice(
 					"Could not refresh account details from the database.",
-					ex.ToString(),
-					"Account Notice");
+					details: ex.ToString(),
+					title: "Account Notice");
 			}
 		}
 	}

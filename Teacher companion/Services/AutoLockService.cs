@@ -2,6 +2,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using System;
+using System.Diagnostics;
 using System.Linq;
 using Teacher_companion.Data;
 using Teacher_companion.ViewModels;
@@ -10,115 +11,133 @@ using TeacherCompanion.Models;
 
 namespace Teacher_companion.Services
 {
-    public interface IAutoLockService
-    {
-        void Start();
-        void Stop();
-        void ResetActivity();
-        event Action? AutoLockTriggered;
-    }
+	public interface IAutoLockService
+	{
+		void Start();
+		void Stop();
+		void ResetActivity();
+		event Action? AutoLockTriggered;
+	}
 
-    public class AutoLockService : IAutoLockService
-    {
-        private readonly DispatcherTimer _timer;
-        private DateTime _lastActivityTime;
-        private TimeSpan _autoLockDuration = TimeSpan.FromMinutes(5);
-        private bool _isEnabled;
+	public class AutoLockService : IAutoLockService
+	{
+		private readonly IErrorOverlayService _errorOverlayService;
+		private readonly DispatcherTimer _timer;
+		private DateTime _lastActivityTime;
+		private TimeSpan _autoLockDuration = TimeSpan.FromMinutes(5);
+		private bool _isEnabled;
 
-        public event Action? AutoLockTriggered;
+		public event Action? AutoLockTriggered;
 
-        public AutoLockService()
-        {
-            _lastActivityTime = DateTime.Now;
-            _timer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(5) // Check every 5 seconds
-            };
-            _timer.Tick += OnTimerTick;
-        }
+		public AutoLockService(IErrorOverlayService? errorOverlayService = null)
+		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
+			_lastActivityTime = DateTime.Now;
+			_timer = new DispatcherTimer
+			{
+				Interval = TimeSpan.FromSeconds(5) // Check every 5 seconds
+			};
+			_timer.Tick += OnTimerTick;
+		}
 
-        public void Start()
-        {
-            LoadDuration();
-            _lastActivityTime = DateTime.Now;
-            _timer.Start();
-        }
+		public void Start()
+		{
+			LoadDuration();
+			_lastActivityTime = DateTime.Now;
+			_timer.Start();
+		}
 
-        public void Stop()
-        {
-            _timer.Stop();
-            _isEnabled = false;
-        }
+		public void Stop()
+		{
+			_timer.Stop();
+			_isEnabled = false;
+		}
 
-        public void ResetActivity()
-        {
-            _lastActivityTime = DateTime.Now;
-        }
+		public void ResetActivity()
+		{
+			_lastActivityTime = DateTime.Now;
+		}
 
-        private void LoadDuration()
-        {
-            try
-            {
-                // Fresh short-lived context for reading lock duration
-                using var dbContext = new AppDbContext();
-                var security = dbContext.SecuritySettings.FirstOrDefault();
+		private void LoadDuration()
+		{
+			try
+			{
+				// Fresh short-lived context for reading lock duration
+				using var dbContext = new AppDbContext();
+				var security = dbContext.SecuritySettings.FirstOrDefault();
 
-                if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash) || security.AutoLockDuration == AutoLockDuration.Never)
-                {
-                    _isEnabled = false;
-                    return;
-                }
+				if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash) || security.AutoLockDuration == AutoLockDuration.Never)
+				{
+					_isEnabled = false;
+					return;
+				}
 
-                _isEnabled = true;
-                _autoLockDuration = security.AutoLockDuration switch
-                {
-                    AutoLockDuration.Minutes_1 => TimeSpan.FromMinutes(1),
-                    AutoLockDuration.Minutes_5 => TimeSpan.FromMinutes(5),
-                    AutoLockDuration.Minutes_15 => TimeSpan.FromMinutes(15),
-                    AutoLockDuration.Hour_1 => TimeSpan.FromHours(1),
-                    _ => TimeSpan.FromMinutes(5)
-                };
-            }
-            catch
-            {
-                _isEnabled = false;
-            }
-        }
+				_isEnabled = true;
+				_autoLockDuration = security.AutoLockDuration switch
+				{
+					AutoLockDuration.Minutes_1 => TimeSpan.FromMinutes(1),
+					AutoLockDuration.Minutes_5 => TimeSpan.FromMinutes(5),
+					AutoLockDuration.Minutes_15 => TimeSpan.FromMinutes(15),
+					AutoLockDuration.Hour_1 => TimeSpan.FromHours(1),
+					_ => TimeSpan.FromMinutes(5)
+				};
+			}
+			catch (Exception ex)
+			{
+				_isEnabled = false;
+				Debug.WriteLine($"[AutoLockService] Failed to load auto-lock settings: {ex.Message}");
+				_errorOverlayService.ShowNotice(
+					"Could not load auto-lock settings; automatic locking is paused.",
+					details: ex.ToString(),
+					title: "Auto-Lock Notice");
+			}
+		}
 
-        private void OnTimerTick(object? sender, EventArgs e)
-        {
-            if (!_isEnabled) return;
+		private void OnTimerTick(object? sender, EventArgs e)
+		{
+			if (!_isEnabled) return;
 
-            if (DateTime.Now - _lastActivityTime > _autoLockDuration)
-            {
-                _timer.Stop();
-                _isEnabled = false;
+			if (DateTime.Now - _lastActivityTime > _autoLockDuration)
+			{
+				_timer.Stop();
+				_isEnabled = false;
 
-                AutoLockTriggered?.Invoke();
+				AutoLockTriggered?.Invoke();
 
-                // Force lock state and switch to Launch Window safely on the UI thread
-                Dispatcher.UIThread.Invoke(() =>
-                {
-                    App.IsAppUnlocked = false;
+				// Force lock state and switch to Launch Window safely on the UI thread
+				Dispatcher.UIThread.Invoke(() =>
+				{
+					try
+					{
+						App.IsAppUnlocked = false;
 
-                    if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        // 1. Open the Login/Launch Window FIRST so the app stays alive
-                        var windowService = new WindowService();
-                        var launchWindow = new LaunchWindow();
-                        launchWindow.DataContext = new LaunchViewModel(windowService);
-                        desktop.MainWindow = launchWindow;
-                        launchWindow.Show();
+						if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+						{
+							// 1. Open the Login/Launch Window FIRST so the app stays alive
+							var windowService = new WindowService();
+							var launchWindow = new LaunchWindow();
+							launchWindow.DataContext = new LaunchViewModel(windowService);
+							desktop.MainWindow = launchWindow;
+							launchWindow.Show();
 
-                        // 2. Now safely close all the other older workspace windows
-                        var windowsToClose = desktop.Windows.Where(w => w != launchWindow).ToList();
-                        foreach (var window in windowsToClose)
-                        {
-                            window.Close();
-                        }
-                    }
-                });
-            }
-        }
-    }
+							// 2. Now safely close all the other older workspace windows
+							var windowsToClose = desktop.Windows.Where(w => w != launchWindow).ToList();
+							foreach (var window in windowsToClose)
+							{
+								window.Close();
+							}
+						}
+					}
+					catch (Exception ex)
+					{
+						Debug.WriteLine($"[AutoLockService] Failed to switch to lock screen: {ex.Message}");
+						_errorOverlayService.ShowNotice(
+							"Could not complete the auto-lock screen transition.",
+							details: ex.ToString(),
+							title: "Auto-Lock Error");
+					}
+				});
+			}
+		}
+	}
 }

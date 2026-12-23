@@ -2,12 +2,10 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using DocumentFormat.OpenXml.Bibliography;
 using LicenseSeat;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Threading.Tasks;
 using Teacher_companion.Controls;
 using Teacher_companion.Data;
@@ -96,7 +94,7 @@ namespace Teacher_companion
 
 					var pathsReady = await ErrorOverlay.RunWithBlockingRetryAsync(() =>
 					{
-						PathService = new PathService();
+						PathService = new PathService(ErrorOverlay);
 						PathService.InitializeStorage();
 						return Task.CompletedTask;
 					}, "Unable to prepare local storage folders.");
@@ -107,8 +105,8 @@ namespace Teacher_companion
 						return;
 					}
 
-					SettingsService = new SettingsService(DbContext);
-					SettingsApplierService = new SettingsApplierService();
+					SettingsService = new SettingsService(DbContext, ErrorOverlay);
+					SettingsApplierService = new SettingsApplierService(ErrorOverlay);
 
 					GeneralSettingsModel? initialSettings = null;
 					var settingsLoaded = await ErrorOverlay.RunWithBlockingRetryAsync(async () =>
@@ -132,7 +130,7 @@ namespace Teacher_companion
 						});
 					}
 
-					WindowService = new WindowService();
+					WindowService = new WindowService(errorOverlayService: ErrorOverlay);
 
 					// Evaluate license validation state behind the splash screen
 					bool isLicensed = await CheckLicenseStatusAsync();
@@ -163,11 +161,11 @@ namespace Teacher_companion
 						}
 					});
 
-					NotificationService = new NotificationService();
+					NotificationService = new NotificationService(ErrorOverlay);
 					await InitializeNotificationServiceAsync();
 
-					timerService = new TimerService(NotificationService);
-					WizardService = new WizardService();
+					timerService = new TimerService(NotificationService, ErrorOverlay);
+					WizardService = new WizardService(ErrorOverlay);
 					ClassData = new GradeClassData();
 
 					AutoLockService = new AutoLockService();
@@ -227,6 +225,7 @@ namespace Teacher_companion
 					catch (Exception ex)
 					{
 						Debug.WriteLine($"LibVLC disposal failed: {ex.Message}");
+						ErrorOverlay.ShowNotice("Media engine cleanup encountered an error.", ex.ToString(), "Shutdown Notice");
 					}
 
 					try
@@ -236,6 +235,7 @@ namespace Teacher_companion
 					catch (Exception ex)
 					{
 						Debug.WriteLine($"LicenseSeat shutdown failed: {ex.Message}");
+						ErrorOverlay.ShowNotice("License service shutdown encountered an error.", ex.ToString(), "Shutdown Notice");
 					}
 
 					try
@@ -245,6 +245,7 @@ namespace Teacher_companion
 					catch (Exception ex)
 					{
 						Debug.WriteLine($"NotificationService disposal failed: {ex.Message}");
+						ErrorOverlay.ShowNotice("Notification service cleanup encountered an error.", ex.ToString(), "Shutdown Notice");
 					}
 
 					try
@@ -254,6 +255,7 @@ namespace Teacher_companion
 					catch (Exception ex)
 					{
 						Debug.WriteLine($"DbContext disposal failed: {ex.Message}");
+						ErrorOverlay.ShowNotice("Database cleanup encountered an error.", ex.ToString(), "Shutdown Notice");
 					}
 				};
 			}
@@ -390,7 +392,7 @@ namespace Teacher_companion
 			try
 			{
 				Debug.WriteLine("Starting startup update check...");
-				using var updateService = new UpdateService();
+				using var updateService = new UpdateService(ErrorOverlay);
 
 				var (isAvailable, info) = await updateService.CheckForUpdatesAsync();
 

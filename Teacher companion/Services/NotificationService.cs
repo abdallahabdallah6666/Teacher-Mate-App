@@ -17,6 +17,8 @@ namespace Teacher_companion.Services
 
 		public static NotificationService Instance => _instance.Value;
 
+		private readonly IErrorOverlayService _errorOverlayService;
+
 		private LibVLC? _libVlc;
 		private MediaPlayer? _mediaPlayer;
 		private Media? _currentMedia;
@@ -25,8 +27,9 @@ namespace Teacher_companion.Services
 		private readonly SemaphoreSlim _initLock = new(1, 1);
 		private readonly object _audioLock = new();
 
-		public NotificationService()
+		public NotificationService(IErrorOverlayService? errorOverlayService = null)
 		{
+			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		}
 
 		public async Task InitializeAsync()
@@ -48,6 +51,10 @@ namespace Teacher_companion.Services
 				catch (Exception ex)
 				{
 					Debug.WriteLine($"[NotificationService] LibVLC Core.Initialize Error: {ex.Message}");
+					_errorOverlayService.ShowNotice(
+						"Could not initialize the audio engine for notifications; visual alerts will still work.",
+						details: ex.ToString(),
+						title: "Notification Audio Notice");
 				}
 
 				_isInitialized = true;
@@ -79,6 +86,10 @@ namespace Teacher_companion.Services
 				catch (Exception ex)
 				{
 					Debug.WriteLine($"[NotificationService] UI Window Error: {ex.Message}");
+					_errorOverlayService.ShowNotice(
+						$"Could not display notification: {message}",
+						details: ex.ToString(),
+						title: string.IsNullOrWhiteSpace(title) ? "Notification Error" : title);
 				}
 			});
 
@@ -118,6 +129,10 @@ namespace Teacher_companion.Services
 				catch (Exception ex)
 				{
 					Debug.WriteLine($"[NotificationService] Audio playback error: {ex.Message}");
+					_errorOverlayService.ShowNotice(
+						"Could not play the notification alarm sound.",
+						details: ex.ToString(),
+						title: "Notification Audio Notice");
 				}
 			}
 		}

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 
@@ -22,6 +23,8 @@ namespace Teacher_companion.Services
 		// Dedicated Gemini API key
 		public static string GeminiApiKey { get; private set; } = string.Empty;
 
+		public static string? LastConfigurationWarning { get; private set; }
+
 		// Direct official Google Gemini API endpoint URL
 		public static string GeminiGenerateEndpoint =>
 			$"https://generativelanguage.googleapis.com/v1beta/models/{ModelName}:generateContent";
@@ -29,8 +32,15 @@ namespace Teacher_companion.Services
 		// Optional Vercel/Render proxy endpoint route
 		public static string GeminiProxyRoute => $"{BaseUrl}/v1/gemini/process";
 
-		private static void LoadConfiguration()
+		public static void ReloadConfiguration(IErrorOverlayService? errorOverlayService = null)
 		{
+			LoadConfiguration(errorOverlayService ?? ErrorOverlayService.Instance);
+		}
+
+		private static void LoadConfiguration(IErrorOverlayService? errorOverlayService = null)
+		{
+			LastConfigurationWarning = null;
+
 			// 1. Try reading from environment variable "GEMINI_API_KEY"
 			GeminiApiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
 
@@ -49,9 +59,14 @@ namespace Teacher_companion.Services
 							GeminiApiKey = keyElement.GetString() ?? string.Empty;
 						}
 					}
-					catch
+					catch (Exception ex)
 					{
-						// Ignore parse errors and drop to fallback
+						LastConfigurationWarning = ex.Message;
+						Debug.WriteLine($"[ApiEndpoints] Failed to load appsettings.json: {ex.Message}");
+						(errorOverlayService ?? ErrorOverlayService.Instance).ShowNotice(
+							"Could not read Gemini API configuration from appsettings.json; using fallback.",
+							details: ex.ToString(),
+							title: "Configuration Notice");
 					}
 				}
 			}
