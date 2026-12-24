@@ -17,7 +17,6 @@ public partial class SecuritySettingsViewModel : ViewModelBase
 {
 	private readonly IWindowService _windowService;
 	private readonly IErrorOverlayService _errorOverlayService;
-	private readonly AppDbContext _dbContext;
 	private bool _isLoadingSettings;
 
 	[ObservableProperty]
@@ -64,7 +63,6 @@ public partial class SecuritySettingsViewModel : ViewModelBase
 	{
 		_windowService = windowService;
 		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-		_dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
 		Dispatcher.UIThread.Post(async () => await LoadSecuritySettingsAsync());
 	}
@@ -365,7 +363,7 @@ public partial class SecuritySettingsViewModel : ViewModelBase
 						await db.Database.EnsureDeletedAsync();
 						await db.Database.EnsureCreatedAsync();
 
-						var pathService = new PathService();
+						var pathService = new PathService(ErrorOverlay);
 						pathService.InitializeStorage();
 
 						var seeder = new DatabaseSeeder(db, pathService);

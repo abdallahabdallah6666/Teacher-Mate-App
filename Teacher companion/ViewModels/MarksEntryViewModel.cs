@@ -27,7 +27,6 @@ namespace Teacher_companion.ViewModels
 
 		private readonly IWindowService _windowService;
 		private readonly IErrorOverlayService _errorOverlayService;
-		private readonly AppDbContext _db;
 		private readonly int _classroomId;
 		private readonly PdfPrinterService _pdfPrinterService = new();
 		private readonly Dictionary<(int PupilId, int TermIndex), GhostMarkEntryState> _ghostCache = new();
@@ -81,7 +80,6 @@ namespace Teacher_companion.ViewModels
 		{
 			_windowService = windowService;
 			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-			_db = App.DbContext;
 			_classroomId = App.ClassData.SelectedClassroomId;
 
 			LoadClassRosterFromDb();
@@ -100,7 +98,8 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				var pupils = _db.Pupils
+				using var db = App.CreateDbContext();
+				var pupils = db.Pupils
 					.AsNoTracking()
 					.Where(p => p.ClassId == _classroomId)
 					.OrderBy(p => p.LastName)
@@ -193,7 +192,8 @@ namespace Teacher_companion.ViewModels
 
 				try
 				{
-					var existingDbMark = _db.StudentMarks
+					using var db = App.CreateDbContext();
+					var existingDbMark = db.StudentMarks
 						.AsNoTracking()
 						.FirstOrDefault(m => m.PupilID == pupilId && m.Semester == databaseSemester);
 

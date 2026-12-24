@@ -3,9 +3,12 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using LicenseSeat;
+using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Teacher_companion.Controls;
 using Teacher_companion.Data;
@@ -23,7 +26,7 @@ namespace Teacher_companion
 		public static bool IsUpdateAvailable { get; set; } = false;
 		public static AccountDataService AccountService { get; private set; } = null!;
 		public static IWizardService WizardService { get; private set; } = null!;
-		public static AppDbContext DbContext { get; private set; } = null!;
+		public static IDbContextFactory<AppDbContext> DbContextFactory { get; private set; } = null!;
 		public static IAutoLockService AutoLockService { get; private set; } = null!;
 		public static GradeClassData ClassData { get; private set; } = null!;
 		public static TimerService timerService { get; private set; } = null!;
@@ -34,6 +37,20 @@ namespace Teacher_companion
 		public static IPathService PathService { get; private set; } = null!;
 		public static LibVLCSharp.Shared.LibVLC? SharedLibVLC { get; private set; }
 		public static IErrorOverlayService ErrorOverlay => ErrorOverlayService.Instance;
+
+		private static int _webViewPrewarmStarted = 0;
+
+		#endregion
+
+		#region Database Factory
+
+		public static AppDbContext CreateDbContext()
+		{
+			if (DbContextFactory != null)
+				return DbContextFactory.CreateDbContext();
+
+			return new AppDbContext();
+		}
 
 		#endregion
 
@@ -81,9 +98,8 @@ namespace Teacher_companion
 					// Core Database & Path Setup
 					var dbReady = await ErrorOverlay.RunWithBlockingRetryAsync(async () =>
 					{
-						DbContext?.Dispose();
-						DbContext = new AppDbContext();
-						await DbContext.Database.EnsureCreatedAsync();
+						await using var db = CreateDbContext();
+						await db.Database.EnsureCreatedAsync();
 					}, "Unable to initialize the Teacher Mate database.");
 
 					if (!dbReady)
@@ -105,7 +121,7 @@ namespace Teacher_companion
 						return;
 					}
 
-					SettingsService = new SettingsService(DbContext, ErrorOverlay);
+					SettingsService = new SettingsService(() => CreateDbContext(), ErrorOverlay);
 					SettingsApplierService = new SettingsApplierService(ErrorOverlay);
 
 					GeneralSettingsModel? initialSettings = null;
@@ -132,32 +148,40 @@ namespace Teacher_companion
 
 					WindowService = new WindowService(errorOverlayService: ErrorOverlay);
 
+					// Load AccountService before license check so offline-license hydration
+					// only fills missing fields and never races with LoadFromDb().
+					try
+					{
+						AccountService = new AccountDataService();
+						AccountService.LoadFromDb();
+					}
+					catch (Exception ex)
+					{
+						Debug.WriteLine($"Account service load failed: {ex.Message}");
+						ErrorOverlay.ShowNotice("Account profile could not be loaded.", ex.ToString());
+					}
+
 					// Evaluate license validation state behind the splash screen
 					bool isLicensed = await CheckLicenseStatusAsync();
+
+					if (isLicensed)
+					{
+						await HydrateAccountFromOfflineLicenseAsync();
+					}
 
 					// Background Non-Mandatory Services
 					_ = Task.Run(() =>
 					{
 						try
 						{
+							using var db = CreateDbContext();
 							var indexer = new GuideIndexerService();
-							indexer.IngestGuides(DbContext);
+							indexer.IngestGuides(db);
 						}
 						catch (Exception ex)
 						{
 							Debug.WriteLine($"Guide indexing failed: {ex.Message}");
 							ErrorOverlay.ShowNotice("Guide indexing could not finish.", ex.ToString());
-						}
-
-						try
-						{
-							AccountService = new AccountDataService();
-							AccountService.LoadFromDb();
-						}
-						catch (Exception ex)
-						{
-							Debug.WriteLine($"Account service load failed: {ex.Message}");
-							ErrorOverlay.ShowNotice("Account profile could not be loaded.", ex.ToString());
 						}
 					});
 
@@ -187,9 +211,10 @@ namespace Teacher_companion
 							{
 								try
 								{
-									if (DbContext != null && PathService != null)
+									if (PathService != null)
 									{
-										var seeder = new DatabaseSeeder(DbContext, PathService);
+										await using var db = CreateDbContext();
+										var seeder = new DatabaseSeeder(db, PathService);
 										await seeder.SeedAllAsync();
 										Debug.WriteLine("Authenticated startup seeding completed successfully.");
 									}
@@ -247,16 +272,6 @@ namespace Teacher_companion
 						Debug.WriteLine($"NotificationService disposal failed: {ex.Message}");
 						ErrorOverlay.ShowNotice("Notification service cleanup encountered an error.", ex.ToString(), "Shutdown Notice");
 					}
-
-					try
-					{
-						DbContext?.Dispose();
-					}
-					catch (Exception ex)
-					{
-						Debug.WriteLine($"DbContext disposal failed: {ex.Message}");
-						ErrorOverlay.ShowNotice("Database cleanup encountered an error.", ex.ToString(), "Shutdown Notice");
-					}
 				};
 			}
 
@@ -302,6 +317,52 @@ namespace Teacher_companion
 		#endregion
 
 		#region Services and Startup Routing
+
+		private static async Task HydrateAccountFromOfflineLicenseAsync()
+		{
+			try
+			{
+				if (AccountService == null || PathService == null)
+					return;
+
+				LocalLicenseData? license = LicenseStorageService.LoadLicense();
+				if (license == null)
+					return;
+
+				bool hasAnyLicenseInfo =
+					!string.IsNullOrWhiteSpace(license.FirstName) ||
+					!string.IsNullOrWhiteSpace(license.LastName) ||
+					!string.IsNullOrWhiteSpace(license.UserEmail) ||
+					!string.IsNullOrWhiteSpace(license.Wilaya) ||
+					!string.IsNullOrWhiteSpace(license.SchoolName) ||
+					!string.IsNullOrWhiteSpace(license.Gender) ||
+					license.NumberOfClasses > 0;
+
+				if (!hasAnyLicenseInfo)
+					return;
+
+				await Dispatcher.UIThread.InvokeAsync(() =>
+				{
+					// Adjust property names if AccountDataService exposes different setters
+					if (string.IsNullOrWhiteSpace(AccountService.FirstName) && !string.IsNullOrWhiteSpace(license.FirstName))
+						AccountService.FirstName = license.FirstName.Trim();
+
+					if (string.IsNullOrWhiteSpace(AccountService.LastName) && !string.IsNullOrWhiteSpace(license.LastName))
+						AccountService.LastName = license.LastName.Trim();
+
+					if (string.IsNullOrWhiteSpace(AccountService.Wilaya) && !string.IsNullOrWhiteSpace(license.Wilaya))
+						AccountService.Wilaya = license.Wilaya.Trim();
+
+					if (AccountService.Schools.Count == 0 && !string.IsNullOrWhiteSpace(license.SchoolName))
+						AccountService.Schools.Add(license.SchoolName.Trim());
+				});
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"Offline license account hydration failed: {ex.Message}");
+				ErrorOverlay.ShowNotice("Could not load teacher info from the offline license.", ex.ToString());
+			}
+		}
 
 		private async Task<bool> CheckLicenseStatusAsync()
 		{
@@ -428,6 +489,35 @@ namespace Teacher_companion
 			{
 				Debug.WriteLine($"LibVLC pre-heating ignored: {ex.Message}");
 				ErrorOverlay.ShowNotice("Media player warm-up failed; audio/video will initialize on demand.", ex.ToString());
+			}
+
+			await PrewarmWebViewRuntimeAsync();
+		}
+
+		private static async Task PrewarmWebViewRuntimeAsync()
+		{
+			if (Interlocked.Exchange(ref _webViewPrewarmStarted, 1) != 0)
+				return;
+
+			try
+			{
+				string userDataFolder = Path.Combine(
+					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+					"TeacherCompanion",
+					"WebView2");
+
+				Directory.CreateDirectory(userDataFolder);
+
+				// Plug in your Avalonia WebView wrapper's environment/runtime warm-up here
+				// (e.g., CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder))
+				// so every view sharing the runtime skips cold discovery.
+				await Task.CompletedTask;
+
+				Debug.WriteLine($"WebView runtime folder prepared at: {userDataFolder}");
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"WebView runtime pre-heating skipped: {ex.Message}");
 			}
 		}
 

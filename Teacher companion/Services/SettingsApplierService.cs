@@ -28,14 +28,14 @@ namespace Teacher_companion.Services
 	// ==================================================================
 	public class SettingsService : ISettingsService
 	{
-		private readonly AppDbContext _dbContext;
+		private readonly Func<AppDbContext> _dbContextFactory;
 		private readonly IErrorOverlayService _errorOverlayService;
 
 		public SettingsService(
-			AppDbContext dbContext,
+			Func<AppDbContext> dbContextFactory,
 			IErrorOverlayService? errorOverlayService = null)
 		{
-			_dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+			_dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
 			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
 		}
 
@@ -43,13 +43,14 @@ namespace Teacher_companion.Services
 		{
 			try
 			{
-				var settings = await _dbContext.GeneralSettings.FirstOrDefaultAsync();
+				await using var dbContext = _dbContextFactory();
+				var settings = await dbContext.GeneralSettings.FirstOrDefaultAsync();
 
 				if (settings == null)
 				{
 					settings = new GeneralSettingsModel();
-					_dbContext.GeneralSettings.Add(settings);
-					await _dbContext.SaveChangesAsync();
+					dbContext.GeneralSettings.Add(settings);
+					await dbContext.SaveChangesAsync();
 				}
 
 				return settings;
@@ -72,11 +73,21 @@ namespace Teacher_companion.Services
 			bool ok = await _errorOverlayService.RunWithBlockingRetryAsync(
 				operation: async () =>
 				{
-					var existing = await _dbContext.GeneralSettings.FirstOrDefaultAsync();
+					await using var dbContext = _dbContextFactory();
+					var existing = await dbContext.GeneralSettings.FirstOrDefaultAsync();
 
 					if (existing == null)
 					{
-						await _dbContext.GeneralSettings.AddAsync(settings);
+						var newSettings = new GeneralSettingsModel
+						{
+							Language = settings.Language,
+							Theme = settings.Theme,
+							ColorStyle = settings.ColorStyle,
+							MasterAudioVolume = settings.MasterAudioVolume,
+							Resolution = settings.Resolution
+						};
+
+						await dbContext.GeneralSettings.AddAsync(newSettings);
 					}
 					else
 					{
@@ -85,11 +96,9 @@ namespace Teacher_companion.Services
 						existing.ColorStyle = settings.ColorStyle;
 						existing.MasterAudioVolume = settings.MasterAudioVolume;
 						existing.Resolution = settings.Resolution;
-
-						_dbContext.GeneralSettings.Update(existing);
 					}
 
-					await _dbContext.SaveChangesAsync();
+					await dbContext.SaveChangesAsync();
 				},
 				userMessage: "Could not save application settings to the database.");
 

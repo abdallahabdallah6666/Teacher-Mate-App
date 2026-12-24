@@ -89,7 +89,6 @@ public partial class SeatsPlanViewModel : ViewModelBase
 
 	private readonly IWindowService _windowService;
 	private readonly IErrorOverlayService _errorOverlayService;
-	private readonly AppDbContext _db;
 	private readonly int _classroomId;
 
 	#endregion
@@ -124,7 +123,6 @@ public partial class SeatsPlanViewModel : ViewModelBase
 	{
 		_windowService = windowService;
 		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-		_db = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
 		_classroomId = App.ClassData?.SelectedClassroomId ?? 0;
 

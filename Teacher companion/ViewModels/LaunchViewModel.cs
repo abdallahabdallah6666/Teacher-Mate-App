@@ -9,11 +9,10 @@ using Teacher_companion.Services;
 using TeacherCompanion.Models;
 
 namespace Teacher_companion.ViewModels
-{ 
+{
 	public partial class LaunchViewModel : ViewModelBase
 	{
 		private readonly IWindowService _windowService;
-		private readonly AppDbContext _dbContext;
 		private readonly IErrorOverlayService _errorOverlay;
 
 		[ObservableProperty]
@@ -43,7 +42,6 @@ namespace Teacher_companion.ViewModels
 			IErrorOverlayService? errorOverlay = null)
 		{
 			_windowService = windowService;
-			_dbContext = App.DbContext;
 			_errorOverlay = errorOverlay ?? ErrorOverlayService.Instance;
 
 			if (App.IsUpdateAvailable)
@@ -59,7 +57,8 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				var security = _dbContext.SecuritySettings.FirstOrDefault();
+				using var dbContext = App.CreateDbContext();
+				var security = dbContext.SecuritySettings.FirstOrDefault();
 
 				if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash) || security.PasswordHash == "3yNMdHO/vuX+NrypSq1nqbkmWr3JOITPCYFWhVQqAbU=:9SV7gsTGjYf4lFgCmOVPSw==")
 				{
@@ -107,7 +106,8 @@ namespace Teacher_companion.ViewModels
 
 			try
 			{
-				var security = _dbContext.SecuritySettings.FirstOrDefault();
+				using var dbContext = App.CreateDbContext();
+				var security = dbContext.SecuritySettings.FirstOrDefault();
 				if (security == null || string.IsNullOrWhiteSpace(security.PasswordHash))
 				{
 					IsLocked = false;

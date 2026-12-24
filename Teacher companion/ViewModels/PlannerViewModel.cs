@@ -28,7 +28,6 @@ namespace Teacher_companion.ViewModels
 
 		private readonly IWindowService _windowService;
 		private readonly IErrorOverlayService _errorOverlayService;
-		private readonly AppDbContext _context;
 		private readonly int SessionNumber = 2;
 
 		#endregion
@@ -67,7 +66,6 @@ namespace Teacher_companion.ViewModels
 		{
 			_windowService = windowService;
 			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-			_context = App.DbContext;
 
 			Distribution3AP = new AnnualDistribution3APViewModel();
 			Distribution4AP = new AnnualDistribution4APViewModel();
@@ -164,7 +162,6 @@ namespace Teacher_companion.ViewModels
 				if (!saved)
 					return;
 
-				_context.ChangeTracker.Clear();
 				await GenerateWeeklyTimetableMatrixAsync();
 
 				await Dispatcher.UIThread.InvokeAsync(() =>
@@ -348,7 +345,8 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				var classrooms = _context.Classrooms
+				using var context = App.CreateDbContext();
+				var classrooms = context.Classrooms
 					.AsNoTracking()
 					.OrderBy(c => c.Grade)
 					.ThenBy(c => c.Name)
@@ -376,7 +374,8 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				bool hasSavedSchedule = _context.ScheduleSlots.AsNoTracking().Any();
+				using var context = App.CreateDbContext();
+				bool hasSavedSchedule = context.ScheduleSlots.AsNoTracking().Any();
 
 				IsWizardOpen = !hasSavedSchedule;
 				IsSetupWizardVisible = !hasSavedSchedule;
@@ -458,7 +457,8 @@ namespace Teacher_companion.ViewModels
 		{
 			try
 			{
-				var allSlots = _context.ScheduleSlots
+				using var context = App.CreateDbContext();
+				var allSlots = context.ScheduleSlots
 					.AsNoTracking()
 					.Include(s => s.Classroom)
 					.ToList();

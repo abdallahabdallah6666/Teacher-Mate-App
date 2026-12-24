@@ -28,7 +28,6 @@ namespace Teacher_companion.ViewModels
 
 		private readonly IWindowService _windowService;
 		private readonly IErrorOverlayService _errorOverlayService;
-		private readonly AppDbContext _dbContext;
 
 		private FpdfDocumentT? _pdfDocument;
 		private byte[]? _pdfBytes;
@@ -75,7 +74,6 @@ namespace Teacher_companion.ViewModels
 		{
 			_windowService = windowService;
 			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-			_dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
 			try
 			{
@@ -105,7 +103,7 @@ namespace Teacher_companion.ViewModels
 				bool loaded = await _errorOverlayService.RunWithBlockingRetryAsync(
 					operation: async () =>
 					{
-						using var db = new AppDbContext();
+						await using var db = App.CreateDbContext();
 						allBooks = await db.SchoolBooks
 							.AsNoTracking()
 							.ToListAsync();
@@ -270,7 +268,7 @@ namespace Teacher_companion.ViewModels
 				bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
 					operation: async () =>
 					{
-						using var db = new AppDbContext();
+						await using var db = App.CreateDbContext();
 						await db.SchoolBooks.AddAsync(newBook);
 						await db.SaveChangesAsync();
 					},
@@ -315,7 +313,7 @@ namespace Teacher_companion.ViewModels
 				bool deleted = await _errorOverlayService.RunWithBlockingRetryAsync(
 					operation: async () =>
 					{
-						using var db = new AppDbContext();
+						await using var db = App.CreateDbContext();
 						var entity = await db.SchoolBooks.FirstOrDefaultAsync(b => b.Id == bookId);
 						if (entity != null)
 						{

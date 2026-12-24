@@ -66,16 +66,14 @@ public partial class TeacherDeskViewModel : ViewModelBase
 	private void GoBackToLaunch()
 		=> Navigate(() =>
 		{
-			if (App.DbContext != null)
+			try
 			{
-				try
-				{
-					Debug.WriteLine(App.DbContext.Database.GetDbConnection().ConnectionString);
-				}
-				catch (Exception ex)
-				{
-					Debug.WriteLine($"[TeacherDeskViewModel] Connection string inspection failed: {ex.Message}");
-				}
+				using var db = App.CreateDbContext();
+				Debug.WriteLine(db.Database.GetDbConnection().ConnectionString);
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[TeacherDeskViewModel] Connection string inspection failed: {ex.Message}");
 			}
 
 			_windowService.OpenWindow<LaunchViewModel>();

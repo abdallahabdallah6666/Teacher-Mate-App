@@ -30,8 +30,8 @@ namespace Teacher_companion.Services
 
 		public async Task SeedAllAsync()
 		{
-			await SeedCurriculumAsync();
 			await SeedClassroomsAsync();
+			await SeedCurriculumAsync();
 			await SeedBuiltInResourcesAsync();
 			await SeedBuiltInBooksAsync();
 			await SeedAcademicYearAsync();

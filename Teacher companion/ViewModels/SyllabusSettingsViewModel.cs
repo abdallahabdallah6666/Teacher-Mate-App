@@ -19,10 +19,13 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 {
 	#region Fields & Events
 
-	private readonly AppDbContext _dbContext;
 	private readonly IWindowService? _windowService;
 	private readonly IErrorOverlayService _errorOverlayService;
 	private readonly SemaphoreSlim _loadLock = new(1, 1);
+
+	private readonly HashSet<int> _deletedSequenceIds = new();
+	private readonly HashSet<int> _deletedSectionIds = new();
+	private readonly HashSet<int> _deletedSessionIds = new();
 
 	public event Action? RequestClose;
 
@@ -36,7 +39,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 	{
 		_windowService = windowService ?? throw new ArgumentNullException(nameof(windowService));
 		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-		_dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 		Dispatcher.UIThread.Post(async () => await LoadLevelDataAsync());
 	}
 
@@ -44,7 +46,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 	{
 		_windowService = null;
 		_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-		_dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 		Dispatcher.UIThread.Post(async () => await LoadLevelDataAsync());
 	}
 
@@ -106,9 +107,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 	[RelayCommand]
 	public async Task LoadLevelDataAsync()
 	{
-		var db = _dbContext ?? App.DbContext;
-		if (db == null) return;
-
 		string levelSnapshot = SelectedLevel;
 
 		try
@@ -120,6 +118,7 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 				{
 					list = await RunDbAsync(async context =>
 						await context.Set<SequenceModel>()
+							.AsNoTracking()
 							.Where(s => s.Level == levelSnapshot)
 							.Include(s => s.Sections)
 								.ThenInclude(sec => sec.Sessions)
@@ -137,8 +136,16 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 				foreach (var sec in seq.Sections)
 				{
 					sec.IsExpanded = true;
+					foreach (var sess in sec.Sessions)
+					{
+						sess.Section = sec;
+					}
 				}
 			}
+
+			_deletedSequenceIds.Clear();
+			_deletedSectionIds.Clear();
+			_deletedSessionIds.Clear();
 
 			await Dispatcher.UIThread.InvokeAsync(() =>
 			{
@@ -166,7 +173,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 	[RelayCommand]
 	private void AddSequence()
 	{
-		var db = _dbContext ?? App.DbContext;
 		var newSeq = new SequenceModel
 		{
 			Level = SelectedLevel,
@@ -176,7 +182,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 		};
 
 		Sequences.Add(newSeq);
-		if (db != null) db.Set<SequenceModel>().Add(newSeq);
 	}
 
 	[RelayCommand]
@@ -198,7 +203,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 			newSec.SequenceModelId = parentSeq.Id;
 		}
 
-		// Adding to parentSeq.Sections automatically alerts EF Core tracking
 		parentSeq.Sections.Add(newSec);
 	}
 
@@ -225,7 +229,6 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 			newSess.SectionModelId = parentSec.Id;
 		}
 
-		// Adding to parentSec.Sessions automatically alerts EF Core tracking
 		parentSec.Sessions.Add(newSess);
 	}
 
@@ -237,30 +240,39 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 	private void DeleteSequence(SequenceModel seq)
 	{
 		if (seq == null) return;
-		var db = _dbContext ?? App.DbContext;
+
+		if (seq.Id > 0)
+		{
+			_deletedSequenceIds.Add(seq.Id);
+		}
 
 		Sequences.Remove(seq);
-		if (db != null) db.Set<SequenceModel>().Remove(seq);
 	}
 
 	[RelayCommand]
 	private void DeleteSection(SectionModel sec)
 	{
 		if (sec == null) return;
-		var db = _dbContext ?? App.DbContext;
+
+		if (sec.Id > 0)
+		{
+			_deletedSectionIds.Add(sec.Id);
+		}
 
 		sec.Sequence?.Sections.Remove(sec);
-		if (db != null) db.Set<SectionModel>().Remove(sec);
 	}
 
 	[RelayCommand]
 	private void DeleteSession(SessionModel sess)
 	{
 		if (sess == null) return;
-		var db = _dbContext ?? App.DbContext;
+
+		if (sess.Id > 0)
+		{
+			_deletedSessionIds.Add(sess.Id);
+		}
 
 		sess.Section?.Sessions.Remove(sess);
-		if (db != null) db.Set<SessionModel>().Remove(sess);
 	}
 
 	#endregion
@@ -299,21 +311,116 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 
 	public async Task SaveChangesAsync()
 	{
-		var db = _dbContext ?? App.DbContext;
-		if (db == null) return;
+		string levelSnapshot = SelectedLevel;
+		var sequencesSnapshot = Sequences.ToList();
+		var deletedSequenceIds = _deletedSequenceIds.ToList();
+		var deletedSectionIds = _deletedSectionIds.ToList();
+		var deletedSessionIds = _deletedSessionIds.ToList();
 
 		try
 		{
 			bool saved = await _errorOverlayService.RunWithBlockingRetryAsync(
 				operation: async () =>
 				{
-					db.ChangeTracker.DetectChanges();
-					await db.SaveChangesAsync();
+					await RunDbAsync(async context =>
+					{
+						var seqSet = context.Set<SequenceModel>();
+						var secSet = context.Set<SectionModel>();
+						var sessSet = context.Set<SessionModel>();
+
+						if (deletedSessionIds.Count > 0)
+						{
+							var sessionsToDelete = await sessSet
+								.Where(s => deletedSessionIds.Contains(s.Id))
+								.ToListAsync();
+							if (sessionsToDelete.Count > 0)
+								sessSet.RemoveRange(sessionsToDelete);
+						}
+
+						if (deletedSectionIds.Count > 0)
+						{
+							var sectionsToDelete = await secSet
+								.Where(s => deletedSectionIds.Contains(s.Id))
+								.ToListAsync();
+							if (sectionsToDelete.Count > 0)
+								secSet.RemoveRange(sectionsToDelete);
+						}
+
+						if (deletedSequenceIds.Count > 0)
+						{
+							var sequencesToDelete = await seqSet
+								.Where(s => deletedSequenceIds.Contains(s.Id))
+								.ToListAsync();
+							if (sequencesToDelete.Count > 0)
+								seqSet.RemoveRange(sequencesToDelete);
+						}
+
+						var existingSequences = await seqSet
+							.Where(s => s.Level == levelSnapshot)
+							.Include(s => s.Sections)
+								.ThenInclude(sec => sec.Sessions)
+							.ToListAsync();
+
+						var existingById = existingSequences.ToDictionary(s => s.Id);
+
+						for (int i = 0; i < sequencesSnapshot.Count; i++)
+						{
+							var seqSnap = sequencesSnapshot[i];
+
+							if (seqSnap.Id > 0 && existingById.TryGetValue(seqSnap.Id, out var dbSeq))
+							{
+								dbSeq.Level = seqSnap.Level;
+								dbSeq.SequenceIndex = i;
+								dbSeq.SequenceTitle = seqSnap.SequenceTitle;
+								dbSeq.IsExpanded = seqSnap.IsExpanded;
+
+								SyncSections(dbSeq, seqSnap.Sections.ToList(), secSet, sessSet);
+							}
+							else
+							{
+								var newSeq = new SequenceModel
+								{
+									Level = string.IsNullOrWhiteSpace(seqSnap.Level) ? levelSnapshot : seqSnap.Level,
+									SequenceIndex = i,
+									SequenceTitle = seqSnap.SequenceTitle,
+									IsExpanded = seqSnap.IsExpanded
+								};
+
+								foreach (var secSnap in seqSnap.Sections)
+								{
+									var newSec = new SectionModel
+									{
+										SectionTitle = secSnap.SectionTitle,
+										IsExpanded = secSnap.IsExpanded
+									};
+
+									foreach (var sessSnap in secSnap.Sessions)
+									{
+										newSec.Sessions.Add(new SessionModel
+										{
+											SessionTypeName = sessSnap.SessionTypeName,
+											SectionTitle = secSnap.SectionTitle
+										});
+									}
+
+									newSeq.Sections.Add(newSec);
+								}
+
+								seqSet.Add(newSeq);
+							}
+						}
+
+						await context.SaveChangesAsync();
+					});
 				},
 				userMessage: "Could not save syllabus changes to the database.");
 
 			if (!saved)
 				return;
+
+			_deletedSequenceIds.Clear();
+			_deletedSectionIds.Clear();
+			_deletedSessionIds.Clear();
 
 			await Dispatcher.UIThread.InvokeAsync(() =>
 			{
@@ -331,6 +438,64 @@ public partial class SyllabusSettingsViewModel : ViewModelBase
 				"An unexpected error occurred while saving syllabus changes.",
 				details: ex.ToString(),
 				title: "Save Failed");
+		}
+	}
+
+	private static void SyncSections(
+		SequenceModel dbSeq,
+		List<SectionModel> snapSections,
+		DbSet<SectionModel> secSet,
+		DbSet<SessionModel> sessSet)
+	{
+		var existingSections = dbSeq.Sections.ToDictionary(s => s.Id);
+
+		foreach (var secSnap in snapSections)
+		{
+			if (secSnap.Id > 0 && existingSections.TryGetValue(secSnap.Id, out var dbSec))
+			{
+				dbSec.SectionTitle = secSnap.SectionTitle;
+				dbSec.IsExpanded = secSnap.IsExpanded;
+
+				var existingSessions = dbSec.Sessions.ToDictionary(s => s.Id);
+				foreach (var sessSnap in secSnap.Sessions)
+				{
+					if (sessSnap.Id > 0 && existingSessions.TryGetValue(sessSnap.Id, out var dbSess))
+					{
+						dbSess.SessionTypeName = sessSnap.SessionTypeName;
+						dbSess.SectionTitle = secSnap.SectionTitle;
+					}
+					else
+					{
+						var newSess = new SessionModel
+						{
+							SessionTypeName = sessSnap.SessionTypeName,
+							SectionTitle = secSnap.SectionTitle
+						};
+						dbSec.Sessions.Add(newSess);
+						sessSet.Add(newSess);
+					}
+				}
+			}
+			else
+			{
+				var newSec = new SectionModel
+				{
+					SectionTitle = secSnap.SectionTitle,
+					IsExpanded = secSnap.IsExpanded
+				};
+
+				foreach (var sessSnap in secSnap.Sessions)
+				{
+					newSec.Sessions.Add(new SessionModel
+					{
+						SessionTypeName = sessSnap.SessionTypeName,
+						SectionTitle = secSnap.SectionTitle
+					});
+				}
+
+				dbSeq.Sections.Add(newSec);
+				secSet.Add(newSec);
+			}
 		}
 	}
 

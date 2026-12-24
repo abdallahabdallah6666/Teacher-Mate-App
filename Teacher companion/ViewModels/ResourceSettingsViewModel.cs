@@ -30,7 +30,6 @@ namespace Teacher_companion.ViewModels
 	{
 		private readonly IWindowService _windowService;
 		private readonly IErrorOverlayService _errorOverlayService;
-		private readonly AppDbContext _dbContext;
 		private readonly Player _audioPlayer = new();
 
 		private int _selectedSessionId = -1;
@@ -65,7 +64,6 @@ namespace Teacher_companion.ViewModels
 		{
 			_windowService = windowService;
 			_errorOverlayService = errorOverlayService ?? ErrorOverlayService.Instance;
-			_dbContext = App.DbContext ?? throw new InvalidOperationException("App.DbContext is uninitialized.");
 
 			// Handle playback completion automatically across platforms
 			_audioPlayer.PlaybackFinished += (sender, e) =>
