@@ -112,7 +112,15 @@ namespace Teacher_companion.ViewModels
 			}
 
 			// 3. Set ActiveCard after populating the collection
-			SelectActiveCard();
+			if (AvailableCards.Count > 0)
+			{
+				SelectActiveCard();
+			}
+			else
+			{
+				await CreateNewCardAsync();
+			}
+				
 		}
 
 		private void SelectActiveCard()

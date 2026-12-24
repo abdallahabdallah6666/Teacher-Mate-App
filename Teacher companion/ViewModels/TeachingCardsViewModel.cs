@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Teacher_companion.Services;
@@ -187,7 +188,8 @@ namespace Teacher_companion.ViewModels
         [RelayCommand]
         private void GoBack()
         {
-            _windowService.OpenWindow<TeacherDeskViewModel>();
+            DebounceAutoSaveActiveCard(ActiveCard!.HtmlContent);
+			_windowService.OpenWindow<TeacherDeskViewModel>();
             _windowService.CloseCurrentWindow(this);
         }
 
@@ -655,12 +657,15 @@ namespace Teacher_companion.ViewModels
 		private async Task GenerateWithAiAsync(CancellationToken cancellationToken)
 		{
 			if (ActiveCard == null)
+			{
+				ShowAlert("No active lesson card is selected.", "Missing Card");
 				return;
+			}
 
 			// 1. Guard check for empty Session Objective
 			if (IsCellEmptyById(ActiveCard.HtmlContent, "SessionObj"))
 			{
-				IsAlertModalOpen = true;
+				ShowAlert(MissingObjectiveMessage, DefaultAlertTitle);
 				return;
 			}
 
@@ -704,21 +709,47 @@ Never include conversational text outside the JSON object.
 """;
 
 				// 4. Call Gemini Service
-				string jsonResponse = await _geminiService.GenerateContentAsync(
-					prompt: userPrompt,
-					systemInstructionText: systemInstruction,
-					cancellationToken: cancellationToken
-				);
+				string jsonResponse;
+				try
+				{
+					jsonResponse = await _geminiService.GenerateContentAsync(
+						prompt: userPrompt,
+						systemInstructionText: systemInstruction,
+						cancellationToken: cancellationToken
+					);
+				}
+				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+				{
+					return;
+				}
+				catch (HttpRequestException ex)
+				{
+					ShowAlert($"Network error while contacting AI service: {ex.Message}", "Connection Error");
+					return;
+				}
+				catch (TaskCanceledException)
+				{
+					ShowAlert("The AI request timed out. Please try again.", "Request Timeout");
+					return;
+				}
+				catch (Exception ex)
+				{
+					ShowAlert($"AI generation failed: {ex.Message}", "AI Error");
+					return;
+				}
 
 				cancellationToken.ThrowIfCancellationRequested();
 
 				if (string.IsNullOrWhiteSpace(jsonResponse))
+				{
+					ShowAlert("The AI returned an empty response. Please try again.", "Empty Response");
 					return;
+				}
 
 				// 5. Variables to store generated steps
-				string warmerText = string.Empty;
-				string installingResourcesText = string.Empty;
-				string assessmentText = string.Empty;
+				string warmerText;
+				string installingResourcesText;
+				string assessmentText;
 
 				// 6. Clean JSON syntax wrapper and parse response
 				try
@@ -728,35 +759,78 @@ Never include conversational text outside the JSON object.
 					using var doc = System.Text.Json.JsonDocument.Parse(cleanJson);
 					var root = doc.RootElement;
 
-					if (root.TryGetProperty("warmer", out var warmerProp))
-						warmerText = CleanTextFormatting(warmerProp.GetString());
+					warmerText = root.TryGetProperty("warmer", out var warmerProp)
+						? CleanTextFormatting(warmerProp.GetString())
+						: string.Empty;
 
-					if (root.TryGetProperty("installing_resources", out var resProp))
-						installingResourcesText = CleanTextFormatting(resProp.GetString());
+					installingResourcesText = root.TryGetProperty("installing_resources", out var resProp)
+						? CleanTextFormatting(resProp.GetString())
+						: string.Empty;
 
-					if (root.TryGetProperty("assessment", out var assessProp))
-						assessmentText = CleanTextFormatting(assessProp.GetString());
+					assessmentText = root.TryGetProperty("assessment", out var assessProp)
+						? CleanTextFormatting(assessProp.GetString())
+						: string.Empty;
+
+					if (string.IsNullOrWhiteSpace(warmerText) &&
+						string.IsNullOrWhiteSpace(installingResourcesText) &&
+						string.IsNullOrWhiteSpace(assessmentText))
+					{
+						ShowAlert("The AI response did not contain any expected procedure sections.", "Invalid Format");
+						return;
+					}
 				}
-				catch (Exception)
+				catch (System.Text.Json.JsonException ex)
 				{
-					// Fallback parsing if JSON schema parsing fails
-					warmerText = CleanTextFormatting(jsonResponse);
-					installingResourcesText = "See main procedure above.";
-					assessmentText = "Formative observation during practice.";
+					ShowAlert($"Could not parse the AI response as JSON: {ex.Message}", "Parse Error");
+					return;
+				}
+				catch (Exception ex)
+				{
+					ShowAlert($"Unexpected error while reading AI output: {ex.Message}", "Parse Error");
+					return;
 				}
 
-				// 7. Update active card HTML content and sync to database
-				string updatedHtml = ActiveCard.HtmlContent;
+				// 7. Update active card HTML content
+				string updatedHtml;
+				int cardId;
 
-				updatedHtml = UpdateCellContentById(updatedHtml, "WarmerCell", warmerText);
-				updatedHtml = UpdateCellContentById(updatedHtml, "InstallingResourcesCell", installingResourcesText);
-				updatedHtml = UpdateCellContentById(updatedHtml, "AssessmentCell", assessmentText);
+				try
+				{
+					updatedHtml = ActiveCard.HtmlContent;
+					updatedHtml = UpdateCellContentById(updatedHtml, "WarmerCell", warmerText);
+					updatedHtml = UpdateCellContentById(updatedHtml, "InstallingResourcesCell", installingResourcesText);
+					updatedHtml = UpdateCellContentById(updatedHtml, "AssessmentCell", assessmentText);
 
-				ActiveCard.HtmlContent = updatedHtml;
+					ActiveCard.HtmlContent = updatedHtml;
+					cardId = ActiveCard.Id;
+				}
+				catch (Exception ex)
+				{
+					ShowAlert($"Failed to update the lesson card HTML: {ex.Message}", "Update Error");
+					return;
+				}
 
-				int cardId = ActiveCard.Id;
-
-                await SaveActiveCardContentAsync(cardId, ActiveCard.HtmlContent);
+				// 8. Sync to database
+				try
+				{
+					await SaveActiveCardContentAsync(cardId, ActiveCard.HtmlContent);
+				}
+				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+				{
+					return;
+				}
+				catch (Exception ex)
+				{
+					ShowAlert($"Content was generated, but saving to the database failed: {ex.Message}", "Save Error");
+				}
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				// User cancelled; do not show an error warning.
+			}
+			catch (Exception ex)
+			{
+				ShowAlert($"An unexpected error occurred: {ex.Message}", "Unexpected Error");
 			}
 			finally
 			{
@@ -832,11 +906,22 @@ Never include conversational text outside the JSON object.
 		[RelayCommand]
         private void AcknowledgeAlert() { IsAlertModalOpen = false; }
 
-        #endregion
+		#endregion
 
-        #region Private Helper Methods
+		#region Private Helper Methods
 
-        private string CleanRawAiResponse(string raw)
+		private const string DefaultAlertTitle = "Notice";
+		private const string MissingObjectiveMessage =
+			"Don't forget to enter a Session Objective first so the AI knows what to generate!";
+
+		private void ShowAlert(string message, string title = DefaultAlertTitle)
+		{
+			AlertTitleText = title;
+			AlertMessageText = message;
+			IsAlertModalOpen = true;
+		}
+
+		private string CleanRawAiResponse(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw))
                 return string.Empty;
