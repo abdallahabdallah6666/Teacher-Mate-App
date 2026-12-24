@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform;
 using Avalonia.Threading;
+using DocumentFormat.OpenXml.Office2013.Drawing.ChartStyle;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -39,9 +41,25 @@ namespace Teacher_companion
 		{
 			InitializeComponent();
 
+			EditorWebView.EnvironmentRequested += EditorWebView_EnvironmentRequested;
+
 			// Defer loading the editor until the View is fully attached to the visual tree.
 			Loaded += ExamCreatorView_Loaded;
 			Unloaded += ExamCreatorView_Unloaded;
+		}
+
+		private void EditorWebView_EnvironmentRequested(
+			object? sender,
+			WebViewEnvironmentRequestedEventArgs e)
+		{
+			if (e is WindowsWebView2EnvironmentRequestedEventArgs webView2Args)
+			{
+				string userDataFolder = Path.Combine(App.PathService.AppDataDir, "WebView2Data");
+				Directory.CreateDirectory(userDataFolder);
+
+				webView2Args.UserDataFolder = userDataFolder;
+				webView2Args.ProfileName = "TeacherMateProfile";
+			}
 		}
 
 		private void ExamCreatorView_Loaded(object? sender, RoutedEventArgs e)
@@ -56,6 +74,11 @@ namespace Teacher_companion
 		private void ExamCreatorView_Unloaded(object? sender, RoutedEventArgs e)
 		{
 			Unloaded -= ExamCreatorView_Unloaded;
+
+			if (EditorWebView != null)
+			{
+				EditorWebView.EnvironmentRequested -= EditorWebView_EnvironmentRequested;
+			}
 
 			// Unsubscribe from active exam events
 			if (_subscribedExam != null)

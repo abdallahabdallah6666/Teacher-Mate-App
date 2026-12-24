@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using System;
 using System.ComponentModel;
@@ -38,9 +39,25 @@ namespace Teacher_companion
 		{
 			InitializeComponent();
 
+			EditorWebView.EnvironmentRequested += EditorWebView_EnvironmentRequested;
+
 			// Defer loading the editor until the View is fully attached to the visual tree.
 			Loaded += TeachingCardsWindow_Loaded;
 			Unloaded += TeachingCardsWindow_Unloaded;
+		}
+
+		private void EditorWebView_EnvironmentRequested(
+			object? sender,
+			WebViewEnvironmentRequestedEventArgs e)
+		{
+			if (e is WindowsWebView2EnvironmentRequestedEventArgs webView2Args)
+			{
+				string userDataFolder = Path.Combine(App.PathService.AppDataDir, "WebView2Data");
+				Directory.CreateDirectory(userDataFolder);
+
+				webView2Args.UserDataFolder = userDataFolder;
+				webView2Args.ProfileName = "TeacherMateProfile";
+			}
 		}
 
 		private void TeachingCardsWindow_Loaded(object? sender, RoutedEventArgs e)
@@ -55,6 +72,11 @@ namespace Teacher_companion
 		private void TeachingCardsWindow_Unloaded(object? sender, RoutedEventArgs e)
 		{
 			Unloaded -= TeachingCardsWindow_Unloaded;
+
+			if (EditorWebView != null)
+			{
+				EditorWebView.EnvironmentRequested -= EditorWebView_EnvironmentRequested;
+			}
 
 			// Unsubscribe from active card events
 			if (_subscribedCard != null)
