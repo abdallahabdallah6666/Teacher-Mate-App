@@ -78,36 +78,14 @@ namespace Teacher_companion.Data
 
 		private static string GetDatabasePath()
 		{
-#if DEBUG
-			// 1. Get current folder of this source file
-			string currentSourceDir = GetSourceDirectory();
+			string dataFolder = Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+				"TeacherMate",
+				"Data"
+			);
 
-			// 2. Step up to project root if this file is inside 'Data' or 'DataBase' subfolders
-			DirectoryInfo? dirInfo = new DirectoryInfo(currentSourceDir);
-			if (dirInfo.Name.Equals("Data", StringComparison.OrdinalIgnoreCase) ||
-				dirInfo.Name.Equals("DataBase", StringComparison.OrdinalIgnoreCase))
-			{
-				dirInfo = dirInfo.Parent;
-			}
-
-			string projectRootDir = dirInfo?.FullName ?? currentSourceDir;
-
-			// 3. Connect directly to 'DataBase\mydatabase.db' in your source project folder
-			string dataBaseFolder = Path.Combine(projectRootDir, "DataBase");
-			Directory.CreateDirectory(dataBaseFolder);
-
-			return Path.Combine(dataBaseFolder, "mydatabase.db");
-#else
-    // Production Mode: Stores in %LocalApplicationData%\TeacherMate\Data\teachermate.db
-    string dataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "TeacherMate",
-        "Data"
-    );
-
-    Directory.CreateDirectory(dataFolder);
-    return Path.Combine(dataFolder, "teachermate.db");
-#endif
+			Directory.CreateDirectory(dataFolder);
+			return Path.Combine(dataFolder, "teachermate.db");
 		}
 
 		private static string GetSourceDirectory([CallerFilePath] string path = "")
