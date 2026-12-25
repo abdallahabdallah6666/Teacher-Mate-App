@@ -490,35 +490,6 @@ namespace Teacher_companion
 				Debug.WriteLine($"LibVLC pre-heating ignored: {ex.Message}");
 				ErrorOverlay.ShowNotice("Media player warm-up failed; audio/video will initialize on demand.", ex.ToString());
 			}
-
-			await PrewarmWebViewRuntimeAsync();
-		}
-
-		private static async Task PrewarmWebViewRuntimeAsync()
-		{
-			if (Interlocked.Exchange(ref _webViewPrewarmStarted, 1) != 0)
-				return;
-
-			try
-			{
-				string userDataFolder = Path.Combine(
-					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-					"TeacherCompanion",
-					"WebView2");
-
-				Directory.CreateDirectory(userDataFolder);
-
-				// Plug in your Avalonia WebView wrapper's environment/runtime warm-up here
-				// (e.g., CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder))
-				// so every view sharing the runtime skips cold discovery.
-				await Task.CompletedTask;
-
-				Debug.WriteLine($"WebView runtime folder prepared at: {userDataFolder}");
-			}
-			catch (Exception ex)
-			{
-				Debug.WriteLine($"WebView runtime pre-heating skipped: {ex.Message}");
-			}
 		}
 
 		#endregion

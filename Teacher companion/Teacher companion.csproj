@@ -9,6 +9,7 @@
 		<ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
 		<AssemblyName>Teacher Mate</AssemblyName>
 		<Company>DZ SOFTWARE STUDIO</Company>
+		<Version>1.0.0.5</Version>
 	</PropertyGroup>
 
 	<!-- Assets & Content Files -->
